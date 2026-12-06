@@ -1160,37 +1160,16 @@ export class FunTEGame {
   }
 
   private updateDragonBar(): void {
-    if (!this.isPlaying) {
+    if (!this.enderDragon || !this.enderDragon.active || this.dimension !== 'end' || !this.isPlaying) {
       this.dragonBarWrap.classList.add('hidden');
       return;
     }
-    if (this.dimension === 'end' && this.enderDragon && this.enderDragon.active) {
-      this.dragonBarWrap.classList.remove('hidden');
-      this.dragonBarWrap.style.borderColor = '#a855f7';
-      this.dragonBarLabel.textContent = `🐉 Ender Ejderhası — ❤️ ${this.enderDragon.hp} / ${this.enderDragon.maxHp}`;
-      const pct = Math.max(0, Math.min(100, (this.enderDragon.hp / this.enderDragon.maxHp) * 100));
-      this.dragonBarFill.style.width = `${pct}%`;
-      this.dragonBarFill.style.background = 'linear-gradient(90deg, #9333ea, #e879f9)';
-      return;
-    }
-    if (this.dimension === 'overworld') {
-      const warden = this.monsters.find(
-        (m) =>
-          m.kind === 'warden' &&
-          m.active &&
-          Math.hypot(m.x - this.playerX, m.y - this.playerY, m.z - this.playerZ) <= 22,
-      );
-      if (warden) {
-        this.dragonBarWrap.classList.remove('hidden');
-        this.dragonBarWrap.style.borderColor = '#06b6d4';
-        this.dragonBarLabel.textContent = `🌑 Warden — ❤️ ${warden.hp} / ${warden.maxHp}`;
-        const pct = Math.max(0, Math.min(100, (warden.hp / warden.maxHp) * 100));
-        this.dragonBarFill.style.width = `${pct}%`;
-        this.dragonBarFill.style.background = 'linear-gradient(90deg, #0e7490, #22d3ee)';
-        return;
-      }
-    }
-    this.dragonBarWrap.classList.add('hidden');
+    this.dragonBarWrap.classList.remove('hidden');
+    this.dragonBarWrap.style.borderColor = '#a855f7';
+    this.dragonBarLabel.textContent = '🐉 Ender Ejderhası';
+    const pct = Math.max(0, Math.min(100, (this.enderDragon.hp / this.enderDragon.maxHp) * 100));
+    this.dragonBarFill.style.width = `${pct}%`;
+    this.dragonBarFill.style.background = 'linear-gradient(90deg, #9333ea, #e879f9)';
   }
 
   private buildHotbarUI(): void {
@@ -2119,7 +2098,7 @@ export class FunTEGame {
         const w = this.monsters.find((m) => m.kind === 'warden');
         if (w && w.active) {
           this.addChatMessage(
-            `🌑 Warden yeraltında X:${Math.floor(w.x)}, Z:${Math.floor(w.z)} konumunda (❤️ ${w.hp}/${w.maxHp})! Yüzey giriş merdiveni: X:-15, Z:18.`,
+            `🌑 Warden yeraltında X:${Math.floor(w.x)}, Z:${Math.floor(w.z)} konumunda! Yüzey giriş merdiveni: X:-15, Z:18.`,
             'system',
           );
         } else {
@@ -2197,7 +2176,7 @@ export class FunTEGame {
     // Doğal oyun içi sohbet tepkileri
     if (lower.includes('warden')) {
       this.addChatMessage(
-        '🧑‍🌾 Köylü: Warden çok güçlü (500 kalp)! Güneybatıdaki mağara merdiveninden (X:-15, Z:18) aşağı inebilirsin.',
+        '🧑‍🌾 Köylü: Warden çok güçlü! Güneybatıdaki mağara merdiveninden (X:-15, Z:18) aşağı inebilirsin.',
         'npc',
       );
     } else if (lower.includes('ejderha') || lower.includes('dragon') || lower.includes('end')) {
