@@ -22,8 +22,8 @@
     <meta property="og:url" content="https://faktash12.github.io/fun-craft/" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-rbuC5JJU.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DeIE-kEY.css">
+    <script type="module" crossorigin src="./assets/index-B_7MOdXF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CzDhDwbz.css">
   </head>
   <body>
     <div id="game-root">
@@ -294,6 +294,34 @@
             <button id="btn-victory-continue" class="opt-btn">🌍 Ana Dünyaya Dön</button>
           </div>
         </div>
+      </div>
+
+      <!-- Sağ Üst Köşe 6 Uygulama Merkezi & Hızlı Fun-Craft Dönüşü -->
+      <div id="app-corner-bar">
+        <button id="btn-quick-funcraft" type="button" class="corner-app-btn corner-fc-btn hidden" title="Fun-Craft'a Dön">
+          <img src="./icon.svg" alt="Fun-Craft" />
+          <span>Fun-Craft</span>
+        </button>
+        <button id="btn-open-hub" type="button" class="corner-app-btn" title="6 Uygulama Merkezi">⊞ 6 Uygulama</button>
+      </div>
+
+      <!-- 6 Uygulama Başlatıcısı (Fun-Hub) -->
+      <div id="app-hub-overlay" class="modal-backdrop hidden">
+        <div class="modal-card hub-card">
+          <div class="modal-header">
+            <h3>📱 Fun-Hub · 6 Uygulama</h3>
+            <button id="btn-hub-close" type="button" class="close-btn">✖</button>
+          </div>
+          <div id="app-hub-grid" class="hub-grid"></div>
+        </div>
+      </div>
+
+      <!-- Mini Uygulama Sahnesi -->
+      <div id="mini-app-stage" class="hidden">
+        <div class="mini-app-header">
+          <div id="mini-app-header-title">📱 Uygulama</div>
+        </div>
+        <div id="mini-app-body"></div>
       </div>
     </div>
 
