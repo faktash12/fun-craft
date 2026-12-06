@@ -1019,3 +1019,96 @@ body,
   border-radius: 7px;
   padding: 5px 8px;
 }
+
+.playstore-card {
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.playstore-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-bottom: 8px;
+}
+
+.playstore-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.playstore-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.playstore-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.playstore-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.playstore-dev {
+  font-size: 12px;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.playstore-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.playstore-chips span {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.playstore-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.playstore-install-btn {
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  background: #01875f;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.playstore-install-btn:hover {
+  background: #059669;
+}
