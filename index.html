@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fun-Craft</title>
+    <title>Fun-Craft — 3D Blok İnşa &amp; Hayatta Kalma Oyunu (Warden, End &amp; Nether)</title>
+    <meta
+      name="description"
+      content="Fun-Craft: Tarayıcıda doğrudan oynanan ve yüklenebilen 3D blok inşa, maden kazma, çalışma masası, Warden ve Ender Ejderhası hayatta kalma oyunu."
+    />
+    <meta
+      name="keywords"
+      content="Fun-Craft, 3D blok oyunu, hayatta kalma oyunu, maden oyunu, Minecraft benzeri oyun, Warden, Ender Ejderhası"
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta property="og:title" content="Fun-Craft — 3D Blok İnşa &amp; Hayatta Kalma Oyunu" />
+    <meta
+      property="og:description"
+      content="Blok kır, çalışma masasında eşya üret, madende elmas ve Warden ile karşılaş, End Portalını aç!"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://faktash12.github.io/fun-craft/" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
   </head>
   <body>
     <div id="game-root">
@@ -32,11 +50,25 @@
           <button id="btn-eat" class="hud-btn btn-rose" title="Yemek Ye (G)">🍎 Yemek Ye (G)</button>
           <button id="btn-map" class="hud-btn btn-blue" title="Dünya Haritasını Büyüt/Küçült (M)">🗺️ Harita (M)</button>
           <button id="btn-sound" class="hud-btn btn-blue" title="Sesi Aç / Kapat">🔊 Ses</button>
+          <button id="btn-settings" class="hud-btn btn-purple" title="Oyun Ayarları &amp; Admin (O)">⚙️ Ayarlar</button>
         </div>
       </div>
 
       <!-- Bildirim Bandı -->
       <div id="toast" class="hidden"></div>
+
+      <!-- Yanda Renkli Kazanç Kutucukları -->
+      <div id="loot-feed" class="hidden"></div>
+
+      <!-- Oyun İçi Mesajlar Tabelası -->
+      <div id="chat-wrap" class="hidden">
+        <div id="chat-header">🪧 Oyun Mesajlar Tabelası (T)</div>
+        <div id="chat-messages"></div>
+        <form id="chat-form" autocomplete="off">
+          <input id="chat-input" type="text" maxlength="100" placeholder="💬 Mesaj veya komut yaz (T / /yardım)..." />
+          <button id="chat-send" type="submit">Gönder</button>
+        </form>
+      </div>
 
       <!-- Ender Ejderhası Can Barı -->
       <div id="dragon-bar-wrap" class="hidden">
@@ -70,7 +102,7 @@
       <div id="menu-overlay">
         <div class="menu-card">
           <h1 class="menu-title">Fun-Craft</h1>
-          <p id="menu-subtitle" class="menu-subtitle">Steve'in Sonsuz ♾️ 3D Dünyası — Madenler, End &amp; Nether</p>
+          <p id="menu-subtitle" class="menu-subtitle">Fun-Craft — 3D Blok İnşa, Maden, Warden &amp; Ender Ejderhası Oyunu</p>
 
           <div class="menu-options-row">
             <button id="btn-lang-tr" class="opt-btn active">🇹🇷 Türkçe</button>
@@ -94,6 +126,9 @@
           </div>
 
           <button id="btn-play" class="play-btn">▶ OYNA</button>
+          <button id="btn-menu-admin-req" class="opt-btn" style="margin-top: 8px; width: 100%;">
+            👑 Admin'den Bir Şey İste / Yükle
+          </button>
         </div>
       </div>
 
@@ -140,6 +175,46 @@
             <button id="btn-chest-close" class="close-btn">✖</button>
           </div>
           <div id="chest-list" class="craft-list"></div>
+        </div>
+      </div>
+
+      <!-- Ayarlar & Admin İsteği Penceresi -->
+      <div id="settings-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3>⚙️ Oyun Ayarları</h3>
+            <button id="btn-settings-close" class="close-btn">✖</button>
+          </div>
+          <div class="settings-grid">
+            <button id="btn-set-lang-tr" class="opt-btn">🇹🇷 Türkçe</button>
+            <button id="btn-set-lang-en" class="opt-btn">🇬🇧 English</button>
+            <button id="btn-set-mode-normal" class="opt-btn">🌿 Normal Mod</button>
+            <button id="btn-set-mode-creative" class="opt-btn">✨ Yaratıcılık Modu</button>
+            <button id="btn-set-sound" class="opt-btn">🔊 Ses Aç / Kapat</button>
+            <button id="btn-set-cam" class="opt-btn">👁️ Kamera Açısı (V)</button>
+            <button id="btn-set-map" class="opt-btn">🗺️ Harita Boyutu (M)</button>
+            <button id="btn-set-menu" class="opt-btn">🏠 Ana Menüye Dön</button>
+          </div>
+          <div class="admin-section">
+            <button id="btn-admin-request" class="play-btn" style="width: 100%; font-size: 14px; padding: 10px 14px;">
+              👑 Admin'den Bir Şey İste
+            </button>
+            <div id="admin-request-box" class="hidden">
+              <form id="admin-request-form" autocomplete="off">
+                <input
+                  id="admin-request-input"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Admin'den ne yüklemesini / eklemesini istersin?"
+                />
+                <button type="submit" class="craft-action">📩 İsteği Gönder</button>
+              </form>
+              <button id="btn-install" type="button" class="opt-btn" style="margin-top: 8px; width: 100%;">
+                📲 Oyunu Yükle / İndir (Admin Onaylı)
+              </button>
+              <div id="admin-request-list"></div>
+            </div>
+          </div>
         </div>
       </div>
 

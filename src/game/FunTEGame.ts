@@ -334,6 +334,11 @@ export class FunTEGame {
   private readonly crosshairEl = document.getElementById('crosshair')!;
   private readonly underwaterTintEl = document.getElementById('underwater-tint')!;
   private readonly toastEl = document.getElementById('toast')!;
+  private readonly lootFeedEl = document.getElementById('loot-feed')!;
+  private readonly chatWrapEl = document.getElementById('chat-wrap')!;
+  private readonly chatMessagesEl = document.getElementById('chat-messages')!;
+  private readonly chatFormEl = document.getElementById('chat-form') as HTMLFormElement;
+  private readonly chatInputEl = document.getElementById('chat-input') as HTMLInputElement;
 
   private readonly statHeartsEl = document.getElementById('stat-hearts')!;
   private readonly statHungerEl = document.getElementById('stat-hunger')!;
@@ -367,6 +372,24 @@ export class FunTEGame {
   private readonly invBlocksEl = document.getElementById('inv-blocks')!;
   private readonly btnInvClose = document.getElementById('btn-inv-close')!;
   private readonly btnPlay = document.getElementById('btn-play')!;
+  private readonly btnMenuAdminReq = document.getElementById('btn-menu-admin-req')!;
+  private readonly btnSettings = document.getElementById('btn-settings')!;
+  private readonly settingsModal = document.getElementById('settings-modal')!;
+  private readonly btnSettingsClose = document.getElementById('btn-settings-close')!;
+  private readonly btnSetLangTr = document.getElementById('btn-set-lang-tr')!;
+  private readonly btnSetLangEn = document.getElementById('btn-set-lang-en')!;
+  private readonly btnSetModeNormal = document.getElementById('btn-set-mode-normal')!;
+  private readonly btnSetModeCreative = document.getElementById('btn-set-mode-creative')!;
+  private readonly btnSetSound = document.getElementById('btn-set-sound')!;
+  private readonly btnSetCam = document.getElementById('btn-set-cam')!;
+  private readonly btnSetMap = document.getElementById('btn-set-map')!;
+  private readonly btnSetMenu = document.getElementById('btn-set-menu')!;
+  private readonly btnAdminRequest = document.getElementById('btn-admin-request')!;
+  private readonly adminRequestBox = document.getElementById('admin-request-box')!;
+  private readonly adminRequestForm = document.getElementById('admin-request-form') as HTMLFormElement;
+  private readonly adminRequestInput = document.getElementById('admin-request-input') as HTMLInputElement;
+  private readonly adminRequestList = document.getElementById('admin-request-list')!;
+  private readonly btnInstall = document.getElementById('btn-install')!;
   private readonly btnRespawn = document.getElementById('btn-respawn')!;
   private readonly btnLangTr = document.getElementById('btn-lang-tr')!;
   private readonly btnLangEn = document.getElementById('btn-lang-en')!;
@@ -385,6 +408,8 @@ export class FunTEGame {
   private hotbarImgEls: HTMLImageElement[] = [];
   private hotbarCountEls: HTMLSpanElement[] = [];
   private toastTimer = 0;
+  private deferredInstallPrompt: { prompt: () => Promise<void> } | null = null;
+  private adminRequests: string[] = [];
 
   private lastFrameTime = performance.now();
   private rafId = 0;
@@ -540,6 +565,9 @@ export class FunTEGame {
     this.holdConsumed = false;
     this.holdTargetKey = '';
     this.holdBarWrap.classList.add('hidden');
+    this.lootFeedEl.innerHTML = '';
+    this.chatMessagesEl.innerHTML = '';
+    this.addChatMessage('🎮 Oyun: Mesaj yazmak için T tuşuna bas! Komutlar için /yardım yaz.', 'system');
     this.eggsCollected = this.isSecretGodMode ? 99 : 0;
     this.applesCollected = this.isSecretGodMode ? 99 : 0;
     this.omeletsCollected = this.isSecretGodMode ? 99 : 0;
@@ -1288,6 +1316,8 @@ export class FunTEGame {
     this.btnCam.textContent = camLabels[this.camMode];
     this.btnMap.textContent = '🗺️ Harita (M)';
     this.minimapWrap.classList.toggle('hidden', !this.isPlaying);
+    this.lootFeedEl.classList.toggle('hidden', !this.isPlaying);
+    this.chatWrapEl.classList.toggle('hidden', !this.isPlaying);
     this.crosshairEl.classList.toggle('hidden', !this.isPlaying || this.camMode !== 'first');
   }
 
@@ -1518,6 +1548,9 @@ export class FunTEGame {
       this.hudTop.classList.add('hidden');
       this.hotbarWrap.classList.add('hidden');
       this.minimapWrap.classList.add('hidden');
+      this.lootFeedEl.classList.add('hidden');
+      this.chatWrapEl.classList.add('hidden');
+      this.settingsModal.classList.add('hidden');
       this.isPlaying = false;
       this.menuOverlay.classList.remove('hidden');
       this.loadWorld(`HARDCORE-${Math.floor(100 + Math.random() * 900)}`);
@@ -1529,6 +1562,9 @@ export class FunTEGame {
     this.holdConsumed = false;
     this.holdTargetKey = '';
     this.holdBarWrap.classList.add('hidden');
+    this.lootFeedEl.innerHTML = '';
+    this.chatMessagesEl.innerHTML = '';
+    this.addChatMessage('🎮 Oyun: Mesaj yazmak için T tuşuna bas! Komutlar için /yardım yaz.', 'system');
     this.hp = MAX_HP;
     this.hunger = MAX_HUNGER;
     this.oxygen = MAX_OXYGEN;
@@ -1654,6 +1690,7 @@ export class FunTEGame {
     this.modalOpen = true;
     this.chestModal.classList.add('hidden');
     this.invModal.classList.add('hidden');
+    this.settingsModal.classList.add('hidden');
     this.craftModal.classList.remove('hidden');
     this.craftTitleEl.textContent = atTable
       ? '⚒️ Çalışma Masası (9 Blokluk Üretim Alanı)'
@@ -1965,16 +2002,250 @@ export class FunTEGame {
     }
   }
 
-  private addInv(blockId: number, delta: number): void {
+  private showLootGain(label: string, colorHex: number, count = 1, iconUrl?: string): void {
+    if (!this.isPlaying) return;
+    const r = (colorHex >> 16) & 255;
+    const g = (colorHex >> 8) & 255;
+    const b = colorHex & 255;
+
+    const pill = document.createElement('div');
+    pill.className = 'loot-pill';
+    pill.style.background = `linear-gradient(90deg, rgba(${r}, ${g}, ${b}, 0.34), rgba(15, 23, 42, 0.88))`;
+    pill.style.borderColor = `rgba(${r}, ${g}, ${b}, 0.9)`;
+    pill.style.boxShadow = `inset 4px 0 0 rgb(${r}, ${g}, ${b})`;
+
+    if (iconUrl) {
+      const img = document.createElement('img');
+      img.src = iconUrl;
+      img.alt = label;
+      pill.appendChild(img);
+    }
+    const textSpan = document.createElement('span');
+    textSpan.textContent = count > 1 ? `+${count} ${label} kazandın!` : `${label} kazandın!`;
+    pill.appendChild(textSpan);
+
+    this.lootFeedEl.appendChild(pill);
+    while (this.lootFeedEl.children.length > 5) {
+      this.lootFeedEl.removeChild(this.lootFeedEl.firstElementChild!);
+    }
+    window.setTimeout(() => pill.classList.add('loot-fade'), 3100);
+    window.setTimeout(() => {
+      if (pill.parentNode === this.lootFeedEl) {
+        this.lootFeedEl.removeChild(pill);
+      }
+    }, 3600);
+  }
+
+  private addChatMessage(text: string, kind: 'system' | 'npc' | 'player' = 'system'): void {
+    const line = document.createElement('div');
+    line.className = `chat-line ${kind}`;
+    line.textContent = text;
+    this.chatMessagesEl.appendChild(line);
+    while (this.chatMessagesEl.children.length > 24) {
+      this.chatMessagesEl.removeChild(this.chatMessagesEl.firstElementChild!);
+    }
+    this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+  }
+
+  private handleChatSubmit(rawText: string): void {
+    const text = rawText.trim();
+    if (!text) return;
+    this.addChatMessage(`🧑 Steve: ${text}`, 'player');
+
+    const lower = text.toLowerCase();
+    if (lower.startsWith('/')) {
+      const [cmd, ...args] = lower.slice(1).split(/\s+/);
+      if (cmd === 'yardım' || cmd === 'yardim' || cmd === 'help') {
+        this.addChatMessage(
+          '🎮 Komutlar: /gündüz, /gece, /yağmur, /kar, /açık, /ev, /warden, /maden, /yaratıcılık, /normal, /can, /ver elmas',
+          'system',
+        );
+        return;
+      }
+      if (cmd === 'gündüz' || cmd === 'gunduz' || cmd === 'day') {
+        this.dayTime = 0.18;
+        this.addChatMessage('☀️ Zaman gündüz yapıldı!', 'system');
+        return;
+      }
+      if (cmd === 'gece' || cmd === 'night') {
+        this.dayTime = 0.72;
+        this.addChatMessage('🌙 Zaman gece yapıldı!', 'system');
+        return;
+      }
+      if (cmd === 'yağmur' || cmd === 'yagmur' || cmd === 'rain') {
+        if (this.dimension === 'overworld') {
+          this.weatherState = 'rain';
+          this.season = 'summer';
+          this.isRaining = true;
+          this.weatherCountdown = 55;
+          this.applyPrecipitationVisuals();
+        }
+        this.addChatMessage('🌧️ Yağmur başladı!', 'system');
+        return;
+      }
+      if (cmd === 'kar' || cmd === 'snow') {
+        if (this.dimension === 'overworld') {
+          this.weatherState = 'snow';
+          this.season = 'winter';
+          this.isRaining = false;
+          this.weatherCountdown = 55;
+          this.applyPrecipitationVisuals();
+        }
+        this.addChatMessage('🌨️ Kar yağışı ve kış başladı!', 'system');
+        return;
+      }
+      if (cmd === 'açık' || cmd === 'acik' || cmd === 'clear') {
+        if (this.dimension === 'overworld') {
+          this.weatherState = 'clear';
+          this.season = 'summer';
+          this.isRaining = false;
+          this.weatherCountdown = 110;
+          this.applyPrecipitationVisuals();
+        }
+        this.addChatMessage('🌤️ Hava açıldı!', 'system');
+        return;
+      }
+      if (cmd === 'ev' || cmd === 'spawn') {
+        this.playerX = this.world.spawnPos.x;
+        this.playerY = this.world.spawnPos.y;
+        this.playerZ = this.world.spawnPos.z;
+        this.playerVy = 0;
+        this.jumpsUsed = 0;
+        this.renderMinimap();
+        this.addChatMessage('🏠 Başlangıç noktasına ışınlandın!', 'system');
+        return;
+      }
+      if (cmd === 'warden') {
+        const w = this.monsters.find((m) => m.kind === 'warden');
+        if (w && w.active) {
+          this.addChatMessage(
+            `🌑 Warden yeraltında X:${Math.floor(w.x)}, Z:${Math.floor(w.z)} konumunda (❤️ ${w.hp}/${w.maxHp})! Yüzey giriş merdiveni: X:-15, Z:18.`,
+            'system',
+          );
+        } else {
+          this.addChatMessage('🌑 Warden şu an yenilmiş durumda, birazdan yeraltı odasında yeniden doğacak!', 'system');
+        }
+        return;
+      }
+      if (cmd === 'maden' || cmd === 'end') {
+        this.addChatMessage(
+          '⛏️ Maden girişi doğuda (X:20, Z:6)! Alt katta 12 gözlü End Portalı ve batıya giden Warden tüneli var.',
+          'system',
+        );
+        return;
+      }
+      if (cmd === 'yaratıcılık' || cmd === 'yaraticilik' || cmd === 'creative') {
+        this.isCreative = true;
+        this.isHardcore = false;
+        this.refreshHUD();
+        this.addChatMessage('✨ Yaratıcılık modu açıldı (Ölümsüzsün)!', 'system');
+        return;
+      }
+      if (cmd === 'normal' || cmd === 'hayatta' || cmd === 'survival') {
+        this.isCreative = false;
+        this.refreshHUD();
+        this.addChatMessage('🌿 Normal hayatta kalma moduna geçildi!', 'system');
+        return;
+      }
+      if (cmd === 'can' || cmd === 'heal') {
+        if (this.isImmortal) {
+          this.hp = MAX_HP;
+          this.hunger = MAX_HUNGER;
+          this.refreshHUD();
+          this.addChatMessage(`💖 Can ve açlık tamamen dolduruldu! (❤️ ${this.hp}/${MAX_HP})`, 'system');
+        } else {
+          this.addChatMessage(`❤️ Can: ${this.hp}/${MAX_HP} • 🍗 Açlık: ${this.hunger}/${MAX_HUNGER}`, 'system');
+        }
+        return;
+      }
+      if (cmd === 'ver' || cmd === 'give') {
+        if (!this.isImmortal) {
+          this.addChatMessage('🔒 Eşya verme komutu Yaratıcılık modunda (/yaratıcılık) çalışır!', 'system');
+          return;
+        }
+        const q = args.join(' ');
+        const giveMap: Array<[string, number]> = [
+          ['elmas', BLOCK_ID.DIAMOND_ORE],
+          ['odun', BLOCK_ID.WOOD],
+          ['taş', BLOCK_ID.STONE],
+          ['tas', BLOCK_ID.STONE],
+          ['toprak', BLOCK_ID.DIRT],
+          ['obsidyen', BLOCK_ID.OBSIDIAN],
+          ['meşale', BLOCK_ID.TORCH],
+          ['mesale', BLOCK_ID.TORCH],
+          ['göz', BLOCK_ID.EYE_OF_ENDER],
+          ['goz', BLOCK_ID.EYE_OF_ENDER],
+          ['bambu', BLOCK_ID.BAMBOO],
+          ['altın', BLOCK_ID.GOLD_ORE],
+          ['altin', BLOCK_ID.GOLD_ORE],
+          ['demir', BLOCK_ID.IRON_ORE],
+        ];
+        const match = giveMap.find(([key]) => q.includes(key));
+        if (match) {
+          this.addInv(match[1], 16);
+          this.refreshHUD();
+          this.addChatMessage(`🎁 Çantana +16 ${getBlockDef(match[1])?.name ?? 'Eşya'} eklendi!`, 'system');
+        } else {
+          this.addChatMessage('❓ Örnek: /ver elmas, /ver odun, /ver taş, /ver obsidyen, /ver göz', 'system');
+        }
+        return;
+      }
+      this.addChatMessage('❓ Bilinmeyen komut! Komutları görmek için /yardım yaz.', 'system');
+      return;
+    }
+
+    // Doğal oyun içi sohbet tepkileri
+    if (lower.includes('warden')) {
+      this.addChatMessage(
+        '🧑‍🌾 Köylü: Warden çok güçlü (500 kalp)! Güneybatıdaki mağara merdiveninden (X:-15, Z:18) aşağı inebilirsin.',
+        'npc',
+      );
+    } else if (lower.includes('ejderha') || lower.includes('dragon') || lower.includes('end')) {
+      this.addChatMessage(
+        '🧑‍🌾 Köylü: End Portalı doğudaki madende! Ender Ejderhasının 100 kalbi var — Elmas Kılıçla 10 vuruşta yenilir!',
+        'npc',
+      );
+    } else if (lower.includes('kazma') || lower.includes('elmas') || lower.includes('maden')) {
+      this.addChatMessage(
+        '🎮 Oyun: Sıra şöyle: Tahta Kazma ➜ Taş Kazma ➜ Demir Kazma (Elmas kırar!) ➜ Elmas Kazma (Obsidyen kırar!).',
+        'system',
+      );
+    } else if (lower.includes('nether')) {
+      this.addChatMessage(
+        '🎮 Oyun: Su ve Lavı yan yana koyup Elmas Kazmayla Obsidyen al, 4×5 çerçeve yapıp Meşaleyle yak!',
+        'system',
+      );
+    } else if (lower.includes('harita') || lower.includes('bambu')) {
+      this.addChatMessage(
+        '🎮 Oyun: Haritadaki parlak mavi nokta Warden’ı, sarı nokta evini gösterir! Büyütmek için M’ye bas.',
+        'system',
+      );
+    } else if (lower.includes('merhaba') || lower.includes('selam') || lower.includes('naber') || lower.includes('sa')) {
+      this.addChatMessage(
+        '🧑‍🌾 Köylü: Merhaba Steve! Köyümüz çok sakin ve güzel — komutlar için /yardım yazabilirsin.',
+        'npc',
+      );
+    } else {
+      this.addChatMessage('🧑‍🌾 Köylü: Harika bir macera günü! Yardım için /yardım yazabilirsin.', 'npc');
+    }
+  }
+
+  private addInv(blockId: number, delta: number, silent = false): void {
     this.inventory.set(blockId, (this.inventory.get(blockId) ?? 0) + delta);
     if (delta > 0) {
       this.ensureBlockInHotbar(blockId);
+      if (!silent && this.isPlaying) {
+        const def = getBlockDef(blockId);
+        if (def) {
+          this.showLootGain(def.name, def.color, delta, this.textures.iconDataUrls.get(blockId));
+        }
+      }
     }
   }
 
   private returnCraftPadToBag(): void {
     for (const id of this.craftPad) {
-      this.addInv(id, 1);
+      this.addInv(id, 1, true);
     }
     this.craftPad = [];
   }
@@ -2003,7 +2274,7 @@ export class FunTEGame {
         slot.appendChild(img);
         slot.addEventListener('click', () => {
           this.craftPad.splice(i, 1);
-          this.addInv(bid, 1);
+          this.addInv(bid, 1, true);
           this.refreshHUD();
           this.renderCraftGrid(atTable);
         });
@@ -2035,6 +2306,9 @@ export class FunTEGame {
     craftBtn.addEventListener('click', () => {
       if (!result) return;
       result.apply();
+      if (/Kazma|Kılıç|Balyoz/.test(result.label)) {
+        this.showLootGain(result.label, 0x38bdf8, 1);
+      }
       this.craftPad = [];
       playCraftSound();
       this.refreshHUD();
@@ -2340,6 +2614,7 @@ export class FunTEGame {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
             this.unlockedWoodSword = true;
             playCraftSound();
+            this.showLootGain('Tahta Kılıç', 0xcfa062, 1, this.textures.toolIcons.woodSword);
             equipSword('wood', 'Tahta Kılıç');
           } else {
             this.showToast('Tahta Kılıç için 1 Odun + 1 Tahta toplayıp Çalışma Masasında (C) üret!');
@@ -2363,6 +2638,7 @@ export class FunTEGame {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
             this.unlockedStoneSword = true;
             playCraftSound();
+            this.showLootGain('Taş Kılıç', 0x94a3b8, 1, this.textures.toolIcons.stoneSword);
             equipSword('stone', 'Taş Kılıç');
           } else {
             this.showToast('Taş Kılıç için 1 Taş + 1 Tahta toplayıp Çalışma Masasında (C) üret!');
@@ -2386,6 +2662,7 @@ export class FunTEGame {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
             this.unlockedIronSword = true;
             playCraftSound();
+            this.showLootGain('Demir Kılıç', 0xf1f5f9, 1, this.textures.toolIcons.ironSword);
             equipSword('iron', 'Demir Kılıç');
           } else {
             this.showToast('Demir Kılıç için 1 Demir + 1 Tahta toplayıp Çalışma Masasında (C) üret!');
@@ -2409,6 +2686,7 @@ export class FunTEGame {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
             this.unlockedGoldSword = true;
             playCraftSound();
+            this.showLootGain('Altın Kılıç', 0xfacc15, 1, this.textures.toolIcons.goldSword);
             equipSword('gold', 'Altın Kılıç');
           } else {
             this.showToast('Altın Kılıç için 1 Altın + 1 Tahta toplayıp Çalışma Masasında (C) üret!');
@@ -2432,6 +2710,7 @@ export class FunTEGame {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
             this.unlockedDiamondSword = true;
             playCraftSound();
+            this.showLootGain('Elmas Kılıç', 0x22d3ee, 1, this.textures.toolIcons.diamondSword);
             equipSword('diamond', 'Elmas Kılıç');
           } else {
             this.showToast('Elmas Kılıç için madenden 1 Elmas + 1 Tahta topla!');
@@ -2463,6 +2742,7 @@ export class FunTEGame {
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             playCraftSound();
+            this.showLootGain('Tahta Kazma', 0xcfa062, 1, this.textures.toolIcons.woodenPickaxe);
             this.refreshHUD();
             this.renderInventoryModal();
             this.showToast('⛏️ Tahta Kazma üretildi ve Steve’in eline verildi!');
@@ -2503,6 +2783,7 @@ export class FunTEGame {
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             playCraftSound();
+            this.showLootGain('Taş Kazma', 0x94a3b8, 1, this.textures.toolIcons.stonePickaxe);
             this.refreshHUD();
             this.renderInventoryModal();
             this.showToast('⛏️ Taş Kazma üretildi! Artık Demir ve Bakır kazabilirsin!');
@@ -2536,6 +2817,7 @@ export class FunTEGame {
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             playCraftSound();
+            this.showLootGain('Demir Kazma', 0xe2e8f0, 1, this.textures.toolIcons.ironPickaxe);
             this.refreshHUD();
             this.renderInventoryModal();
             this.showToast('⛏️ Demir Kazma üretildi! Artık Elmas ve Altın kazabilirsin!');
@@ -2569,6 +2851,7 @@ export class FunTEGame {
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             playCraftSound();
+            this.showLootGain('Elmas Kazma', 0x22d3ee, 1, this.textures.toolIcons.diamondPickaxe);
             this.refreshHUD();
             this.renderInventoryModal();
             this.showToast('💎 Elmas Kazma üretildi! Artık Obsidyen bile kırabilirsin!');
@@ -2808,6 +3091,76 @@ export class FunTEGame {
     this.minimapWrap.classList.toggle('expanded');
   }
 
+  private loadAdminRequests(): void {
+    try {
+      const raw = window.localStorage.getItem('funcraft_admin_requests');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          this.adminRequests = parsed.filter((x): x is string => typeof x === 'string').slice(0, 12);
+        }
+      }
+    } catch {
+      this.adminRequests = [];
+    }
+    this.renderAdminRequests();
+  }
+
+  private renderAdminRequests(): void {
+    this.adminRequestList.innerHTML = '';
+    for (const req of this.adminRequests) {
+      const item = document.createElement('div');
+      item.className = 'admin-req-item';
+      item.textContent = `📩 "${req}" — ⏳ Admin onayı bekleniyor`;
+      this.adminRequestList.appendChild(item);
+    }
+  }
+
+  private submitAdminRequest(rawText: string): void {
+    const text = rawText.trim();
+    if (!text) return;
+    this.adminRequests.unshift(text);
+    this.adminRequests = this.adminRequests.slice(0, 12);
+    try {
+      window.localStorage.setItem('funcraft_admin_requests', JSON.stringify(this.adminRequests));
+    } catch {
+      // Depolama doluysa bellekten devam et
+    }
+    this.renderAdminRequests();
+    this.adminRequestInput.value = '';
+    if (this.isPlaying) {
+      this.addChatMessage(`👑 Admin İsteği gönderildi: "${text}"`, 'system');
+    }
+    this.showToast(`📩 İsteğin Admin’e iletildi: "${text}"`);
+  }
+
+  private triggerInstallPrompt(): void {
+    if (this.deferredInstallPrompt) {
+      void this.deferredInstallPrompt.prompt();
+      this.deferredInstallPrompt = null;
+      return;
+    }
+    this.showToast('📲 Tarayıcının adres çubuğundaki "Yükle" simgesinden Fun-Craft’ı cihazına indirebilirsin!');
+  }
+
+  private openSettingsModal(showAdminBox = false): void {
+    this.modalOpen = true;
+    this.keys.clear();
+    this.craftModal.classList.add('hidden');
+    this.chestModal.classList.add('hidden');
+    this.invModal.classList.add('hidden');
+    this.settingsModal.classList.remove('hidden');
+    this.btnSetLangTr.classList.toggle('active', this.lang === 'tr');
+    this.btnSetLangEn.classList.toggle('active', this.lang === 'en');
+    this.btnSetModeNormal.classList.toggle('active', !this.isCreative && !this.isHardcore);
+    this.btnSetModeCreative.classList.toggle('active', this.isCreative);
+    this.adminRequestBox.classList.toggle('hidden', !showAdminBox);
+    this.loadAdminRequests();
+    if (showAdminBox) {
+      this.adminRequestInput.focus();
+    }
+  }
+
   private closeModals(): void {
     this.returnCraftPadToBag();
     this.modalOpen = false;
@@ -2819,6 +3172,7 @@ export class FunTEGame {
     this.craftModal.classList.add('hidden');
     this.chestModal.classList.add('hidden');
     this.invModal.classList.add('hidden');
+    this.settingsModal.classList.add('hidden');
     this.refreshHUD();
   }
 
@@ -2879,13 +3233,103 @@ export class FunTEGame {
     window.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: true });
 
+    window.addEventListener('beforeinstallprompt', (e: Event) => {
+      e.preventDefault();
+      this.deferredInstallPrompt = e as unknown as { prompt: () => Promise<void> };
+    });
+
+    this.chatWrapEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.chatFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleChatSubmit(this.chatInputEl.value);
+      this.chatInputEl.value = '';
+      this.chatInputEl.blur();
+    });
+    this.chatInputEl.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.code === 'Escape') {
+        this.chatInputEl.blur();
+      }
+    });
+
     this.btnPlay.addEventListener('click', () => this.startGame());
+    this.btnMenuAdminReq.addEventListener('click', () => this.openSettingsModal(true));
+    this.btnSettings.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.openSettingsModal(false);
+    });
+    this.btnSettingsClose.addEventListener('click', () => this.closeModals());
+    this.btnSetLangTr.addEventListener('click', () => {
+      this.setLanguage('tr');
+      this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
+    });
+    this.btnSetLangEn.addEventListener('click', () => {
+      this.setLanguage('en');
+      this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
+    });
+    this.btnSetModeNormal.addEventListener('click', () => {
+      this.isCreative = false;
+      this.isHardcore = false;
+      this.btnModeNormal.classList.add('active');
+      this.btnModeCreative.classList.remove('active');
+      this.btnModeHardcore.classList.remove('active');
+      this.refreshHUD();
+      this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
+      this.showToast('🌿 Normal hayatta kalma moduna geçildi!');
+    });
+    this.btnSetModeCreative.addEventListener('click', () => {
+      this.isCreative = true;
+      this.isHardcore = false;
+      this.btnModeCreative.classList.add('active');
+      this.btnModeNormal.classList.remove('active');
+      this.btnModeHardcore.classList.remove('active');
+      this.refreshHUD();
+      this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
+      this.showToast('✨ Yaratıcılık modu açıldı (Ölümsüzsün)!');
+    });
+    this.btnSetSound.addEventListener('click', () => {
+      const muted = toggleSoundMuted();
+      this.btnSound.textContent = muted ? '🔇 Sessiz' : '🔊 Ses';
+      this.btnSetSound.textContent = muted ? '🔇 Ses Kapalı' : '🔊 Ses Açık';
+    });
+    this.btnSetCam.addEventListener('click', () => this.cycleCameraMode());
+    this.btnSetMap.addEventListener('click', () => this.toggleMapExpand());
+    this.btnSetMenu.addEventListener('click', () => {
+      this.closeModals();
+      this.hudTop.classList.add('hidden');
+      this.hotbarWrap.classList.add('hidden');
+      this.minimapWrap.classList.add('hidden');
+      this.lootFeedEl.classList.add('hidden');
+      this.chatWrapEl.classList.add('hidden');
+      this.dragonBarWrap.classList.add('hidden');
+      this.crosshairEl.classList.add('hidden');
+      this.isPlaying = false;
+      this.menuOverlay.classList.remove('hidden');
+    });
+    this.btnAdminRequest.addEventListener('click', () => {
+      this.adminRequestBox.classList.remove('hidden');
+      this.adminRequestInput.focus();
+    });
+    this.adminRequestForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submitAdminRequest(this.adminRequestInput.value);
+    });
+    this.adminRequestInput.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.code === 'Escape') {
+        this.closeModals();
+      }
+    });
+    this.btnInstall.addEventListener('click', () => this.triggerInstallPrompt());
     this.btnRespawn.addEventListener('click', () => this.respawnPlayer());
     this.btnVictoryMenu.addEventListener('click', () => {
       this.victoryOverlay.classList.add('hidden');
       this.hudTop.classList.add('hidden');
       this.hotbarWrap.classList.add('hidden');
       this.minimapWrap.classList.add('hidden');
+      this.lootFeedEl.classList.add('hidden');
+      this.chatWrapEl.classList.add('hidden');
+      this.settingsModal.classList.add('hidden');
       this.dragonBarWrap.classList.add('hidden');
       this.crosshairEl.classList.add('hidden');
       this.isPlaying = false;
@@ -2980,12 +3424,18 @@ export class FunTEGame {
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
-    if (document.activeElement === this.seedInput) return;
+    if (
+      document.activeElement === this.seedInput ||
+      document.activeElement === this.chatInputEl ||
+      document.activeElement === this.adminRequestInput
+    ) {
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
     }
 
-    if (!this.isPlaying && (e.code === 'Space' || e.code === 'Enter')) {
+    if (!this.isPlaying && !this.modalOpen && (e.code === 'Space' || e.code === 'Enter')) {
       this.startGame();
       return;
     }
@@ -2996,6 +3446,22 @@ export class FunTEGame {
     if (this.modalOpen && e.code === 'Escape') {
       this.closeModals();
       return;
+    }
+
+    if (this.isPlaying && !this.isDead && !this.modalOpen) {
+      if (e.code === 'KeyT') {
+        e.preventDefault();
+        this.keys.clear();
+        this.chatInputEl.focus();
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        this.keys.clear();
+        this.chatInputEl.focus();
+        this.chatInputEl.value = '/';
+        return;
+      }
     }
 
     this.keys.add(e.code);
@@ -3026,6 +3492,8 @@ export class FunTEGame {
       this.openInventoryModal();
     } else if (e.code === 'KeyM') {
       this.toggleMapExpand();
+    } else if (e.code === 'KeyO') {
+      this.openSettingsModal(false);
     } else if (e.code === 'KeyG') {
       this.showToast('🍎 Yemek yemek için havaya (gökyüzüne) basılı tut!');
     } else if (e.code.startsWith('Digit')) {
@@ -3262,10 +3730,12 @@ export class FunTEGame {
             }
             if (hitAnimal.kind === 'chicken') {
               this.eggsCollected += 1;
+              this.showLootGain('Yumurta', 0xfef3c7, 1);
               this.refreshHUD();
               this.showToast('🍗 Tavuk yenildi! +1 Yumurta çıktı!');
             } else if (hitAnimal.kind === 'cow' || hitAnimal.kind === 'pig' || hitAnimal.kind === 'sheep') {
               this.omeletsCollected += 1;
+              this.showLootGain('Yemek', 0xf59e0b, 1);
               this.refreshHUD();
               this.showToast('🥩 Hayvan yenildi! +1 Yemek çıktı!');
             } else if (hitAnimal.kind === 'panda') {
@@ -3509,6 +3979,7 @@ export class FunTEGame {
     }
     this.inventory.set(clickedId, (this.inventory.get(clickedId) ?? 0) + 1);
     this.ensureBlockInHotbar(clickedId);
+    this.showLootGain(def.name, def.color, 1, this.textures.iconDataUrls.get(clickedId));
     this.minimapDirty = true;
     this.rebuildChunkAndNeighbors(coord.x, coord.z);
     this.spawnParticles(coord.x + 0.5, coord.y + 0.5, coord.z + 0.5, def.color, 9);
@@ -3517,6 +3988,7 @@ export class FunTEGame {
     if (clickedId === BLOCK_ID.LEAVES || clickedId === BLOCK_ID.PINE_LEAVES) {
       if (Math.random() < 0.5) {
         this.applesCollected += 1;
+        this.showLootGain('Elma', 0xef4444, 1);
         this.showToast('🍎 Yapraktan Elma düştü! Havaya basılı tutarak yiyebilirsin!');
       } else {
         this.addInv(BLOCK_ID.SAPLING, 1);
@@ -3927,6 +4399,9 @@ export class FunTEGame {
     this.hudTop.classList.add('hidden');
     this.hotbarWrap.classList.add('hidden');
     this.minimapWrap.classList.add('hidden');
+    this.lootFeedEl.classList.add('hidden');
+    this.chatWrapEl.classList.add('hidden');
+    this.settingsModal.classList.add('hidden');
     this.dragonBarWrap.classList.add('hidden');
     this.crosshairEl.classList.add('hidden');
     this.craftModal.classList.add('hidden');
@@ -5105,6 +5580,7 @@ export class FunTEGame {
         this.scene.remove(egg.mesh);
         this.eggs.splice(i, 1);
         this.eggsCollected += 1;
+        this.showLootGain('Yumurta', 0xfef3c7, 1);
         this.refreshHUD();
         playEggSound();
         this.showToast(`🥚 Yumurta topladın! Toplam: ${this.eggsCollected}`);
