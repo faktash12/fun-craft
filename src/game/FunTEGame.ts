@@ -43,6 +43,7 @@ import {
   createSpiderModel,
   createSteveModel,
   createVillagerModel,
+  createWardenModel,
   createZombieModel,
 } from './models3d';
 
@@ -163,12 +164,12 @@ interface Coord {
 }
 
 type CameraMode = 'back' | 'side' | 'first';
-type PickaxeTier = 0 | 1 | 2 | 3; // 0: El, 1: Tahta, 2: Taş, 3: Demir Kazma
+type PickaxeTier = 0 | 1 | 2 | 3 | 4; // 0: El, 1: Tahta, 2: Taş, 3: Demir, 4: Elmas Kazma
 type SwordTier = 'none' | 'wood' | 'stone' | 'iron' | 'gold' | 'diamond';
 
 const MAX_REACH = 6.5;
 const MAX_HP = 10;
-const MAX_HUNGER = 5;
+const MAX_HUNGER = 10;
 const MAX_OXYGEN = 10;
 const DRAGON_RESPAWN_MS = 90 * 60 * 1000; // 1.5 saat (1-2 saat arası yeniden doğma)
 
@@ -223,6 +224,7 @@ export class FunTEGame {
   private playerZ = 0.5;
   private playerVy = 0;
   private playerOnGround = false;
+  private jumpsUsed = 0;
   private walkPhase = 0;
   private armSwingUntil = 0;
   private camYaw = Math.PI;
@@ -241,6 +243,7 @@ export class FunTEGame {
   private lastSplashAt = 0;
   private enderDragon: EnderDragon3D | null = null;
   private pickaxeTier: PickaxeTier = 0;
+  private unlockedPickaxeTier: PickaxeTier = 0;
   private activeSword: SwordTier = 'none';
   private unlockedWoodSword = false;
   private unlockedStoneSword = false;
@@ -336,6 +339,7 @@ export class FunTEGame {
   private readonly statHungerEl = document.getElementById('stat-hunger')!;
   private readonly statOxygenEl = document.getElementById('stat-oxygen')!;
   private readonly dragonBarWrap = document.getElementById('dragon-bar-wrap')!;
+  private readonly dragonBarLabel = document.getElementById('dragon-bar-label')!;
   private readonly dragonBarFill = document.getElementById('dragon-bar-fill')!;
   private readonly statToolEl = document.getElementById('stat-tool')!;
   private readonly statFoodEl = document.getElementById('stat-food')!;
@@ -521,7 +525,8 @@ export class FunTEGame {
     this.pendingSaplings.length = 0;
     this.dragonEggUnclaimed = false;
     this.dragonRespawnAt = 0;
-    this.pickaxeTier = this.isSecretGodMode ? 3 : 0;
+    this.pickaxeTier = this.isSecretGodMode ? 4 : 0;
+    this.unlockedPickaxeTier = this.isSecretGodMode ? 4 : 0;
     this.activeSword = this.isSecretGodMode ? 'diamond' : 'none';
     this.unlockedWoodSword = this.isSecretGodMode;
     this.unlockedStoneSword = this.isSecretGodMode;
@@ -564,6 +569,7 @@ export class FunTEGame {
     this.playerY = this.world.spawnPos.y;
     this.playerZ = this.world.spawnPos.z;
     this.playerVy = 0;
+    this.jumpsUsed = 0;
     this.steveMesh.position.set(this.playerX, this.playerY, this.playerZ);
 
     this.syncChunks(25);
@@ -968,13 +974,13 @@ export class FunTEGame {
 
   private spawnAnimals(): void {
     const meta: Record<AnimalSpawn['kind'], { speed: number; sound: string; factory: () => THREE.Group }> = {
-      chicken: { speed: 0.65, sound: 'Gıt gıt! 🐔', factory: createChickenModel },
-      cow: { speed: 0.50, sound: 'Möö! 🐄', factory: createCowModel },
-      sheep: { speed: 0.55, sound: 'Mee! 🐑', factory: createSheepModel },
-      pig: { speed: 0.55, sound: 'Oink! 🐷', factory: createPigModel },
-      dog: { speed: 1.15, sound: 'Hav hav! 🐶', factory: createDogModel },
-      cat: { speed: 0.85, sound: 'Miyav! 🐱', factory: createCatModel },
-      panda: { speed: 0.45, sound: 'Mırıl mırıl! 🐼', factory: createPandaModel },
+      chicken: { speed: 0.36, sound: 'Gıt gıt! 🐔', factory: createChickenModel },
+      cow: { speed: 0.28, sound: 'Möö! 🐄', factory: createCowModel },
+      sheep: { speed: 0.30, sound: 'Mee! 🐑', factory: createSheepModel },
+      pig: { speed: 0.30, sound: 'Oink! 🐷', factory: createPigModel },
+      dog: { speed: 0.68, sound: 'Hav hav! 🐶', factory: createDogModel },
+      cat: { speed: 0.45, sound: 'Miyav! 🐱', factory: createCatModel },
+      panda: { speed: 0.26, sound: 'Mırıl mırıl! 🐼', factory: createPandaModel },
     };
 
     const now = performance.now();
@@ -986,8 +992,7 @@ export class FunTEGame {
       mesh.userData = { entityType: 'animal', index: i };
       this.scene.add(mesh);
 
-      const animalHp =
-        sp.kind === 'cow' || sp.kind === 'panda' ? 8 : sp.kind === 'chicken' || sp.kind === 'cat' ? 4 : 6;
+      const animalHp = 10;
       this.animals.push({
         kind: sp.kind,
         mesh,
@@ -1059,6 +1064,7 @@ export class FunTEGame {
       creeper: createCreeperModel,
       enderman: createEndermanModel,
       blaze: createBlazeModel,
+      warden: createWardenModel,
     };
 
     const now = performance.now();
@@ -1070,13 +1076,15 @@ export class FunTEGame {
       this.scene.add(mesh);
 
       const maxHp =
-        sp.kind === 'enderman'
-          ? 14
-          : sp.kind === 'blaze'
-            ? 10
-            : sp.kind === 'cave_spider'
-              ? 6
-              : 8;
+        sp.kind === 'warden'
+          ? 500
+          : sp.kind === 'enderman'
+            ? 14
+            : sp.kind === 'blaze'
+              ? 10
+              : sp.kind === 'cave_spider'
+                ? 6
+                : 8;
       this.monsters.push({
         kind: sp.kind,
         mesh,
@@ -1111,8 +1119,8 @@ export class FunTEGame {
     this.enderDragon = {
       mesh,
       active: true,
-      hp: 20,
-      maxHp: 20,
+      hp: 100,
+      maxHp: 100,
       angle: 0,
       swoopPhase: 0,
       x: 0,
@@ -1124,13 +1132,37 @@ export class FunTEGame {
   }
 
   private updateDragonBar(): void {
-    if (!this.enderDragon || !this.enderDragon.active || this.dimension !== 'end' || !this.isPlaying) {
+    if (!this.isPlaying) {
       this.dragonBarWrap.classList.add('hidden');
       return;
     }
-    this.dragonBarWrap.classList.remove('hidden');
-    const pct = Math.max(0, Math.min(100, (this.enderDragon.hp / this.enderDragon.maxHp) * 100));
-    this.dragonBarFill.style.width = `${pct}%`;
+    if (this.dimension === 'end' && this.enderDragon && this.enderDragon.active) {
+      this.dragonBarWrap.classList.remove('hidden');
+      this.dragonBarWrap.style.borderColor = '#a855f7';
+      this.dragonBarLabel.textContent = `🐉 Ender Ejderhası — ❤️ ${this.enderDragon.hp} / ${this.enderDragon.maxHp}`;
+      const pct = Math.max(0, Math.min(100, (this.enderDragon.hp / this.enderDragon.maxHp) * 100));
+      this.dragonBarFill.style.width = `${pct}%`;
+      this.dragonBarFill.style.background = 'linear-gradient(90deg, #9333ea, #e879f9)';
+      return;
+    }
+    if (this.dimension === 'overworld') {
+      const warden = this.monsters.find(
+        (m) =>
+          m.kind === 'warden' &&
+          m.active &&
+          Math.hypot(m.x - this.playerX, m.y - this.playerY, m.z - this.playerZ) <= 22,
+      );
+      if (warden) {
+        this.dragonBarWrap.classList.remove('hidden');
+        this.dragonBarWrap.style.borderColor = '#06b6d4';
+        this.dragonBarLabel.textContent = `🌑 Warden — ❤️ ${warden.hp} / ${warden.maxHp}`;
+        const pct = Math.max(0, Math.min(100, (warden.hp / warden.maxHp) * 100));
+        this.dragonBarFill.style.width = `${pct}%`;
+        this.dragonBarFill.style.background = 'linear-gradient(90deg, #0e7490, #22d3ee)';
+        return;
+      }
+    }
+    this.dragonBarWrap.classList.add('hidden');
   }
 
   private buildHotbarUI(): void {
@@ -1194,14 +1226,14 @@ export class FunTEGame {
       selectedCnt > 0 ? (getBlockDef(selectedId)?.name ?? '') : 'Boş'
     }`;
 
-    const fullHearts = Math.ceil(this.hp / 2);
+    const fullHearts = Math.max(0, Math.min(MAX_HP, Math.ceil(this.hp)));
     this.statHeartsEl.textContent = this.isImmortal
-      ? '💖💖💖💖💖 ✨'
-      : '❤️'.repeat(Math.max(0, fullHearts)) + '🖤'.repeat(Math.max(0, 5 - fullHearts));
+      ? '💖'.repeat(MAX_HP) + ' ✨'
+      : '❤️'.repeat(fullHearts) + '🖤'.repeat(MAX_HP - fullHearts);
 
-    const fullHunger = this.hunger;
+    const fullHunger = Math.max(0, Math.min(MAX_HUNGER, Math.floor(this.hunger)));
     this.statHungerEl.textContent =
-      '🍗'.repeat(Math.max(0, fullHunger)) + '🦴'.repeat(Math.max(0, 5 - fullHunger));
+      '🍗'.repeat(fullHunger) + '🦴'.repeat(MAX_HUNGER - fullHunger);
 
     const showOxy = this.headUnderwater || this.oxygen < MAX_OXYGEN;
     this.statOxygenEl.classList.toggle('hidden', !showOxy);
@@ -1224,13 +1256,15 @@ export class FunTEGame {
       ? '🔨 Süper Balyoz'
       : this.activeSword !== 'none'
         ? swordLabels[this.activeSword]
-        : this.pickaxeTier === 3
-          ? '⛏️ Demir Kazma'
-          : this.pickaxeTier === 2
-            ? '⛏️ Taş Kazma'
-            : this.pickaxeTier === 1
-              ? '⛏️ Tahta Kazma'
-              : '✋ El';
+        : this.pickaxeTier === 4
+          ? '⛏️ Elmas Kazma'
+          : this.pickaxeTier === 3
+            ? '⛏️ Demir Kazma'
+            : this.pickaxeTier === 2
+              ? '⛏️ Taş Kazma'
+              : this.pickaxeTier === 1
+                ? '⛏️ Tahta Kazma'
+                : '✋ El';
     this.statToolEl.textContent = toolLabel;
     this.updateSteveHeldTool();
 
@@ -1263,6 +1297,7 @@ export class FunTEGame {
           woodenPickaxeMesh: THREE.Group;
           stonePickaxeMesh: THREE.Group;
           ironPickaxeMesh: THREE.Group;
+          diamondPickaxeMesh: THREE.Group;
           woodSwordMesh: THREE.Group;
           stoneSwordMesh: THREE.Group;
           ironSwordMesh: THREE.Group;
@@ -1280,6 +1315,7 @@ export class FunTEGame {
     tools.goldSwordMesh.visible = sw === 'gold';
     tools.diamondSwordMesh.visible = sw === 'diamond';
     const showPick = !this.hasSledgehammer && sw === 'none';
+    tools.diamondPickaxeMesh.visible = showPick && this.pickaxeTier === 4;
     tools.ironPickaxeMesh.visible = showPick && this.pickaxeTier === 3;
     tools.stonePickaxeMesh.visible = showPick && this.pickaxeTier === 2;
     tools.woodenPickaxeMesh.visible = showPick && this.pickaxeTier === 1;
@@ -1323,29 +1359,38 @@ export class FunTEGame {
       return false;
     }
     if (blockId === BLOCK_ID.WATER || blockId === BLOCK_ID.LAVA) return true;
-    if (this.hasSledgehammer) return true;
+    if (this.isCreative || this.hasSledgehammer) return true;
+
+    const activePick = this.activeSword === 'none' ? this.pickaxeTier : 0;
     if (
       blockId === BLOCK_ID.STONE ||
       blockId === BLOCK_ID.COAL_ORE ||
-      blockId === BLOCK_ID.COPPER_ORE ||
-      blockId === BLOCK_ID.IRON_ORE ||
-      blockId === BLOCK_ID.BRICK ||
-      blockId === BLOCK_ID.IRON_SHEET ||
       blockId === BLOCK_ID.NETHERRACK ||
       blockId === BLOCK_ID.END_STONE ||
-      blockId === BLOCK_ID.CONCRETE
+      blockId === BLOCK_ID.BRICK ||
+      blockId === BLOCK_ID.CONCRETE ||
+      blockId === BLOCK_ID.LANTERN
     ) {
-      return this.pickaxeTier >= 1;
+      return activePick >= 1;
+    }
+    if (
+      blockId === BLOCK_ID.IRON_ORE ||
+      blockId === BLOCK_ID.COPPER_ORE ||
+      blockId === BLOCK_ID.LAPIS_ORE ||
+      blockId === BLOCK_ID.IRON_SHEET
+    ) {
+      return activePick >= 2;
     }
     if (
       blockId === BLOCK_ID.GOLD_ORE ||
-      blockId === BLOCK_ID.LAPIS_ORE ||
-      blockId === BLOCK_ID.EMERALD_ORE ||
       blockId === BLOCK_ID.DIAMOND_ORE ||
-      blockId === BLOCK_ID.OBSIDIAN ||
+      blockId === BLOCK_ID.EMERALD_ORE ||
       blockId === BLOCK_ID.GOLD_BLOCK
     ) {
-      return this.pickaxeTier >= 2;
+      return activePick >= 3;
+    }
+    if (blockId === BLOCK_ID.OBSIDIAN) {
+      return activePick >= 4;
     }
     return true;
   }
@@ -1436,6 +1481,7 @@ export class FunTEGame {
       );
     }
     this.playerVy = 0;
+    this.jumpsUsed = 0;
     this.syncChunks(25);
     this.updateNearestTorchLights(true);
     this.spawnMonsters();
@@ -1500,6 +1546,7 @@ export class FunTEGame {
     this.playerY = this.overworld.spawnPos.y;
     this.playerZ = this.overworld.spawnPos.z;
     this.playerVy = 0;
+    this.jumpsUsed = 0;
     this.minimapDirty = true;
     this.lastMinimapX = Number.NaN;
     this.lastMinimapZ = Number.NaN;
@@ -1563,7 +1610,7 @@ export class FunTEGame {
       this.btnRespawn.textContent = this.isHardcore ? '🌍 Yeni Dünya Başlat' : '🔄 Yeniden Doğ';
       this.deathOverlay.classList.remove('hidden');
     } else {
-      this.showToast(`${reason} (-${Math.ceil(dmg / 2)} ❤️)`);
+      this.showToast(`${reason} (-${dmg} ❤️)`);
     }
   }
 
@@ -1574,11 +1621,11 @@ export class FunTEGame {
     }
     if (this.omeletsCollected > 0) {
       this.omeletsCollected -= 1;
-      this.hunger = Math.min(MAX_HUNGER, this.hunger + 3);
-      this.hp = Math.min(MAX_HP, this.hp + 6);
+      this.hunger = Math.min(MAX_HUNGER, this.hunger + 4);
+      this.hp = Math.min(MAX_HP, this.hp + 4);
       playEggSound();
       this.refreshHUD();
-      this.showToast('🍳 Omlet yedin! (+3 ❤️ ve +3 🍗)');
+      this.showToast('🍳 Omlet yedin! (+4 ❤️ ve +4 🍗)');
       return;
     }
     if (this.applesCollected > 0) {
@@ -1587,16 +1634,16 @@ export class FunTEGame {
       this.hp = Math.min(MAX_HP, this.hp + 2);
       playEggSound();
       this.refreshHUD();
-      this.showToast('🍎 Elma yedin! (+1 ❤️ ve +2 🍗)');
+      this.showToast('🍎 Elma yedin! (+2 ❤️ ve +2 🍗)');
       return;
     }
     if (this.eggsCollected > 0) {
       this.eggsCollected -= 1;
-      this.hunger = Math.min(MAX_HUNGER, this.hunger + 1);
-      this.hp = Math.min(MAX_HP, this.hp + 2);
+      this.hunger = Math.min(MAX_HUNGER, this.hunger + 2);
+      this.hp = Math.min(MAX_HP, this.hp + 1);
       playEggSound();
       this.refreshHUD();
-      this.showToast('🥚 Yumurta yedin! (+1 ❤️ ve +1 🍗)');
+      this.showToast('🥚 Yumurta yedin! (+1 ❤️ ve +2 🍗)');
       return;
     }
     this.showToast('Yemeğin yok! Ağaç yaprağından Elma veya tavuktan Yumurta topla!');
@@ -1728,7 +1775,19 @@ export class FunTEGame {
         return {
           label: '⛏️ Tahta Kazma',
           apply: () => {
-            this.pickaxeTier = Math.max(this.pickaxeTier, 1) as PickaxeTier;
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 1) as PickaxeTier;
+            this.pickaxeTier = 1;
+            this.activeSword = 'none';
+            this.hasSledgehammer = false;
+          },
+        };
+      }
+      if (countOf(BLOCK_ID.DIAMOND_ORE) === 2) {
+        return {
+          label: '⛏️ Elmas Kazma',
+          apply: () => {
+            this.unlockedPickaxeTier = 4;
+            this.pickaxeTier = 4;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
           },
@@ -1765,6 +1824,7 @@ export class FunTEGame {
       return {
         label: '⛏️ Tahta Kazma (2 Blok Özel)',
         apply: () => {
+          this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 1) as PickaxeTier;
           this.pickaxeTier = Math.max(this.pickaxeTier, 1) as PickaxeTier;
           this.activeSword = 'none';
         },
@@ -1789,11 +1849,23 @@ export class FunTEGame {
           },
         };
       }
+      if (countOf(BLOCK_ID.DIAMOND_ORE) >= 2) {
+        return {
+          label: '⛏️ Elmas Kazma (Obsidyen kırar!)',
+          apply: () => {
+            this.unlockedPickaxeTier = 4;
+            this.pickaxeTier = 4;
+            this.activeSword = 'none';
+            this.hasSledgehammer = false;
+          },
+        };
+      }
       if (countOf(BLOCK_ID.IRON_ORE) + countOf(BLOCK_ID.IRON_INGOT) >= 2) {
         return {
-          label: '⛏️ Demir Kazma',
+          label: '⛏️ Demir Kazma (Elmas/Altın kırar!)',
           apply: () => {
-            this.pickaxeTier = 3;
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 3) as PickaxeTier;
+            this.pickaxeTier = Math.max(this.pickaxeTier, 3) as PickaxeTier;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
           },
@@ -1801,8 +1873,9 @@ export class FunTEGame {
       }
       if (countOf(BLOCK_ID.STONE) >= 2 || countOf(BLOCK_ID.CONCRETE) >= 2) {
         return {
-          label: '⛏️ Taş Kazma (Elmas kırar!)',
+          label: '⛏️ Taş Kazma (Demir/Bakır kırar!)',
           apply: () => {
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 2) as PickaxeTier;
             this.pickaxeTier = Math.max(this.pickaxeTier, 2) as PickaxeTier;
             this.activeSword = 'none';
           },
@@ -2047,6 +2120,7 @@ export class FunTEGame {
       { title: '⛏️ Taş Kazma', formula: '2 Taş + 1 Tahta', ingredients: [BLOCK_ID.STONE, BLOCK_ID.STONE, BLOCK_ID.PLANKS] },
       { title: '⚔️ Demir Kılıç', formula: '1 Demir + 1 Tahta', ingredients: [BLOCK_ID.IRON_ORE, BLOCK_ID.PLANKS] },
       { title: '⛏️ Demir Kazma', formula: '2 Demir + 1 Tahta', ingredients: [BLOCK_ID.IRON_ORE, BLOCK_ID.IRON_ORE, BLOCK_ID.PLANKS] },
+      { title: '💎 Elmas Kazma', formula: '2 Elmas', ingredients: [BLOCK_ID.DIAMOND_ORE, BLOCK_ID.DIAMOND_ORE] },
       { title: '⚔️ Altın Kılıç', formula: '1 Altın + 1 Tahta', ingredients: [BLOCK_ID.GOLD_ORE, BLOCK_ID.PLANKS] },
       { title: '⚔️ Elmas Kılıç', formula: '1 Elmas + 1 Tahta', ingredients: [BLOCK_ID.DIAMOND_ORE, BLOCK_ID.PLANKS] },
       { title: '🛏️ Yatak', formula: '3 Tahta', ingredients: [BLOCK_ID.PLANKS, BLOCK_ID.PLANKS, BLOCK_ID.PLANKS] },
@@ -2366,15 +2440,15 @@ export class FunTEGame {
       {
         name: 'Tahta Kazma',
         status:
-          this.pickaxeTier >= 1
-            ? '✅ Adet: 1 (Taş/Kömür/Bakır)'
+          this.unlockedPickaxeTier >= 1
+            ? '✅ Adet: 1 (Taş/Kömür/Nether)'
             : planksCount >= 2
               ? '🔨 Üret (2 Tahta)'
               : '🔒 Adet: 0 (2 Tahta)',
         icon: this.textures.toolIcons.woodenPickaxe,
         equipped: !this.hasSledgehammer && this.activeSword === 'none' && this.pickaxeTier === 1,
         onClick: () => {
-          if (this.pickaxeTier >= 1) {
+          if (this.unlockedPickaxeTier >= 1) {
             this.pickaxeTier = 1;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
@@ -2383,8 +2457,10 @@ export class FunTEGame {
             this.showToast('⛏️ Tahta Kazma eline alındı!');
           } else if (planksCount >= 2) {
             this.inventory.set(BLOCK_ID.PLANKS, planksCount - 2);
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 1) as PickaxeTier;
             this.pickaxeTier = 1;
             this.activeSword = 'none';
+            this.hasSledgehammer = false;
             playCraftSound();
             this.refreshHUD();
             this.renderInventoryModal();
@@ -2396,47 +2472,107 @@ export class FunTEGame {
       },
       {
         name: 'Taş Kazma',
-        status: this.pickaxeTier >= 2 ? '✅ Adet: 1 (Elmas/Altın)' : '🔒 Adet: 0 (Masada 2 Taş+Tahta)',
+        status:
+          this.unlockedPickaxeTier >= 2
+            ? '✅ Adet: 1 (Demir/Bakır/Lapis)'
+            : stoneCount >= 2 && planksCount >= 1
+              ? '🔨 Üret (2 Taş + 1 Tahta)'
+              : '🔒 Adet: 0 (2 Taş + 1 Tahta)',
         icon: this.textures.toolIcons.stonePickaxe,
         equipped: !this.hasSledgehammer && this.activeSword === 'none' && this.pickaxeTier === 2,
         onClick: () => {
-          if (this.pickaxeTier >= 2) {
+          if (this.unlockedPickaxeTier >= 2) {
+            this.pickaxeTier = 2;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             this.refreshHUD();
             this.renderInventoryModal();
+            this.showToast('⛏️ Taş Kazma eline alındı!');
+          } else if (stoneCount >= 2 && planksCount >= 1) {
+            const st = this.inventory.get(BLOCK_ID.STONE) ?? 0;
+            if (st >= 2) this.inventory.set(BLOCK_ID.STONE, st - 2);
+            else {
+              const rem = 2 - st;
+              this.inventory.set(BLOCK_ID.STONE, 0);
+              this.inventory.set(BLOCK_ID.CONCRETE, Math.max(0, (this.inventory.get(BLOCK_ID.CONCRETE) ?? 0) - rem));
+            }
+            this.inventory.set(BLOCK_ID.PLANKS, planksCount - 1);
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 2) as PickaxeTier;
+            this.pickaxeTier = 2;
+            this.activeSword = 'none';
+            this.hasSledgehammer = false;
+            playCraftSound();
+            this.refreshHUD();
+            this.renderInventoryModal();
+            this.showToast('⛏️ Taş Kazma üretildi! Artık Demir ve Bakır kazabilirsin!');
           } else {
-            this.showToast('Taş Kazmayı Çalışma Masasında (C) 2 Taş + 1 Tahta ile üretebilirsin!');
+            this.showToast('Taş Kazma için 2 Taş + 1 Tahta topla (veya C ile üret)!');
           }
         },
       },
       {
         name: 'Demir Kazma',
         status:
-          this.pickaxeTier >= 3
-            ? '✅ Adet: 1 (Süper Kazma)'
+          this.unlockedPickaxeTier >= 3
+            ? '✅ Adet: 1 (Elmas/Altın/Zümrüt)'
             : ironTotal >= 2
               ? '🔨 Üret (2 Demir)'
               : '🔒 Adet: 0 (2 Demir)',
         icon: this.textures.toolIcons.ironPickaxe,
         equipped: !this.hasSledgehammer && this.activeSword === 'none' && this.pickaxeTier === 3,
         onClick: () => {
-          if (this.pickaxeTier >= 3) {
+          if (this.unlockedPickaxeTier >= 3) {
+            this.pickaxeTier = 3;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             this.refreshHUD();
             this.renderInventoryModal();
+            this.showToast('⛏️ Demir Kazma eline alındı!');
           } else if (ironTotal >= 2) {
             consumeIron(2);
+            this.unlockedPickaxeTier = Math.max(this.unlockedPickaxeTier, 3) as PickaxeTier;
             this.pickaxeTier = 3;
             this.activeSword = 'none';
             this.hasSledgehammer = false;
             playCraftSound();
             this.refreshHUD();
             this.renderInventoryModal();
-            this.showToast('⛏️ Demir Kazma üretildi!');
+            this.showToast('⛏️ Demir Kazma üretildi! Artık Elmas ve Altın kazabilirsin!');
           } else {
             this.showToast('Demir Kazma için madenden 2 Demir cevheri kaz!');
+          }
+        },
+      },
+      {
+        name: 'Elmas Kazma',
+        status:
+          this.unlockedPickaxeTier >= 4
+            ? '✅ Adet: 1 (Obsidyen kırar)'
+            : diamondCount >= 2
+              ? '🔨 Üret (2 Elmas)'
+              : '🔒 Adet: 0 (2 Elmas)',
+        icon: this.textures.toolIcons.diamondPickaxe,
+        equipped: !this.hasSledgehammer && this.activeSword === 'none' && this.pickaxeTier === 4,
+        onClick: () => {
+          if (this.unlockedPickaxeTier >= 4) {
+            this.pickaxeTier = 4;
+            this.activeSword = 'none';
+            this.hasSledgehammer = false;
+            this.refreshHUD();
+            this.renderInventoryModal();
+            this.showToast('💎 Elmas Kazma eline alındı!');
+          } else if (diamondCount >= 2) {
+            this.inventory.set(BLOCK_ID.DIAMOND_ORE, diamondCount - 2);
+            this.unlockedPickaxeTier = 4;
+            this.pickaxeTier = 4;
+            this.activeSword = 'none';
+            this.hasSledgehammer = false;
+            playCraftSound();
+            this.refreshHUD();
+            this.renderInventoryModal();
+            this.showToast('💎 Elmas Kazma üretildi! Artık Obsidyen bile kırabilirsin!');
+          } else {
+            this.showToast('Elmas Kazma için madenden 2 Elmas topla!');
           }
         },
       },
@@ -2855,6 +2991,20 @@ export class FunTEGame {
     this.keys.add(e.code);
     if (!this.isPlaying || this.isDead || this.modalOpen) return;
 
+    if (e.code === 'Space' && !e.repeat && !this.inWater) {
+      if (this.playerOnGround) {
+        this.playerVy = 7.4;
+        this.playerOnGround = false;
+        this.jumpsUsed = 1;
+        playJumpSound();
+      } else if (this.jumpsUsed < 2) {
+        this.playerVy = 7.4;
+        this.jumpsUsed = 2;
+        playJumpSound();
+        this.spawnParticles(this.playerX, this.playerY + 0.1, this.playerZ, 0xe0f2fe, 6);
+      }
+    }
+
     if (e.code === 'KeyF') {
       this.placeMode = !this.placeMode;
       this.refreshHUD();
@@ -3080,21 +3230,15 @@ export class FunTEGame {
         }
       }
 
-      // 3. Hayvana saldırı (hayvanlar öldürülebilir)
+      // 3. Hayvana saldırı (hayvanlara vurunca zıplamaz, 10 canlıdır ve 3 vuruşta yenilir)
       const animalRoots = this.animals.map((a) => a.mesh);
       const aHits = this.raycaster.intersectObjects(animalRoots, true);
       if (aHits.length > 0 && aHits[0].distance <= MAX_REACH + 10) {
         const hitAnimal = this.findAnimalByChild(aHits[0].object);
         if (hitAnimal) {
-          const swordDmg: Record<SwordTier, number> = {
-            none: 1,
-            wood: 2,
-            stone: 2,
-            iron: 3,
-            gold: 3,
-            diamond: 4,
-          };
-          hitAnimal.hp -= swordDmg[this.activeSword];
+          const animalDmg = hitAnimal.hp > 6 ? 4 : 3;
+          hitAnimal.hp = Math.max(0, hitAnimal.hp - animalDmg);
+          hitAnimal.vy = Math.min(0, hitAnimal.vy);
           playMobBonkSound();
           this.spawnParticles(hitAnimal.x, hitAnimal.y + 0.7, hitAnimal.z, 0xf87171, 6);
           if (hitAnimal.hp <= 0) {
@@ -3123,7 +3267,7 @@ export class FunTEGame {
               this.showToast('🎉 Hayvan yenildi!');
             }
           } else {
-            this.showToast(`⚔️ Vurdun! Can: ${hitAnimal.hp}/${hitAnimal.maxHp}`);
+            this.showToast(`⚔️ Hayvana vurdun! Can: ${hitAnimal.hp}/${hitAnimal.maxHp}`);
           }
           return;
         }
@@ -3295,21 +3439,36 @@ export class FunTEGame {
   }
 
   private showUnbreakableToast(clickedId: number): void {
-    if (
+    const swordWarn =
+      this.activeSword !== 'none' && this.pickaxeTier > 0
+        ? ' (Elinde kılıç var — ••• içinden kazmanı seç!)'
+        : '';
+    if (clickedId === BLOCK_ID.OBSIDIAN) {
+      this.showToast(`🟣 Obsidyeni sadece Elmas Kazma (veya Balyoz) kırar!${swordWarn}`);
+    } else if (
+      clickedId === BLOCK_ID.GOLD_ORE ||
       clickedId === BLOCK_ID.DIAMOND_ORE ||
-      clickedId === BLOCK_ID.OBSIDIAN ||
-      clickedId === BLOCK_ID.LAPIS_ORE ||
       clickedId === BLOCK_ID.EMERALD_ORE ||
-      clickedId === BLOCK_ID.GOLD_ORE
+      clickedId === BLOCK_ID.GOLD_BLOCK
     ) {
-      this.showToast('🔵 Bu değerli maden için Taş Kazma (veya Demir Kazma) yapmalısın!');
+      this.showToast(`🔵 Elmas/Altın/Zümrüt için Demir Kazma (veya Elmas Kazma) gerekli!${swordWarn}`);
+    } else if (
+      clickedId === BLOCK_ID.IRON_ORE ||
+      clickedId === BLOCK_ID.COPPER_ORE ||
+      clickedId === BLOCK_ID.LAPIS_ORE ||
+      clickedId === BLOCK_ID.IRON_SHEET
+    ) {
+      this.showToast(`🔵 Demir/Bakır/Lapis için en az Taş Kazma gerekli (2 Taş + 1 Tahta)!${swordWarn}`);
     } else if (
       clickedId === BLOCK_ID.STONE ||
       clickedId === BLOCK_ID.COAL_ORE ||
-      clickedId === BLOCK_ID.COPPER_ORE ||
-      clickedId === BLOCK_ID.IRON_ORE
+      clickedId === BLOCK_ID.NETHERRACK ||
+      clickedId === BLOCK_ID.END_STONE ||
+      clickedId === BLOCK_ID.BRICK ||
+      clickedId === BLOCK_ID.CONCRETE ||
+      clickedId === BLOCK_ID.LANTERN
     ) {
-      this.showToast('🔵 Taş ve madenler için Tahta Kazma yapmalısın (••• veya C)!');
+      this.showToast(`🔵 Taş ve Kömür için Tahta Kazma yapmalısın (••• veya C)!${swordWarn}`);
     } else {
       this.showToast('🔵 Bu blok kırılamaz!');
     }
@@ -3729,15 +3888,13 @@ export class FunTEGame {
   private attackEnderDragon(): void {
     const d = this.enderDragon;
     if (!d || !d.active) return;
-    const swordDamage: Record<SwordTier, number> = {
-      none: 1,
-      wood: 2,
-      stone: 2,
-      iron: 3,
-      gold: 3,
-      diamond: 4,
-    };
-    const dmg = swordDamage[this.activeSword];
+    // Ender Ejderhası 100 canlıdır: El = 100 vuruş, normal kılıçlar = 50 vuruş, Elmas Kılıç / Süper Balyoz = 10 vuruş!
+    const dmg =
+      this.hasSledgehammer || this.activeSword === 'diamond'
+        ? 10
+        : this.activeSword !== 'none'
+          ? 2
+          : 1;
     d.hp -= dmg;
     playMobBonkSound();
     this.spawnParticles(d.x, d.y, d.z, 0xd946ef, 10);
@@ -3860,15 +4017,27 @@ export class FunTEGame {
   }
 
   private attackMonster(monster: Monster3D, rewardPlayer = true, overrideDamage?: number): void {
-    const swordDamage: Record<SwordTier, number> = {
-      none: 1,
-      wood: 2,
-      stone: 2,
-      iron: 3,
-      gold: 3,
-      diamond: 4,
-    };
-    const dmg = overrideDamage ?? swordDamage[this.activeSword];
+    const swordDamage: Record<SwordTier, number> =
+      monster.kind === 'warden'
+        ? {
+            none: 1,
+            wood: 2,
+            stone: 2,
+            iron: 4,
+            gold: 4,
+            diamond: 10,
+          }
+        : {
+            none: 1,
+            wood: 2,
+            stone: 2,
+            iron: 3,
+            gold: 3,
+            diamond: 4,
+          };
+    const dmg =
+      overrideDamage ??
+      (monster.kind === 'warden' && this.hasSledgehammer ? 15 : swordDamage[this.activeSword]);
     monster.hp -= dmg;
     if (monster.kind === 'enderman') {
       monster.provokedUntil = performance.now() + 18000;
@@ -3895,12 +4064,16 @@ export class FunTEGame {
           creeper: 'Creeper',
           enderman: 'Enderman',
           blaze: 'Blaze',
+          warden: 'Warden',
         };
         this.showToast(`⚔️ ${names[monster.kind]} hasar aldı! Can: ${monster.hp}/${monster.maxHp}`);
       }
       if (monster.kind === 'enderman' && Math.random() < 0.75) {
         this.teleportEnderman(monster, true);
       }
+    }
+    if (monster.kind === 'warden') {
+      this.updateDragonBar();
     }
   }
 
@@ -3909,7 +4082,11 @@ export class FunTEGame {
     monster.mesh.visible = false;
     monster.fuseTimer = 0;
     monster.provokedUntil = 0;
-    monster.respawnAt = performance.now() + 14000;
+    monster.respawnAt = performance.now() + (monster.kind === 'warden' ? 45000 : 14000);
+
+    if (monster.kind === 'warden') {
+      this.updateDragonBar();
+    }
 
     if (giveReward) {
       const names: Record<MonsterSpawn['kind'], string> = {
@@ -3920,8 +4097,14 @@ export class FunTEGame {
         creeper: 'Creeper',
         enderman: 'Enderman',
         blaze: 'Blaze',
+        warden: 'Warden',
       };
-      if (monster.kind === 'enderman') {
+      if (monster.kind === 'warden') {
+        this.addInv(BLOCK_ID.DIAMOND_ORE, 2);
+        this.addInv(BLOCK_ID.EMERALD_ORE, 1);
+        this.refreshHUD();
+        this.showToast('🏆🌑 WARDEN YENİLDİ! +2 Elmas ve +1 Zümrüt çıktı!');
+      } else if (monster.kind === 'enderman') {
         this.addInv(BLOCK_ID.ENDER_PEARL, 1);
         this.refreshHUD();
         this.showToast('🟣 Enderman yenildi! +1 Ender İncisi çıktı!');
@@ -4320,7 +4503,7 @@ export class FunTEGame {
       this.steveMesh.rotation.y = Math.atan2(moveX, moveZ);
       this.walkPhase += dt * (this.hunger <= 0 ? 7 : this.inWater ? 14 : 11);
       if (!this.isImmortal) {
-        this.hungerDrainAcc += dt * (this.isHardcore ? 0.22 : 0.15);
+        this.hungerDrainAcc += dt * (this.isHardcore ? 0.18 : 0.12);
       }
     } else {
       this.walkPhase = 0;
@@ -4385,6 +4568,7 @@ export class FunTEGame {
     }
 
     if (this.inWater) {
+      this.jumpsUsed = 0;
       if (preInLava) {
         if (this.keys.has('Space')) {
           this.playerVy = 4.2;
@@ -4418,6 +4602,7 @@ export class FunTEGame {
       if (this.keys.has('Space') && this.playerOnGround) {
         this.playerVy = 7.4;
         this.playerOnGround = false;
+        this.jumpsUsed = 1;
         playJumpSound();
       }
       this.playerVy -= 21 * dt;
@@ -4429,6 +4614,7 @@ export class FunTEGame {
         // Düşerken çarpılan bloğun tam üst yüzeyine oturt (asla bloğun içine gömülmez!)
         this.playerY = Math.floor(nextY) + 1.001;
         this.playerOnGround = true;
+        this.jumpsUsed = 0;
       }
       this.playerVy = 0;
     } else {
@@ -4573,11 +4759,11 @@ export class FunTEGame {
           }
         }
         if (now >= a.nextDecisionAt) {
-          a.isIdle = Math.random() < 0.45;
+          a.isIdle = Math.random() < 0.55;
           if (!a.isIdle) {
             a.yaw = Math.random() * Math.PI * 2;
           }
-          a.nextDecisionAt = now + 2400 + Math.random() * 2800;
+          a.nextDecisionAt = now + 3000 + Math.random() * 3000;
         }
       } else {
         // Bambu ormanında panda dışında hiçbir hayvan bulunmasın
@@ -4734,17 +4920,17 @@ export class FunTEGame {
 
     for (const v of this.villagers) {
       if (now >= v.nextDecisionAt) {
-        v.isIdle = Math.random() < 0.45;
+        v.isIdle = Math.random() < 0.55;
         if (!v.isIdle) {
           v.yaw = Math.random() * Math.PI * 2;
         }
-        v.nextDecisionAt = now + 2600 + Math.random() * 2800;
+        v.nextDecisionAt = now + 3200 + Math.random() * 3000;
       }
       if (!v.isIdle) {
         const blocked = this.tryMoveEntity(
           v,
-          Math.sin(v.yaw) * 0.50 * dt,
-          Math.cos(v.yaw) * 0.50 * dt,
+          Math.sin(v.yaw) * 0.28 * dt,
+          Math.cos(v.yaw) * 0.28 * dt,
           0.28,
           1.6,
           Math.abs(v.vy) < 0.1,
@@ -4787,7 +4973,7 @@ export class FunTEGame {
       eyeMat.color.setHex(isAngryAtPlayer ? 0xef4444 : 0x0f172a);
     }
 
-    let speed = 0.75;
+    let speed = 0.45;
     if (isAngryAtPlayer) {
       const dx = this.playerX - g.x;
       const dz = this.playerZ - g.z;
@@ -5097,8 +5283,21 @@ export class FunTEGame {
         this.shootSkeletonArrow(m);
       }
 
+      if (m.kind === 'warden') {
+        const soulMat = m.mesh.userData.soulMat as THREE.MeshBasicMaterial | undefined;
+        if (soulMat) {
+          const pulse = 0.55 + 0.45 * Math.sin(now * 0.005);
+          soulMat.color.setRGB(0.08 * pulse, 0.72 * pulse + 0.15, 0.88 * pulse + 0.1);
+        }
+      }
+
       const endermanProvoked = m.kind === 'enderman' && now < m.provokedUntil;
-      const aggroDist = m.kind === 'enderman' && endermanProvoked ? 24 : m.kind === 'blaze' ? 14 : 9.5;
+      const aggroDist =
+        m.kind === 'enderman' && endermanProvoked
+          ? 24
+          : m.kind === 'warden' || m.kind === 'blaze'
+            ? 14
+            : 9.5;
       if (this.isPlaying && !this.isDead && dist < aggroDist && (m.kind !== 'enderman' || endermanProvoked)) {
         m.yaw = Math.atan2(dxP, dzP);
       } else if (now >= m.nextDecisionAt) {
@@ -5107,30 +5306,43 @@ export class FunTEGame {
       }
 
       const spd =
-        m.kind === 'enderman'
-          ? endermanProvoked
-            ? 3.8
-            : 1.15
-          : m.kind === 'blaze'
-            ? dist < 14
-              ? 2.0
-              : 1.3
-            : m.kind === 'cave_spider'
-              ? 2.9
-              : m.kind === 'spider'
-                ? 2.6
-                : m.kind === 'creeper' && m.fuseTimer > 0
-                  ? 0.6
-                  : 1.75;
-      const mHeight = m.kind === 'enderman' ? 2.65 : 1.5;
-      const blocked = this.tryMoveEntity(m, Math.sin(m.yaw) * spd * dt, Math.cos(m.yaw) * spd * dt, 0.34, mHeight);
-      if (blocked && Math.abs(m.vy) < 0.01) {
+        m.kind === 'warden'
+          ? dist < 14
+            ? 1.55
+            : 0.65
+          : m.kind === 'enderman'
+            ? endermanProvoked
+              ? 3.8
+              : 1.15
+            : m.kind === 'blaze'
+              ? dist < 14
+                ? 2.0
+                : 1.3
+              : m.kind === 'cave_spider'
+                ? 2.9
+                : m.kind === 'spider'
+                  ? 2.6
+                  : m.kind === 'creeper' && m.fuseTimer > 0
+                    ? 0.6
+                    : 1.75;
+      const mHeight = m.kind === 'warden' ? 2.7 : m.kind === 'enderman' ? 2.65 : 1.5;
+      const blocked = this.tryMoveEntity(
+        m,
+        Math.sin(m.yaw) * spd * dt,
+        Math.cos(m.yaw) * spd * dt,
+        m.kind === 'warden' ? 0.45 : 0.34,
+        mHeight,
+        m.kind === 'warden' && Math.abs(m.vy) < 0.1,
+      );
+      if (blocked && m.kind !== 'warden' && Math.abs(m.vy) < 0.01) {
         m.vy = 6.8;
+      } else if (blocked && m.kind === 'warden') {
+        m.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
       }
 
       m.vy -= 20 * dt;
       const ny = m.y + m.vy * dt;
-      if (this.collidesAt(m.x, ny, m.z, 0.34, mHeight)) {
+      if (this.collidesAt(m.x, ny, m.z, m.kind === 'warden' ? 0.45 : 0.34, mHeight)) {
         if (m.vy < 0) m.y = Math.floor(ny) + 1.001;
         m.vy = 0;
       } else {
@@ -5154,24 +5366,27 @@ export class FunTEGame {
       m.mesh.rotation.y = m.yaw;
 
       const canMelee = m.kind !== 'creeper' && (m.kind !== 'enderman' || endermanProvoked);
-      const meleeDist = m.kind === 'enderman' ? 1.65 : 1.2;
+      const meleeDist = m.kind === 'warden' ? 1.9 : m.kind === 'enderman' ? 1.65 : 1.2;
       if (canMelee && this.isPlaying && !this.isDead && dist < meleeDist) {
-        this.playerVy = 5.5;
+        this.playerVy = m.kind === 'warden' ? 7.2 : 5.5;
         const label =
-          m.kind === 'cave_spider'
-            ? 'Mağara Örümceği'
-            : m.kind === 'spider'
-              ? 'Örümcek'
-              : m.kind === 'skeleton'
-                ? 'İskelet'
-                : m.kind === 'enderman'
-                  ? 'Enderman'
-                  : m.kind === 'blaze'
-                    ? 'Blaze'
-                    : 'Zombi';
-        this.damagePlayer(2, `⚔️ ${label} vurdu!`);
+          m.kind === 'warden'
+            ? 'Warden'
+            : m.kind === 'cave_spider'
+              ? 'Mağara Örümceği'
+              : m.kind === 'spider'
+                ? 'Örümcek'
+                : m.kind === 'skeleton'
+                  ? 'İskelet'
+                  : m.kind === 'enderman'
+                    ? 'Enderman'
+                    : m.kind === 'blaze'
+                      ? 'Blaze'
+                      : 'Zombi';
+        this.damagePlayer(m.kind === 'warden' ? 4 : 2, `⚔️ ${label} vurdu!`);
       }
     }
+    this.updateDragonBar();
   }
 
   private shootBlazeFireball(blaze: Monster3D): void {

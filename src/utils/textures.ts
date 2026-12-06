@@ -5,6 +5,7 @@ export interface ToolIconBundle {
   woodenPickaxe: string;
   stonePickaxe: string;
   ironPickaxe: string;
+  diamondPickaxe: string;
   woodSword: string;
   stoneSword: string;
   ironSword: string;
@@ -803,6 +804,7 @@ export function createBlockTextures(): BlockTextureBundle {
     woodenPickaxe: makeCanvasTexture((ctx) => drawPickaxeIcon(ctx, '#cfa062', '#9a6b35')).dataUrl,
     stonePickaxe: makeCanvasTexture((ctx) => drawPickaxeIcon(ctx, '#94a3b8', '#64748b')).dataUrl,
     ironPickaxe: makeCanvasTexture((ctx) => drawPickaxeIcon(ctx, '#e2e8f0', '#94a3b8')).dataUrl,
+    diamondPickaxe: makeCanvasTexture((ctx) => drawPickaxeIcon(ctx, '#22d3ee', '#0e7490')).dataUrl,
     woodSword: makeCanvasTexture((ctx) => drawSwordIcon(ctx, '#a16207', '#9a6b35', '#cfa062')).dataUrl,
     stoneSword: makeCanvasTexture((ctx) => drawSwordIcon(ctx, '#475569', '#94a3b8', '#cbd5e1')).dataUrl,
     ironSword: makeCanvasTexture((ctx) => drawSwordIcon(ctx, '#64748b', '#cbd5e1', '#f8fafc')).dataUrl,

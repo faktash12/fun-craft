@@ -9,7 +9,7 @@ export interface MineLightPos {
 }
 
 export interface MonsterSpawn {
-  kind: 'spider' | 'cave_spider' | 'zombie' | 'skeleton' | 'creeper' | 'enderman' | 'blaze';
+  kind: 'spider' | 'cave_spider' | 'zombie' | 'skeleton' | 'creeper' | 'enderman' | 'blaze' | 'warden';
   x: number;
   y: number;
   z: number;
@@ -121,12 +121,10 @@ export class VoxelWorld {
 
   private initStarterEntities(): void {
     const surfaceAnimals: Array<[AnimalSpawn['kind'], number, number]> = [
-      ['chicken', -9, -8],
-      ['cow', -12, 6],
-      ['sheep', 12, 10],
-      ['dog', -5, 4],
-      ['panda', -18, -8],
-      ['panda', -22, -4],
+      ['chicken', -12, -10],
+      ['cow', -15, 8],
+      ['sheep', 14, 12],
+      ['panda', -20, -6],
     ];
 
     for (const [kind, ax, az] of surfaceAnimals) {
@@ -134,21 +132,21 @@ export class VoxelWorld {
       this.animalSpawns.push({ kind, x: ax + 0.5, y: sy + 1.1, z: az + 0.5 });
     }
 
-    for (const [vx, vz] of [[5, -6]]) {
+    for (const [vx, vz] of [[7, -8]]) {
       const sy = this.getSurfaceY(vx, vz);
       this.villagerSpawns.push({ x: vx + 0.5, y: sy + 1.1, z: vz + 0.5 });
     }
 
-    const gSy = this.getSurfaceY(-10, -8);
-    this.golemSpawn.x = -10.5;
+    const gSy = this.getSurfaceY(-13, -10);
+    this.golemSpawn.x = -13.5;
     this.golemSpawn.y = gSy + 1.1;
-    this.golemSpawn.z = -8.5;
+    this.golemSpawn.z = -10.5;
 
     this.monsterSpawns.push(
       { kind: 'cave_spider', x: 25.5, y: 6.2, z: 9.5 },
-      { kind: 'creeper', x: -20.5, y: (this.getSurfaceY(-21, -14) ?? 13) + 1.2, z: -14.5 },
-      { kind: 'zombie', x: 22.5, y: (this.getSurfaceY(22, -10) ?? 13) + 1.2, z: -10.5 },
       { kind: 'enderman', x: 26.5, y: 6.1, z: 6.5 },
+      { kind: 'warden', x: -15.5, y: 5.1, z: 7.5 },
+      { kind: 'creeper', x: -24.5, y: (this.getSurfaceY(-25, -18) ?? 13) + 1.2, z: -18.5 },
     );
   }
 
@@ -199,11 +197,7 @@ export class VoxelWorld {
   }
 
   private isMeadowPond(wx: number, wz: number): boolean {
-    return wx >= 8 && wx <= 14 && wz >= -3 && wz <= 3;
-  }
-
-  private isMeadowLava(wx: number, wz: number): boolean {
-    return wx >= -11 && wx <= -10 && wz >= 6 && wz <= 7;
+    return Math.hypot((wx - 11) / 3.4, wz / 3.0) <= 1;
   }
 
   ensureChunk(cx: number, cz: number): Int8Array {
@@ -268,17 +262,12 @@ export class VoxelWorld {
         const wz = baseZ + lz;
         const biome = this.getBiomeAt(wx, wz);
         const pond = this.isMeadowPond(wx, wz);
-        const lavaSpot = this.isMeadowLava(wx, wz);
         let sy = this.getSurfaceY(wx, wz);
         if (pond) sy = 10;
 
         for (let y = 0; y <= sy; y++) {
           if (y === 0) {
             this.setLocal(chunk, lx, y, lz, BLOCK_ID.BEDROCK);
-          } else if (lavaSpot && y === sy) {
-            this.setLocal(chunk, lx, y, lz, BLOCK_ID.LAVA);
-          } else if (lavaSpot && y === sy - 1) {
-            this.setLocal(chunk, lx, y, lz, BLOCK_ID.STONE);
           } else if (y === sy) {
             this.setLocal(
               chunk,
@@ -329,17 +318,28 @@ export class VoxelWorld {
           this.setLocal(chunk, lx, 13, lz, biome === 'snow' ? BLOCK_ID.ICE : BLOCK_ID.WATER);
         }
 
-        // Sürekli yeraltı maden tünelleri (y = 5..8) ve mağara örümceği odaları
+        // Sürekli yeraltı maden tünelleri (y = 5..8), Deep Dark Warden mağarası ve mağara örümceği odaları
+        const inWardenCave = wx >= -18 && wx <= -12 && wz >= 4 && wz <= 10;
         const inStarterCave =
+          inWardenCave ||
           (wx >= 24 && wx <= 27 && wz >= 8 && wz <= 11) ||
           (wx >= -16 && wx <= -13 && wz >= 5 && wz <= 8) ||
           (wx >= 13 && wx <= 16 && wz >= -14 && wz <= -11);
         const mineRidge = Math.abs(noise2D(this.seedNum + 808, wx * 0.08, wz * 0.08) - 0.5);
         if (inStarterCave || (mineRidge < 0.052 && Math.hypot(wx, wz) > 6)) {
+          if (inWardenCave) {
+            this.setLocal(chunk, lx, 4, lz, (wx + wz) % 2 === 0 ? BLOCK_ID.OBSIDIAN : BLOCK_ID.STONE);
+          }
           for (let y = 5; y <= 8; y++) {
             this.setLocal(chunk, lx, y, lz, BLOCK_ID.EMPTY);
           }
-          if ((Math.abs(wx) % 10 === 0 && Math.abs(wz) % 10 === 0) || (inStarterCave && wx % 3 === 0 && wz % 3 === 0)) {
+          if (inWardenCave && (wx === -18 || wx === -12) && (wz === 4 || wz === 10)) {
+            this.setLocal(chunk, lx, 5, lz, BLOCK_ID.TORCH);
+            torches.push({ x: wx + 0.5, y: 5.7, z: wz + 0.5 });
+          } else if (
+            !inWardenCave &&
+            ((Math.abs(wx) % 10 === 0 && Math.abs(wz) % 10 === 0) || (inStarterCave && wx % 3 === 0 && wz % 3 === 0))
+          ) {
             this.setLocal(chunk, lx, 5, lz, BLOCK_ID.TORCH);
             torches.push({ x: wx + 0.5, y: 5.7, z: wz + 0.5 });
           } else if (!inStarterCave && hash2D(this.seedNum + 811, wx, wz) < 0.04) {
@@ -349,51 +349,44 @@ export class VoxelWorld {
       }
     }
 
-    // Başlangıç chunk (0,0) yakını garantili meşe ağaçları
+    // Başlangıç chunk (0,0) yakını doğal meşe ağaçları
     if (cx === -1 && cz === -1) {
       this.placeOakInChunk(chunk, 9, 10, baseX, baseZ); // (-7, -6)
     } else if (cx === 0 && cz === -1) {
       this.placeOakInChunk(chunk, 6, 9, baseX, baseZ); // (6, -7)
     }
 
-    // Her chunk içinde kendi sınırına taşmayacak şekilde doğal ağaçlar / çamlar / bambular
-    for (let lx = 2; lx <= CHUNK_SIZE - 3; lx += 4) {
-      for (let lz = 2; lz <= CHUNK_SIZE - 3; lz += 4) {
+    // Her chunk içinde doğal, organik dağılımlı ağaçlar / çamlar / bambular
+    for (let gx = 3; gx <= CHUNK_SIZE - 4; gx += 4) {
+      for (let gz = 3; gz <= CHUNK_SIZE - 4; gz += 4) {
+        const jx = Math.floor(hash2D(this.seedNum + 919, baseX + gx, baseZ + gz) * 3) - 1;
+        const jz = Math.floor(hash2D(this.seedNum + 929, baseX + gx, baseZ + gz) * 3) - 1;
+        const lx = Math.max(2, Math.min(CHUNK_SIZE - 3, gx + jx));
+        const lz = Math.max(2, Math.min(CHUNK_SIZE - 3, gz + jz));
         const wx = baseX + lx;
         const wz = baseZ + lz;
-        if (Math.hypot(wx, wz) < 12) continue;
-        if (this.isMeadowPond(wx, wz) || this.isMeadowLava(wx, wz)) continue;
+        if (Math.hypot(wx, wz) < 13) continue;
+        if (this.isMeadowPond(wx, wz)) continue;
 
         const biome = this.getBiomeAt(wx, wz);
         if (biome === 'sea' || biome === 'desert') continue;
 
         const chance = hash2D(this.seedNum + 909, wx, wz);
-        if (biome === 'bamboo' && chance < 0.45) {
+        if (biome === 'bamboo' && chance < 0.42) {
           this.placeBambooInChunk(chunk, lx, lz, wx, wz);
-        } else if (biome === 'pine' && chance < 0.28) {
+        } else if (biome === 'pine' && chance < 0.24) {
           this.placePineInChunk(chunk, lx, lz, wx, wz);
-        } else if (biome === 'meadow' && chance < 0.14) {
+        } else if (biome === 'meadow' && chance < 0.12) {
           this.placeOakInChunk(chunk, lx, lz, baseX, baseZ);
-        } else if (biome === 'snow' && chance < 0.12) {
+        } else if (biome === 'snow' && chance < 0.10) {
           this.placePineInChunk(chunk, lx, lz, wx, wz);
         }
       }
     }
 
-    // Maden girişi + End Portalı (başlangıç yanındaki chunk (1, 0) + dünyadaki diğer maden girişleri)
-    const centerBiome = this.getBiomeAt(baseX + 8, baseZ + 8);
-    const isStarterMineChunk = cx === 1 && cz === 0;
-    const isMineChunk =
-      isStarterMineChunk ||
-      ((cx !== 0 || cz !== 0) && centerBiome !== 'sea' && hash2D(this.seedNum + 1414, cx, cz) < 0.08);
-    if (isMineChunk) {
+    // Tek doğal maden girişi (başlangıç yanındaki chunk (1, 0)) — dünya rastgele portal/maden ile dolmasın
+    if (cx === 1 && cz === 0) {
       this.buildMineEntranceWithEndPortal(chunk, torches, baseX, baseZ);
-    }
-
-    // Çok nadir Nether Portalı (merkezden uzak chunklarda %3.5 ihtimal)
-    if (!isMineChunk && Math.hypot(cx, cz) >= 3 && hash2D(this.seedNum + 999, cx, cz) < 0.035) {
-      const py = this.getSurfaceY(baseX + 7, baseZ + 8) + 1;
-      this.buildLocalPortal(chunk, 6, py, 8);
     }
   }
 
@@ -418,23 +411,15 @@ export class VoxelWorld {
       }
     }
 
-    // Giriş kemeri ve zengin maden damarları (Kömür, Bakır, Demir, Lapis, Altın, Elmas)
-    const wallOres = [
-      BLOCK_ID.COAL_ORE,
-      BLOCK_ID.COPPER_ORE,
-      BLOCK_ID.IRON_ORE,
-      BLOCK_ID.LAPIS_ORE,
-      BLOCK_ID.GOLD_ORE,
-      BLOCK_ID.DIAMOND_ORE,
-    ];
+    // Doğal taş giriş kemeri ve ahşap destek direkleri (cevherler sadece gerçekçi yeraltı derinliğinde çıkar!)
     for (let dy = 1; dy <= 4; dy++) {
-      this.setLocal(chunk, 4, sy + dy, 4, wallOres[dy % wallOres.length]);
-      this.setLocal(chunk, 10, sy + dy, 4, wallOres[(dy + 2) % wallOres.length]);
-      this.setLocal(chunk, 4, sy + dy, 10, wallOres[(dy + 3) % wallOres.length]);
-      this.setLocal(chunk, 10, sy + dy, 10, wallOres[(dy + 4) % wallOres.length]);
+      this.setLocal(chunk, 4, sy + dy, 4, dy <= 3 ? BLOCK_ID.WOOD : BLOCK_ID.STONE);
+      this.setLocal(chunk, 10, sy + dy, 4, dy <= 3 ? BLOCK_ID.WOOD : BLOCK_ID.STONE);
+      this.setLocal(chunk, 4, sy + dy, 10, BLOCK_ID.STONE);
+      this.setLocal(chunk, 10, sy + dy, 10, BLOCK_ID.STONE);
     }
     for (let lx = 4; lx <= 10; lx++) {
-      this.setLocal(chunk, lx, sy + 4, 4, lx % 2 === 0 ? BLOCK_ID.STONE : wallOres[lx % wallOres.length]);
+      this.setLocal(chunk, lx, sy + 4, 4, BLOCK_ID.WOOD);
     }
     this.setLocal(chunk, 4, sy + 2, 3, BLOCK_ID.TORCH);
     this.setLocal(chunk, 10, sy + 2, 3, BLOCK_ID.TORCH);
@@ -452,7 +437,7 @@ export class VoxelWorld {
         this.setLocal(chunk, 12, clearY, sz, BLOCK_ID.EMPTY);
       }
       this.setLocal(chunk, 11, stepY, sz, BLOCK_ID.STONE);
-      this.setLocal(chunk, 12, stepY, sz, wallOres[step % wallOres.length]);
+      this.setLocal(chunk, 12, stepY, sz, BLOCK_ID.STONE);
       if (step === 4) {
         this.setLocal(chunk, 13, stepY + 2, sz, BLOCK_ID.TORCH);
         torches.push({ x: baseX + 13.3, y: stepY + 2.6, z: baseZ + sz + 0.5 });

@@ -65,19 +65,19 @@ body,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   background: rgba(15, 23, 42, 0.86);
   border: 2px solid rgba(255, 255, 255, 0.28);
   border-radius: 12px;
-  padding: 7px 12px;
+  padding: 5px 9px;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .brand {
   color: #fef08a;
-  font-size: 17px;
+  font-size: 15px;
   letter-spacing: 0.5px;
 }
 
@@ -85,15 +85,15 @@ body,
   pointer-events: auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .hud-btn {
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 10px;
-  padding: 7px 11px;
+  padding: 5px 8px;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.1s ease, filter 0.1s ease;

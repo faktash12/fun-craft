@@ -90,6 +90,7 @@ export function createSteveModel(): THREE.Group {
   const woodenPickaxeMesh = makeToolPick(0xcfa062);
   const stonePickaxeMesh = makeToolPick(0x94a3b8);
   const ironPickaxeMesh = makeToolPick(0xe2e8f0);
+  const diamondPickaxeMesh = makeToolPick(0x22d3ee);
 
   const makeSword = (guardColor: number, bladeColor: number): THREE.Group => {
     const sw = new THREE.Group();
@@ -126,6 +127,7 @@ export function createSteveModel(): THREE.Group {
     woodenPickaxeMesh,
     stonePickaxeMesh,
     ironPickaxeMesh,
+    diamondPickaxeMesh,
     woodSwordMesh,
     stoneSwordMesh,
     ironSwordMesh,
@@ -165,6 +167,7 @@ export function createSteveModel(): THREE.Group {
       woodenPickaxeMesh,
       stonePickaxeMesh,
       ironPickaxeMesh,
+      diamondPickaxeMesh,
       woodSwordMesh,
       stoneSwordMesh,
       ironSwordMesh,
@@ -790,5 +793,60 @@ export function createBlazeModel(): THREE.Group {
   g.add(rodsGroup);
 
   g.userData = { rodsGroup };
+  return g;
+}
+
+export function createWardenModel(): THREE.Group {
+  const g = new THREE.Group();
+
+  // Güçlü derin koyu (Deep Dark) bacaklar ve dev gövde
+  const legL = box(0.38, 0.9, 0.38, 0x0c2d3a);
+  legL.position.set(-0.26, 0.45, 0);
+  const legR = box(0.38, 0.9, 0.38, 0x0c2d3a);
+  legR.position.set(0.26, 0.45, 0);
+
+  const torso = box(1.06, 1.12, 0.56, 0x0f3b4c);
+  torso.position.set(0, 1.46, 0);
+
+  // Parlayan camgöbeği ruh kalbi + kemik kaburga kafesi
+  const soulMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+  const soulCore = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.58), soulMat);
+  soulCore.position.set(0, 1.48, 0.01);
+  for (const ry of [1.66, 1.48, 1.30]) {
+    const rib = box(0.78, 0.08, 0.60, 0xcbd5e1);
+    rib.position.set(0, ry, 0);
+    g.add(rib);
+  }
+
+  // Uzun ve ağır kollar
+  const armL = box(0.32, 1.36, 0.34, 0x0c2d3a);
+  armL.position.set(-0.72, 1.30, 0.04);
+  const armR = box(0.32, 1.36, 0.34, 0x0c2d3a);
+  armR.position.set(0.72, 1.30, 0.04);
+
+  // Gözsüz sculk kafa ve iki parlayan sculk sensör boynuzu
+  const head = box(0.68, 0.56, 0.56, 0x0f3b4c);
+  head.position.set(0, 2.30, 0.04);
+  const mouth = box(0.34, 0.14, 0.04, 0x164e63);
+  mouth.position.set(0, 2.18, 0.32);
+
+  const hornL = box(0.14, 0.44, 0.12, 0x1e293b);
+  hornL.position.set(-0.36, 2.68, 0.04);
+  const hornTipL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.20, 0.14, 0.14),
+    new THREE.MeshBasicMaterial({ color: 0x06b6d4 }),
+  );
+  hornTipL.position.set(-0.38, 2.90, 0.04);
+
+  const hornR = box(0.14, 0.44, 0.12, 0x1e293b);
+  hornR.position.set(0.36, 2.68, 0.04);
+  const hornTipR = new THREE.Mesh(
+    new THREE.BoxGeometry(0.20, 0.14, 0.14),
+    new THREE.MeshBasicMaterial({ color: 0x06b6d4 }),
+  );
+  hornTipR.position.set(0.38, 2.90, 0.04);
+
+  g.add(legL, legR, torso, soulCore, armL, armR, head, mouth, hornL, hornTipL, hornR, hornTipR);
+  g.userData = { soulMat };
   return g;
 }
