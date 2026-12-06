@@ -5009,7 +5009,7 @@ export class FunTEGame {
       this.steveMesh.rotation.y = Math.atan2(moveX, moveZ);
       this.walkPhase += dt * (this.hunger <= 0 ? 7 : this.inWater ? 14 : 11);
       if (!this.isImmortal) {
-        this.hungerDrainAcc += dt * (this.isHardcore ? 0.18 : 0.12);
+        this.hungerDrainAcc += dt * (this.isHardcore ? 0.04 : 0.022);
       }
     } else {
       this.walkPhase = 0;
@@ -5027,7 +5027,7 @@ export class FunTEGame {
       } else if (this.hunger <= 2) {
         this.showToast('🍗 Karnın acıktı! G tuşuyla veya 🍎 butonuyla yemek ye!');
       }
-    } else if (this.hunger <= 0 && this.hungerDrainAcc >= 3.5) {
+    } else if (this.hunger <= 0 && this.hungerDrainAcc >= 6.0) {
       this.hungerDrainAcc = 0;
       this.damagePlayer(1, '🍗 Açlıktan canın azaldı!');
     }
