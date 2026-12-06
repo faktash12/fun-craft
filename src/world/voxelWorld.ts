@@ -87,7 +87,9 @@ export class VoxelWorld {
   readonly monsterSpawns: MonsterSpawn[] = [];
   readonly animalSpawns: AnimalSpawn[] = [];
   readonly villagerSpawns: VillagerSpawn[] = [];
-  readonly golemSpawn: VillagerSpawn = { x: -6.5, y: 15, z: -6.5 };
+  readonly golemSpawn: VillagerSpawn = { x: -2.5, y: 15, z: -9.5 };
+  readonly villageCenter = { x: -2.5, z: -9.5 };
+  readonly villageRadius = 11.5;
   readonly spawnPos = { x: 0.5, y: 15, z: 0.5 };
   readonly seedCode: string;
   readonly seedNum: number;
@@ -132,15 +134,19 @@ export class VoxelWorld {
       this.animalSpawns.push({ kind, x: ax + 0.5, y: sy + 1.1, z: az + 0.5 });
     }
 
-    for (const [vx, vz] of [[7, -8]]) {
+    for (const [vx, vz] of [
+      [-11, -7],
+      [-4, -9],
+      [7, -7],
+    ]) {
       const sy = this.getSurfaceY(vx, vz);
       this.villagerSpawns.push({ x: vx + 0.5, y: sy + 1.1, z: vz + 0.5 });
     }
 
-    const gSy = this.getSurfaceY(-13, -10);
-    this.golemSpawn.x = -13.5;
+    const gSy = this.getSurfaceY(-3, -10);
+    this.golemSpawn.x = this.villageCenter.x;
     this.golemSpawn.y = gSy + 1.1;
-    this.golemSpawn.z = -10.5;
+    this.golemSpawn.z = this.villageCenter.z;
 
     this.monsterSpawns.push(
       { kind: 'cave_spider', x: 25.5, y: 6.2, z: 9.5 },
@@ -159,7 +165,7 @@ export class VoxelWorld {
   }
 
   getBiomeAt(wx: number, wz: number): BiomeKind {
-    if (wx >= -26 && wx <= -12 && wz >= -14 && wz <= 2) return 'bamboo';
+    if (wx >= -28 && wx <= -17 && wz >= -14 && wz <= 2) return 'bamboo';
     if (Math.hypot(wx, wz) < 24) return 'meadow';
 
     const temp = noise2D(this.seedNum + 101, wx * 0.022, wz * 0.022);
@@ -186,7 +192,7 @@ export class VoxelWorld {
       return Math.max(11, Math.min(16, Math.round(11 + n * 5)));
     }
 
-    if (wx >= -14 && wx <= 28 && wz >= -12 && wz <= 14) return 13;
+    if (wx >= -16 && wx <= 28 && wz >= -16 && wz <= 14) return 13;
     const biome = this.getBiomeAt(wx, wz);
     if (biome === 'sea') return 10;
 
@@ -369,11 +375,13 @@ export class VoxelWorld {
       }
     }
 
-    // Başlangıç chunk (0,0) yakını doğal meşe ağaçları
+    // Başlangıç chunkları yakını doğal meşe ağaçları (köy evlerinin dışında)
     if (cx === -1 && cz === -1) {
-      this.placeOakInChunk(chunk, 9, 10, baseX, baseZ); // (-7, -6)
+      this.buildVillageWest(chunk, torches, baseX, baseZ);
+      this.placeOakInChunk(chunk, 2, 13, baseX, baseZ); // (-14, -3)
     } else if (cx === 0 && cz === -1) {
-      this.placeOakInChunk(chunk, 6, 9, baseX, baseZ); // (6, -7)
+      this.buildVillageEast(chunk, torches, baseX, baseZ);
+      this.placeOakInChunk(chunk, 13, 4, baseX, baseZ); // (13, -12)
     }
 
     // Her chunk içinde doğal, organik dağılımlı ağaçlar / çamlar / bambular
@@ -386,6 +394,7 @@ export class VoxelWorld {
         const wx = baseX + lx;
         const wz = baseZ + lz;
         if (Math.hypot(wx, wz) < 13) continue;
+        if (wx >= -16 && wx <= 12 && wz >= -16 && wz <= -4) continue;
         if (this.isMeadowPond(wx, wz)) continue;
 
         const biome = this.getBiomeAt(wx, wz);
@@ -407,6 +416,129 @@ export class VoxelWorld {
     // Tek doğal maden girişi (başlangıç yanındaki chunk (1, 0)) — dünya rastgele portal/maden ile dolmasın
     if (cx === 1 && cz === 0) {
       this.buildMineEntranceWithEndPortal(chunk, torches, baseX, baseZ);
+    }
+  }
+
+  private buildVillageHouse(
+    chunk: Int8Array,
+    torches: MineLightPos[],
+    baseX: number,
+    baseZ: number,
+    minX: number,
+    maxX: number,
+    minZ: number,
+    maxZ: number,
+    doorLxStart: number,
+    doorLxEnd: number,
+    roofId: number,
+    roofPeakId: number,
+    torchPos: [number, number],
+  ): void {
+    const sy = 13;
+    const midZ = Math.floor((minZ + maxZ) / 2);
+
+    for (let lx = minX; lx <= maxX; lx++) {
+      for (let lz = minZ; lz <= maxZ; lz++) {
+        this.setLocal(chunk, lx, sy, lz, BLOCK_ID.STONE);
+        const isEdgeX = lx === minX || lx === maxX;
+        const isEdgeZ = lz === minZ || lz === maxZ;
+        const isCorner = isEdgeX && isEdgeZ;
+
+        for (let y = sy + 1; y <= sy + 3; y++) {
+          if (!isEdgeX && !isEdgeZ) {
+            this.setLocal(chunk, lx, y, lz, BLOCK_ID.EMPTY);
+            continue;
+          }
+          const isDoor = lz === maxZ && lx >= doorLxStart && lx <= doorLxEnd && y <= sy + 2;
+          const isWindow = isEdgeX && lz === midZ && y === sy + 2;
+          if (isDoor || isWindow) {
+            this.setLocal(chunk, lx, y, lz, BLOCK_ID.EMPTY);
+          } else {
+            this.setLocal(chunk, lx, y, lz, isCorner ? BLOCK_ID.WOOD : BLOCK_ID.PLANKS);
+          }
+        }
+        this.setLocal(chunk, lx, sy + 4, lz, roofId);
+      }
+    }
+
+    for (let lx = minX + 1; lx <= maxX - 1; lx++) {
+      for (let lz = minZ + 1; lz <= maxZ - 1; lz++) {
+        this.setLocal(chunk, lx, sy + 5, lz, roofPeakId);
+      }
+    }
+
+    const [tx, tz] = torchPos;
+    this.setLocal(chunk, tx, sy + 3, tz, BLOCK_ID.TORCH);
+    torches.push({ x: baseX + tx + 0.5, y: sy + 3.7, z: baseZ + tz + 0.5 });
+  }
+
+  private buildVillageWest(
+    chunk: Int8Array,
+    torches: MineLightPos[],
+    baseX: number,
+    baseZ: number,
+  ): void {
+    const sy = 13;
+    // Ev 1 (Batı köylü evi)
+    this.buildVillageHouse(chunk, torches, baseX, baseZ, 2, 7, 2, 7, 4, 5, BLOCK_ID.BRICK, BLOCK_ID.BRICK, [4, 6]);
+    this.setLocal(chunk, 3, sy + 1, 3, BLOCK_ID.BED);
+    this.setLocal(chunk, 6, sy + 1, 3, BLOCK_ID.CRAFTING_TABLE);
+    this.setLocal(chunk, 3, sy + 1, 8, BLOCK_ID.FLOWER_POT);
+
+    // Ev 2 (Meydan kuzeyi köylü evi)
+    this.buildVillageHouse(
+      chunk,
+      torches,
+      baseX,
+      baseZ,
+      10,
+      14,
+      1,
+      5,
+      12,
+      12,
+      BLOCK_ID.PLANKS,
+      BLOCK_ID.WOOD,
+      [12, 4],
+    );
+    this.setLocal(chunk, 11, sy + 1, 2, BLOCK_ID.BOOKSHELF);
+    this.setLocal(chunk, 13, sy + 1, 2, BLOCK_ID.CHEST);
+
+    // Köy yolu ve fener direği
+    for (let lx = 3; lx <= 15; lx++) {
+      for (let lz = 8; lz <= 10; lz++) {
+        this.setLocal(chunk, lx, sy, lz, (lx + lz) % 2 === 0 ? BLOCK_ID.STONE : BLOCK_ID.SAND);
+      }
+    }
+    this.setLocal(chunk, 9, sy + 1, 7, BLOCK_ID.WOOD);
+    this.setLocal(chunk, 9, sy + 2, 7, BLOCK_ID.WOOD);
+    this.setLocal(chunk, 9, sy + 3, 7, BLOCK_ID.LANTERN);
+    torches.push({ x: baseX + 9.5, y: sy + 3.5, z: baseZ + 7.5 });
+  }
+
+  private buildVillageEast(
+    chunk: Int8Array,
+    torches: MineLightPos[],
+    baseX: number,
+    baseZ: number,
+  ): void {
+    const sy = 13;
+    // Ev 3 (Doğu köylü evi)
+    this.buildVillageHouse(chunk, torches, baseX, baseZ, 4, 10, 2, 7, 7, 7, BLOCK_ID.BRICK, BLOCK_ID.BRICK, [7, 6]);
+    this.setLocal(chunk, 5, sy + 1, 3, BLOCK_ID.BED);
+    this.setLocal(chunk, 9, sy + 1, 3, BLOCK_ID.CHEST);
+    this.setLocal(chunk, 9, sy + 1, 6, BLOCK_ID.FLOWER_POT);
+
+    // Bağlantı köy yolu ve güney giriş patikası
+    for (let lx = 0; lx <= 9; lx++) {
+      for (let lz = 8; lz <= 10; lz++) {
+        this.setLocal(chunk, lx, sy, lz, (lx + lz) % 2 === 0 ? BLOCK_ID.STONE : BLOCK_ID.SAND);
+      }
+    }
+    for (let lx = 0; lx <= 1; lx++) {
+      for (let lz = 11; lz <= 13; lz++) {
+        this.setLocal(chunk, lx, sy, lz, (lx + lz) % 2 === 0 ? BLOCK_ID.STONE : BLOCK_ID.SAND);
+      }
     }
   }
 

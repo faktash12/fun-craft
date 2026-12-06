@@ -271,17 +271,6 @@ export class FunTEGame {
   private readonly animals: Animal3D[] = [];
   private readonly villagers: Villager3D[] = [];
   private golem: IronGolem3D | null = null;
-  private companion: {
-    charId: PlayerCharacterId;
-    mesh: THREE.Group;
-    x: number;
-    y: number;
-    z: number;
-    vy: number;
-    yaw: number;
-    isIdle: boolean;
-    nextDecisionAt: number;
-  } | null = null;
   private readonly eggs: Egg3D[] = [];
   private readonly monsters: Monster3D[] = [];
   private readonly arrows: Arrow3D[] = [];
@@ -542,10 +531,6 @@ export class FunTEGame {
       this.scene.remove(this.golem.mesh);
       this.golem = null;
     }
-    if (this.companion) {
-      this.scene.remove(this.companion.mesh);
-      this.companion = null;
-    }
     for (const e of this.eggs) this.scene.remove(e.mesh);
     this.eggs.length = 0;
     for (const m of this.monsters) this.scene.remove(m.mesh);
@@ -637,7 +622,6 @@ export class FunTEGame {
 
     this.spawnAnimals();
     this.spawnVillagersAndGolem();
-    this.spawnCompanion();
     this.spawnMonsters();
     this.initEnderDragon();
     this.buildHotbarUI();
@@ -1119,32 +1103,6 @@ export class FunTEGame {
     };
   }
 
-  private spawnCompanion(): void {
-    if (this.companion) {
-      this.scene.remove(this.companion.mesh);
-      this.companion = null;
-    }
-    const partnerId: PlayerCharacterId = this.selectedChar === 'alex' ? 'steve' : 'alex';
-    const cx = 4;
-    const cz = 3;
-    const sy = this.world.getSurfaceY(cx, cz);
-    const mesh = createPlayerModel(partnerId, true);
-    mesh.position.set(cx + 0.5, sy + 1.05, cz + 0.5);
-    mesh.visible = this.isPlaying && this.dimension === 'overworld';
-    this.scene.add(mesh);
-    this.companion = {
-      charId: partnerId,
-      mesh,
-      x: cx + 0.5,
-      y: sy + 1.05,
-      z: cz + 0.5,
-      vy: 0,
-      yaw: Math.PI * 0.75,
-      isIdle: false,
-      nextDecisionAt: performance.now() + 2500,
-    };
-  }
-
   private setPlayerCharacter(charId: PlayerCharacterId, showMsg = true): void {
     this.selectedChar = charId;
     const oldPos = this.steveMesh.position.clone();
@@ -1163,7 +1121,6 @@ export class FunTEGame {
         btn.classList.toggle('active', btn.dataset.char === charId);
       });
     }
-    this.spawnCompanion();
     if (showMsg) {
       const meta = PLAYER_CHARACTERS.find((c) => c.id === charId);
       if (meta) {
@@ -1605,9 +1562,6 @@ export class FunTEGame {
     this.playerVy = 0;
     this.jumpsUsed = 0;
     this.isFlying = false;
-    if (this.companion) {
-      this.companion.mesh.visible = this.isPlaying && this.dimension === 'overworld';
-    }
     this.syncChunks(25);
     this.updateNearestTorchLights(true);
     this.spawnMonsters();
@@ -1626,9 +1580,6 @@ export class FunTEGame {
     this.hudTop.classList.remove('hidden');
     this.hotbarWrap.classList.remove('hidden');
     this.minimapWrap.classList.remove('hidden');
-    if (this.companion) {
-      this.companion.mesh.visible = this.dimension === 'overworld';
-    }
     this.refreshHUD();
     this.renderMinimap();
     this.showToast(
@@ -1688,9 +1639,6 @@ export class FunTEGame {
     this.playerVy = 0;
     this.jumpsUsed = 0;
     this.isFlying = false;
-    if (this.companion) {
-      this.companion.mesh.visible = this.isPlaying && this.dimension === 'overworld';
-    }
     this.minimapDirty = true;
     this.lastMinimapX = Number.NaN;
     this.lastMinimapZ = Number.NaN;
@@ -3442,7 +3390,6 @@ export class FunTEGame {
       this.crosshairEl.classList.add('hidden');
       this.isPlaying = false;
       this.isFlying = false;
-      if (this.companion) this.companion.mesh.visible = false;
       this.menuOverlay.classList.remove('hidden');
     });
     this.btnAdminRequest.addEventListener('click', () => {
@@ -4949,7 +4896,6 @@ export class FunTEGame {
     if (this.dimension === 'overworld') {
       this.updateAnimals(dt, now);
       this.updateVillagersAndGolem(dt, now);
-      this.updateCompanion(dt, now);
       this.updateEggs(dt);
       this.updateSaplings(now);
     } else if (this.dimension === 'end') {
@@ -5609,11 +5555,14 @@ export class FunTEGame {
   }
 
   private updateVillagersAndGolem(dt: number, now: number): void {
+    const vc = this.world.villageCenter;
+    const maxR = this.world.villageRadius;
     const homeDist = Math.hypot(
       this.playerX - this.world.spawnPos.x,
       this.playerZ - this.world.spawnPos.z,
     );
-    const villageLoaded = this.isPlaying && homeDist <= 44;
+    const villageDist = Math.hypot(this.playerX - vc.x, this.playerZ - vc.z);
+    const villageLoaded = this.isPlaying && Math.min(homeDist, villageDist) <= 52;
     for (const v of this.villagers) {
       v.mesh.visible = villageLoaded;
     }
@@ -5623,7 +5572,11 @@ export class FunTEGame {
     if (!villageLoaded) return;
 
     for (const v of this.villagers) {
-      if (now >= v.nextDecisionAt) {
+      const vDist = Math.hypot(v.x - vc.x, v.z - vc.z);
+      if (vDist > maxR - 1) {
+        v.isIdle = false;
+        v.yaw = Math.atan2(vc.x - v.x, vc.z - v.z);
+      } else if (now >= v.nextDecisionAt) {
         v.isIdle = Math.random() < 0.55;
         if (!v.isIdle) {
           v.yaw = Math.random() * Math.PI * 2;
@@ -5631,10 +5584,18 @@ export class FunTEGame {
         v.nextDecisionAt = now + 3200 + Math.random() * 3000;
       }
       if (!v.isIdle) {
+        let vxStep = Math.sin(v.yaw) * 0.28 * dt;
+        let vzStep = Math.cos(v.yaw) * 0.28 * dt;
+        const nextVDist = Math.hypot(v.x + vxStep - vc.x, v.z + vzStep - vc.z);
+        if (nextVDist > maxR - 0.5 && nextVDist > vDist) {
+          v.yaw = Math.atan2(vc.x - v.x, vc.z - v.z);
+          vxStep = Math.sin(v.yaw) * 0.28 * dt;
+          vzStep = Math.cos(v.yaw) * 0.28 * dt;
+        }
         const blocked = this.tryMoveEntity(
           v,
-          Math.sin(v.yaw) * 0.28 * dt,
-          Math.cos(v.yaw) * 0.28 * dt,
+          vxStep,
+          vzStep,
           0.28,
           1.6,
           Math.abs(v.vy) < 0.1,
@@ -5679,24 +5640,30 @@ export class FunTEGame {
 
     let speed = 0.45;
     if (isAngryAtPlayer) {
+      const playerInVillage = Math.hypot(this.playerX - vc.x, this.playerZ - vc.z) <= maxR;
       const dx = this.playerX - g.x;
       const dz = this.playerZ - g.z;
       const dist = Math.hypot(dx, this.playerY - g.y, dz);
-      g.yaw = Math.atan2(dx, dz);
-      speed = 2.6;
-
-      if (dist < 1.8 && now >= g.nextAttackAt) {
-        g.nextAttackAt = now + 1100;
-        this.playerVy = 8.5;
-        this.damagePlayer(4, '🛡️ Demir Golem vurdu!');
+      if (playerInVillage) {
+        g.yaw = Math.atan2(dx, dz);
+        speed = 2.6;
+        if (dist < 1.8 && now >= g.nextAttackAt) {
+          g.nextAttackAt = now + 1100;
+          this.playerVy = 8.5;
+          this.damagePlayer(4, '🛡️ Demir Golem vurdu!');
+        }
+      } else {
+        g.yaw = Math.atan2(vc.x - g.x, vc.z - g.z);
+        speed = Math.hypot(g.x - vc.x, g.z - vc.z) > 2.0 ? 1.1 : 0;
       }
     } else {
-      // Köylülerin düşmanlarını (yakındaki canavarları) avlayıp yener!
+      // Sadece köy sınırları içindeki düşmanları (yakındaki canavarları) avlar, köyden ayrılmaz!
       let targetM: Monster3D | null = null;
       let best = 22;
       for (const m of this.monsters) {
         if (!m.active) continue;
         if (m.kind === 'enderman' && now >= m.provokedUntil) continue;
+        if (Math.hypot(m.x - vc.x, m.z - vc.z) > maxR + 1.5) continue;
         const d = Math.hypot(m.x - g.x, m.y - g.y, m.z - g.z);
         if (d < best) {
           best = d;
@@ -5716,16 +5683,36 @@ export class FunTEGame {
       }
     }
 
+    const curDist = Math.hypot(g.x - vc.x, g.z - vc.z);
+    if (curDist > maxR - 1.5) {
+      g.yaw = Math.atan2(vc.x - g.x, vc.z - g.z);
+    }
+    let stepX = Math.sin(g.yaw) * speed * dt;
+    let stepZ = Math.cos(g.yaw) * speed * dt;
+    const nextDist = Math.hypot(g.x + stepX - vc.x, g.z + stepZ - vc.z);
+    if (nextDist > maxR && nextDist > curDist) {
+      g.yaw = Math.atan2(vc.x - g.x, vc.z - g.z);
+      stepX = Math.sin(g.yaw) * speed * dt;
+      stepZ = Math.cos(g.yaw) * speed * dt;
+    }
+
     const gBlocked = this.tryMoveEntity(
       g,
-      Math.sin(g.yaw) * speed * dt,
-      Math.cos(g.yaw) * speed * dt,
+      stepX,
+      stepZ,
       0.45,
       2.3,
       Math.abs(g.vy) < 0.1,
     );
     if (gBlocked && !isAngryAtPlayer) {
       g.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+    }
+
+    if (Math.hypot(g.x - vc.x, g.z - vc.z) > maxR + 2) {
+      g.x = this.world.golemSpawn.x;
+      g.y = this.world.golemSpawn.y;
+      g.z = this.world.golemSpawn.z;
+      g.vy = 0;
     }
 
     g.vy -= 20 * dt;
@@ -5798,44 +5785,6 @@ export class FunTEGame {
       this.spawnParticles(s.x + 0.5, s.y + 2, s.z + 0.5, 0x4ade80, 10);
       this.showToast('🌳 Fidanın büyüyüp ağaç oldu!');
     }
-  }
-
-  private updateCompanion(dt: number, now: number): void {
-    if (!this.companion) return;
-    const c = this.companion;
-    c.mesh.visible = this.isPlaying && this.dimension === 'overworld';
-    if (!c.mesh.visible) return;
-
-    if (now >= c.nextDecisionAt) {
-      c.isIdle = Math.random() < 0.55;
-      if (!c.isIdle) {
-        c.yaw = Math.random() * Math.PI * 2;
-      }
-      c.nextDecisionAt = now + 3200 + Math.random() * 2800;
-    }
-    if (!c.isIdle) {
-      const blocked = this.tryMoveEntity(
-        c,
-        Math.sin(c.yaw) * 0.26 * dt,
-        Math.cos(c.yaw) * 0.26 * dt,
-        0.28,
-        1.72,
-        Math.abs(c.vy) < 0.1,
-      );
-      if (blocked) {
-        c.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
-      }
-    }
-    c.vy -= 20 * dt;
-    const ny = c.y + c.vy * dt;
-    if (this.collidesAt(c.x, ny, c.z, 0.28, 1.72)) {
-      if (c.vy < 0) c.y = Math.floor(ny) + 1.001;
-      c.vy = 0;
-    } else {
-      c.y = ny;
-    }
-    c.mesh.position.set(c.x, c.y, c.z);
-    c.mesh.rotation.y = c.yaw;
   }
 
   private updateMonsters(dt: number, now: number): void {
