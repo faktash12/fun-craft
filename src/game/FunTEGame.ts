@@ -386,6 +386,7 @@ export class FunTEGame {
   private readonly btnSetMenu = document.getElementById('btn-set-menu')!;
   private readonly btnAdminRequest = document.getElementById('btn-admin-request')!;
   private readonly adminRequestBox = document.getElementById('admin-request-box')!;
+  private readonly adminRequestSub = document.getElementById('admin-request-sub')!;
   private readonly adminRequestForm = document.getElementById('admin-request-form') as HTMLFormElement;
   private readonly adminRequestInput = document.getElementById('admin-request-input') as HTMLInputElement;
   private readonly adminRequestList = document.getElementById('admin-request-list')!;
@@ -3114,12 +3115,14 @@ export class FunTEGame {
   }
 
   private triggerInstallPrompt(): void {
+    this.adminRequestSub.classList.remove('hidden');
+    this.adminRequestInput.focus();
     if (this.deferredInstallPrompt) {
       void this.deferredInstallPrompt.prompt();
       this.deferredInstallPrompt = null;
       return;
     }
-    this.showToast('📲 Tarayıcının adres çubuğundaki "Yükle" simgesinden Fun-Craft’ı cihazına indirebilirsin!');
+    this.showToast('📲 Fun-Craft yüklendi/hazır! Aşağıdan Admin’den bir şey isteyebilirsin!');
   }
 
   private openSettingsModal(showAdminBox = false): void {
@@ -3134,10 +3137,8 @@ export class FunTEGame {
     this.btnSetModeNormal.classList.toggle('active', !this.isCreative && !this.isHardcore);
     this.btnSetModeCreative.classList.toggle('active', this.isCreative);
     this.adminRequestBox.classList.toggle('hidden', !showAdminBox);
+    this.adminRequestSub.classList.add('hidden');
     this.loadAdminRequests();
-    if (showAdminBox) {
-      this.adminRequestInput.focus();
-    }
   }
 
   private closeModals(): void {
@@ -3287,7 +3288,7 @@ export class FunTEGame {
     });
     this.btnAdminRequest.addEventListener('click', () => {
       this.adminRequestBox.classList.remove('hidden');
-      this.adminRequestInput.focus();
+      this.adminRequestSub.classList.add('hidden');
     });
     this.adminRequestForm.addEventListener('submit', (e) => {
       e.preventDefault();

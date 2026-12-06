@@ -1112,3 +1112,10 @@ body,
 .playstore-install-btn:hover {
   background: #059669;
 }
+
+.admin-sub-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fef08a;
+  margin: 10px 0 6px;
+}

@@ -127,7 +127,7 @@
 
           <button id="btn-play" class="play-btn">▶ OYNA</button>
           <button id="btn-menu-admin-req" class="opt-btn" style="margin-top: 8px; width: 100%;">
-            👑 Admin'den Bir Şey İste / Yükle
+            ▶️ Fun-Craft — Play Store
           </button>
         </div>
       </div>
@@ -197,7 +197,7 @@
           </div>
           <div class="admin-section">
             <button id="btn-admin-request" class="play-btn" style="width: 100%; font-size: 14px; padding: 10px 14px;">
-              👑 Admin'den Bir Şey İste
+              ▶️ Fun-Craft — Play Store
             </button>
             <div id="admin-request-box" class="hidden">
               <div class="playstore-card">
@@ -218,19 +218,22 @@
                   3D blok kırma, çalışma masası, madenler, Warden, Nether ve Ender Ejderhası macera oyunu.
                 </div>
                 <button id="btn-install" type="button" class="playstore-install-btn">
-                  📲 Yükle / İndir (Admin Onaylı)
+                  📲 Yükle
                 </button>
               </div>
-              <form id="admin-request-form" autocomplete="off">
-                <input
-                  id="admin-request-input"
-                  type="text"
-                  maxlength="120"
-                  placeholder="Admin'den ne yüklemesini / eklemesini istersin?"
-                />
-                <button type="submit" class="craft-action">📩 İsteği Gönder</button>
-              </form>
-              <div id="admin-request-list"></div>
+              <div id="admin-request-sub" class="hidden">
+                <div class="admin-sub-title">👑 Admin'den Bir Şey İste</div>
+                <form id="admin-request-form" autocomplete="off">
+                  <input
+                    id="admin-request-input"
+                    type="text"
+                    maxlength="120"
+                    placeholder="Admin'den ne yüklemesini / eklemesini istersin?"
+                  />
+                  <button type="submit" class="craft-action">📩 İsteği Gönder</button>
+                </form>
+                <div id="admin-request-list"></div>
+              </div>
             </div>
           </div>
         </div>
