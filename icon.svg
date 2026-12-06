@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#0f172a"/>
+  <rect x="8" y="8" width="48" height="48" rx="6" fill="#7c4a21"/>
+  <rect x="8" y="8" width="48" height="16" rx="4" fill="#22c55e"/>
+  <rect x="14" y="20" width="8" height="8" fill="#16a34a"/>
+  <rect x="30" y="18" width="10" height="8" fill="#16a34a"/>
+  <rect x="44" y="20" width="8" height="6" fill="#16a34a"/>
+  <rect x="16" y="34" width="10" height="8" fill="#5c3616"/>
+  <rect x="38" y="40" width="10" height="8" fill="#5c3616"/>
+  <text x="32" y="50" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="16" fill="#fef08a">FC</text>
+</svg>

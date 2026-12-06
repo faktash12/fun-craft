@@ -1,0 +1,16 @@
+{
+  "name": "Fun-Craft — 3D Blok İnşa & Hayatta Kalma Oyunu",
+  "short_name": "Fun-Craft",
+  "description": "Tarayıcıda ücretsiz 3D blok inşa, maden, çalışma masası, Warden ve Ender Ejderhası macera oyunu.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
