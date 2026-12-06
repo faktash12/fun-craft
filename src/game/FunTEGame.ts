@@ -283,6 +283,7 @@ export class FunTEGame {
   private placeMode = false;
   private isPlaying = false;
   private modalOpen = false;
+  private externalAppPaused = false;
   private lang: 'tr' | 'en' = 'tr';
   private eggsCollected = 0;
   private applesCollected = 0;
@@ -3509,7 +3510,20 @@ export class FunTEGame {
     this.renderer.setSize(w, h);
   };
 
+  public setExternalPaused(paused: boolean): void {
+    this.externalAppPaused = paused;
+    if (paused) {
+      this.keys.clear();
+      this.pointerDown = false;
+      this.holdProgress = 0;
+      this.holdConsumed = false;
+      this.holdTargetKey = '';
+      this.holdBarWrap.classList.add('hidden');
+    }
+  }
+
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.externalAppPaused) return;
     if (
       document.activeElement === this.seedInput ||
       document.activeElement === this.chatInputEl ||
@@ -3614,10 +3628,11 @@ export class FunTEGame {
 
   private onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.code);
+    if (this.externalAppPaused) return;
   };
 
   private onPointerDown = (e: PointerEvent): void => {
-    if (!this.isPlaying || this.isDead || this.modalOpen) return;
+    if (this.externalAppPaused || !this.isPlaying || this.isDead || this.modalOpen) return;
     this.pointerDown = true;
     this.pointerMoved = false;
     this.pointerButton = e.button;
@@ -3632,6 +3647,7 @@ export class FunTEGame {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
+    if (this.externalAppPaused) return;
     this.updateMouseNdc(e);
     if (!this.pointerDown || !this.isPlaying || this.isDead || this.modalOpen) return;
 
@@ -3652,6 +3668,7 @@ export class FunTEGame {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    if (this.externalAppPaused) return;
     if (!this.pointerDown) return;
     this.pointerDown = false;
     this.holdBarWrap.classList.add('hidden');
@@ -3665,7 +3682,7 @@ export class FunTEGame {
   };
 
   private onWheel = (e: WheelEvent): void => {
-    if (!this.isPlaying || this.modalOpen) return;
+    if (this.externalAppPaused || !this.isPlaying || this.modalOpen) return;
     const dir = e.deltaY > 0 ? 1 : -1;
     this.selectedHotbarIdx = (this.selectedHotbarIdx + dir + this.hotbarBlocks.length) % this.hotbarBlocks.length;
     this.refreshHUD();
@@ -4883,6 +4900,11 @@ export class FunTEGame {
 
   private loop = (now: number): void => {
     if (this.disposed) return;
+    if (this.externalAppPaused) {
+      this.lastFrameTime = now;
+      this.rafId = requestAnimationFrame(this.loop);
+      return;
+    }
     const dt = Math.min(0.05, (now - this.lastFrameTime) / 1000);
     this.lastFrameTime = now;
 

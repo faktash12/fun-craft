@@ -1,0 +1,1047 @@
+export type MiniAppId = 'funcraft' | 'paint' | 'piano' | 'snake' | 'calc' | 'notes';
+
+interface AppDef {
+  id: MiniAppId;
+  title: string;
+  desc: string;
+  icon: string;
+  iconImg?: string;
+  accent: string;
+}
+
+interface StickyNote {
+  id: string;
+  text: string;
+  color: string;
+}
+
+const APPS: AppDef[] = [
+  {
+    id: 'funcraft',
+    title: 'Fun-Craft',
+    desc: '3D Blok İnşa & Macera',
+    icon: '🎮',
+    iconImg: './icon.svg',
+    accent: 'linear-gradient(135deg, #16a34a, #0f766e)',
+  },
+  {
+    id: 'paint',
+    title: 'Çizim Defteri',
+    desc: 'Resim Çiz & Boya',
+    icon: '🎨',
+    accent: 'linear-gradient(135deg, #ec4899, #f59e0b)',
+  },
+  {
+    id: 'piano',
+    title: 'Mini Piyano',
+    desc: 'Müzik Çal & Dinle',
+    icon: '🎹',
+    accent: 'linear-gradient(135deg, #6366f1, #06b6d4)',
+  },
+  {
+    id: 'snake',
+    title: 'Yılan Oyunu',
+    desc: 'Elma Ye & Rekor Kır',
+    icon: '🐍',
+    accent: 'linear-gradient(135deg, #22c55e, #65a30d)',
+  },
+  {
+    id: 'calc',
+    title: 'Hesap Makinesi',
+    desc: 'Hızlı Matematik',
+    icon: '🧮',
+    accent: 'linear-gradient(135deg, #2563eb, #0284c7)',
+  },
+  {
+    id: 'notes',
+    title: 'Not Defteri',
+    desc: 'Notlar & Gizli Kodlar',
+    icon: '📝',
+    accent: 'linear-gradient(135deg, #eab308, #f97316)',
+  },
+];
+
+const SNAKE_HIGH_KEY = 'funcraft_snake_high';
+const NOTES_STORAGE_KEY = 'funcraft_notes_v1';
+
+const DEFAULT_NOTES: StickyNote[] = [
+  {
+    id: 'n1',
+    text: '👑 Gizli Dünya Kodu: 1223\nUçuş modu + tek vuruşta avlanma + sınırsız blok!',
+    color: '#fef08a',
+  },
+  {
+    id: 'n2',
+    text: '🧭 Hızlı Tuşlar: T Sohbet · C Çalışma Masası · M Harita · G Yemek Ye',
+    color: '#bae6fd',
+  },
+];
+
+export interface AppHubOptions {
+  onPauseGame: (paused: boolean) => void;
+}
+
+/**
+ * 6-in-1 App Switcher ("Fun-Hub") allowing seamless switching between Fun-Craft and 5 mini-apps.
+ */
+export class AppHub {
+  private readonly onPauseGame: (paused: boolean) => void;
+  private readonly btnQuickFunCraft = document.getElementById('btn-quick-funcraft') as HTMLButtonElement;
+  private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
+  private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
+  private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
+  private readonly hubGrid = document.getElementById('app-hub-grid') as HTMLDivElement;
+  private readonly miniStage = document.getElementById('mini-app-stage') as HTMLDivElement;
+  private readonly miniHeaderTitle = document.getElementById('mini-app-header-title') as HTMLDivElement;
+  private readonly miniBody = document.getElementById('mini-app-body') as HTMLDivElement;
+
+  private activeApp: MiniAppId = 'funcraft';
+  private hubOpen = false;
+  private audioCtx: AudioContext | null = null;
+  private miniCleanup: (() => void) | null = null;
+
+  constructor(options: AppHubOptions) {
+    this.onPauseGame = options.onPauseGame;
+    this.renderHubGrid();
+    this.bindGlobalEvents();
+    this.syncPauseState();
+  }
+
+  private bindGlobalEvents(): void {
+    this.btnOpenHub.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.setHubOpen(!this.hubOpen);
+    });
+    this.btnHubClose.addEventListener('click', () => this.setHubOpen(false));
+    this.btnQuickFunCraft.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.switchToApp('funcraft');
+    });
+    this.hubOverlay.addEventListener('pointerdown', (e) => {
+      if (e.target === this.hubOverlay) {
+        this.setHubOpen(false);
+      }
+    });
+    window.addEventListener('keydown', this.onWindowKeyDown);
+  }
+
+  private onWindowKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'Escape' && this.hubOpen) {
+      e.preventDefault();
+      this.setHubOpen(false);
+    }
+  };
+
+  private setHubOpen(open: boolean): void {
+    this.hubOpen = open;
+    this.hubOverlay.classList.toggle('hidden', !open);
+    if (open) {
+      this.renderHubGrid();
+    }
+    this.syncPauseState();
+  }
+
+  private syncPauseState(): void {
+    const shouldPause = this.hubOpen || this.activeApp !== 'funcraft';
+    this.onPauseGame(shouldPause);
+    this.btnQuickFunCraft.classList.toggle('hidden', this.activeApp === 'funcraft');
+  }
+
+  private renderHubGrid(): void {
+    this.hubGrid.innerHTML = '';
+    for (const app of APPS) {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = `hub-tile${this.activeApp === app.id ? ' active' : ''}`;
+
+      if (this.activeApp === app.id) {
+        const badge = document.createElement('span');
+        badge.className = 'hub-tile-badge';
+        badge.textContent = 'Açık';
+        tile.appendChild(badge);
+      }
+
+      const iconWrap = document.createElement('div');
+      iconWrap.className = 'hub-tile-icon';
+      iconWrap.style.background = app.accent;
+      if (app.iconImg) {
+        const img = document.createElement('img');
+        img.src = app.iconImg;
+        img.alt = app.title;
+        iconWrap.appendChild(img);
+      } else {
+        iconWrap.textContent = app.icon;
+      }
+
+      const title = document.createElement('div');
+      title.className = 'hub-tile-title';
+      title.textContent = app.title;
+
+      const desc = document.createElement('div');
+      desc.className = 'hub-tile-desc';
+      desc.textContent = app.desc;
+
+      tile.append(iconWrap, title, desc);
+      tile.addEventListener('click', () => this.switchToApp(app.id));
+      this.hubGrid.appendChild(tile);
+    }
+  }
+
+  public switchToApp(appId: MiniAppId): void {
+    if (this.miniCleanup) {
+      this.miniCleanup();
+      this.miniCleanup = null;
+    }
+
+    this.activeApp = appId;
+    this.hubOpen = false;
+    this.hubOverlay.classList.add('hidden');
+
+    if (appId === 'funcraft') {
+      this.miniBody.innerHTML = '';
+      this.miniStage.classList.add('hidden');
+      this.syncPauseState();
+      return;
+    }
+
+    const def = APPS.find((a) => a.id === appId)!;
+    this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
+    this.miniBody.innerHTML = '';
+    this.miniStage.classList.remove('hidden');
+
+    switch (appId) {
+      case 'paint':
+        this.mountPaint();
+        break;
+      case 'piano':
+        this.mountPiano();
+        break;
+      case 'snake':
+        this.mountSnake();
+        break;
+      case 'calc':
+        this.mountCalc();
+        break;
+      case 'notes':
+        this.mountNotes();
+        break;
+    }
+
+    this.syncPauseState();
+  }
+
+  private mountPaint(): void {
+    const colors = [
+      '#0f172a',
+      '#ef4444',
+      '#f97316',
+      '#eab308',
+      '#22c55e',
+      '#06b6d4',
+      '#3b82f6',
+      '#a855f7',
+      '#ec4899',
+      '#ffffff',
+    ];
+    const sizes = [3, 8, 16, 28];
+    let brushColor = '#0f172a';
+    let brushSize = 8;
+    let erasing = false;
+
+    const panel = document.createElement('div');
+    panel.className = 'mini-panel paint-app';
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'paint-toolbar';
+
+    const swatchesWrap = document.createElement('div');
+    swatchesWrap.className = 'paint-swatches';
+    const swatchBtns: HTMLButtonElement[] = [];
+
+    for (const c of colors) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `paint-swatch${c === brushColor ? ' active' : ''}`;
+      btn.style.background = c;
+      btn.title = c;
+      btn.addEventListener('click', () => {
+        brushColor = c;
+        erasing = false;
+        eraserBtn.classList.remove('active');
+        swatchBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+      swatchBtns.push(btn);
+      swatchesWrap.appendChild(btn);
+    }
+
+    const sizesWrap = document.createElement('div');
+    sizesWrap.className = 'paint-sizes';
+    const sizeBtns: HTMLButtonElement[] = [];
+    for (const sz of sizes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `paint-size-btn${sz === brushSize ? ' active' : ''}`;
+      btn.textContent = `${sz}px`;
+      btn.addEventListener('click', () => {
+        brushSize = sz;
+        sizeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+      sizeBtns.push(btn);
+      sizesWrap.appendChild(btn);
+    }
+
+    const toolsWrap = document.createElement('div');
+    toolsWrap.className = 'paint-tools';
+
+    const eraserBtn = document.createElement('button');
+    eraserBtn.type = 'button';
+    eraserBtn.className = 'mini-btn';
+    eraserBtn.textContent = '🧽 Silgi';
+    eraserBtn.addEventListener('click', () => {
+      erasing = !erasing;
+      eraserBtn.classList.toggle('active', erasing);
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'mini-btn danger';
+    clearBtn.textContent = '🗑️ Temizle';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'mini-btn primary';
+    saveBtn.textContent = '💾 PNG İndir';
+
+    toolsWrap.append(eraserBtn, clearBtn, saveBtn);
+    toolbar.append(swatchesWrap, sizesWrap, toolsWrap);
+
+    const canvasWrap = document.createElement('div');
+    canvasWrap.className = 'paint-canvas-wrap';
+    const canvas = document.createElement('canvas');
+    canvas.id = 'paint-canvas';
+    canvas.width = 760;
+    canvas.height = 440;
+    const ctx = canvas.getContext('2d')!;
+
+    const fillWhite = () => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    };
+    fillWhite();
+
+    let drawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const getCanvasPos = (e: PointerEvent): [number, number] => {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        ((e.clientX - rect.left) / rect.width) * canvas.width,
+        ((e.clientY - rect.top) / rect.height) * canvas.height,
+      ];
+    };
+
+    const drawStroke = (x1: number, y1: number, x2: number, y2: number) => {
+      ctx.strokeStyle = erasing ? '#ffffff' : brushColor;
+      ctx.lineWidth = brushSize;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+
+    const onDown = (e: PointerEvent) => {
+      drawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      const [x, y] = getCanvasPos(e);
+      lastX = x;
+      lastY = y;
+      drawStroke(x, y, x + 0.01, y + 0.01);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drawing) return;
+      const [x, y] = getCanvasPos(e);
+      drawStroke(lastX, lastY, x, y);
+      lastX = x;
+      lastY = y;
+    };
+    const onUp = () => {
+      drawing = false;
+    };
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    clearBtn.addEventListener('click', fillWhite);
+    saveBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'fun-craft-resim.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    canvasWrap.appendChild(canvas);
+    panel.append(toolbar, canvasWrap);
+    this.miniBody.appendChild(panel);
+  }
+
+  private getAudioContext(): AudioContext | null {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.audioCtx) {
+      this.audioCtx = new AudioCtx();
+    }
+    if (this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume();
+    }
+    return this.audioCtx;
+  }
+
+  private mountPiano(): void {
+    const whiteKeys = [
+      { note: 'Do', freq: 261.63, code: 'KeyA', keyLabel: 'A' },
+      { note: 'Re', freq: 293.66, code: 'KeyS', keyLabel: 'S' },
+      { note: 'Mi', freq: 329.63, code: 'KeyD', keyLabel: 'D' },
+      { note: 'Fa', freq: 349.23, code: 'KeyF', keyLabel: 'F' },
+      { note: 'Sol', freq: 392.0, code: 'KeyG', keyLabel: 'G' },
+      { note: 'La', freq: 440.0, code: 'KeyH', keyLabel: 'H' },
+      { note: 'Si', freq: 493.88, code: 'KeyJ', keyLabel: 'J' },
+      { note: 'Do+', freq: 523.25, code: 'KeyK', keyLabel: 'K' },
+    ];
+    const blackKeys = [
+      { note: 'Do#', freq: 277.18, code: 'KeyW', keyLabel: 'W', leftPct: 9.2 },
+      { note: 'Re#', freq: 311.13, code: 'KeyE', keyLabel: 'E', leftPct: 21.5 },
+      { note: 'Fa#', freq: 369.99, code: 'KeyT', keyLabel: 'T', leftPct: 45.8 },
+      { note: 'Sol#', freq: 415.3, code: 'KeyY', keyLabel: 'Y', leftPct: 58.0 },
+      { note: 'La#', freq: 466.16, code: 'KeyU', keyLabel: 'U', leftPct: 70.2 },
+    ];
+
+    let waveform: OscillatorType = 'triangle';
+    const demoTimers: number[] = [];
+    const keyBtnMap = new Map<string, HTMLButtonElement>();
+
+    const panel = document.createElement('div');
+    panel.className = 'mini-panel piano-app';
+
+    const controls = document.createElement('div');
+    controls.className = 'piano-controls';
+
+    const waveGroup = document.createElement('div');
+    waveGroup.className = 'piano-group';
+    const waves: Array<{ id: OscillatorType; label: string }> = [
+      { id: 'triangle', label: '🎹 Piyano' },
+      { id: 'square', label: '👾 8-Bit' },
+      { id: 'sine', label: '🎺 Org' },
+    ];
+    const waveBtns: HTMLButtonElement[] = [];
+    for (const w of waves) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mini-btn${w.id === waveform ? ' active' : ''}`;
+      btn.textContent = w.label;
+      btn.addEventListener('click', () => {
+        waveform = w.id;
+        waveBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      });
+      waveBtns.push(btn);
+      waveGroup.appendChild(btn);
+    }
+
+    const demoGroup = document.createElement('div');
+    demoGroup.className = 'piano-group';
+    const clearDemos = () => {
+      while (demoTimers.length > 0) {
+        window.clearTimeout(demoTimers.pop());
+      }
+    };
+
+    const playTone = (freq: number, code?: string) => {
+      const ctx = this.getAudioContext();
+      if (ctx) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = waveform;
+        osc.frequency.value = freq;
+        const t = ctx.currentTime;
+        gain.gain.setValueAtTime(0.24, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      }
+      if (code) {
+        const btn = keyBtnMap.get(code);
+        if (btn) {
+          btn.classList.add('pressed');
+          window.setTimeout(() => btn.classList.remove('pressed'), 160);
+        }
+      }
+    };
+
+    const playMelody = (notes: Array<[number, string, number]>) => {
+      clearDemos();
+      let offset = 0;
+      for (const [freq, code, dur] of notes) {
+        const id = window.setTimeout(() => playTone(freq, code), offset);
+        demoTimers.push(id);
+        offset += dur;
+      }
+    };
+
+    const btnTwinkle = document.createElement('button');
+    btnTwinkle.type = 'button';
+    btnTwinkle.className = 'mini-btn primary';
+    btnTwinkle.textContent = '⭐ Mini Yıldız';
+    btnTwinkle.addEventListener('click', () =>
+      playMelody([
+        [261.63, 'KeyA', 300],
+        [261.63, 'KeyA', 300],
+        [392.0, 'KeyG', 300],
+        [392.0, 'KeyG', 300],
+        [440.0, 'KeyH', 300],
+        [440.0, 'KeyH', 300],
+        [392.0, 'KeyG', 520],
+        [349.23, 'KeyF', 300],
+        [349.23, 'KeyF', 300],
+        [329.63, 'KeyD', 300],
+        [329.63, 'KeyD', 300],
+        [293.66, 'KeyS', 300],
+        [293.66, 'KeyS', 300],
+        [261.63, 'KeyA', 520],
+      ]),
+    );
+
+    const btnHappy = document.createElement('button');
+    btnHappy.type = 'button';
+    btnHappy.className = 'mini-btn primary';
+    btnHappy.textContent = '🎵 Neşeli Melodi';
+    btnHappy.addEventListener('click', () =>
+      playMelody([
+        [261.63, 'KeyA', 220],
+        [329.63, 'KeyD', 220],
+        [392.0, 'KeyG', 220],
+        [523.25, 'KeyK', 360],
+        [392.0, 'KeyG', 220],
+        [523.25, 'KeyK', 480],
+      ]),
+    );
+
+    demoGroup.append(btnTwinkle, btnHappy);
+    controls.append(waveGroup, demoGroup);
+
+    const board = document.createElement('div');
+    board.className = 'piano-board';
+
+    for (const k of whiteKeys) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'piano-white-key';
+      btn.innerHTML = `<span>${k.note}</span><small>${k.keyLabel}</small>`;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        playTone(k.freq, k.code);
+      });
+      keyBtnMap.set(k.code, btn);
+      board.appendChild(btn);
+    }
+
+    for (const k of blackKeys) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'piano-black-key';
+      btn.style.left = `${k.leftPct}%`;
+      btn.innerHTML = `<span>${k.note}</span><small>${k.keyLabel}</small>`;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        playTone(k.freq, k.code);
+      });
+      keyBtnMap.set(k.code, btn);
+      board.appendChild(btn);
+    }
+
+    const hint = document.createElement('div');
+    hint.className = 'piano-hint';
+    hint.textContent = 'Klavye ile de çalabilirsin: A S D F G H J K (beyaz) · W E T Y U (siyah)';
+
+    const allNotes = new Map<string, number>([
+      ...whiteKeys.map((k): [string, number] => [k.code, k.freq]),
+      ...blackKeys.map((k): [string, number] => [k.code, k.freq]),
+    ]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (this.hubOpen || e.repeat) return;
+      const freq = allNotes.get(e.code);
+      if (freq !== undefined) {
+        playTone(freq, e.code);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    panel.append(controls, board, hint);
+    this.miniBody.appendChild(panel);
+
+    this.miniCleanup = () => {
+      clearDemos();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }
+
+  private mountSnake(): void {
+    const gridSize = 20;
+    const cellPx = 20;
+    let snake: Array<{ x: number; y: number }> = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = { x: 14, y: 10 };
+    let score = 0;
+    let gameOver = false;
+
+    const readHighScore = (): number => {
+      try {
+        return Number(localStorage.getItem(SNAKE_HIGH_KEY) || '0') || 0;
+      } catch {
+        return 0;
+      }
+    };
+    let highScore = readHighScore();
+
+    const panel = document.createElement('div');
+    panel.className = 'mini-panel snake-app';
+
+    const top = document.createElement('div');
+    top.className = 'snake-top';
+    const scoreEl = document.createElement('span');
+    const highEl = document.createElement('span');
+    const restartBtn = document.createElement('button');
+    restartBtn.type = 'button';
+    restartBtn.className = 'mini-btn primary';
+    restartBtn.textContent = '🔄 Yeniden Başlat';
+    top.append(scoreEl, highEl, restartBtn);
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'snake-canvas';
+    canvas.width = gridSize * cellPx;
+    canvas.height = gridSize * cellPx;
+    const ctx = canvas.getContext('2d')!;
+
+    const placeFood = () => {
+      for (let tries = 0; tries < 200; tries++) {
+        const fx = Math.floor(Math.random() * gridSize);
+        const fy = Math.floor(Math.random() * gridSize);
+        if (!snake.some((s) => s.x === fx && s.y === fy)) {
+          food = { x: fx, y: fy };
+          return;
+        }
+      }
+    };
+
+    const updateLabels = () => {
+      scoreEl.textContent = `🍎 Skor: ${score}`;
+      highEl.textContent = `🏆 Rekor: ${highScore}`;
+    };
+
+    const resetGame = () => {
+      snake = [
+        { x: 10, y: 10 },
+        { x: 9, y: 10 },
+        { x: 8, y: 10 },
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      gameOver = false;
+      placeFood();
+      updateLabels();
+      draw();
+    };
+
+    const draw = () => {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < gridSize; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * cellPx, 0);
+        ctx.lineTo(i * cellPx, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i * cellPx);
+        ctx.lineTo(canvas.width, i * cellPx);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(food.x * cellPx + cellPx / 2, food.y * cellPx + cellPx / 2, cellPx * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      snake.forEach((seg, idx) => {
+        ctx.fillStyle = idx === 0 ? '#4ade80' : '#16a34a';
+        ctx.fillRect(seg.x * cellPx + 2, seg.y * cellPx + 2, cellPx - 4, cellPx - 4);
+      });
+
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 24px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Oyun Bitti!', canvas.width / 2, canvas.height / 2 - 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillText('Yeniden Başlat butonuna bas', canvas.width / 2, canvas.height / 2 + 20);
+      }
+    };
+
+    const tick = () => {
+      if (this.hubOpen || gameOver) return;
+      dir = nextDir;
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      const hitWall = head.x < 0 || head.x >= gridSize || head.y < 0 || head.y >= gridSize;
+      const hitSelf = snake.some((s) => s.x === head.x && s.y === head.y);
+      if (hitWall || hitSelf) {
+        gameOver = true;
+        draw();
+        return;
+      }
+
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score += 1;
+        if (score > highScore) {
+          highScore = score;
+          try {
+            localStorage.setItem(SNAKE_HIGH_KEY, String(highScore));
+          } catch {
+            // ignore storage quota errors
+          }
+        }
+        placeFood();
+        updateLabels();
+      } else {
+        snake.pop();
+      }
+      draw();
+    };
+
+    const setDirection = (dx: number, dy: number) => {
+      if (dx === -dir.x && dy === -dir.y) return;
+      nextDir = { x: dx, y: dy };
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (this.hubOpen) return;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        setDirection(0, -1);
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault();
+        setDirection(0, 1);
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        setDirection(-1, 0);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        setDirection(1, 0);
+      }
+    };
+
+    const dpad = document.createElement('div');
+    dpad.className = 'snake-dpad';
+    const mkDirBtn = (label: string, dx: number, dy: number) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mini-btn';
+      b.textContent = label;
+      b.addEventListener('click', () => setDirection(dx, dy));
+      return b;
+    };
+    const row1 = document.createElement('div');
+    row1.className = 'snake-dpad-row';
+    row1.appendChild(mkDirBtn('⬆️', 0, -1));
+    const row2 = document.createElement('div');
+    row2.className = 'snake-dpad-row';
+    row2.append(mkDirBtn('⬅️', -1, 0), mkDirBtn('⬇️', 0, 1), mkDirBtn('➡️', 1, 0));
+    dpad.append(row1, row2);
+
+    restartBtn.addEventListener('click', resetGame);
+    window.addEventListener('keydown', onKeyDown);
+    const timer = window.setInterval(tick, 120);
+    resetGame();
+
+    panel.append(top, canvas, dpad);
+    this.miniBody.appendChild(panel);
+
+    this.miniCleanup = () => {
+      window.clearInterval(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }
+
+  private mountCalc(): void {
+    let current = '0';
+    let stored: number | null = null;
+    let pendingOp: string | null = null;
+    let resetOnDigit = false;
+    let hasError = false;
+
+    const panel = document.createElement('div');
+    panel.className = 'mini-panel calc-app';
+
+    const display = document.createElement('div');
+    display.className = 'calc-display';
+    const subEl = document.createElement('div');
+    subEl.className = 'calc-sub';
+    const mainEl = document.createElement('div');
+    mainEl.className = 'calc-main';
+    display.append(subEl, mainEl);
+
+    const updateView = () => {
+      mainEl.textContent = current;
+      subEl.textContent = stored !== null && pendingOp ? `${stored} ${pendingOp}` : '';
+    };
+
+    const compute = (a: number, op: string, b: number): number | null => {
+      if (op === '+') return a + b;
+      if (op === '-') return a - b;
+      if (op === '×') return a * b;
+      if (op === '÷') return b === 0 ? null : a / b;
+      return b;
+    };
+
+    const inputDigit = (d: string) => {
+      if (hasError) {
+        current = '0';
+        hasError = false;
+      }
+      if (resetOnDigit) {
+        current = d === '.' ? '0.' : d;
+        resetOnDigit = false;
+      } else if (d === '.') {
+        if (!current.includes('.')) current += '.';
+      } else {
+        current = current === '0' ? d : current + d;
+      }
+      updateView();
+    };
+
+    const chooseOp = (op: string) => {
+      if (hasError) return;
+      const val = Number(current);
+      if (stored !== null && pendingOp && !resetOnDigit) {
+        const res = compute(stored, pendingOp, val);
+        if (res === null || !Number.isFinite(res)) {
+          current = 'Sıfıra bölünmez';
+          stored = null;
+          pendingOp = null;
+          hasError = true;
+          updateView();
+          return;
+        }
+        stored = Number(res.toFixed(8));
+        current = String(stored);
+      } else {
+        stored = val;
+      }
+      pendingOp = op;
+      resetOnDigit = true;
+      updateView();
+    };
+
+    const applyEquals = () => {
+      if (hasError || stored === null || !pendingOp) return;
+      const val = Number(current);
+      const res = compute(stored, pendingOp, val);
+      if (res === null || !Number.isFinite(res)) {
+        current = 'Sıfıra bölünmez';
+        hasError = true;
+      } else {
+        current = String(Number(res.toFixed(8)));
+      }
+      stored = null;
+      pendingOp = null;
+      resetOnDigit = true;
+      updateView();
+    };
+
+    const clearAll = () => {
+      current = '0';
+      stored = null;
+      pendingOp = null;
+      resetOnDigit = false;
+      hasError = false;
+      updateView();
+    };
+
+    const backspace = () => {
+      if (hasError || resetOnDigit) {
+        clearAll();
+        return;
+      }
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      updateView();
+    };
+
+    const grid = document.createElement('div');
+    grid.className = 'calc-grid';
+    const keys: Array<{ label: string; cls?: string; action: () => void }> = [
+      { label: 'C', cls: 'clear', action: clearAll },
+      { label: '⌫', action: backspace },
+      { label: '÷', cls: 'op', action: () => chooseOp('÷') },
+      { label: '×', cls: 'op', action: () => chooseOp('×') },
+      { label: '7', action: () => inputDigit('7') },
+      { label: '8', action: () => inputDigit('8') },
+      { label: '9', action: () => inputDigit('9') },
+      { label: '-', cls: 'op', action: () => chooseOp('-') },
+      { label: '4', action: () => inputDigit('4') },
+      { label: '5', action: () => inputDigit('5') },
+      { label: '6', action: () => inputDigit('6') },
+      { label: '+', cls: 'op', action: () => chooseOp('+') },
+      { label: '1', action: () => inputDigit('1') },
+      { label: '2', action: () => inputDigit('2') },
+      { label: '3', action: () => inputDigit('3') },
+      { label: '=', cls: 'eq', action: applyEquals },
+      { label: '0', action: () => inputDigit('0') },
+      { label: '.', action: () => inputDigit('.') },
+    ];
+
+    for (const k of keys) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `calc-btn${k.cls ? ` ${k.cls}` : ''}`;
+      btn.textContent = k.label;
+      if (k.label === '0') btn.style.gridColumn = 'span 2';
+      if (k.label === '=') btn.style.gridRow = 'span 2';
+      btn.addEventListener('click', k.action);
+      grid.appendChild(btn);
+    }
+
+    updateView();
+    panel.append(display, grid);
+    this.miniBody.appendChild(panel);
+  }
+
+  private mountNotes(): void {
+    const noteColors = ['#fef08a', '#bae6fd', '#bbf7d0', '#fbcfe8'];
+    let selectedColor = noteColors[0];
+
+    const loadNotes = (): StickyNote[] => {
+      try {
+        const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+        if (!raw) return [...DEFAULT_NOTES];
+        const parsed = JSON.parse(raw) as StickyNote[];
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_NOTES];
+      } catch {
+        return [...DEFAULT_NOTES];
+      }
+    };
+
+    const saveNotes = (items: StickyNote[]) => {
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(items));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    let notes = loadNotes();
+
+    const panel = document.createElement('div');
+    panel.className = 'mini-panel notes-app';
+
+    const form = document.createElement('form');
+    form.className = 'notes-form';
+
+    const textarea = document.createElement('textarea');
+    textarea.placeholder = 'Yeni bir not yaz (örneğin gizli dünya kodları, yapılacaklar)...';
+    textarea.maxLength = 240;
+
+    const formBottom = document.createElement('div');
+    formBottom.className = 'notes-form-bottom';
+
+    const colorWrap = document.createElement('div');
+    colorWrap.className = 'notes-colors';
+    const colorBtns: HTMLButtonElement[] = [];
+    for (const col of noteColors) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = `notes-color-dot${col === selectedColor ? ' active' : ''}`;
+      dot.style.background = col;
+      dot.addEventListener('click', () => {
+        selectedColor = col;
+        colorBtns.forEach((b) => b.classList.toggle('active', b === dot));
+      });
+      colorBtns.push(dot);
+      colorWrap.appendChild(dot);
+    }
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'submit';
+    addBtn.className = 'mini-btn primary';
+    addBtn.textContent = '➕ Not Ekle';
+
+    formBottom.append(colorWrap, addBtn);
+    form.append(textarea, formBottom);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'notes-list';
+
+    const renderList = () => {
+      listEl.innerHTML = '';
+      for (const n of notes) {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.style.background = n.color;
+
+        const textEl = document.createElement('div');
+        textEl.textContent = n.text;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'note-del-btn';
+        delBtn.textContent = '✖';
+        delBtn.title = 'Notu Sil';
+        delBtn.addEventListener('click', () => {
+          notes = notes.filter((item) => item.id !== n.id);
+          saveNotes(notes);
+          renderList();
+        });
+
+        card.append(textEl, delBtn);
+        listEl.appendChild(card);
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = textarea.value.trim();
+      if (!text) return;
+      notes.unshift({ id: String(Date.now()), text, color: selectedColor });
+      saveNotes(notes);
+      textarea.value = '';
+      renderList();
+    });
+
+    renderList();
+    panel.append(form, listEl);
+    this.miniBody.appendChild(panel);
+  }
+
+  public dispose(): void {
+    if (this.miniCleanup) {
+      this.miniCleanup();
+      this.miniCleanup = null;
+    }
+    window.removeEventListener('keydown', this.onWindowKeyDown);
+    if (this.audioCtx) {
+      void this.audioCtx.close();
+      this.audioCtx = null;
+    }
+  }
+}
