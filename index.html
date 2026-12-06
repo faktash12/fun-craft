@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fun-Craft</title>
+  </head>
+  <body>
+    <div id="game-root">
+      <div id="canvas-wrap"></div>
+      <div id="underwater-tint" class="hidden"></div>
+
+      <!-- Üst Bilgi Paneli -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-pill hud-stats">
+          <span class="brand">Fun-Craft</span>
+          <span id="stat-hearts" title="Can">❤️❤️❤️❤️❤️</span>
+          <span id="stat-hunger" title="Tokluk / Açlık">🍗🍗🍗🍗🍗</span>
+          <span id="stat-oxygen" class="hidden" title="Nefes / Su Altı">🫧🫧🫧🫧🫧</span>
+          <span id="stat-tool" title="Aktif Alet">✋ El</span>
+          <span id="stat-food" title="Elma / Yemek">🍎 0</span>
+          <span id="stat-eggs" title="Yumurtalar">🥚 0</span>
+          <span id="stat-diamonds" title="Elmaslar">💎 0</span>
+          <span id="stat-time" title="Zaman">☀️ Gündüz</span>
+          <span id="stat-weather" title="Hava Durumu">🌤️ Açık</span>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-mode" class="hud-btn btn-green" title="Sol tık modu (F)">🔨 Kır / Savaş (F)</button>
+          <button id="btn-cam" class="hud-btn btn-purple" title="Kamera açısı (V)">👁️ Arka Açı (V)</button>
+          <button id="btn-craft" class="hud-btn btn-amber" title="Çalışma Masasını Aç (C)">⚒️ Çalışma Masası (C)</button>
+          <button id="btn-eat" class="hud-btn btn-rose" title="Yemek Ye (G)">🍎 Yemek Ye (G)</button>
+          <button id="btn-map" class="hud-btn btn-blue" title="Dünya Haritasını Büyüt/Küçült (M)">🗺️ Harita (M)</button>
+          <button id="btn-sound" class="hud-btn btn-blue" title="Sesi Aç / Kapat">🔊 Ses</button>
+        </div>
+      </div>
+
+      <!-- Bildirim Bandı -->
+      <div id="toast" class="hidden"></div>
+
+      <!-- Ender Ejderhası Can Barı -->
+      <div id="dragon-bar-wrap" class="hidden">
+        <div id="dragon-bar-label">🐉 Ender Ejderhası</div>
+        <div class="dragon-bar-bg">
+          <div id="dragon-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Hedef Nişangah -->
+      <div id="crosshair" class="hidden">+</div>
+
+      <!-- Canlı Dünya Haritası (Minimap) -->
+      <div id="minimap-wrap" class="hidden" title="Büyütmek için tıkla veya M tuşuna bas">
+        <canvas id="minimap" width="96" height="96"></canvas>
+        <div id="minimap-label">🗺️ Harita (M)</div>
+      </div>
+
+      <!-- Alt Blok Çantası (Hotbar) -->
+      <div id="hold-bar-wrap" class="hidden">
+        <div id="hold-bar-label">⛏️ Kırılıyor...</div>
+        <div class="hold-bar-bg"><div id="hold-bar-fill"></div></div>
+      </div>
+
+      <div id="hotbar-wrap" class="hidden">
+        <div id="selected-name">Seçili: Tahta</div>
+        <div id="hotbar"></div>
+      </div>
+
+      <!-- Giriş Menüsü -->
+      <div id="menu-overlay">
+        <div class="menu-card">
+          <h1 class="menu-title">Fun-Craft</h1>
+          <p id="menu-subtitle" class="menu-subtitle">Steve'in Sonsuz ♾️ 3D Dünyası — Madenler, End &amp; Nether</p>
+
+          <div class="menu-options-row">
+            <button id="btn-lang-tr" class="opt-btn active">🇹🇷 Türkçe</button>
+            <button id="btn-lang-en" class="opt-btn">🇬🇧 English</button>
+            <button id="btn-mode-normal" class="opt-btn active">🌿 Normal</button>
+            <button id="btn-mode-hardcore" class="opt-btn">💀 Hardcore</button>
+            <button id="btn-mode-creative" class="opt-btn">✨ Yaratıcılık</button>
+          </div>
+
+          <div class="seed-row">
+            <label for="seed-input" id="seed-label">🌍 Dünya Kodu:</label>
+            <input id="seed-input" type="text" value="FUNCRAFT-2026" maxlength="20" />
+            <button id="btn-seed-rand" class="opt-btn" title="Rastgele Kod">🎲</button>
+          </div>
+
+          <div id="menu-controls" class="menu-controls">
+            <div><strong>WASD / Oklar:</strong> Yürü (Sağ/Sol/İleri/Geri) &nbsp;•&nbsp; <strong>SPACE:</strong> Zıpla</div>
+            <div><strong>Q / E</strong> veya <strong>Fare Sürükle:</strong> Kamera Döndür &nbsp;•&nbsp; <strong>V:</strong> Yan / Arka / 1. Şahıs</div>
+            <div><strong>Sol Tık:</strong> Blok Kır / Su & Lav Al / Canavar Yen &nbsp;•&nbsp; <strong>Sağ Tık (F):</strong> Blok Koy</div>
+            <div><strong>••• (I):</strong> Kılıçlar, Yatak, Madenler &amp; Eşya &nbsp;•&nbsp; <strong>M:</strong> Harita &nbsp;•&nbsp; <strong>Maden Girişinde End Portalı!</strong></div>
+          </div>
+
+          <button id="btn-play" class="play-btn">▶ OYNA</button>
+        </div>
+      </div>
+
+      <!-- Çalışma Masası Penceresi -->
+      <div id="craft-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 id="craft-title">⚒️ Çalışma Masası</h3>
+            <button id="btn-craft-close" class="close-btn">✖</button>
+          </div>
+          <div id="craft-list" class="craft-list"></div>
+        </div>
+      </div>
+
+      <!-- Tüm Envanter Penceresi (•••) -->
+      <div id="inv-modal" class="modal-backdrop hidden">
+        <div class="modal-card inv-modal-card">
+          <div class="modal-header">
+            <h3 id="inv-title">🎒 Fun-Craft Çantası &amp; Eşyalar (•••)</h3>
+            <button id="btn-inv-close" class="close-btn">✖</button>
+          </div>
+          <div class="inv-scroll">
+            <div class="inv-section-title">⚒️ Çalışma Masası &amp; Üretim Tarifleri</div>
+            <div id="inv-recipes"></div>
+            <div class="inv-section-title">⚔️ Kılıçlar &amp; Aletler</div>
+            <div id="inv-tools" class="inv-grid"></div>
+            <div class="inv-section-title">🛋️ Eşya &amp; Dekorasyon (Yatak, Çalışma Masası, Fener, Kitaplık...)</div>
+            <div id="inv-extras" class="inv-grid"></div>
+            <div class="inv-section-title">⛏️ Madenler &amp; Cevherler (Kömür, Bakır, Demir, Lapis, Altın, Elmas)</div>
+            <div id="inv-ores" class="inv-grid"></div>
+            <div class="inv-section-title">🍎 Yiyecekler</div>
+            <div id="inv-food" class="inv-grid"></div>
+            <div class="inv-section-title">🧱 Diğer Bloklar (Hotbar’a Almak İçin Tıkla)</div>
+            <div id="inv-blocks" class="inv-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sandık Penceresi -->
+      <div id="chest-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 id="chest-title">📦 Sandık</h3>
+            <button id="btn-chest-close" class="close-btn">✖</button>
+          </div>
+          <div id="chest-list" class="craft-list"></div>
+        </div>
+      </div>
+
+      <!-- Ölüm Ekranı -->
+      <div id="death-overlay" class="hidden">
+        <div class="death-card">
+          <h2 id="death-title" class="death-title">💀 ÖLDÜN!</h2>
+          <p id="death-reason" class="death-reason">Steve canını kaybetti!</p>
+          <button id="btn-respawn" class="play-btn">🔄 Yeniden Doğ</button>
+        </div>
+      </div>
+
+      <!-- Zafer / Oyun Bitti Ekranı -->
+      <div id="victory-overlay" class="hidden">
+        <div class="victory-card">
+          <h2 class="victory-title">🏆 OYUN BİTTİ! TEBRİKLER!</h2>
+          <p class="victory-subtitle">🐉 Ender Ejderhasını yendin ve Fun-Craft Şampiyonu oldun! ✨</p>
+          <div id="victory-stats" class="victory-stats"></div>
+          <div class="victory-actions">
+            <button id="btn-victory-menu" class="play-btn">🏠 Yeni Oyun Başlat</button>
+            <button id="btn-victory-continue" class="opt-btn">🌍 Ana Dünyaya Dön</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
