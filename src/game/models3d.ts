@@ -30,7 +30,130 @@ function makeNameBadge(text: string): THREE.Sprite {
   return sprite;
 }
 
-export function createSteveModel(): THREE.Group {
+export type PlayerCharacterId = 'steve' | 'alex' | 'kai' | 'sunny' | 'noor' | 'makena';
+
+export interface CharacterMeta {
+  id: PlayerCharacterId;
+  name: string;
+  emoji: string;
+}
+
+export const PLAYER_CHARACTERS: CharacterMeta[] = [
+  { id: 'steve', name: 'Steve', emoji: '🧑' },
+  { id: 'alex', name: 'Alex', emoji: '🧑‍🦰' },
+  { id: 'kai', name: 'Kai', emoji: '🧑🏽' },
+  { id: 'sunny', name: 'Sunny', emoji: '🧑🏻‍🎨' },
+  { id: 'noor', name: 'Noor', emoji: '🧑🏾' },
+  { id: 'makena', name: 'Makena', emoji: '🧑🏿' },
+];
+
+interface CharPalette {
+  skin: number;
+  shirt: number;
+  sleeve: number;
+  pants: number;
+  boots: number;
+  hair: number;
+  hairAccent: number;
+  eye: number;
+  mouth: number;
+  belt: number;
+  armWidth: number;
+  hairStyle: 'steve' | 'alex' | 'kai' | 'sunny' | 'noor' | 'makena';
+  beard?: boolean;
+}
+
+const CHAR_PALETTES: Record<PlayerCharacterId, CharPalette> = {
+  steve: {
+    skin: 0xe6b58f,
+    shirt: 0x06b6d4,
+    sleeve: 0x0891b2,
+    pants: 0x2563eb,
+    boots: 0x334155,
+    hair: 0x3f2312,
+    hairAccent: 0x5c361d,
+    eye: 0x1e3a8a,
+    mouth: 0x8b4c33,
+    belt: 0x1e293b,
+    armWidth: 0.2,
+    hairStyle: 'steve',
+    beard: true,
+  },
+  alex: {
+    skin: 0xf7cbb0,
+    shirt: 0x4d7c0f,
+    sleeve: 0x65a30d,
+    pants: 0x573b24,
+    boots: 0x292524,
+    hair: 0xd96b27,
+    hairAccent: 0xf59e0b,
+    eye: 0x15803d,
+    mouth: 0xc26d5a,
+    belt: 0x3f2312,
+    armWidth: 0.16,
+    hairStyle: 'alex',
+  },
+  kai: {
+    skin: 0xd9a173,
+    shirt: 0xea580c,
+    sleeve: 0xf97316,
+    pants: 0x334155,
+    boots: 0x1e293b,
+    hair: 0x1e1b18,
+    hairAccent: 0x3f3730,
+    eye: 0x451a03,
+    mouth: 0x9a5b40,
+    belt: 0x78350f,
+    armWidth: 0.2,
+    hairStyle: 'kai',
+  },
+  sunny: {
+    skin: 0xf5cba8,
+    shirt: 0xec4899,
+    sleeve: 0xdb2777,
+    pants: 0x1d4ed8,
+    boots: 0x475569,
+    hair: 0xca8a04,
+    hairAccent: 0xfacc15,
+    eye: 0x0284c7,
+    mouth: 0xc05a65,
+    belt: 0xbe185d,
+    armWidth: 0.17,
+    hairStyle: 'sunny',
+  },
+  noor: {
+    skin: 0xb97a56,
+    shirt: 0x7c3aed,
+    sleeve: 0x6d28d9,
+    pants: 0x1e293b,
+    boots: 0x0f172a,
+    hair: 0x1c1917,
+    hairAccent: 0x44403c,
+    eye: 0x1e1b18,
+    mouth: 0x7c4333,
+    belt: 0x4c1d95,
+    armWidth: 0.18,
+    hairStyle: 'noor',
+  },
+  makena: {
+    skin: 0x7a492e,
+    shirt: 0xf59e0b,
+    sleeve: 0xd97706,
+    pants: 0x15803d,
+    boots: 0x3f2312,
+    hair: 0x171412,
+    hairAccent: 0x332b26,
+    eye: 0x0f172a,
+    mouth: 0x5c2e22,
+    belt: 0x78350f,
+    armWidth: 0.18,
+    hairStyle: 'makena',
+  },
+};
+
+export function createPlayerModel(charId: PlayerCharacterId = 'steve', showNameBadge = true): THREE.Group {
+  const pal = CHAR_PALETTES[charId];
+  const meta = PLAYER_CHARACTERS.find((c) => c.id === charId) ?? PLAYER_CHARACTERS[0];
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   bodyPivot.position.set(0, 0.85, 0);
@@ -41,36 +164,43 @@ export function createSteveModel(): THREE.Group {
 
   const leftLegPivot = new THREE.Group();
   leftLegPivot.position.set(-0.14, 0.65, 0);
-  const leftLeg = box(0.24, 0.65, 0.24, 0x2563eb);
-  leftLeg.position.y = -0.325;
-  leftLegPivot.add(leftLeg);
+  const leftLeg = box(0.24, 0.49, 0.24, pal.pants);
+  leftLeg.position.y = -0.245;
+  const leftBoot = box(0.25, 0.16, 0.26, pal.boots);
+  leftBoot.position.y = -0.57;
+  leftLegPivot.add(leftLeg, leftBoot);
   poseGroup.add(leftLegPivot);
 
   const rightLegPivot = new THREE.Group();
   rightLegPivot.position.set(0.14, 0.65, 0);
-  const rightLeg = box(0.24, 0.65, 0.24, 0x1d4ed8);
-  rightLeg.position.y = -0.325;
-  rightLegPivot.add(rightLeg);
+  const rightLeg = box(0.24, 0.49, 0.24, pal.pants);
+  rightLeg.position.y = -0.245;
+  const rightBoot = box(0.25, 0.16, 0.26, pal.boots);
+  rightBoot.position.y = -0.57;
+  rightLegPivot.add(rightLeg, rightBoot);
   poseGroup.add(rightLegPivot);
 
-  const torso = box(0.52, 0.68, 0.28, 0x06b6d4);
+  const torso = box(0.52, 0.68, 0.28, pal.shirt);
   torso.position.set(0, 0.99, 0);
-  poseGroup.add(torso);
+  const belt = box(0.53, 0.09, 0.30, pal.belt);
+  belt.position.set(0, 0.69, 0);
+  poseGroup.add(torso, belt);
 
+  const armX = 0.26 + pal.armWidth * 0.5;
   const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(-0.37, 1.3, 0);
-  const leftArmSleeve = box(0.2, 0.22, 0.22, 0x0891b2);
+  leftArmPivot.position.set(-armX, 1.3, 0);
+  const leftArmSleeve = box(pal.armWidth, 0.22, 0.22, pal.sleeve);
   leftArmSleeve.position.y = -0.11;
-  const leftArmSkin = box(0.2, 0.42, 0.22, 0xf3c39b);
+  const leftArmSkin = box(pal.armWidth, 0.42, 0.22, pal.skin);
   leftArmSkin.position.y = -0.43;
   leftArmPivot.add(leftArmSleeve, leftArmSkin);
   poseGroup.add(leftArmPivot);
 
   const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.37, 1.3, 0);
-  const rightArmSleeve = box(0.2, 0.22, 0.22, 0x0891b2);
+  rightArmPivot.position.set(armX, 1.3, 0);
+  const rightArmSleeve = box(pal.armWidth, 0.22, 0.22, pal.sleeve);
   rightArmSleeve.position.y = -0.11;
-  const rightArmSkin = box(0.2, 0.42, 0.22, 0xf3c39b);
+  const rightArmSkin = box(pal.armWidth, 0.42, 0.22, pal.skin);
   rightArmSkin.position.y = -0.43;
   rightArmPivot.add(rightArmSleeve, rightArmSkin);
 
@@ -137,25 +267,102 @@ export function createSteveModel(): THREE.Group {
   );
   poseGroup.add(rightArmPivot);
 
-  const collar = box(0.34, 0.08, 0.26, 0x0891b2);
-  collar.position.set(0, 1.32, 0);
-  const neck = box(0.2, 0.14, 0.2, 0xe5b38c);
+  const collar = box(0.36, 0.08, 0.28, pal.sleeve);
+  collar.position.set(0, 1.33, 0);
+  const neck = box(0.2, 0.14, 0.2, pal.skin);
   neck.position.set(0, 1.37, 0);
-  const head = box(0.46, 0.46, 0.46, 0xf3c39b);
+  const head = box(0.46, 0.46, 0.46, pal.skin);
   head.position.set(0, 1.63, 0);
-  const hair = box(0.48, 0.14, 0.48, 0x4b2d18);
-  hair.position.set(0, 1.81, 0);
-  const eyeL = box(0.08, 0.06, 0.03, 0x1e3a8a);
-  eyeL.position.set(-0.1, 1.65, 0.23);
-  const eyeR = box(0.08, 0.06, 0.03, 0x1e3a8a);
-  eyeR.position.set(0.1, 1.65, 0.23);
-  const mouth = box(0.16, 0.05, 0.03, 0x9a5b40);
-  mouth.position.set(0, 1.53, 0.23);
-  poseGroup.add(collar, neck, head, hair, eyeL, eyeR, mouth);
 
-  const badge = makeNameBadge('Steve');
-  badge.position.set(0, 2.18, 0);
-  root.add(badge);
+  // Yüz detayları: beyaz göz akı + renkli iris + kaşlar + ağız
+  const scleraL = box(0.11, 0.065, 0.03, 0xffffff);
+  scleraL.position.set(-0.11, 1.64, 0.232);
+  const eyeL = box(0.06, 0.065, 0.032, pal.eye);
+  eyeL.position.set(-0.095, 1.64, 0.235);
+  const scleraR = box(0.11, 0.065, 0.03, 0xffffff);
+  scleraR.position.set(0.11, 1.64, 0.232);
+  const eyeR = box(0.06, 0.065, 0.032, pal.eye);
+  eyeR.position.set(0.095, 1.64, 0.235);
+  const browL = box(0.12, 0.035, 0.035, pal.hair);
+  browL.position.set(-0.11, 1.70, 0.236);
+  const browR = box(0.12, 0.035, 0.035, pal.hair);
+  browR.position.set(0.11, 1.70, 0.236);
+  const mouth = box(0.15, 0.045, 0.03, pal.mouth);
+  mouth.position.set(0, 1.50, 0.233);
+  poseGroup.add(collar, neck, head, scleraL, eyeL, scleraR, eyeR, browL, browR, mouth);
+
+  if (pal.beard) {
+    const goatee = box(0.22, 0.075, 0.032, pal.hair);
+    goatee.position.set(0, 1.44, 0.231);
+    poseGroup.add(goatee);
+  }
+
+  // Çok katmanlı, karakterine özel 3D saç modeli
+  const hairTop = box(0.50, 0.13, 0.50, pal.hair);
+  hairTop.position.set(0, 1.84, 0);
+  const hairBack = box(0.50, 0.44, 0.11, pal.hair);
+  hairBack.position.set(0, 1.65, -0.22);
+  const hairSideL = box(0.08, 0.22, 0.26, pal.hair);
+  hairSideL.position.set(-0.23, 1.72, -0.05);
+  const hairSideR = box(0.08, 0.22, 0.26, pal.hair);
+  hairSideR.position.set(0.23, 1.72, -0.05);
+  poseGroup.add(hairTop, hairBack, hairSideL, hairSideR);
+
+  if (pal.hairStyle === 'steve') {
+    const bangs = box(0.49, 0.08, 0.09, pal.hair);
+    bangs.position.set(0, 1.80, 0.22);
+    const tuft = box(0.16, 0.06, 0.14, pal.hairAccent);
+    tuft.position.set(0.08, 1.88, 0.14);
+    poseGroup.add(bangs, tuft);
+  } else if (pal.hairStyle === 'alex') {
+    const bangs = box(0.42, 0.09, 0.10, pal.hair);
+    bangs.position.set(0.04, 1.79, 0.22);
+    const sideLockL = box(0.11, 0.44, 0.16, pal.hair);
+    sideLockL.position.set(-0.24, 1.54, 0.04);
+    const braidFront = box(0.12, 0.36, 0.11, pal.hairAccent);
+    braidFront.position.set(-0.21, 1.24, 0.15);
+    const ponytail = box(0.28, 0.34, 0.14, pal.hairAccent);
+    ponytail.position.set(0, 1.38, -0.22);
+    poseGroup.add(bangs, sideLockL, braidFront, ponytail);
+  } else if (pal.hairStyle === 'kai') {
+    const curlTop = box(0.48, 0.11, 0.44, pal.hairAccent);
+    curlTop.position.set(0, 1.91, 0.03);
+    const swoop = box(0.26, 0.10, 0.12, pal.hair);
+    swoop.position.set(-0.08, 1.80, 0.22);
+    poseGroup.add(curlTop, swoop);
+  } else if (pal.hairStyle === 'sunny') {
+    const bangs = box(0.48, 0.08, 0.09, pal.hairAccent);
+    bangs.position.set(0, 1.79, 0.22);
+    const bobL = box(0.11, 0.38, 0.22, pal.hair);
+    bobL.position.set(-0.24, 1.58, 0);
+    const bobR = box(0.11, 0.38, 0.22, pal.hair);
+    bobR.position.set(0.24, 1.58, 0);
+    poseGroup.add(bangs, bobL, bobR);
+  } else if (pal.hairStyle === 'noor') {
+    const crown = box(0.50, 0.14, 0.48, pal.hairAccent);
+    crown.position.set(0, 1.90, -0.02);
+    const locL = box(0.11, 0.40, 0.16, pal.hair);
+    locL.position.set(-0.24, 1.56, 0.04);
+    const locR = box(0.11, 0.40, 0.16, pal.hair);
+    locR.position.set(0.24, 1.56, 0.04);
+    const braidBack = box(0.36, 0.26, 0.14, pal.hairAccent);
+    braidBack.position.set(0, 1.36, -0.22);
+    poseGroup.add(crown, locL, locR, braidBack);
+  } else if (pal.hairStyle === 'makena') {
+    const afroCrown = box(0.56, 0.22, 0.56, pal.hair);
+    afroCrown.position.set(0, 1.92, -0.02);
+    const puffL = box(0.14, 0.24, 0.30, pal.hairAccent);
+    puffL.position.set(-0.27, 1.78, -0.02);
+    const puffR = box(0.14, 0.24, 0.30, pal.hairAccent);
+    puffR.position.set(0.27, 1.78, -0.02);
+    poseGroup.add(afroCrown, puffL, puffR);
+  }
+
+  if (showNameBadge) {
+    const badge = makeNameBadge(meta.name);
+    badge.position.set(0, 2.22, 0);
+    root.add(badge);
+  }
 
   root.userData = {
     bodyPivot,
@@ -177,6 +384,10 @@ export function createSteveModel(): THREE.Group {
     },
   };
   return root;
+}
+
+export function createSteveModel(): THREE.Group {
+  return createPlayerModel('steve', true);
 }
 
 export function createChickenModel(): THREE.Group {

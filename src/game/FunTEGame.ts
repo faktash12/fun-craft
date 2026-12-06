@@ -24,6 +24,8 @@ import {
 import { BlockTextureBundle, createBlockTextures } from '../utils/textures';
 import { AnimalSpawn, MonsterSpawn, VoxelWorld, chunkKey, worldToChunk } from '../world/voxelWorld';
 import {
+  PLAYER_CHARACTERS,
+  PlayerCharacterId,
   createArrowModel,
   createBlazeModel,
   createCatModel,
@@ -38,10 +40,10 @@ import {
   createIronGolemModel,
   createPandaModel,
   createPigModel,
+  createPlayerModel,
   createSheepModel,
   createSkeletonModel,
   createSpiderModel,
-  createSteveModel,
   createVillagerModel,
   createWardenModel,
   createZombieModel,
@@ -218,13 +220,17 @@ export class FunTEGame {
   private readonly rainDrops: THREE.Mesh[] = [];
   private rainDropMat!: THREE.MeshBasicMaterial;
 
-  private readonly steveMesh: THREE.Group;
+  private steveMesh: THREE.Group;
+  private selectedChar: PlayerCharacterId = 'steve';
+  private selectedVersion: 'v3.0' | 'v2.0' | 'v1.0' = 'v3.0';
   private playerX = 0.5;
   private playerY = 15;
   private playerZ = 0.5;
   private playerVy = 0;
   private playerOnGround = false;
   private jumpsUsed = 0;
+  private isFlying = false;
+  private lastSpaceTapAt = 0;
   private walkPhase = 0;
   private armSwingUntil = 0;
   private camYaw = Math.PI;
@@ -265,6 +271,17 @@ export class FunTEGame {
   private readonly animals: Animal3D[] = [];
   private readonly villagers: Villager3D[] = [];
   private golem: IronGolem3D | null = null;
+  private companion: {
+    charId: PlayerCharacterId;
+    mesh: THREE.Group;
+    x: number;
+    y: number;
+    z: number;
+    vy: number;
+    yaw: number;
+    isIdle: boolean;
+    nextDecisionAt: number;
+  } | null = null;
   private readonly eggs: Egg3D[] = [];
   private readonly monsters: Monster3D[] = [];
   private readonly arrows: Arrow3D[] = [];
@@ -339,6 +356,9 @@ export class FunTEGame {
   private readonly chatMessagesEl = document.getElementById('chat-messages')!;
   private readonly chatFormEl = document.getElementById('chat-form') as HTMLFormElement;
   private readonly chatInputEl = document.getElementById('chat-input') as HTMLInputElement;
+  private readonly btnChatClose = document.getElementById('btn-chat-close')!;
+  private readonly btnChat = document.getElementById('btn-chat')!;
+  private readonly brandEl = document.querySelector('.brand') as HTMLElement;
 
   private readonly statHeartsEl = document.getElementById('stat-hearts')!;
   private readonly statHungerEl = document.getElementById('stat-hunger')!;
@@ -399,9 +419,12 @@ export class FunTEGame {
   private readonly btnModeCreative = document.getElementById('btn-mode-creative')!;
   private readonly seedInput = document.getElementById('seed-input') as HTMLInputElement;
   private readonly btnSeedRand = document.getElementById('btn-seed-rand')!;
-  private readonly seedLabelEl = document.getElementById('seed-label')!;
-  private readonly menuSubtitleEl = document.getElementById('menu-subtitle')!;
-  private readonly menuControlsEl = document.getElementById('menu-controls')!;
+  private readonly charPickerEl = document.getElementById('char-picker')!;
+  private readonly settingsCharPickerEl = document.getElementById('settings-char-picker')!;
+  private readonly btnCharPrev = document.getElementById('btn-char-prev')!;
+  private readonly btnCharNext = document.getElementById('btn-char-next')!;
+  private readonly versionSelectEl = document.getElementById('version-select') as HTMLSelectElement;
+  private readonly settingsVersionSelectEl = document.getElementById('settings-version-select') as HTMLSelectElement;
   private readonly btnCraftClose = document.getElementById('btn-craft-close')!;
   private readonly btnChestClose = document.getElementById('btn-chest-close')!;
 
@@ -411,7 +434,7 @@ export class FunTEGame {
   private toastTimer = 0;
   private deferredInstallPrompt: { prompt: () => Promise<void> } | null = null;
   private adminRequests: string[] = [];
-  private quickChatIdx = 0;
+  private chatOpen = false;
 
   private lastFrameTime = performance.now();
   private rafId = 0;
@@ -496,7 +519,7 @@ export class FunTEGame {
     this.cursorMesh.visible = false;
     this.scene.add(this.cursorMesh);
 
-    this.steveMesh = createSteveModel();
+    this.steveMesh = createPlayerModel(this.selectedChar, true);
     this.scene.add(this.steveMesh);
 
     this.loadWorld(this.seedInput.value);
@@ -518,6 +541,10 @@ export class FunTEGame {
     if (this.golem) {
       this.scene.remove(this.golem.mesh);
       this.golem = null;
+    }
+    if (this.companion) {
+      this.scene.remove(this.companion.mesh);
+      this.companion = null;
     }
     for (const e of this.eggs) this.scene.remove(e.mesh);
     this.eggs.length = 0;
@@ -569,7 +596,9 @@ export class FunTEGame {
     this.holdBarWrap.classList.add('hidden');
     this.lootFeedEl.innerHTML = '';
     this.chatMessagesEl.innerHTML = '';
-    this.addChatMessage('🎮 Oyun: Mesaj yazmak için T tuşuna bas! Komutlar için /yardım yaz.', 'system');
+    this.chatOpen = false;
+    this.isFlying = false;
+    this.jumpsUsed = 0;
     this.eggsCollected = this.isSecretGodMode ? 99 : 0;
     this.applesCollected = this.isSecretGodMode ? 99 : 0;
     this.omeletsCollected = this.isSecretGodMode ? 99 : 0;
@@ -600,6 +629,7 @@ export class FunTEGame {
     this.playerZ = this.world.spawnPos.z;
     this.playerVy = 0;
     this.jumpsUsed = 0;
+    this.isFlying = false;
     this.steveMesh.position.set(this.playerX, this.playerY, this.playerZ);
 
     this.syncChunks(25);
@@ -607,6 +637,7 @@ export class FunTEGame {
 
     this.spawnAnimals();
     this.spawnVillagersAndGolem();
+    this.spawnCompanion();
     this.spawnMonsters();
     this.initEnderDragon();
     this.buildHotbarUI();
@@ -1019,6 +1050,7 @@ export class FunTEGame {
       const info = meta[sp.kind];
       const mesh = info.factory();
       mesh.position.set(sp.x, sp.y, sp.z);
+      mesh.visible = this.isPlaying;
       mesh.userData = { entityType: 'animal', index: i };
       this.scene.add(mesh);
 
@@ -1048,6 +1080,7 @@ export class FunTEGame {
       const sp = this.world.villagerSpawns[i];
       const mesh = createVillagerModel();
       mesh.position.set(sp.x, sp.y, sp.z);
+      mesh.visible = this.isPlaying;
       mesh.userData = { entityType: 'villager', index: i };
       this.scene.add(mesh);
       this.villagers.push({
@@ -1066,6 +1099,7 @@ export class FunTEGame {
     const gMesh = createIronGolemModel();
     const gs = this.world.golemSpawn;
     gMesh.position.set(gs.x, gs.y, gs.z);
+    gMesh.visible = this.isPlaying;
     gMesh.userData = { ...gMesh.userData, entityType: 'golem' };
     this.scene.add(gMesh);
     this.golem = {
@@ -1085,6 +1119,79 @@ export class FunTEGame {
     };
   }
 
+  private spawnCompanion(): void {
+    if (this.companion) {
+      this.scene.remove(this.companion.mesh);
+      this.companion = null;
+    }
+    const partnerId: PlayerCharacterId = this.selectedChar === 'alex' ? 'steve' : 'alex';
+    const cx = 4;
+    const cz = 3;
+    const sy = this.world.getSurfaceY(cx, cz);
+    const mesh = createPlayerModel(partnerId, true);
+    mesh.position.set(cx + 0.5, sy + 1.05, cz + 0.5);
+    mesh.visible = this.isPlaying && this.dimension === 'overworld';
+    this.scene.add(mesh);
+    this.companion = {
+      charId: partnerId,
+      mesh,
+      x: cx + 0.5,
+      y: sy + 1.05,
+      z: cz + 0.5,
+      vy: 0,
+      yaw: Math.PI * 0.75,
+      isIdle: false,
+      nextDecisionAt: performance.now() + 2500,
+    };
+  }
+
+  private setPlayerCharacter(charId: PlayerCharacterId, showMsg = true): void {
+    this.selectedChar = charId;
+    const oldPos = this.steveMesh.position.clone();
+    const oldRotY = this.steveMesh.rotation.y;
+    const oldVis = this.steveMesh.visible;
+    this.scene.remove(this.steveMesh);
+    this.steveMesh = createPlayerModel(charId, true);
+    this.steveMesh.position.copy(oldPos);
+    this.steveMesh.rotation.y = oldRotY;
+    this.steveMesh.visible = oldVis;
+    this.scene.add(this.steveMesh);
+    this.updateSteveHeldTool();
+
+    for (const root of [this.charPickerEl, this.settingsCharPickerEl]) {
+      root.querySelectorAll<HTMLButtonElement>('.char-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.char === charId);
+      });
+    }
+    this.spawnCompanion();
+    if (showMsg) {
+      const meta = PLAYER_CHARACTERS.find((c) => c.id === charId);
+      if (meta) {
+        this.showToast(`${meta.emoji} Karakter seçildi: ${meta.name}!`);
+      }
+    }
+  }
+
+  private setGameVersion(ver: 'v3.0' | 'v2.0' | 'v1.0', notify = true): void {
+    this.selectedVersion = ver;
+    this.versionSelectEl.value = ver;
+    this.settingsVersionSelectEl.value = ver;
+    this.brandEl.textContent = ver === 'v3.0' ? 'Fun-Craft' : `Fun-Craft ${ver}`;
+    if (notify) {
+      this.showToast(`🎮 Oyun Sürümü seçildi: ${ver}`);
+    }
+  }
+
+  private setChatOpen(open: boolean, focusInput = false): void {
+    this.chatOpen = open;
+    this.chatWrapEl.classList.toggle('hidden', !this.isPlaying || !this.chatOpen);
+    if (open && focusInput) {
+      this.chatInputEl.focus();
+    } else if (!open) {
+      this.chatInputEl.blur();
+    }
+  }
+
   private spawnMonsters(): void {
     const factories: Record<MonsterSpawn['kind'], () => THREE.Group> = {
       zombie: createZombieModel,
@@ -1102,6 +1209,7 @@ export class FunTEGame {
       const sp = this.world.monsterSpawns[i];
       const mesh = factories[sp.kind]();
       mesh.position.set(sp.x, sp.y, sp.z);
+      mesh.visible = this.isPlaying;
       mesh.userData = { ...mesh.userData, entityType: 'monster', index: i };
       this.scene.add(mesh);
 
@@ -1296,9 +1404,11 @@ export class FunTEGame {
     };
     this.btnCam.textContent = camLabels[this.camMode];
     this.btnMap.textContent = '🗺️ Harita (M)';
+    this.brandEl.textContent =
+      this.selectedVersion === 'v3.0' ? 'Fun-Craft' : `Fun-Craft ${this.selectedVersion}`;
     this.minimapWrap.classList.toggle('hidden', !this.isPlaying);
     this.lootFeedEl.classList.toggle('hidden', !this.isPlaying);
-    this.chatWrapEl.classList.toggle('hidden', !this.isPlaying);
+    this.chatWrapEl.classList.toggle('hidden', !this.isPlaying || !this.chatOpen);
     this.crosshairEl.classList.toggle('hidden', !this.isPlaying || this.camMode !== 'first');
   }
 
@@ -1371,7 +1481,7 @@ export class FunTEGame {
     ) {
       return false;
     }
-    if (this.isCreative || this.hasSledgehammer) return true;
+    if (this.isImmortal || this.hasSledgehammer) return true;
 
     const activePick = this.activeSword === 'none' ? this.pickaxeTier : 0;
     if (
@@ -1494,6 +1604,10 @@ export class FunTEGame {
     }
     this.playerVy = 0;
     this.jumpsUsed = 0;
+    this.isFlying = false;
+    if (this.companion) {
+      this.companion.mesh.visible = this.isPlaying && this.dimension === 'overworld';
+    }
     this.syncChunks(25);
     this.updateNearestTorchLights(true);
     this.spawnMonsters();
@@ -1505,17 +1619,23 @@ export class FunTEGame {
     (document.activeElement as HTMLElement | null)?.blur();
     this.loadWorld(this.seedInput.value);
     this.isPlaying = true;
+    this.camYaw = Math.PI;
+    this.camPitch = 0.14;
+    this.setChatOpen(false);
     this.menuOverlay.classList.add('hidden');
     this.hudTop.classList.remove('hidden');
     this.hotbarWrap.classList.remove('hidden');
     this.minimapWrap.classList.remove('hidden');
+    if (this.companion) {
+      this.companion.mesh.visible = this.dimension === 'overworld';
+    }
     this.refreshHUD();
     this.renderMinimap();
     this.showToast(
       this.isSecretGodMode
-        ? '👑 GİZLİ KOD 1223 AKTİF! Ölümsüzsün ve bütün eşyalar çantanda!'
+        ? '👑 1223 AKTİF! Ölümsüzsün, 2×Space ile Uçabilir ve Hayvanları Tekte Yenebilirsin!'
         : this.isCreative
-          ? '✨ YARATICILIK MODU! Ölümsüzsün — dilediğin gibi oyna!'
+          ? '✨ YARATICILIK MODU! Ölümsüzsün ve 2×Space ile Uçabilirsin!'
           : this.isHardcore
             ? '💀 HARDCORE BAŞLADI! Ölürsen yeniden doğamazsın! Önce ağaçtan Odun kır!'
             : '🌿 Geniş dünyada hoş geldin! Ağaçtan odun kır veya ••• ile tariflere bak!',
@@ -1545,7 +1665,9 @@ export class FunTEGame {
     this.holdBarWrap.classList.add('hidden');
     this.lootFeedEl.innerHTML = '';
     this.chatMessagesEl.innerHTML = '';
-    this.addChatMessage('🎮 Oyun: Mesaj yazmak için T tuşuna bas! Komutlar için /yardım yaz.', 'system');
+    this.chatOpen = false;
+    this.isFlying = false;
+    this.jumpsUsed = 0;
     this.hp = MAX_HP;
     this.hunger = MAX_HUNGER;
     this.oxygen = MAX_OXYGEN;
@@ -1565,6 +1687,10 @@ export class FunTEGame {
     this.playerZ = this.overworld.spawnPos.z;
     this.playerVy = 0;
     this.jumpsUsed = 0;
+    this.isFlying = false;
+    if (this.companion) {
+      this.companion.mesh.visible = this.isPlaying && this.dimension === 'overworld';
+    }
     this.minimapDirty = true;
     this.lastMinimapX = Number.NaN;
     this.lastMinimapZ = Number.NaN;
@@ -2029,9 +2155,10 @@ export class FunTEGame {
   }
 
   private handleChatSubmit(rawText: string): void {
-    const quickMsgs = ['Merhaba!', 'Warden nerede?', 'Maden nerede?', '/yardım'];
-    const text = rawText.trim() || quickMsgs[this.quickChatIdx++ % quickMsgs.length];
-    this.addChatMessage(`🧑 Steve: ${text}`, 'player');
+    const text = rawText.trim();
+    if (!text) return;
+    const charMeta = PLAYER_CHARACTERS.find((c) => c.id === this.selectedChar) ?? PLAYER_CHARACTERS[0];
+    this.addChatMessage(`${charMeta.emoji} ${charMeta.name}: ${text}`, 'player');
 
     const lower = text.toLowerCase();
     if (lower.startsWith('/')) {
@@ -2173,41 +2300,6 @@ export class FunTEGame {
       }
       this.addChatMessage('❓ Bilinmeyen komut! Komutları görmek için /yardım yaz.', 'system');
       return;
-    }
-
-    // Doğal oyun içi sohbet tepkileri
-    if (lower.includes('warden')) {
-      this.addChatMessage(
-        '🧑‍🌾 Köylü: Warden çok güçlü! Güneybatıdaki mağara merdiveninden (X:-15, Z:18) aşağı inebilirsin.',
-        'npc',
-      );
-    } else if (lower.includes('ejderha') || lower.includes('dragon') || lower.includes('end')) {
-      this.addChatMessage(
-        '🧑‍🌾 Köylü: End Portalı doğudaki madende! Ender Ejderhasının 100 kalbi var — Elmas Kılıçla 10 vuruşta yenilir!',
-        'npc',
-      );
-    } else if (lower.includes('kazma') || lower.includes('elmas') || lower.includes('maden')) {
-      this.addChatMessage(
-        '🎮 Oyun: Sıra şöyle: Tahta Kazma ➜ Taş Kazma ➜ Demir Kazma (Elmas kırar!) ➜ Elmas Kazma (Obsidyen kırar!).',
-        'system',
-      );
-    } else if (lower.includes('nether')) {
-      this.addChatMessage(
-        '🎮 Oyun: Su ve Lavı yan yana koyup Elmas Kazmayla Obsidyen al, 4×5 çerçeve yapıp Meşaleyle yak!',
-        'system',
-      );
-    } else if (lower.includes('harita') || lower.includes('bambu')) {
-      this.addChatMessage(
-        '🎮 Oyun: Haritadaki parlak mavi nokta Warden’ı, sarı nokta evini gösterir! Büyütmek için M’ye bas.',
-        'system',
-      );
-    } else if (lower.includes('merhaba') || lower.includes('selam') || lower.includes('naber') || lower.includes('sa')) {
-      this.addChatMessage(
-        '🧑‍🌾 Köylü: Merhaba Steve! Köyümüz çok sakin ve güzel — komutlar için /yardım yazabilirsin.',
-        'npc',
-      );
-    } else {
-      this.addChatMessage('🧑‍🌾 Köylü: Harika bir macera günü! Yardım için /yardım yazabilirsin.', 'npc');
     }
   }
 
@@ -2959,8 +3051,8 @@ export class FunTEGame {
       card.className = 'inv-item';
       card.innerHTML = `<div>${label}: <strong>${cnt}</strong></div>`;
       card.addEventListener('click', () => {
-        this.closeModals();
-        this.showToast('🍎 Yemek yemek için havaya (gökyüzüne) basılı tut!');
+        this.eatFood();
+        this.renderInventoryModal();
       });
       this.invFoodEl.appendChild(card);
     }
@@ -2981,14 +3073,34 @@ export class FunTEGame {
     const ctx = this.minimapBaseCanvas.getContext('2d');
     if (!ctx) return;
 
-    for (let gx = 0; gx < size; gx += 3) {
-      const wx = centerX - MINIMAP_RANGE + gx;
-      for (let gz = 0; gz < size; gz += 3) {
-        const wz = centerZ - MINIMAP_RANGE + gz;
-        ctx.fillStyle = this.world.getTopColorHex(wx, wz);
-        ctx.fillRect(gx, gz, 3, 3);
+    const imgData = ctx.createImageData(size, size);
+    const data = imgData.data;
+    for (let gz = 0; gz < size; gz++) {
+      const wz = centerZ - MINIMAP_RANGE + gz;
+      for (let gx = 0; gx < size; gx++) {
+        const wx = centerX - MINIMAP_RANGE + gx;
+        const hexStr = this.world.getTopColorHex(wx, wz);
+        const raw = Number.parseInt(hexStr.slice(1), 16);
+        let r = (raw >> 16) & 255;
+        let g = (raw >> 8) & 255;
+        let b = raw & 255;
+
+        const hHere = this.world.getSurfaceY(wx, wz);
+        const hNW = this.world.getSurfaceY(wx - 1, wz - 1);
+        const shade = Math.max(0.74, Math.min(1.22, 1 + (hHere - hNW) * 0.14));
+        const checker = ((wx + wz) & 1) === 0 ? 1.03 : 0.97;
+        r = Math.min(255, Math.round(r * shade * checker));
+        g = Math.min(255, Math.round(g * shade * checker));
+        b = Math.min(255, Math.round(b * shade * checker));
+
+        const idx = (gz * size + gx) * 4;
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = 255;
       }
     }
+    ctx.putImageData(imgData, 0, 0);
     this.minimapDirty = false;
     this.lastMinimapX = centerX;
     this.lastMinimapZ = centerZ;
@@ -3063,6 +3175,15 @@ export class FunTEGame {
     const fz = Math.round(c - Math.cos(this.camYaw) * 4);
     this.minimapCtx.fillStyle = '#38bdf8';
     this.minimapCtx.fillRect(fx, fz, 2, 2);
+
+    this.minimapCtx.font = 'bold 8px system-ui, sans-serif';
+    this.minimapCtx.textAlign = 'center';
+    this.minimapCtx.textBaseline = 'middle';
+    this.minimapCtx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+    this.minimapCtx.fillText('K', c, 7);
+    this.minimapCtx.fillText('G', c, size - 7);
+    this.minimapCtx.fillText('B', 7, c);
+    this.minimapCtx.fillText('D', size - 7, c);
 
     this.minimapLabel.textContent =
       this.lang === 'en' ? `🗺️ Map · X:${px} Z:${pz}` : `🗺️ Harita · X:${px} Z:${pz}`;
@@ -3161,29 +3282,19 @@ export class FunTEGame {
     this.btnLangTr.classList.toggle('active', next === 'tr');
     this.btnLangEn.classList.toggle('active', next === 'en');
     if (next === 'en') {
-      this.menuSubtitleEl.textContent = "Steve's Infinite ♾️ 3D World — Mines, End & Nether";
-      this.seedLabelEl.textContent = '🌍 World Code:';
       this.btnPlay.textContent = '▶ PLAY';
       this.btnModeCreative.textContent = '✨ Creative';
       this.btnCraft.textContent = '⚒️ Craft (C)';
       this.btnEat.textContent = '🍎 Eat (G)';
-      this.menuControlsEl.innerHTML =
-        '<div><strong>WASD / Arrows:</strong> Walk (Fwd/Back/Left/Right) &nbsp;•&nbsp; <strong>SPACE:</strong> Jump</div>' +
-        '<div><strong>Q / E</strong> or <strong>Drag Mouse:</strong> Rotate Camera &nbsp;•&nbsp; <strong>V:</strong> Side / Back / 1st Person</div>' +
-        '<div><strong>Left Click:</strong> Break / Sleep in Bed / Fight &nbsp;•&nbsp; <strong>Right Click (F):</strong> Place</div>' +
-        '<div><strong>••• (I):</strong> Swords, Bed, Ores &amp; Decor &nbsp;•&nbsp; <strong>M:</strong> Map &nbsp;•&nbsp; <strong>End Portal in Mines!</strong></div>';
+      this.btnChat.textContent = '💬 Chat (T)';
+      this.btnSettings.textContent = '⚙️ Settings';
     } else {
-      this.menuSubtitleEl.textContent = "Steve'in Sonsuz ♾️ 3D Dünyası — Madenler, End & Nether";
-      this.seedLabelEl.textContent = '🌍 Dünya Kodu:';
       this.btnPlay.textContent = '▶ OYNA';
       this.btnModeCreative.textContent = '✨ Yaratıcılık';
       this.btnCraft.textContent = '⚒️ Çalışma Masası (C)';
       this.btnEat.textContent = '🍎 Yemek Ye (G)';
-      this.menuControlsEl.innerHTML =
-        '<div><strong>WASD / Oklar:</strong> Yürü (Sağ/Sol/İleri/Geri) &nbsp;•&nbsp; <strong>SPACE:</strong> Zıpla</div>' +
-        '<div><strong>Q / E</strong> veya <strong>Fare Sürükle:</strong> Kamera Döndür &nbsp;•&nbsp; <strong>V:</strong> Yan / Arka / 1. Şahıs</div>' +
-        '<div><strong>Sol Tık:</strong> Blok Kır / Yatakta Uyu / Savaş &nbsp;•&nbsp; <strong>Sağ Tık (F):</strong> Blok Koy</div>' +
-        '<div><strong>••• (I):</strong> Kılıçlar, Yatak, Madenler &amp; Eşya &nbsp;•&nbsp; <strong>M:</strong> Harita &nbsp;•&nbsp; <strong>Maden Girişinde End Portalı!</strong></div>';
+      this.btnChat.textContent = '💬 Sohbet (T)';
+      this.btnSettings.textContent = '⚙️ Ayarlar';
     }
     this.refreshHUD();
   }
@@ -3219,6 +3330,11 @@ export class FunTEGame {
     });
 
     this.chatWrapEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.btnChatClose.addEventListener('click', () => this.setChatOpen(false));
+    this.btnChat.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.setChatOpen(!this.chatOpen, !this.chatOpen);
+    });
     this.chatFormEl.addEventListener('submit', (e) => {
       e.preventDefault();
       this.handleChatSubmit(this.chatInputEl.value);
@@ -3228,8 +3344,48 @@ export class FunTEGame {
     this.chatInputEl.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.code === 'Escape') {
-        this.chatInputEl.blur();
+        this.setChatOpen(false);
       }
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (this.isPlaying || this.modalOpen) return;
+      this.updateMouseNdc(e as unknown as PointerEvent);
+      this.raycaster.setFromCamera(this.mouseNdc, this.camera);
+      const hits = this.raycaster.intersectObject(this.steveMesh, true);
+      if (hits.length > 0) {
+        const idx = PLAYER_CHARACTERS.findIndex((c) => c.id === this.selectedChar);
+        const nextChar = PLAYER_CHARACTERS[(idx + 1) % PLAYER_CHARACTERS.length];
+        this.setPlayerCharacter(nextChar.id);
+      }
+    });
+
+    for (const picker of [this.charPickerEl, this.settingsCharPickerEl]) {
+      picker.querySelectorAll<HTMLButtonElement>('.char-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          (e.currentTarget as HTMLButtonElement).blur();
+          const cid = btn.dataset.char as PlayerCharacterId | undefined;
+          if (cid) this.setPlayerCharacter(cid);
+        });
+      });
+    }
+    this.btnCharPrev.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      const idx = PLAYER_CHARACTERS.findIndex((c) => c.id === this.selectedChar);
+      const prev = PLAYER_CHARACTERS[(idx - 1 + PLAYER_CHARACTERS.length) % PLAYER_CHARACTERS.length];
+      this.setPlayerCharacter(prev.id);
+    });
+    this.btnCharNext.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      const idx = PLAYER_CHARACTERS.findIndex((c) => c.id === this.selectedChar);
+      const next = PLAYER_CHARACTERS[(idx + 1) % PLAYER_CHARACTERS.length];
+      this.setPlayerCharacter(next.id);
+    });
+    this.versionSelectEl.addEventListener('change', () => {
+      this.setGameVersion(this.versionSelectEl.value as 'v3.0' | 'v2.0' | 'v1.0');
+    });
+    this.settingsVersionSelectEl.addEventListener('change', () => {
+      this.setGameVersion(this.settingsVersionSelectEl.value as 'v3.0' | 'v2.0' | 'v1.0');
     });
 
     this.btnPlay.addEventListener('click', () => this.startGame());
@@ -3280,10 +3436,13 @@ export class FunTEGame {
       this.hotbarWrap.classList.add('hidden');
       this.minimapWrap.classList.add('hidden');
       this.lootFeedEl.classList.add('hidden');
+      this.chatOpen = false;
       this.chatWrapEl.classList.add('hidden');
       this.dragonBarWrap.classList.add('hidden');
       this.crosshairEl.classList.add('hidden');
       this.isPlaying = false;
+      this.isFlying = false;
+      if (this.companion) this.companion.mesh.visible = false;
       this.menuOverlay.classList.remove('hidden');
     });
     this.btnAdminRequest.addEventListener('click', () => {
@@ -3374,7 +3533,7 @@ export class FunTEGame {
     });
     this.btnEat.addEventListener('click', (e) => {
       (e.currentTarget as HTMLButtonElement).blur();
-      this.showToast('🍎 Yemek yemek için havaya (gökyüzüne) basılı tut!');
+      this.eatFood();
     });
     this.btnMap.addEventListener('click', (e) => {
       (e.currentTarget as HTMLButtonElement).blur();
@@ -3432,13 +3591,13 @@ export class FunTEGame {
       if (e.code === 'KeyT') {
         e.preventDefault();
         this.keys.clear();
-        this.chatInputEl.focus();
+        this.setChatOpen(!this.chatOpen, !this.chatOpen);
         return;
       }
       if (e.key === '/') {
         e.preventDefault();
         this.keys.clear();
-        this.chatInputEl.focus();
+        this.setChatOpen(true, true);
         this.chatInputEl.value = '/';
         return;
       }
@@ -3448,7 +3607,28 @@ export class FunTEGame {
     if (!this.isPlaying || this.isDead || this.modalOpen) return;
 
     if (e.code === 'Space' && !e.repeat && !this.inWater) {
-      if (this.playerOnGround) {
+      const now = performance.now();
+      if (this.isImmortal) {
+        const isDoubleTap = now - this.lastSpaceTapAt < 340 || (!this.playerOnGround && this.jumpsUsed >= 1);
+        this.lastSpaceTapAt = now;
+        if (isDoubleTap) {
+          this.isFlying = !this.isFlying;
+          this.playerVy = this.isFlying ? 3.5 : 0;
+          this.jumpsUsed = 0;
+          playJumpSound();
+          this.spawnParticles(this.playerX, this.playerY + 0.2, this.playerZ, 0xfef08a, 8);
+          this.showToast(
+            this.isFlying
+              ? '🦅 Uçuş modu açıldı! (Space: Yüksel • Shift: Alçal • 2×Space: İn)'
+              : '⬇️ Uçuş modu kapandı!',
+          );
+        } else if (this.playerOnGround) {
+          this.playerVy = 7.4;
+          this.playerOnGround = false;
+          this.jumpsUsed = 1;
+          playJumpSound();
+        }
+      } else if (this.playerOnGround) {
         this.playerVy = 7.4;
         this.playerOnGround = false;
         this.jumpsUsed = 1;
@@ -3475,7 +3655,7 @@ export class FunTEGame {
     } else if (e.code === 'KeyO') {
       this.openSettingsModal(false);
     } else if (e.code === 'KeyG') {
-      this.showToast('🍎 Yemek yemek için havaya (gökyüzüne) basılı tut!');
+      this.eatFood();
     } else if (e.code.startsWith('Digit')) {
       const n = Number(e.code.replace('Digit', '')) - 1;
       if (n >= 0 && n < this.hotbarBlocks.length) {
@@ -3694,7 +3874,7 @@ export class FunTEGame {
       if (aHits.length > 0 && aHits[0].distance <= MAX_REACH + 10) {
         const hitAnimal = this.findAnimalByChild(aHits[0].object);
         if (hitAnimal) {
-          const animalDmg = hitAnimal.hp > 6 ? 4 : 3;
+          const animalDmg = this.isSecretGodMode ? hitAnimal.hp : hitAnimal.hp > 6 ? 4 : 3;
           hitAnimal.hp = Math.max(0, hitAnimal.hp - animalDmg);
           hitAnimal.vy = Math.min(0, hitAnimal.vy);
           playMobBonkSound();
@@ -4088,21 +4268,23 @@ export class FunTEGame {
         }
 
         const duration =
-          this.hasSledgehammer || this.pickaxeTier >= 3
-            ? 0.22
-            : clickedId === BLOCK_ID.STONE ||
-                clickedId === BLOCK_ID.CONCRETE ||
-                clickedId === BLOCK_ID.OBSIDIAN ||
-                clickedId === BLOCK_ID.BRICK ||
-                clickedId === BLOCK_ID.COAL_ORE ||
-                clickedId === BLOCK_ID.COPPER_ORE ||
-                clickedId === BLOCK_ID.IRON_ORE ||
-                clickedId === BLOCK_ID.LAPIS_ORE ||
-                clickedId === BLOCK_ID.GOLD_ORE ||
-                clickedId === BLOCK_ID.EMERALD_ORE ||
-                clickedId === BLOCK_ID.DIAMOND_ORE
-              ? 0.55
-              : 0.36;
+          this.isImmortal
+            ? 0.14
+            : this.hasSledgehammer || this.pickaxeTier >= 3
+              ? 0.22
+              : clickedId === BLOCK_ID.STONE ||
+                  clickedId === BLOCK_ID.CONCRETE ||
+                  clickedId === BLOCK_ID.OBSIDIAN ||
+                  clickedId === BLOCK_ID.BRICK ||
+                  clickedId === BLOCK_ID.COAL_ORE ||
+                  clickedId === BLOCK_ID.COPPER_ORE ||
+                  clickedId === BLOCK_ID.IRON_ORE ||
+                  clickedId === BLOCK_ID.LAPIS_ORE ||
+                  clickedId === BLOCK_ID.GOLD_ORE ||
+                  clickedId === BLOCK_ID.EMERALD_ORE ||
+                  clickedId === BLOCK_ID.DIAMOND_ORE
+                ? 0.55
+                : 0.36;
 
         this.holdProgress += dt;
         this.armSwingUntil = now + 150;
@@ -4767,6 +4949,7 @@ export class FunTEGame {
     if (this.dimension === 'overworld') {
       this.updateAnimals(dt, now);
       this.updateVillagersAndGolem(dt, now);
+      this.updateCompanion(dt, now);
       this.updateEggs(dt);
       this.updateSaplings(now);
     } else if (this.dimension === 'end') {
@@ -4942,7 +5125,9 @@ export class FunTEGame {
 
   private updatePlayer(dt: number, now: number): void {
     if (!this.isPlaying) {
-      this.camYaw += dt * 0.16;
+      this.camYaw = Math.sin(now * 0.00055) * 0.45;
+      this.steveMesh.visible = true;
+      this.steveMesh.rotation.y = 0;
       return;
     }
     if (this.isDead || this.modalOpen) return;
@@ -4981,8 +5166,9 @@ export class FunTEGame {
     let moveZ = -cos * forward - sin * strafe;
     const len = Math.hypot(moveX, moveZ);
 
-    const speed =
-      this.hunger <= 0
+    const speed = this.isFlying
+      ? 8.6
+      : this.hunger <= 0
         ? preInLava
           ? 1.4
           : this.inWater
@@ -5001,7 +5187,7 @@ export class FunTEGame {
       moveZ = (moveZ / len) * speed * dt;
 
       const pRef = { x: this.playerX, y: this.playerY, z: this.playerZ };
-      hitWall = this.tryMoveEntity(pRef, moveX, moveZ, 0.28, 1.72, this.playerOnGround && !this.inWater);
+      hitWall = this.tryMoveEntity(pRef, moveX, moveZ, 0.28, 1.72, (this.playerOnGround || this.isFlying) && !this.inWater);
       this.playerX = pRef.x;
       this.playerY = pRef.y;
       this.playerZ = pRef.z;
@@ -5009,7 +5195,7 @@ export class FunTEGame {
       this.steveMesh.rotation.y = Math.atan2(moveX, moveZ);
       this.walkPhase += dt * (this.hunger <= 0 ? 7 : this.inWater ? 14 : 11);
       if (!this.isImmortal) {
-        this.hungerDrainAcc += dt * (this.isHardcore ? 0.015 : 0.006);
+        this.hungerDrainAcc += dt * (this.isHardcore ? 0.012 : 0.005);
       }
     } else {
       this.walkPhase = 0;
@@ -5073,7 +5259,12 @@ export class FunTEGame {
       rightArmPivot.rotation.x = now < this.armSwingUntil ? -1.4 : this.inWater ? -1.1 - swing * 0.5 : swing;
     }
 
-    if (this.inWater) {
+    if (this.isFlying) {
+      this.jumpsUsed = 0;
+      const goingUp = this.keys.has('Space');
+      const goingDown = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      this.playerVy = goingUp ? 6.2 : goingDown ? -6.2 : 0;
+    } else if (this.inWater) {
       this.jumpsUsed = 0;
       if (preInLava) {
         if (this.keys.has('Space')) {
@@ -5121,6 +5312,9 @@ export class FunTEGame {
         this.playerY = Math.floor(nextY) + 1.001;
         this.playerOnGround = true;
         this.jumpsUsed = 0;
+        if (this.isFlying) {
+          this.isFlying = false;
+        }
       }
       this.playerVy = 0;
     } else {
@@ -5223,6 +5417,10 @@ export class FunTEGame {
   }
 
   private updateAnimals(dt: number, now: number): void {
+    for (const a of this.animals) {
+      a.mesh.visible = this.isPlaying;
+    }
+    if (!this.isPlaying) return;
     for (let i = this.animals.length - 1; i >= 0; i--) {
       const a = this.animals[i];
       const footBlock = this.world.get(Math.floor(a.x), Math.floor(a.y + 0.05), Math.floor(a.z));
@@ -5415,7 +5613,7 @@ export class FunTEGame {
       this.playerX - this.world.spawnPos.x,
       this.playerZ - this.world.spawnPos.z,
     );
-    const villageLoaded = homeDist <= 44;
+    const villageLoaded = this.isPlaying && homeDist <= 44;
     for (const v of this.villagers) {
       v.mesh.visible = villageLoaded;
     }
@@ -5602,8 +5800,50 @@ export class FunTEGame {
     }
   }
 
+  private updateCompanion(dt: number, now: number): void {
+    if (!this.companion) return;
+    const c = this.companion;
+    c.mesh.visible = this.isPlaying && this.dimension === 'overworld';
+    if (!c.mesh.visible) return;
+
+    if (now >= c.nextDecisionAt) {
+      c.isIdle = Math.random() < 0.55;
+      if (!c.isIdle) {
+        c.yaw = Math.random() * Math.PI * 2;
+      }
+      c.nextDecisionAt = now + 3200 + Math.random() * 2800;
+    }
+    if (!c.isIdle) {
+      const blocked = this.tryMoveEntity(
+        c,
+        Math.sin(c.yaw) * 0.26 * dt,
+        Math.cos(c.yaw) * 0.26 * dt,
+        0.28,
+        1.72,
+        Math.abs(c.vy) < 0.1,
+      );
+      if (blocked) {
+        c.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+      }
+    }
+    c.vy -= 20 * dt;
+    const ny = c.y + c.vy * dt;
+    if (this.collidesAt(c.x, ny, c.z, 0.28, 1.72)) {
+      if (c.vy < 0) c.y = Math.floor(ny) + 1.001;
+      c.vy = 0;
+    } else {
+      c.y = ny;
+    }
+    c.mesh.position.set(c.x, c.y, c.z);
+    c.mesh.rotation.y = c.yaw;
+  }
+
   private updateMonsters(dt: number, now: number): void {
     for (const m of this.monsters) {
+      if (!this.isPlaying) {
+        m.mesh.visible = false;
+        continue;
+      }
       if (!m.active) {
         if (now >= m.respawnAt) {
           if (!m.underground && Math.hypot(m.homeX - this.playerX, m.homeZ - this.playerZ) > 42) {
@@ -6048,7 +6288,18 @@ export class FunTEGame {
       return;
     }
 
-    const dist = this.isPlaying ? (this.camMode === 'side' ? 7.0 : 6.2) : 7.5;
+    if (!this.isPlaying) {
+      const dist = 3.8;
+      const pitch = 0.08;
+      const dirX = Math.sin(this.camYaw) * Math.cos(pitch);
+      const dirY = Math.sin(pitch);
+      const dirZ = Math.cos(this.camYaw) * Math.cos(pitch);
+      this.camera.position.set(eyeX + dirX * dist, eyeY - 0.15 + dirY * dist, eyeZ + dirZ * dist);
+      this.camera.lookAt(eyeX, eyeY - 0.35, eyeZ);
+      return;
+    }
+
+    const dist = this.camMode === 'side' ? 7.0 : 6.2;
     const dirX = Math.sin(this.camYaw) * Math.cos(this.camPitch);
     const dirY = Math.sin(this.camPitch);
     const dirZ = Math.cos(this.camYaw) * Math.cos(this.camPitch);

@@ -380,7 +380,19 @@ body,
   flex-shrink: 0;
 }
 
-#menu-overlay,
+#menu-overlay {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 14px 20px;
+  z-index: 30;
+}
+
 #death-overlay,
 .modal-backdrop {
   position: absolute;
@@ -390,6 +402,67 @@ body,
   align-items: center;
   justify-content: center;
   z-index: 30;
+}
+
+.menu-top-bar {
+  pointer-events: none;
+  text-align: center;
+}
+
+.menu-dock {
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(56, 189, 248, 0.72);
+  border-radius: 18px;
+  padding: 12px 16px;
+  max-width: 780px;
+  width: 96%;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.char-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.char-btn {
+  background: rgba(30, 41, 59, 0.94);
+  color: #e2e8f0;
+  border: 2px solid #475569;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.char-btn:hover {
+  border-color: #fde047;
+  transform: translateY(-1px);
+}
+
+.char-btn.active {
+  background: #0284c7;
+  border-color: #fde047;
+  color: #ffffff;
+}
+
+.char-nav-btn {
+  padding: 4px 10px;
+}
+
+.menu-bottom-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }
 
 #death-overlay {
@@ -636,11 +709,11 @@ body,
   color: #ffffff;
   border: 3px solid #14532d;
   border-radius: 14px;
-  padding: 12px 42px;
-  font-size: 24px;
+  padding: 9px 28px;
+  font-size: 20px;
   font-weight: 900;
   cursor: pointer;
-  box-shadow: 0 5px 0 #14532d;
+  box-shadow: 0 4px 0 #14532d;
   transition: transform 0.1s ease;
 }
 
@@ -870,6 +943,10 @@ body,
 }
 
 #chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   background: rgba(69, 26, 3, 0.88);
   border: 2px solid #d97706;
   border-radius: 8px;
@@ -879,6 +956,21 @@ body,
   color: #fef08a;
   letter-spacing: 0.3px;
   text-shadow: 0 1px 2px #000;
+}
+
+#btn-chat-close {
+  border: none;
+  background: rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+#btn-chat-close:hover {
+  background: #ef4444;
 }
 
 #chat-messages {

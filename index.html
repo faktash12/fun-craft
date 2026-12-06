@@ -50,7 +50,8 @@
           <button id="btn-eat" class="hud-btn btn-rose" title="Yemek Ye (G)">🍎 Yemek Ye (G)</button>
           <button id="btn-map" class="hud-btn btn-blue" title="Dünya Haritasını Büyüt/Küçült (M)">🗺️ Harita (M)</button>
           <button id="btn-sound" class="hud-btn btn-blue" title="Sesi Aç / Kapat">🔊 Ses</button>
-          <button id="btn-settings" class="hud-btn btn-purple" title="Oyun Ayarları &amp; Admin (O)">⚙️ Ayarlar</button>
+          <button id="btn-chat" class="hud-btn btn-blue" title="Oyun Mesajlar Tabelası (T)">💬 Sohbet (T)</button>
+          <button id="btn-settings" class="hud-btn btn-purple" title="Oyun Ayarları &amp; Mağaza (O)">⚙️ Ayarlar</button>
         </div>
       </div>
 
@@ -62,10 +63,13 @@
 
       <!-- Oyun İçi Mesajlar Tabelası -->
       <div id="chat-wrap" class="hidden">
-        <div id="chat-header">🪧 Oyun Mesajlar Tabelası (T)</div>
+        <div id="chat-header">
+          <span>🪧 Oyun Mesajlar Tabelası</span>
+          <button id="btn-chat-close" type="button" title="Tabelayı Kapat (ESC)">✖</button>
+        </div>
         <div id="chat-messages"></div>
         <form id="chat-form" autocomplete="off">
-          <input id="chat-input" type="text" maxlength="100" placeholder="💬 Mesaj veya komut yaz (T / /yardım)..." />
+          <input id="chat-input" type="text" maxlength="100" placeholder="💬 Mesaj veya /komut yaz..." />
           <button id="chat-send" type="submit">Gönder</button>
         </form>
       </div>
@@ -98,37 +102,45 @@
         <div id="hotbar"></div>
       </div>
 
-      <!-- Giriş Menüsü -->
+      <!-- Giriş Menüsü (Dünya ve Karakterler Açıkça Görünür) -->
       <div id="menu-overlay">
-        <div class="menu-card">
+        <div class="menu-top-bar">
           <h1 class="menu-title">Fun-Craft</h1>
-          <p id="menu-subtitle" class="menu-subtitle">Fun-Craft — 3D Blok İnşa, Maden, Warden &amp; Ender Ejderhası Oyunu</p>
+        </div>
+
+        <div class="menu-dock">
+          <div class="char-row" id="char-picker">
+            <button id="btn-char-prev" type="button" class="opt-btn char-nav-btn" title="Önceki Karakter">◀</button>
+            <button type="button" class="char-btn active" data-char="steve">🧑 Steve</button>
+            <button type="button" class="char-btn" data-char="alex">🧑‍🦰 Alex</button>
+            <button type="button" class="char-btn" data-char="kai">🧑🏽 Kai</button>
+            <button type="button" class="char-btn" data-char="sunny">🧑🏻‍🎨 Sunny</button>
+            <button type="button" class="char-btn" data-char="noor">🧑🏾 Noor</button>
+            <button type="button" class="char-btn" data-char="makena">🧑🏿 Makena</button>
+            <button id="btn-char-next" type="button" class="opt-btn char-nav-btn" title="Sonraki Karakter">▶</button>
+          </div>
 
           <div class="menu-options-row">
-            <button id="btn-lang-tr" class="opt-btn active">🇹🇷 Türkçe</button>
-            <button id="btn-lang-en" class="opt-btn">🇬🇧 English</button>
             <button id="btn-mode-normal" class="opt-btn active">🌿 Normal</button>
             <button id="btn-mode-hardcore" class="opt-btn">💀 Hardcore</button>
             <button id="btn-mode-creative" class="opt-btn">✨ Yaratıcılık</button>
+            <select id="version-select" class="opt-btn" title="Oyun Sürümü">
+              <option value="v3.0">🚀 Sürüm v3.0</option>
+              <option value="v2.0">⛰️ Sürüm v2.0</option>
+              <option value="v1.0">🧱 Sürüm v1.0</option>
+            </select>
+            <button id="btn-lang-tr" class="opt-btn active">🇹🇷 TR</button>
+            <button id="btn-lang-en" class="opt-btn">🇬🇧 EN</button>
           </div>
 
-          <div class="seed-row">
-            <label for="seed-input" id="seed-label">🌍 Dünya Kodu:</label>
-            <input id="seed-input" type="text" value="FUNCRAFT-2026" maxlength="20" />
-            <button id="btn-seed-rand" class="opt-btn" title="Rastgele Kod">🎲</button>
+          <div class="menu-bottom-row">
+            <div class="seed-row" style="margin-bottom: 0;">
+              <input id="seed-input" type="text" value="FUNCRAFT-2026" maxlength="20" title="Dünya Kodu" />
+              <button id="btn-seed-rand" class="opt-btn" title="Rastgele Dünya Kodu">🎲</button>
+            </div>
+            <button id="btn-menu-admin-req" class="opt-btn">▶️ Fun-Craft — Play Store</button>
+            <button id="btn-play" class="play-btn">▶ OYNA</button>
           </div>
-
-          <div id="menu-controls" class="menu-controls">
-            <div><strong>WASD / Oklar:</strong> Yürü (Sağ/Sol/İleri/Geri) &nbsp;•&nbsp; <strong>SPACE:</strong> Zıpla</div>
-            <div><strong>Q / E</strong> veya <strong>Fare Sürükle:</strong> Kamera Döndür &nbsp;•&nbsp; <strong>V:</strong> Yan / Arka / 1. Şahıs</div>
-            <div><strong>Sol Tık:</strong> Blok Kır / Su & Lav Al / Canavar Yen &nbsp;•&nbsp; <strong>Sağ Tık (F):</strong> Blok Koy</div>
-            <div><strong>••• (I):</strong> Kılıçlar, Yatak, Madenler &amp; Eşya &nbsp;•&nbsp; <strong>M:</strong> Harita &nbsp;•&nbsp; <strong>Maden Girişinde End Portalı!</strong></div>
-          </div>
-
-          <button id="btn-play" class="play-btn">▶ OYNA</button>
-          <button id="btn-menu-admin-req" class="opt-btn" style="margin-top: 8px; width: 100%;">
-            ▶️ Fun-Craft — Play Store
-          </button>
         </div>
       </div>
 
@@ -194,6 +206,21 @@
             <button id="btn-set-cam" class="opt-btn">👁️ Kamera Açısı (V)</button>
             <button id="btn-set-map" class="opt-btn">🗺️ Harita Boyutu (M)</button>
             <button id="btn-set-menu" class="opt-btn">🏠 Ana Menüye Dön</button>
+          </div>
+          <div class="char-row settings-char-row" id="settings-char-picker">
+            <button type="button" class="char-btn active" data-char="steve">🧑 Steve</button>
+            <button type="button" class="char-btn" data-char="alex">🧑‍🦰 Alex</button>
+            <button type="button" class="char-btn" data-char="kai">🧑🏽 Kai</button>
+            <button type="button" class="char-btn" data-char="sunny">🧑🏻‍🎨 Sunny</button>
+            <button type="button" class="char-btn" data-char="noor">🧑🏾 Noor</button>
+            <button type="button" class="char-btn" data-char="makena">🧑🏿 Makena</button>
+          </div>
+          <div style="margin-bottom: 10px; display: flex; justify-content: center;">
+            <select id="settings-version-select" class="opt-btn" title="Oyun Sürümü">
+              <option value="v3.0">🚀 Sürüm v3.0</option>
+              <option value="v2.0">⛰️ Sürüm v2.0</option>
+              <option value="v1.0">🧱 Sürüm v1.0</option>
+            </select>
           </div>
           <div class="admin-section">
             <button id="btn-admin-request" class="play-btn" style="width: 100%; font-size: 14px; padding: 10px 14px;">
