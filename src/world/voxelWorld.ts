@@ -121,15 +121,12 @@ export class VoxelWorld {
 
   private initStarterEntities(): void {
     const surfaceAnimals: Array<[AnimalSpawn['kind'], number, number]> = [
-      ['chicken', -3, -4],
-      ['cow', -6, -1],
-      ['sheep', 8, 7],
-      ['pig', 7, 1],
-      ['dog', -2, 0],
-      ['cat', 2, 1],
+      ['chicken', -9, -8],
+      ['cow', -12, 6],
+      ['sheep', 12, 10],
+      ['dog', -5, 4],
       ['panda', -18, -8],
-      ['panda', -21, -4],
-      ['panda', -15, -10],
+      ['panda', -22, -4],
     ];
 
     for (const [kind, ax, az] of surfaceAnimals) {
@@ -137,25 +134,20 @@ export class VoxelWorld {
       this.animalSpawns.push({ kind, x: ax + 0.5, y: sy + 1.1, z: az + 0.5 });
     }
 
-    for (const [vx, vz] of [
-      [-3, -2],
-      [3, -1],
-      [1, -4],
-    ]) {
+    for (const [vx, vz] of [[5, -6]]) {
       const sy = this.getSurfaceY(vx, vz);
       this.villagerSpawns.push({ x: vx + 0.5, y: sy + 1.1, z: vz + 0.5 });
     }
 
-    const gSy = this.getSurfaceY(-6, -6);
-    this.golemSpawn.x = -6.5;
+    const gSy = this.getSurfaceY(-10, -8);
+    this.golemSpawn.x = -10.5;
     this.golemSpawn.y = gSy + 1.1;
-    this.golemSpawn.z = -6.5;
+    this.golemSpawn.z = -8.5;
 
     this.monsterSpawns.push(
       { kind: 'cave_spider', x: 25.5, y: 6.2, z: 9.5 },
-      { kind: 'creeper', x: -14.5, y: (this.getSurfaceY(-15, -10) ?? 13) + 1.2, z: -10.5 },
-      { kind: 'zombie', x: 16.5, y: (this.getSurfaceY(16, -6) ?? 13) + 1.2, z: -6.5 },
-      { kind: 'skeleton', x: 17.5, y: (this.getSurfaceY(17, 11) ?? 13) + 1.2, z: 11.5 },
+      { kind: 'creeper', x: -20.5, y: (this.getSurfaceY(-21, -14) ?? 13) + 1.2, z: -14.5 },
+      { kind: 'zombie', x: 22.5, y: (this.getSurfaceY(22, -10) ?? 13) + 1.2, z: -10.5 },
       { kind: 'enderman', x: 26.5, y: 6.1, z: 6.5 },
     );
   }
@@ -359,11 +351,9 @@ export class VoxelWorld {
 
     // Başlangıç chunk (0,0) yakını garantili meşe ağaçları
     if (cx === -1 && cz === -1) {
-      this.placeOakInChunk(chunk, 11, 12, baseX, baseZ); // (-5, -4)
+      this.placeOakInChunk(chunk, 9, 10, baseX, baseZ); // (-7, -6)
     } else if (cx === 0 && cz === -1) {
-      this.placeOakInChunk(chunk, 5, 11, baseX, baseZ); // (5, -5)
-    } else if (cx === -1 && cz === 0) {
-      this.placeOakInChunk(chunk, 12, 6, baseX, baseZ); // (-4, 6)
+      this.placeOakInChunk(chunk, 6, 9, baseX, baseZ); // (6, -7)
     }
 
     // Her chunk içinde kendi sınırına taşmayacak şekilde doğal ağaçlar / çamlar / bambular
@@ -371,20 +361,20 @@ export class VoxelWorld {
       for (let lz = 2; lz <= CHUNK_SIZE - 3; lz += 4) {
         const wx = baseX + lx;
         const wz = baseZ + lz;
-        if (Math.hypot(wx, wz) < 10) continue;
+        if (Math.hypot(wx, wz) < 12) continue;
         if (this.isMeadowPond(wx, wz) || this.isMeadowLava(wx, wz)) continue;
 
         const biome = this.getBiomeAt(wx, wz);
         if (biome === 'sea' || biome === 'desert') continue;
 
         const chance = hash2D(this.seedNum + 909, wx, wz);
-        if (biome === 'bamboo' && chance < 0.68) {
+        if (biome === 'bamboo' && chance < 0.45) {
           this.placeBambooInChunk(chunk, lx, lz, wx, wz);
-        } else if (biome === 'pine' && chance < 0.42) {
+        } else if (biome === 'pine' && chance < 0.28) {
           this.placePineInChunk(chunk, lx, lz, wx, wz);
-        } else if (biome === 'meadow' && chance < 0.25) {
+        } else if (biome === 'meadow' && chance < 0.14) {
           this.placeOakInChunk(chunk, lx, lz, baseX, baseZ);
-        } else if (biome === 'snow' && chance < 0.18) {
+        } else if (biome === 'snow' && chance < 0.12) {
           this.placePineInChunk(chunk, lx, lz, wx, wz);
         }
       }

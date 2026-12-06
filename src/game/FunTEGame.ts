@@ -58,6 +58,7 @@ interface Animal3D {
   hp: number;
   maxHp: number;
   soundText: string;
+  isIdle: boolean;
   nextDecisionAt: number;
   nextEggAt: number;
 }
@@ -70,6 +71,7 @@ interface Villager3D {
   vy: number;
   yaw: number;
   hp: number;
+  isIdle: boolean;
   nextDecisionAt: number;
 }
 
@@ -966,13 +968,13 @@ export class FunTEGame {
 
   private spawnAnimals(): void {
     const meta: Record<AnimalSpawn['kind'], { speed: number; sound: string; factory: () => THREE.Group }> = {
-      chicken: { speed: 1.8, sound: 'Gıt gıt! 🐔', factory: createChickenModel },
-      cow: { speed: 1.3, sound: 'Möö! 🐄', factory: createCowModel },
-      sheep: { speed: 1.4, sound: 'Mee! 🐑', factory: createSheepModel },
-      pig: { speed: 1.5, sound: 'Oink! 🐷', factory: createPigModel },
-      dog: { speed: 2.6, sound: 'Hav hav! 🐶', factory: createDogModel },
-      cat: { speed: 2.2, sound: 'Miyav! 🐱', factory: createCatModel },
-      panda: { speed: 1.1, sound: 'Mırıl mırıl! 🐼', factory: createPandaModel },
+      chicken: { speed: 0.65, sound: 'Gıt gıt! 🐔', factory: createChickenModel },
+      cow: { speed: 0.50, sound: 'Möö! 🐄', factory: createCowModel },
+      sheep: { speed: 0.55, sound: 'Mee! 🐑', factory: createSheepModel },
+      pig: { speed: 0.55, sound: 'Oink! 🐷', factory: createPigModel },
+      dog: { speed: 1.15, sound: 'Hav hav! 🐶', factory: createDogModel },
+      cat: { speed: 0.85, sound: 'Miyav! 🐱', factory: createCatModel },
+      panda: { speed: 0.45, sound: 'Mırıl mırıl! 🐼', factory: createPandaModel },
     };
 
     const now = performance.now();
@@ -998,6 +1000,7 @@ export class FunTEGame {
         hp: animalHp,
         maxHp: animalHp,
         soundText: info.sound,
+        isIdle: i % 2 === 0,
         nextDecisionAt: now + 800 + i * 250,
         nextEggAt: now + 18000 + i * 3000,
       });
@@ -1020,6 +1023,7 @@ export class FunTEGame {
         vy: 0,
         yaw: Math.random() * Math.PI * 2,
         hp: 4,
+        isIdle: false,
         nextDecisionAt: now + 1200 + i * 400,
       });
     }
@@ -4569,8 +4573,11 @@ export class FunTEGame {
           }
         }
         if (now >= a.nextDecisionAt) {
-          a.yaw = Math.random() * Math.PI * 2;
-          a.nextDecisionAt = now + 2200 + Math.random() * 2600;
+          a.isIdle = Math.random() < 0.45;
+          if (!a.isIdle) {
+            a.yaw = Math.random() * Math.PI * 2;
+          }
+          a.nextDecisionAt = now + 2400 + Math.random() * 2800;
         }
       } else {
         // Bambu ormanında panda dışında hiçbir hayvan bulunmasın
@@ -4624,11 +4631,17 @@ export class FunTEGame {
                 }
               }
             }
+            a.isIdle = false;
           } else {
             const dx = this.playerX - a.x;
             const dz = this.playerZ - a.z;
             if (distPlayer > 3.5 && distPlayer < 16) {
               a.yaw = Math.atan2(dx, dz);
+              a.isIdle = false;
+            } else if (distPlayer <= 3.5) {
+              a.isIdle = true;
+            } else {
+              a.isIdle = false;
             }
           }
         } else {
@@ -4652,27 +4665,32 @@ export class FunTEGame {
             }
           }
           if (now >= a.nextDecisionAt) {
-            a.yaw = Math.random() * Math.PI * 2;
-            a.nextDecisionAt = now + 1800 + Math.random() * 2400;
+            a.isIdle = Math.random() < 0.45;
+            if (!a.isIdle) {
+              a.yaw = Math.random() * Math.PI * 2;
+            }
+            a.nextDecisionAt = now + 2400 + Math.random() * 2800;
           }
         }
       }
 
-      const dx = Math.sin(a.yaw) * a.speed * dt;
-      const dz = Math.cos(a.yaw) * a.speed * dt;
-      const nextBiome = this.world.getBiomeAt(Math.floor(a.x + dx), Math.floor(a.z + dz));
-      const blockedByBiome =
-        (a.kind === 'panda' && inBamboo && nextBiome !== 'bamboo') ||
-        (a.kind !== 'panda' && nextBiome === 'bamboo');
+      if (!a.isIdle) {
+        const dx = Math.sin(a.yaw) * a.speed * dt;
+        const dz = Math.cos(a.yaw) * a.speed * dt;
+        const nextBiome = this.world.getBiomeAt(Math.floor(a.x + dx), Math.floor(a.z + dz));
+        const blockedByBiome =
+          (a.kind === 'panda' && inBamboo && nextBiome !== 'bamboo') ||
+          (a.kind !== 'panda' && nextBiome === 'bamboo');
 
-      if (blockedByBiome) {
-        if (a.kind !== 'dog') {
-          a.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
-        }
-      } else {
-        const blocked = this.tryMoveEntity(a, dx, dz, 0.3, 0.9, Math.abs(a.vy) < 0.1);
-        if (blocked && a.kind !== 'dog') {
-          a.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+        if (blockedByBiome) {
+          if (a.kind !== 'dog') {
+            a.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+          }
+        } else {
+          const blocked = this.tryMoveEntity(a, dx, dz, 0.3, 0.9, Math.abs(a.vy) < 0.1);
+          if (blocked && a.kind !== 'dog') {
+            a.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+          }
         }
       }
 
@@ -4716,11 +4734,25 @@ export class FunTEGame {
 
     for (const v of this.villagers) {
       if (now >= v.nextDecisionAt) {
-        v.yaw = Math.random() * Math.PI * 2;
-        v.nextDecisionAt = now + 2000 + Math.random() * 2200;
+        v.isIdle = Math.random() < 0.45;
+        if (!v.isIdle) {
+          v.yaw = Math.random() * Math.PI * 2;
+        }
+        v.nextDecisionAt = now + 2600 + Math.random() * 2800;
       }
-      const blocked = this.tryMoveEntity(v, Math.sin(v.yaw) * 1.3 * dt, Math.cos(v.yaw) * 1.3 * dt, 0.28, 1.6);
-      if (blocked && Math.abs(v.vy) < 0.01) v.vy = 6.0;
+      if (!v.isIdle) {
+        const blocked = this.tryMoveEntity(
+          v,
+          Math.sin(v.yaw) * 0.50 * dt,
+          Math.cos(v.yaw) * 0.50 * dt,
+          0.28,
+          1.6,
+          Math.abs(v.vy) < 0.1,
+        );
+        if (blocked) {
+          v.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+        }
+      }
 
       v.vy -= 20 * dt;
       const ny = v.y + v.vy * dt;
@@ -4755,13 +4787,13 @@ export class FunTEGame {
       eyeMat.color.setHex(isAngryAtPlayer ? 0xef4444 : 0x0f172a);
     }
 
-    let speed = 1.4;
+    let speed = 0.75;
     if (isAngryAtPlayer) {
       const dx = this.playerX - g.x;
       const dz = this.playerZ - g.z;
       const dist = Math.hypot(dx, this.playerY - g.y, dz);
       g.yaw = Math.atan2(dx, dz);
-      speed = 3.2;
+      speed = 2.6;
 
       if (dist < 1.8 && now >= g.nextAttackAt) {
         g.nextAttackAt = now + 1100;
@@ -4783,7 +4815,7 @@ export class FunTEGame {
       }
       if (targetM) {
         g.yaw = Math.atan2(targetM.x - g.x, targetM.z - g.z);
-        speed = 3.1;
+        speed = 2.6;
         if (best < 2.1 && now >= g.nextAttackAt) {
           g.nextAttackAt = now + 850;
           this.attackMonster(targetM, false, 4);
@@ -4794,8 +4826,17 @@ export class FunTEGame {
       }
     }
 
-    const blocked = this.tryMoveEntity(g, Math.sin(g.yaw) * speed * dt, Math.cos(g.yaw) * speed * dt, 0.45, 2.3);
-    if (blocked && Math.abs(g.vy) < 0.01) g.vy = 6.5;
+    const gBlocked = this.tryMoveEntity(
+      g,
+      Math.sin(g.yaw) * speed * dt,
+      Math.cos(g.yaw) * speed * dt,
+      0.45,
+      2.3,
+      Math.abs(g.vy) < 0.1,
+    );
+    if (gBlocked && !isAngryAtPlayer) {
+      g.yaw += Math.PI + (Math.random() - 0.5) * 0.8;
+    }
 
     g.vy -= 20 * dt;
     const ny = g.y + g.vy * dt;
