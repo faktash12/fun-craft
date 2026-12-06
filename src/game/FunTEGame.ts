@@ -411,6 +411,7 @@ export class FunTEGame {
   private toastTimer = 0;
   private deferredInstallPrompt: { prompt: () => Promise<void> } | null = null;
   private adminRequests: string[] = [];
+  private quickChatIdx = 0;
 
   private lastFrameTime = performance.now();
   private rafId = 0;
@@ -2028,8 +2029,8 @@ export class FunTEGame {
   }
 
   private handleChatSubmit(rawText: string): void {
-    const text = rawText.trim();
-    if (!text) return;
+    const quickMsgs = ['Merhaba!', 'Warden nerede?', 'Maden nerede?', '/yardım'];
+    const text = rawText.trim() || quickMsgs[this.quickChatIdx++ % quickMsgs.length];
     this.addChatMessage(`🧑 Steve: ${text}`, 'player');
 
     const lower = text.toLowerCase();
@@ -3097,8 +3098,7 @@ export class FunTEGame {
   }
 
   private submitAdminRequest(rawText: string): void {
-    const text = rawText.trim();
-    if (!text) return;
+    const text = rawText.trim() || 'Yeni güncelleme ve sürpriz özellik isteği!';
     this.adminRequests.unshift(text);
     this.adminRequests = this.adminRequests.slice(0, 12);
     try {
@@ -5009,7 +5009,7 @@ export class FunTEGame {
       this.steveMesh.rotation.y = Math.atan2(moveX, moveZ);
       this.walkPhase += dt * (this.hunger <= 0 ? 7 : this.inWater ? 14 : 11);
       if (!this.isImmortal) {
-        this.hungerDrainAcc += dt * (this.isHardcore ? 0.04 : 0.022);
+        this.hungerDrainAcc += dt * (this.isHardcore ? 0.015 : 0.006);
       }
     } else {
       this.walkPhase = 0;
@@ -5027,7 +5027,7 @@ export class FunTEGame {
       } else if (this.hunger <= 2) {
         this.showToast('🍗 Karnın acıktı! G tuşuyla veya 🍎 butonuyla yemek ye!');
       }
-    } else if (this.hunger <= 0 && this.hungerDrainAcc >= 6.0) {
+    } else if (this.hunger <= 0 && this.hungerDrainAcc >= 12.0) {
       this.hungerDrainAcc = 0;
       this.damagePlayer(1, '🍗 Açlıktan canın azaldı!');
     }
