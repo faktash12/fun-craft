@@ -1354,11 +1354,12 @@ export class FunTEGame {
       blockId === BLOCK_ID.NETHER_PORTAL ||
       blockId === BLOCK_ID.END_PORTAL ||
       blockId === BLOCK_ID.END_PORTAL_FRAME ||
-      blockId === BLOCK_ID.END_PORTAL_FRAME_FILLED
+      blockId === BLOCK_ID.END_PORTAL_FRAME_FILLED ||
+      blockId === BLOCK_ID.WATER ||
+      blockId === BLOCK_ID.LAVA
     ) {
       return false;
     }
-    if (blockId === BLOCK_ID.WATER || blockId === BLOCK_ID.LAVA) return true;
     if (this.isCreative || this.hasSledgehammer) return true;
 
     const activePick = this.activeSword === 'none' ? this.pickaxeTier : 0;
@@ -2777,6 +2778,15 @@ export class FunTEGame {
           this.minimapCtx.fillRect(gx - 1, gz - 1, 3, 3);
         }
       }
+      for (const m of this.monsters) {
+        if (m.kind !== 'warden' || !m.active) continue;
+        const wxm = Math.max(2, Math.min(size - 3, Math.round(m.x - px + MINIMAP_RANGE)));
+        const wzm = Math.max(2, Math.min(size - 3, Math.round(m.z - pz + MINIMAP_RANGE)));
+        this.minimapCtx.fillStyle = '#0f172a';
+        this.minimapCtx.fillRect(wxm - 2, wzm - 2, 5, 5);
+        this.minimapCtx.fillStyle = '#22d3ee';
+        this.minimapCtx.fillRect(wxm - 1, wzm - 1, 3, 3);
+      }
     }
 
     // Steve merkezde + baktığı yön işareti
@@ -3294,10 +3304,21 @@ export class FunTEGame {
     const hits = this.raycaster.intersectObjects(meshes, false);
     if (hits.length === 0) return;
 
-    const hit = hits[0];
-    const instMesh = hit.object as THREE.InstancedMesh;
-    if (hit.instanceId === undefined) return;
-    const coord = this.getCoordForHit(instMesh, hit.instanceId);
+    let hit = hits[0];
+    let coord = hit.instanceId !== undefined ? this.getCoordForHit(hit.object as THREE.InstancedMesh, hit.instanceId) : null;
+    if (!shouldPlace) {
+      for (const candidate of hits) {
+        if (candidate.instanceId === undefined) continue;
+        const cCoord = this.getCoordForHit(candidate.object as THREE.InstancedMesh, candidate.instanceId);
+        if (!cCoord) continue;
+        const cid = this.world.get(cCoord.x, cCoord.y, cCoord.z);
+        if (cid !== BLOCK_ID.WATER && cid !== BLOCK_ID.LAVA) {
+          hit = candidate;
+          coord = cCoord;
+          break;
+        }
+      }
+    }
     if (!coord) return;
 
     const dist = Math.hypot(
@@ -3439,6 +3460,10 @@ export class FunTEGame {
   }
 
   private showUnbreakableToast(clickedId: number): void {
+    if (clickedId === BLOCK_ID.WATER || clickedId === BLOCK_ID.LAVA) {
+      this.showToast('💧 Sıvılar (Su ve Lav) kırılamaz!');
+      return;
+    }
     const swordWarn =
       this.activeSword !== 'none' && this.pickaxeTier > 0
         ? ' (Elinde kılıç var — ••• içinden kazmanı seç!)'
@@ -3544,90 +3569,7 @@ export class FunTEGame {
     const rayOrigin = this.camMode === 'first' ? this._centerNdc : this.mouseNdc;
     this.raycaster.setFromCamera(rayOrigin, this.camera);
 
-    const hits = this.raycaster.intersectObjects(this.collectNearbyBlockMeshes(), false);
-    if (hits.length > 0 && hits[0].instanceId !== undefined) {
-      const instMesh = hits[0].object as THREE.InstancedMesh;
-      const coord = this.getCoordForHit(instMesh, hits[0].instanceId);
-      if (coord) {
-        const dist = Math.hypot(
-          coord.x + 0.5 - this.playerX,
-          coord.y + 0.5 - (this.playerY + 1),
-          coord.z + 0.5 - this.playerZ,
-        );
-        if (dist <= MAX_REACH + 2) {
-          if (shouldPlace) {
-            this.holdBarWrap.classList.add('hidden');
-            return;
-          }
-          const clickedId = this.world.get(coord.x, coord.y, coord.z);
-          if (
-            clickedId === BLOCK_ID.CRAFTING_TABLE ||
-            clickedId === BLOCK_ID.CHEST ||
-            clickedId === BLOCK_ID.BED ||
-            clickedId === BLOCK_ID.DRAGON_EGG ||
-            clickedId === BLOCK_ID.END_PORTAL_FRAME ||
-            clickedId === BLOCK_ID.END_PORTAL_FRAME_FILLED
-          ) {
-            this.holdBarWrap.classList.add('hidden');
-            return;
-          }
-          if (!this.canBreakWithCurrentTool(clickedId)) {
-            if (!this.holdConsumed) {
-              this.holdConsumed = true;
-              this.showUnbreakableToast(clickedId);
-            }
-            this.holdBarWrap.classList.add('hidden');
-            return;
-          }
-
-          const targetKey = `${coord.x},${coord.y},${coord.z}`;
-          if (this.holdTargetKey !== targetKey) {
-            this.holdTargetKey = targetKey;
-            this.holdProgress = 0;
-          }
-
-          const duration =
-            this.hasSledgehammer || this.pickaxeTier >= 3
-              ? 0.22
-              : clickedId === BLOCK_ID.STONE ||
-                  clickedId === BLOCK_ID.CONCRETE ||
-                  clickedId === BLOCK_ID.OBSIDIAN ||
-                  clickedId === BLOCK_ID.BRICK ||
-                  clickedId === BLOCK_ID.COAL_ORE ||
-                  clickedId === BLOCK_ID.COPPER_ORE ||
-                  clickedId === BLOCK_ID.IRON_ORE ||
-                  clickedId === BLOCK_ID.LAPIS_ORE ||
-                  clickedId === BLOCK_ID.GOLD_ORE ||
-                  clickedId === BLOCK_ID.EMERALD_ORE ||
-                  clickedId === BLOCK_ID.DIAMOND_ORE
-                ? 0.55
-                : 0.36;
-
-          this.holdProgress += dt;
-          this.armSwingUntil = now + 150;
-          const def = getBlockDef(clickedId);
-          if (now - this.lastMineParticleAt > 120) {
-            this.lastMineParticleAt = now;
-            this.spawnParticles(coord.x + 0.5, coord.y + 0.5, coord.z + 0.5, def?.color ?? 0xffffff, 3);
-          }
-
-          this.holdBarLabel.textContent = `⛏️ ${def?.name ?? 'Blok'} kırılıyor...`;
-          this.holdBarFill.style.width = `${Math.min(100, Math.round((this.holdProgress / duration) * 100))}%`;
-          this.holdBarWrap.classList.remove('hidden');
-
-          if (this.holdProgress >= duration) {
-            this.breakBlockAt(coord, clickedId);
-            this.holdConsumed = true;
-            this.holdProgress = 0;
-            this.holdTargetKey = '';
-            this.holdBarWrap.classList.add('hidden');
-          }
-          return;
-        }
-      }
-    }
-
-    // Yerde bloğa değil, havaya (gökyüzüne) basılı tutunca yemek ye!
+    // Önce canlı varlıklar: hayvan/canavar üzerine basılı tutarken arkasındaki blok kırılmasın
     const entityRoots: THREE.Object3D[] = [
       ...this.monsters.filter((m) => m.active).map((m) => m.mesh),
       ...this.animals.map((a) => a.mesh),
@@ -3641,6 +3583,115 @@ export class FunTEGame {
     if (eHits.length > 0 && eHits[0].distance <= MAX_REACH + 10) {
       this.holdBarWrap.classList.add('hidden');
       return;
+    }
+
+    const hits = this.raycaster.intersectObjects(this.collectNearbyBlockMeshes(), false);
+    let solidCoord: Coord | null = null;
+    for (const h of hits) {
+      if (h.instanceId === undefined) continue;
+      const c = this.getCoordForHit(h.object as THREE.InstancedMesh, h.instanceId);
+      if (!c) continue;
+      const bid = this.world.get(c.x, c.y, c.z);
+      if (bid === BLOCK_ID.WATER || bid === BLOCK_ID.LAVA) continue;
+      solidCoord = c;
+      break;
+    }
+    if (solidCoord) {
+      const coord = solidCoord;
+      const dist = Math.hypot(
+        coord.x + 0.5 - this.playerX,
+        coord.y + 0.5 - (this.playerY + 1),
+        coord.z + 0.5 - this.playerZ,
+      );
+      if (dist <= MAX_REACH + 2) {
+        if (shouldPlace) {
+          this.holdBarWrap.classList.add('hidden');
+          return;
+        }
+        const clickedId = this.world.get(coord.x, coord.y, coord.z);
+        if (
+          clickedId === BLOCK_ID.CRAFTING_TABLE ||
+          clickedId === BLOCK_ID.CHEST ||
+          clickedId === BLOCK_ID.BED ||
+          clickedId === BLOCK_ID.DRAGON_EGG ||
+          clickedId === BLOCK_ID.END_PORTAL_FRAME ||
+          clickedId === BLOCK_ID.END_PORTAL_FRAME_FILLED
+        ) {
+          this.holdBarWrap.classList.add('hidden');
+          return;
+        }
+        if (!this.canBreakWithCurrentTool(clickedId)) {
+          if (!this.holdConsumed) {
+            this.holdConsumed = true;
+            this.showUnbreakableToast(clickedId);
+          }
+          this.holdBarWrap.classList.add('hidden');
+          return;
+        }
+
+        const targetKey = `${coord.x},${coord.y},${coord.z}`;
+        if (this.holdTargetKey !== targetKey) {
+          this.holdTargetKey = targetKey;
+          this.holdProgress = 0;
+        }
+
+        const duration =
+          this.hasSledgehammer || this.pickaxeTier >= 3
+            ? 0.22
+            : clickedId === BLOCK_ID.STONE ||
+                clickedId === BLOCK_ID.CONCRETE ||
+                clickedId === BLOCK_ID.OBSIDIAN ||
+                clickedId === BLOCK_ID.BRICK ||
+                clickedId === BLOCK_ID.COAL_ORE ||
+                clickedId === BLOCK_ID.COPPER_ORE ||
+                clickedId === BLOCK_ID.IRON_ORE ||
+                clickedId === BLOCK_ID.LAPIS_ORE ||
+                clickedId === BLOCK_ID.GOLD_ORE ||
+                clickedId === BLOCK_ID.EMERALD_ORE ||
+                clickedId === BLOCK_ID.DIAMOND_ORE
+              ? 0.55
+              : 0.36;
+
+        this.holdProgress += dt;
+        this.armSwingUntil = now + 150;
+        const def = getBlockDef(clickedId);
+        if (now - this.lastMineParticleAt > 120) {
+          this.lastMineParticleAt = now;
+          this.spawnParticles(coord.x + 0.5, coord.y + 0.5, coord.z + 0.5, def?.color ?? 0xffffff, 3);
+        }
+
+        this.holdBarLabel.textContent = `⛏️ ${def?.name ?? 'Blok'} kırılıyor...`;
+        this.holdBarFill.style.width = `${Math.min(100, Math.round((this.holdProgress / duration) * 100))}%`;
+        this.holdBarWrap.classList.remove('hidden');
+
+        if (this.holdProgress >= duration) {
+          this.breakBlockAt(coord, clickedId);
+          this.holdConsumed = true;
+          this.holdProgress = 0;
+          this.holdTargetKey = '';
+          this.holdBarWrap.classList.add('hidden');
+        }
+        return;
+      }
+    }
+
+    if (hits.length > 0) {
+      // Sıvıya basılı tutuyorsa havada yemek yemesin, kırılmaz mesajını göstersin
+      const firstHit = hits[0];
+      if (firstHit.instanceId !== undefined) {
+        const fc = this.getCoordForHit(firstHit.object as THREE.InstancedMesh, firstHit.instanceId);
+        if (fc) {
+          const fid = this.world.get(fc.x, fc.y, fc.z);
+          if (fid === BLOCK_ID.WATER || fid === BLOCK_ID.LAVA) {
+            if (!shouldPlace && !this.holdConsumed) {
+              this.holdConsumed = true;
+              this.showUnbreakableToast(fid);
+            }
+            this.holdBarWrap.classList.add('hidden');
+            return;
+          }
+        }
+      }
     }
 
     const totalFood = this.applesCollected + this.omeletsCollected + this.eggsCollected;

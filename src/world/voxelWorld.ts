@@ -318,17 +318,33 @@ export class VoxelWorld {
           this.setLocal(chunk, lx, 13, lz, biome === 'snow' ? BLOCK_ID.ICE : BLOCK_ID.WATER);
         }
 
-        // Sürekli yeraltı maden tünelleri (y = 5..8), Deep Dark Warden mağarası ve mağara örümceği odaları
+        // Sürekli yeraltı maden tünelleri (y = 5..8), Deep Dark Warden mağarası + yüzeye inen mağara merdiveni ve alt kat bağlantı tüneli
         const inWardenCave = wx >= -18 && wx <= -12 && wz >= 4 && wz <= 10;
+        const inWardenTunnel = wx >= -12 && wx <= 20 && wz >= 6 && wz <= 8;
+        const inWardenStair = wx >= -16 && wx <= -15 && wz >= 11 && wz <= 18;
         const inStarterCave =
           inWardenCave ||
+          inWardenTunnel ||
           (wx >= 24 && wx <= 27 && wz >= 8 && wz <= 11) ||
           (wx >= -16 && wx <= -13 && wz >= 5 && wz <= 8) ||
           (wx >= 13 && wx <= 16 && wz >= -14 && wz <= -11);
         const mineRidge = Math.abs(noise2D(this.seedNum + 808, wx * 0.08, wz * 0.08) - 0.5);
-        if (inStarterCave || (mineRidge < 0.052 && Math.hypot(wx, wz) > 6)) {
+        if (inWardenStair) {
+          const step = 18 - wz;
+          const stepY = Math.max(5, 12 - step);
+          this.setLocal(chunk, lx, stepY, lz, BLOCK_ID.STONE);
+          for (let y = stepY + 1; y <= Math.min(WORLD_Y - 1, stepY + 5); y++) {
+            this.setLocal(chunk, lx, y, lz, BLOCK_ID.EMPTY);
+          }
+          if (wx === -16 && (wz === 17 || wz === 13)) {
+            this.setLocal(chunk, lx, stepY + 2, lz, BLOCK_ID.TORCH);
+            torches.push({ x: wx + 0.5, y: stepY + 2.7, z: wz + 0.5 });
+          }
+        } else if (inStarterCave || (mineRidge < 0.052 && Math.hypot(wx, wz) > 6)) {
           if (inWardenCave) {
             this.setLocal(chunk, lx, 4, lz, (wx + wz) % 2 === 0 ? BLOCK_ID.OBSIDIAN : BLOCK_ID.STONE);
+          } else if (inWardenTunnel) {
+            this.setLocal(chunk, lx, 4, lz, BLOCK_ID.STONE);
           }
           for (let y = 5; y <= 8; y++) {
             this.setLocal(chunk, lx, y, lz, BLOCK_ID.EMPTY);
@@ -336,8 +352,12 @@ export class VoxelWorld {
           if (inWardenCave && (wx === -18 || wx === -12) && (wz === 4 || wz === 10)) {
             this.setLocal(chunk, lx, 5, lz, BLOCK_ID.TORCH);
             torches.push({ x: wx + 0.5, y: 5.7, z: wz + 0.5 });
+          } else if (inWardenTunnel && wz === 6 && Math.abs(wx) % 6 === 0) {
+            this.setLocal(chunk, lx, 6, lz, BLOCK_ID.TORCH);
+            torches.push({ x: wx + 0.5, y: 6.7, z: wz + 0.5 });
           } else if (
             !inWardenCave &&
+            !inWardenTunnel &&
             ((Math.abs(wx) % 10 === 0 && Math.abs(wz) % 10 === 0) || (inStarterCave && wx % 3 === 0 && wz % 3 === 0))
           ) {
             this.setLocal(chunk, lx, 5, lz, BLOCK_ID.TORCH);
