@@ -13,12 +13,11 @@ export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cornbread' | 
 export type AnimalId = 'chicken' | 'cow' | 'sheep';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
-export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | null;
+export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | null;
 
 interface GoodMeta {
   id: GoodId;
   name: string;
-  emoji: string;
   sellPrice: number;
 }
 
@@ -33,7 +32,6 @@ interface CropDef extends GoodMeta {
 interface AnimalDef {
   id: AnimalId;
   title: string;
-  emoji: string;
   unlockCost: number;
   feedGood: CropId;
   feedCount: number;
@@ -46,7 +44,6 @@ interface AnimalDef {
 interface BakeryDef {
   id: BakeryId;
   title: string;
-  emoji: string;
   ingredients: Partial<Record<GoodId, number>>;
   productGood: GoodId;
   yieldCount: number;
@@ -76,6 +73,7 @@ interface FarmOrder {
 }
 
 interface FunHaySaveState {
+  farmName: string;
   coins: number;
   diamonds: number;
   xp: number;
@@ -114,28 +112,29 @@ interface HitRect {
 }
 
 const SAVE_KEY = 'funhay_save_v1';
+const DEFAULT_FARM_NAME = 'Benim Çiftliğim';
 const VW = 1200;
 const VH = 720;
 const PLOT_COUNT = 15;
 
 const CROPS: CropDef[] = [
-  { id: 'wheat', name: 'Buğday', emoji: '🌾', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
-  { id: 'corn', name: 'Mısır', emoji: '🌽', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
-  { id: 'carrot', name: 'Havuç', emoji: '🥕', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
-  { id: 'strawberry', name: 'Çilek', emoji: '🍓', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
+  { id: 'wheat', name: 'Buğday', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
+  { id: 'corn', name: 'Mısır', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
+  { id: 'carrot', name: 'Havuç', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
+  { id: 'strawberry', name: 'Çilek', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
-  wheat: { id: 'wheat', name: 'Buğday', emoji: '🌾', sellPrice: 6 },
-  corn: { id: 'corn', name: 'Mısır', emoji: '🌽', sellPrice: 14 },
-  carrot: { id: 'carrot', name: 'Havuç', emoji: '🥕', sellPrice: 26 },
-  strawberry: { id: 'strawberry', name: 'Çilek', emoji: '🍓', sellPrice: 45 },
-  egg: { id: 'egg', name: 'Yumurta', emoji: '🥚', sellPrice: 18 },
-  milk: { id: 'milk', name: 'Süt', emoji: '🥛', sellPrice: 32 },
-  wool: { id: 'wool', name: 'Yün', emoji: '🧶', sellPrice: 50 },
-  bread: { id: 'bread', name: 'Ekmek', emoji: '🍞', sellPrice: 24 },
-  cornbread: { id: 'cornbread', name: 'Mısır Ekmeği', emoji: '🫓', sellPrice: 36 },
-  cake: { id: 'cake', name: 'Çilekli Pasta', emoji: '🍰', sellPrice: 110 },
+  wheat: { id: 'wheat', name: 'Buğday', sellPrice: 6 },
+  corn: { id: 'corn', name: 'Mısır', sellPrice: 14 },
+  carrot: { id: 'carrot', name: 'Havuç', sellPrice: 26 },
+  strawberry: { id: 'strawberry', name: 'Çilek', sellPrice: 45 },
+  egg: { id: 'egg', name: 'Yumurta', sellPrice: 18 },
+  milk: { id: 'milk', name: 'Süt', sellPrice: 32 },
+  wool: { id: 'wool', name: 'Yün', sellPrice: 50 },
+  bread: { id: 'bread', name: 'Ekmek', sellPrice: 24 },
+  cornbread: { id: 'cornbread', name: 'Mısır Ekmeği', sellPrice: 36 },
+  cake: { id: 'cake', name: 'Çilekli Pasta', sellPrice: 110 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -155,7 +154,6 @@ const ANIMALS: AnimalDef[] = [
   {
     id: 'chicken',
     title: 'Tavuk Kümesi',
-    emoji: '🐔',
     unlockCost: 0,
     feedGood: 'wheat',
     feedCount: 1,
@@ -167,7 +165,6 @@ const ANIMALS: AnimalDef[] = [
   {
     id: 'cow',
     title: 'İnek Çayırı',
-    emoji: '🐄',
     unlockCost: 60,
     feedGood: 'corn',
     feedCount: 1,
@@ -179,7 +176,6 @@ const ANIMALS: AnimalDef[] = [
   {
     id: 'sheep',
     title: 'Koyun Çayırı',
-    emoji: '🐑',
     unlockCost: 110,
     feedGood: 'carrot',
     feedCount: 1,
@@ -194,7 +190,6 @@ const BAKERY_ITEMS: BakeryDef[] = [
   {
     id: 'bread',
     title: 'Ekmek',
-    emoji: '🍞',
     ingredients: { wheat: 2 },
     productGood: 'bread',
     yieldCount: 1,
@@ -204,7 +199,6 @@ const BAKERY_ITEMS: BakeryDef[] = [
   {
     id: 'cornbread',
     title: 'Mısır Ekmeği',
-    emoji: '🫓',
     ingredients: { corn: 2 },
     productGood: 'cornbread',
     yieldCount: 1,
@@ -214,7 +208,6 @@ const BAKERY_ITEMS: BakeryDef[] = [
   {
     id: 'cake',
     title: 'Çilekli Pasta',
-    emoji: '🍰',
     ingredients: { strawberry: 1, egg: 1, milk: 1 },
     productGood: 'cake',
     yieldCount: 1,
@@ -223,9 +216,8 @@ const BAKERY_ITEMS: BakeryDef[] = [
   },
 ];
 
-const CUSTOMERS = ['👩‍🌾 Ayşe Teyze', '🧑‍🍳 Usta Mehmet', '🧒 Ali', '👵 Zeynep Nine', '🧑‍🌾 Köylü Hasan', '🧁 Pastacı Ece'];
+const CUSTOMERS = ['Ayşe Teyze', 'Usta Mehmet', 'Ali', 'Zeynep Nine', 'Köylü Hasan', 'Pastacı Ece'];
 
-// Clickable landmark bounding boxes in virtual 1200x720 farm space
 const RECT_BARN: HitRect = { x: 75, y: 120, w: 190, h: 145 };
 const RECT_HOUSE: HitRect = { x: 295, y: 118, w: 170, h: 140 };
 const RECT_BAKERY: HitRect = { x: 505, y: 138, w: 165, h: 130 };
@@ -286,6 +278,7 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
 
 function createDefaultState(): FunHaySaveState {
   const state: FunHaySaveState = {
+    farmName: DEFAULT_FARM_NAME,
     coins: 120,
     diamonds: 5,
     xp: 0,
@@ -346,7 +339,12 @@ function loadState(): FunHaySaveState {
         ? parsedTool
         : def.activeTool;
 
+    const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
+      ? parsed.farmName.trim().slice(0, 28)
+      : def.farmName;
+
     return {
+      farmName: cleanName,
       coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
       diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
@@ -391,6 +389,146 @@ function drawRoundedRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
+function drawCustomSprout(ctx: CanvasRenderingContext2D, cx: number, cy: number, pct: number): void {
+  const scale = 0.7 + pct * 0.45;
+  ctx.save();
+  ctx.translate(cx, cy + 6);
+  ctx.scale(scale, scale);
+
+  ctx.strokeStyle = '#15803d';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 4);
+  ctx.lineTo(0, -10);
+  ctx.stroke();
+
+  ctx.fillStyle = '#4ade80';
+  ctx.strokeStyle = '#166534';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(-6, -10, 6.5, 3.2, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(6, -10, 6.5, 3.2, 0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: number, cy: number, sway: number): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (cropId === 'wheat') {
+    for (const ox of [-18, -6, 6, 18]) {
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(ox, 10);
+      ctx.quadraticCurveTo(ox + sway * 0.5, -2, ox + sway, -12);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(ox + sway, -12, 4.2, 7.5, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'corn') {
+    for (const ox of [-16, 0, 16]) {
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(ox - 4, 2, 4, 11, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(ox + 4, 2, 4, 11, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(ox + sway * 0.6, -5, 4.8, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'carrot') {
+    for (const ox of [-18, 0, 18]) {
+      ctx.fillStyle = '#22c55e';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(ox - 3 + sway * 0.5, -10, 3, 6, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(ox + 3 + sway * 0.5, -10, 3, 6, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#c2410c';
+      ctx.beginPath();
+      ctx.moveTo(ox - 5.5, -4);
+      ctx.lineTo(ox + 5.5, -4);
+      ctx.lineTo(ox, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else {
+    // Strawberry bush with red berries
+    ctx.fillStyle = '#15803d';
+    for (const [bx, by, br] of [
+      [-14, 0, 10],
+      [0, -2, 12],
+      [14, 0, 10],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const [sx, sy] of [
+      [-14 + sway * 0.4, 1],
+      [-2 + sway * 0.4, -4],
+      [12 + sway * 0.4, 2],
+      [5 + sway * 0.4, 5],
+    ]) {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawCustomSickle(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-10, 12);
+  ctx.lineTo(-2, 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fde047';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(4, -4, 13, Math.PI * 0.8, Math.PI * 2.05, false);
+  ctx.quadraticCurveTo(8, -8, -3, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /**
  * Mounts the full-screen Hay Day-inspired Fun-Hay farm world inside `container`.
  */
@@ -422,12 +560,16 @@ export function mountFunHayGame(
   const topHud = document.createElement('div');
   topHud.className = 'fh-top-hud';
 
-  const starBadge = document.createElement('div');
+  const starBadge = document.createElement('button');
+  starBadge.type = 'button';
   starBadge.className = 'fh-star-badge';
+  starBadge.title = 'Çiftliğine isim ver veya ismini değiştir';
   const starCircle = document.createElement('div');
   starCircle.className = 'fh-star-circle';
   const xpCol = document.createElement('div');
   xpCol.className = 'fh-xp-col';
+  const farmNameEl = document.createElement('div');
+  farmNameEl.className = 'fh-farm-name';
   const xpLabel = document.createElement('div');
   xpLabel.className = 'fh-xp-label';
   const xpBar = document.createElement('div');
@@ -435,8 +577,9 @@ export function mountFunHayGame(
   const xpFill = document.createElement('div');
   xpFill.className = 'fh-xp-fill';
   xpBar.appendChild(xpFill);
-  xpCol.append(xpLabel, xpBar);
+  xpCol.append(farmNameEl, xpLabel, xpBar);
   starBadge.append(starCircle, xpCol);
+  starBadge.addEventListener('click', () => showModal('farmName'));
 
   const coinPill = document.createElement('div');
   coinPill.className = 'fh-res-pill';
@@ -456,15 +599,15 @@ export function mountFunHayGame(
     starBadge,
     coinPill,
     diamondPill,
-    mkHudBtn('🧺 Ambar', 'barn'),
-    mkHudBtn('📋 Siparişler', 'orders'),
-    mkHudBtn('🍞 Fırın', 'bakery'),
-    mkHudBtn('🏪 Tezgah', 'shop'),
+    mkHudBtn('Ambar', 'barn'),
+    mkHudBtn('Siparişler', 'orders'),
+    mkHudBtn('Fırın', 'bakery'),
+    mkHudBtn('Tezgah', 'shop'),
   );
 
   const toastEl = document.createElement('div');
   toastEl.className = 'fh-toast';
-  toastEl.textContent = '🚜 Çiftliğine hoş geldin! Tarlaya dokunup sürükleyerek ek ve Orak ile biç!';
+  toastEl.textContent = 'Çiftliğine hoş geldin! Tarlaya dokunup sürükleyerek ek, Orak ile biç!';
 
   const dock = document.createElement('div');
   dock.className = 'fh-dock';
@@ -484,23 +627,30 @@ export function mountFunHayGame(
     dock.appendChild(btn);
   };
 
-  mkToolBtn('sickle', '🌙 Orak (Biç)');
+  mkToolBtn('sickle', 'Orak (Biç)');
   for (const c of CROPS) {
-    const costLabel = c.seedCost === 0 ? 'Ücretsiz' : `${c.seedCost}🪙`;
-    mkToolBtn(c.id, `${c.emoji} ${c.name} (${costLabel})`);
+    const costLabel = c.seedCost === 0 ? 'Ücretsiz' : `${c.seedCost} Altın`;
+    mkToolBtn(c.id, `${c.name} (${costLabel})`);
   }
 
   const plantAllBtn = document.createElement('button');
   plantAllBtn.type = 'button';
   plantAllBtn.className = 'fh-tool-btn plant-all-btn';
-  plantAllBtn.textContent = '🌱 Hepsini Ek';
+  plantAllBtn.textContent = 'Hepsini Ek';
 
   const tractorBtn = document.createElement('button');
   tractorBtn.type = 'button';
   tractorBtn.className = 'fh-tool-btn tractor-btn';
-  tractorBtn.textContent = '🚜 Traktör';
+  tractorBtn.textContent = 'Traktör';
 
   dock.append(plantAllBtn, tractorBtn);
+
+  // Bottom-right Market button
+  const marketBtn = document.createElement('button');
+  marketBtn.type = 'button';
+  marketBtn.className = 'fh-market-btn';
+  marketBtn.textContent = 'Market';
+  marketBtn.addEventListener('click', () => showModal('market'));
 
   const modalBackdrop = document.createElement('div');
   modalBackdrop.className = 'fh-modal-backdrop hidden';
@@ -512,7 +662,7 @@ export function mountFunHayGame(
   const modalClose = document.createElement('button');
   modalClose.type = 'button';
   modalClose.className = 'fh-modal-close';
-  modalClose.textContent = '✖';
+  modalClose.textContent = 'Kapat';
   modalHeader.append(modalTitle, modalClose);
   const modalBody = document.createElement('div');
   modalBody.className = 'fh-modal-body';
@@ -524,7 +674,7 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, topHud, toastEl, dock, modalBackdrop);
+  stage.append(canvas, topHud, toastEl, dock, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   let viewScale = 1;
@@ -595,18 +745,19 @@ export function mountFunHayGame(
       state.coins += 30;
       state.diamonds += 1;
       playNote(587.33, 0.35);
-      spawnBurst(150, 90, '#facc15', 14, `⭐ Seviye ${state.level}! +30🪙 +1💎`);
-      showToast(`🎉 Tebrikler! Seviye ${state.level} oldun! +30 🪙 ve +1 💎 kazandın!`);
+      spawnBurst(150, 90, '#facc15', 14, `Seviye ${state.level}! +30 Altın`);
+      showToast(`Tebrikler! Seviye ${state.level} oldun! +30 Altın ve +1 Elmas kazandın!`);
     }
   };
 
   const syncHud = () => {
     const need = xpNeedForLevel(state.level);
     starCircle.textContent = String(state.level);
+    farmNameEl.textContent = state.farmName;
     xpLabel.textContent = `XP ${state.xp}/${need}`;
     xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
-    coinPill.textContent = `🪙 ${state.coins}`;
-    diamondPill.textContent = `💎 ${state.diamonds}`;
+    coinPill.textContent = `Altın: ${state.coins}`;
+    diamondPill.textContent = `Elmas: ${state.diamonds}`;
     for (const [tool, btn] of toolBtns) {
       btn.classList.toggle('active', state.activeTool === tool);
     }
@@ -617,7 +768,7 @@ export function mountFunHayGame(
     if (plot.crop !== null) return false;
     const def = getCropDef(seedId);
     if (state.coins < def.seedCost) {
-      if (!quiet) showToast(`🪙 ${def.name} tohumu için ${def.seedCost} Altın gerekiyor!`);
+      if (!quiet) showToast(`${def.name} tohumu için ${def.seedCost} Altın gerekiyor!`);
       return false;
     }
     state.coins -= def.seedCost;
@@ -629,7 +780,7 @@ export function mountFunHayGame(
     spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#4ade80', 6);
     if (!quiet) {
       playNote(392.0, 0.12);
-      showToast(`${def.emoji} ${def.name} ekildi!`);
+      showToast(`${def.name} ekildi!`);
     }
     syncHud();
     return true;
@@ -646,10 +797,10 @@ export function mountFunHayGame(
     plot.plantedAt = 0;
     plot.readyAt = 0;
     const r = getPlotRect(idx);
-    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#fde047', 8, `+${def.yieldCount} ${def.emoji}`);
+    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#fde047', 8, `+${def.yieldCount} ${def.name}`);
     if (!quiet) {
       playNote(523.25, 0.18);
-      showToast(`${def.emoji} +${def.yieldCount} ${def.name} toplandı!`);
+      showToast(`+${def.yieldCount} ${def.name} toplandı!`);
     }
     syncHud();
     return true;
@@ -668,9 +819,9 @@ export function mountFunHayGame(
     window.setTimeout(() => playNote(329.63, 0.18), 90);
     if (harvested > 0) {
       saveState(state);
-      showToast(`🚜 Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`);
+      showToast(`Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`);
     } else {
-      showToast('🚜 Düt düüt! Traktör gezintiye çıktı (henüz olgun ürün yok).');
+      showToast('Düt düüt! Traktör gezintiye çıktı.');
     }
   };
 
@@ -684,9 +835,9 @@ export function mountFunHayGame(
       playNote(440.0, 0.18);
       saveState(state);
       const def = getCropDef(seedId);
-      showToast(`🌱 ${planted} tarlaya ${def.emoji} ${def.name} ekildi!`);
+      showToast(`${planted} tarlaya ${def.name} ekildi!`);
     } else {
-      showToast('🌱 Boş tarla yok veya yeterli altın yok!');
+      showToast('Boş tarla yok veya yeterli altın yok!');
     }
   });
 
@@ -702,14 +853,14 @@ export function mountFunHayGame(
 
     if (!slot.unlocked) {
       if (state.coins < def.unlockCost) {
-        showToast(`🪙 ${def.title} açmak için ${def.unlockCost} Altın biriktir!`);
+        showToast(`${def.title} açmak için ${def.unlockCost} Altın biriktir!`);
         return;
       }
       state.coins -= def.unlockCost;
       slot.unlocked = true;
       playNote(523.25, 0.24);
-      spawnBurst(cx, cy, '#facc15', 14, `${def.emoji} Açıldı!`);
-      showToast(`🎉 ${def.title} çiftliğine eklendi!`);
+      spawnBurst(cx, cy, '#facc15', 14, `${def.title} Açıldı!`);
+      showToast(`${def.title} çiftliğine eklendi!`);
       saveState(state);
       syncHud();
       return;
@@ -718,15 +869,15 @@ export function mountFunHayGame(
     if (slot.readyAt === 0) {
       const feed = GOODS[def.feedGood];
       if (state.barn[def.feedGood] < def.feedCount) {
-        showToast(`${feed.emoji} Beslemek için ${def.feedCount} ${feed.name} yetiştir!`);
+        showToast(`Beslemek için ${def.feedCount} ${feed.name} yetiştir!`);
         return;
       }
       state.barn[def.feedGood] -= def.feedCount;
       slot.startedAt = now;
       slot.readyAt = now + def.durationMs;
       playNote(440.0, 0.16);
-      spawnBurst(cx, cy, '#4ade80', 8, `-${def.feedCount}${feed.emoji}`);
-      showToast(`${def.emoji} Beslendi! ${Math.round(def.durationMs / 1000)} sn sonra ürün hazır!`);
+      spawnBurst(cx, cy, '#4ade80', 8, `-${def.feedCount} ${feed.name}`);
+      showToast(`${def.title} beslendi! ${Math.round(def.durationMs / 1000)} sn sonra ürün hazır!`);
       saveState(state);
       syncHud();
       return;
@@ -739,30 +890,215 @@ export function mountFunHayGame(
       slot.startedAt = 0;
       slot.readyAt = 0;
       playNote(659.25, 0.22);
-      spawnBurst(cx, cy, '#fde047', 12, `+${def.yieldCount}${prod.emoji}`);
-      showToast(`${prod.emoji} +${def.yieldCount} ${prod.name} toplandı!`);
+      spawnBurst(cx, cy, '#fde047', 12, `+${def.yieldCount} ${prod.name}`);
+      showToast(`+${def.yieldCount} ${prod.name} toplandı!`);
       saveState(state);
       syncHud();
       return;
     }
 
     const rem = Math.ceil((slot.readyAt - now) / 1000);
-    showToast(`${def.emoji} Ürün hazırlanıyor... ${rem} sn kaldı!`);
+    showToast(`${def.title}: ürün hazırlanıyor (${rem} sn kaldı)!`);
   };
 
   const renderModalContent = () => {
     if (!openModal) return;
     modalBody.innerHTML = '';
 
+    if (openModal === 'farmName') {
+      modalTitle.textContent = 'Çiftliğine İsim Ver';
+      const intro = document.createElement('div');
+      intro.className = 'fh-crate-card ready';
+      const infoTitle = document.createElement('div');
+      infoTitle.className = 'fh-crate-title';
+      infoTitle.textContent = `Şu anki isim: ${state.farmName}`;
+      const infoSub = document.createElement('div');
+      infoSub.className = 'fh-crate-sub';
+      infoSub.textContent = `Seviye ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`;
+      intro.append(infoTitle, infoSub);
+
+      const form = document.createElement('form');
+      form.className = 'fh-name-form';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'fh-name-input';
+      input.maxLength = 28;
+      input.value = state.farmName;
+      input.placeholder = 'Yeni çiftlik ismini yaz...';
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'submit';
+      saveBtn.className = 'fh-btn-green';
+      saveBtn.textContent = 'İsmi Kaydet';
+
+      form.append(input, saveBtn);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nextName = input.value.trim();
+        if (!nextName) return;
+        state.farmName = nextName.slice(0, 28);
+        saveState(state);
+        syncHud();
+        playNote(659.25, 0.22);
+        spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#facc15', 12, state.farmName);
+        showToast(`Çiftliğinin yeni adı: ${state.farmName}`);
+        showModal(null);
+      });
+
+      modalBody.append(intro, form);
+      window.setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 20);
+      return;
+    }
+
+    if (openModal === 'market') {
+      modalTitle.textContent = 'Çiftlik Marketi';
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+
+      const mkMarketCard = (
+        title: string,
+        desc: string,
+        btnText: string,
+        cost: number,
+        disabled: boolean,
+        onBuy: () => void,
+      ) => {
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${!disabled ? ' ready' : ''}`;
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = title;
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+        s.textContent = desc;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fh-btn-green';
+        btn.disabled = disabled || state.coins < cost;
+        btn.textContent = btnText;
+        btn.addEventListener('click', onBuy);
+        card.append(t, s, btn);
+        grid.appendChild(card);
+      };
+
+      const cowUnlocked = state.animals.cow.unlocked;
+      mkMarketCard(
+        'İnek Çayırı',
+        'Mısır ile besle, 2 Süt topla.',
+        cowUnlocked ? 'Alındı' : 'Satın Al (60 Altın)',
+        60,
+        cowUnlocked,
+        () => {
+          if (state.animals.cow.unlocked || state.coins < 60) return;
+          state.coins -= 60;
+          state.animals.cow.unlocked = true;
+          playNote(523.25, 0.24);
+          showToast('İnek Çayırı açıldı!');
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const sheepUnlocked = state.animals.sheep.unlocked;
+      mkMarketCard(
+        'Koyun Çayırı',
+        'Havuç ile besle, 2 Yün topla.',
+        sheepUnlocked ? 'Alındı' : 'Satın Al (110 Altın)',
+        110,
+        sheepUnlocked,
+        () => {
+          if (state.animals.sheep.unlocked || state.coins < 110) return;
+          state.coins -= 110;
+          state.animals.sheep.unlocked = true;
+          playNote(587.33, 0.24);
+          showToast('Koyun Çayırı açıldı!');
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const growingCount = state.plots.filter((p) => p.crop !== null && Date.now() < p.readyAt).length;
+      mkMarketCard(
+        'Süper Gübre',
+        'Büyüyen tüm tarlaları hemen olgunlaştırır.',
+        'Satın Al (25 Altın)',
+        25,
+        growingCount === 0,
+        () => {
+          if (state.coins < 25) return;
+          const now = Date.now();
+          let boosted = 0;
+          for (const p of state.plots) {
+            if (p.crop !== null && now < p.readyAt) {
+              p.readyAt = now;
+              boosted++;
+            }
+          }
+          if (boosted === 0) return;
+          state.coins -= 25;
+          playNote(659.25, 0.22);
+          showToast(`Süper Gübre kullanıldı! ${boosted} tarla hemen büyüdü!`);
+          saveState(state);
+          syncHud();
+          showModal(null);
+        },
+      );
+
+      mkMarketCard(
+        'Yem Paketi',
+        'Ambara +5 Buğday ve +3 Mısır ekler.',
+        'Satın Al (35 Altın)',
+        35,
+        false,
+        () => {
+          if (state.coins < 35) return;
+          state.coins -= 35;
+          state.barn.wheat += 5;
+          state.barn.corn += 3;
+          playNote(493.88, 0.18);
+          showToast('Ambara +5 Buğday ve +3 Mısır eklendi!');
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      mkMarketCard(
+        'Elmas Paketi',
+        'Fırını hızlandırmak için +3 Elmas verir.',
+        'Satın Al (120 Altın)',
+        120,
+        false,
+        () => {
+          if (state.coins < 120) return;
+          state.coins -= 120;
+          state.diamonds += 3;
+          playNote(659.25, 0.24);
+          showToast('+3 Elmas satın alındı!');
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      modalBody.appendChild(grid);
+      return;
+    }
+
     if (openModal === 'barn') {
-      modalTitle.textContent = '🏠 Kırmızı Ahır & Silo (Ambarım)';
+      modalTitle.textContent = 'Kırmızı Ahır & Silo (Ambarım)';
       const ownedIds = ALL_GOOD_IDS.filter((id) => state.barn[id] > 0);
       if (ownedIds.length === 0) {
         const emptyMsg = document.createElement('div');
         emptyMsg.className = 'fh-crate-card';
         const et = document.createElement('div');
         et.className = 'fh-crate-title';
-        et.textContent = '🧺 Ambarında henüz eşya yok — tarladan ürün topla!';
+        et.textContent = 'Ambarında henüz eşya yok — tarladan ürün topla!';
         emptyMsg.appendChild(et);
         modalBody.appendChild(emptyMsg);
       } else {
@@ -775,7 +1111,7 @@ export function mountFunHayGame(
           card.className = 'fh-crate-card ready';
           const t = document.createElement('div');
           t.className = 'fh-crate-title';
-          t.textContent = `${gm.emoji} ${gm.name}`;
+          t.textContent = gm.name;
           const s = document.createElement('div');
           s.className = 'fh-crate-sub';
           s.textContent = `Miktar: ${count} adet`;
@@ -789,17 +1125,17 @@ export function mountFunHayGame(
       footer.className = 'fh-modal-footer';
       const tip = document.createElement('span');
       tip.className = 'fh-crate-sub';
-      tip.textContent = '💾 Çiftliğin her işlemde otomatik kaydedilir.';
+      tip.textContent = 'Çiftliğin her işlemde otomatik kaydedilir.';
 
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
       resetBtn.className = 'fh-btn-red';
-      resetBtn.textContent = Date.now() <= resetConfirmUntil ? '⚠️ Emin misin? Tekrar Tıkla' : '🔄 Çiftliği Sıfırla';
+      resetBtn.textContent = Date.now() <= resetConfirmUntil ? 'Emin misin? Tekrar Tıkla' : 'Çiftliği Sıfırla';
       resetBtn.addEventListener('click', () => {
         const now = Date.now();
         if (now > resetConfirmUntil) {
           resetConfirmUntil = now + 4000;
-          resetBtn.textContent = '⚠️ Emin misin? Tekrar Tıkla';
+          resetBtn.textContent = 'Emin misin? Tekrar Tıkla';
           return;
         }
         resetConfirmUntil = 0;
@@ -807,7 +1143,7 @@ export function mountFunHayGame(
         saveState(state);
         syncHud();
         playNote(392.0, 0.2);
-        showToast('🌾 Yepyeni bir Hay Day çiftliği kuruldu!');
+        showToast('Yepyeni bir çiftlik kuruldu!');
         renderModalContent();
       });
 
@@ -817,7 +1153,7 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'bakery') {
-      modalTitle.textContent = '🍞 Köy Fırını';
+      modalTitle.textContent = 'Köy Fırını';
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
       const now = Date.now();
@@ -826,8 +1162,8 @@ export function mountFunHayGame(
         const slot = state.bakery[def.id];
         const prod = GOODS[def.productGood];
         const ingText = (Object.entries(def.ingredients) as Array<[GoodId, number]>)
-          .map(([gId, req]) => `${req}×${GOODS[gId].emoji} (${state.barn[gId]})`)
-          .join('  ');
+          .map(([gId, req]) => `${req}x ${GOODS[gId].name} (${state.barn[gId]})`)
+          .join(', ');
 
         const card = document.createElement('div');
         const isReady = slot.readyAt > 0 && now >= slot.readyAt;
@@ -835,21 +1171,21 @@ export function mountFunHayGame(
 
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = `${def.emoji} ${def.title}`;
+        t.textContent = def.title;
 
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
 
         if (slot.readyAt === 0) {
-          s.textContent = `Malzeme: ${ingText} · ${Math.round(def.durationMs / 1000)}sn`;
+          s.textContent = `Malzeme: ${ingText} · ${Math.round(def.durationMs / 1000)} sn`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'fh-btn-green';
-          btn.textContent = '🔥 Pişir';
+          btn.textContent = 'Pişir';
           btn.addEventListener('click', () => {
             for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
               if (state.barn[gId] < req) {
-                showToast(`${GOODS[gId].emoji} Eksik: ${req} ${GOODS[gId].name} gerekli!`);
+                showToast(`Eksik: ${req} ${GOODS[gId].name} gerekli!`);
                 return;
               }
             }
@@ -860,25 +1196,25 @@ export function mountFunHayGame(
             slot.startedAt = tNow;
             slot.readyAt = tNow + def.durationMs;
             playNote(349.23, 0.16);
-            showToast(`${def.emoji} ${def.title} fırında pişiyor!`);
+            showToast(`${def.title} fırında pişiyor!`);
             saveState(state);
             renderModalContent();
           });
           card.append(t, s, btn);
         } else if (isReady) {
-          s.textContent = `✨ Sıcak ${def.title} hazır!`;
+          s.textContent = `Sıcak ${def.title} hazır!`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'fh-btn-amber';
-          btn.textContent = `${def.emoji} Fırından Al`;
+          btn.textContent = 'Fırından Al';
           btn.addEventListener('click', () => {
             state.barn[def.productGood] += def.yieldCount;
             addXp(def.xp);
             slot.startedAt = 0;
             slot.readyAt = 0;
             playNote(587.33, 0.22);
-            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 40, '#fde047', 10, `+1${prod.emoji}`);
-            showToast(`${prod.emoji} Taze ${prod.name} ambara eklendi!`);
+            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 40, '#fde047', 10, `+1 ${prod.name}`);
+            showToast(`Taze ${prod.name} ambara eklendi!`);
             saveState(state);
             syncHud();
             renderModalContent();
@@ -886,12 +1222,12 @@ export function mountFunHayGame(
           card.append(t, s, btn);
         } else {
           const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-          s.textContent = `🔥 Pişiyor... ${rem} sn kaldı`;
+          s.textContent = `Pişiyor... ${rem} sn kaldı`;
           const speedBtn = document.createElement('button');
           speedBtn.type = 'button';
           speedBtn.className = 'fh-btn-blue';
           speedBtn.disabled = state.diamonds < 1;
-          speedBtn.textContent = '💎 1 Elmasla Hemen Bitir';
+          speedBtn.textContent = '1 Elmasla Hemen Bitir';
           speedBtn.addEventListener('click', () => {
             if (state.diamonds < 1) return;
             state.diamonds -= 1;
@@ -910,7 +1246,7 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'orders') {
-      modalTitle.textContent = '📋 Kamyon Sipariş Panosu';
+      modalTitle.textContent = 'Kamyon Sipariş Panosu';
       const list = document.createElement('div');
       list.className = 'fh-modal-grid';
 
@@ -928,11 +1264,11 @@ export function mountFunHayGame(
 
         const req = document.createElement('div');
         req.className = 'fh-crate-sub';
-        req.textContent = `Sipariş: ${order.qty}× ${gm.emoji} ${gm.name} (Sende: ${have})`;
+        req.textContent = `Sipariş: ${order.qty}x ${gm.name} (Sende: ${have})`;
 
         const rew = document.createElement('div');
         rew.className = 'fh-crate-sub';
-        rew.textContent = `Ödül: +${order.rewardCoins} 🪙 · +${order.rewardXp} ⭐`;
+        rew.textContent = `Ödül: +${order.rewardCoins} Altın · +${order.rewardXp} XP`;
 
         const row = document.createElement('div');
         row.style.display = 'flex';
@@ -943,7 +1279,7 @@ export function mountFunHayGame(
         sendBtn.className = 'fh-btn-green';
         sendBtn.style.flex = '1';
         sendBtn.disabled = !canSend;
-        sendBtn.textContent = '🚚 Kamyonla Gönder!';
+        sendBtn.textContent = 'Kamyonla Gönder!';
         sendBtn.addEventListener('click', () => {
           if (state.barn[order.item] < order.qty) return;
           state.barn[order.item] -= order.qty;
@@ -953,8 +1289,8 @@ export function mountFunHayGame(
           truckAnimActive = true;
           truckAnimT = 0;
           playNote(659.25, 0.24);
-          spawnBurst(RECT_TRUCK.x + 80, RECT_TRUCK.y + 20, '#facc15', 14, `+${order.rewardCoins}🪙`);
-          showToast(`🚚 Teslimat kamyonu yola çıktı! +${order.rewardCoins} 🪙 ve +${order.rewardXp} XP!`);
+          spawnBurst(RECT_TRUCK.x + 80, RECT_TRUCK.y + 20, '#facc15', 14, `+${order.rewardCoins} Altın`);
+          showToast(`Teslimat kamyonu yola çıktı! +${order.rewardCoins} Altın ve +${order.rewardXp} XP!`);
           saveState(state);
           syncHud();
           showModal(null);
@@ -963,7 +1299,7 @@ export function mountFunHayGame(
         const skipBtn = document.createElement('button');
         skipBtn.type = 'button';
         skipBtn.className = 'fh-btn-amber';
-        skipBtn.textContent = '🔄';
+        skipBtn.textContent = 'Değiştir';
         skipBtn.title = 'Siparişi Değiştir';
         skipBtn.addEventListener('click', () => {
           state.orders[idx] = createOrder(state, idx + 1);
@@ -980,7 +1316,7 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'shop') {
-      modalTitle.textContent = '🏪 Yol Kenarı Satış Tezgahı (+%15 Kâr!)';
+      modalTitle.textContent = 'Yol Kenarı Satış Tezgahı (+%15 Kâr!)';
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
       for (const id of ALL_GOOD_IDS) {
@@ -991,23 +1327,23 @@ export function mountFunHayGame(
         card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = `${gm.emoji} ${gm.name} (${count})`;
+        t.textContent = `${gm.name} (${count})`;
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
-        s.textContent = `Tezgah Fiyatı: ${shopPrice} 🪙`;
+        s.textContent = `Tezgah Fiyatı: ${shopPrice} Altın`;
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fh-btn-amber';
         btn.disabled = count <= 0;
-        btn.textContent = `Tezgaha Koy (+${shopPrice}🪙)`;
+        btn.textContent = `Tezgaha Koy (+${shopPrice} Altın)`;
         btn.addEventListener('click', () => {
           if (state.barn[id] <= 0) return;
           state.barn[id] -= 1;
           state.coins += shopPrice;
           playNote(587.33, 0.16);
-          spawnBurst(RECT_SHOP.x + 95, RECT_SHOP.y + 40, '#facc15', 10, `+${shopPrice}🪙`);
-          showToast(`🏪 Tezgahından 1 ${gm.name} satıldı! +${shopPrice} 🪙`);
+          spawnBurst(RECT_SHOP.x + 95, RECT_SHOP.y + 40, '#facc15', 10, `+${shopPrice} Altın`);
+          showToast(`Tezgahından 1 ${gm.name} satıldı! +${shopPrice} Altın`);
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1044,7 +1380,7 @@ export function mountFunHayGame(
       } else if (state.activeTool === 'sickle') {
         if (plot.crop !== null) {
           const rem = Math.max(1, Math.ceil((plot.readyAt - Date.now()) / 1000));
-          showToast(`🌙 Biçmek için ${rem} sn daha bekle!`);
+          showToast(`Biçmek için ${rem} sn daha bekle!`);
         }
       } else if (plot.crop === null) {
         if (plantPlot(i, state.activeTool)) saveState(state);
@@ -1088,8 +1424,8 @@ export function mountFunHayGame(
     }
     if (hitTest(RECT_HOUSE, vx, vy)) {
       playNote(523.25, 0.15);
-      spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#fde047', 10, '🏡 Merhaba!');
-      showToast('🏡 Çiftlik Evine hoş geldin! Güneş parlıyor, bereketli hasatlar!');
+      spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#fde047', 10, state.farmName);
+      showModal('farmName');
       return;
     }
     if (hitTest(RECT_BAKERY, vx, vy)) {
@@ -1103,12 +1439,12 @@ export function mountFunHayGame(
           slot.startedAt = 0;
           slot.readyAt = 0;
           collected = true;
-          spawnBurst(RECT_BAKERY.x + 80, RECT_BAKERY.y + 30, '#fde047', 10, `+1${def.emoji}`);
+          spawnBurst(RECT_BAKERY.x + 80, RECT_BAKERY.y + 30, '#fde047', 10, `+1 ${GOODS[def.productGood].name}`);
         }
       }
       if (collected) {
         playNote(587.33, 0.22);
-        showToast('🍞 Fırından taze ürünler toplandı!');
+        showToast('Fırından taze ürünler toplandı!');
         saveState(state);
         syncHud();
       } else {
@@ -1145,7 +1481,7 @@ export function mountFunHayGame(
         if (p.crop && Date.now() < p.readyAt) {
           const def = getCropDef(p.crop);
           const rem = Math.max(1, Math.ceil((p.readyAt - Date.now()) / 1000));
-          showToast(`${def.emoji} ${def.name} büyüyor... ${rem} sn kaldı!`);
+          showToast(`${def.name} büyüyor... ${rem} sn kaldı!`);
         }
         return;
       }
@@ -1318,12 +1654,12 @@ export function mountFunHayGame(
     ctx.stroke();
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 98, 252, 118, 22, 10);
+    drawRoundedRect(ctx, 102, 252, 110, 22, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🧺 Ahır & Silo', 157, 267);
+    ctx.fillText('Ahır & Silo', 157, 267);
     ctx.restore();
 
     ctx.save();
@@ -1358,13 +1694,14 @@ export function mountFunHayGame(
     ctx.fillStyle = '#bae6fd';
     ctx.fillRect(320, 190, 26, 26);
     ctx.fillRect(412, 190, 26, 26);
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 326, 250, 106, 22, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
+    drawRoundedRect(ctx, 302, 250, 154, 22, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 12px system-ui';
+    ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🏡 Çiftlik Evi', 379, 265);
+    const houseLabel = state.farmName.length > 18 ? `${state.farmName.slice(0, 17)}...` : state.farmName;
+    ctx.fillText(houseLabel, 379, 265);
     ctx.restore();
 
     ctx.save();
@@ -1413,16 +1750,16 @@ export function mountFunHayGame(
       ctx.fillStyle = '#451a03';
       ctx.font = 'bold 12px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('🍞 Fırın Hazır!', 587, 124 + bob);
+      ctx.fillText('Fırın Hazır!', 587, 124 + bob);
     }
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 534, 250, 106, 22, 10);
+    drawRoundedRect(ctx, 537, 250, 100, 22, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🍞 Köy Fırını', 587, 265);
+    ctx.fillText('Köy Fırını', 587, 265);
     ctx.restore();
   };
 
@@ -1464,26 +1801,20 @@ export function mountFunHayGame(
       const def = getCropDef(plot.crop);
       if (isReady) {
         const sway = Math.sin(tSec * 4 + i * 0.7) * 3;
-        ctx.font = '28px system-ui';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(def.emoji, r.x + r.w / 2 - 14 + sway, r.y + 24);
-        ctx.fillText(def.emoji, r.x + r.w / 2 + 14 + sway, r.y + 26);
+        drawCustomCrop(ctx, plot.crop, r.x + r.w / 2, r.y + 24, sway);
 
-        const pulse = 0.65 + 0.35 * Math.sin(tSec * 6 + i);
+        const pulse = 0.7 + 0.3 * Math.sin(tSec * 6 + i);
         ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
-        drawRoundedRect(ctx, r.x + 16, r.y + r.h - 20, r.w - 32, 16, 8);
+        drawRoundedRect(ctx, r.x + 18, r.y + r.h - 20, r.w - 36, 16, 8);
         ctx.fill();
         ctx.fillStyle = '#78350f';
         ctx.font = 'bold 10px system-ui';
-        ctx.fillText('✨ Biç!', r.x + r.w / 2, r.y + r.h - 11);
+        ctx.textAlign = 'center';
+        ctx.fillText('Biç!', r.x + r.w / 2, r.y + r.h - 9);
       } else {
         const pct = Math.max(0.05, Math.min(0.98, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)));
         const rem = Math.max(1, Math.ceil((plot.readyAt - now) / 1000));
-        ctx.font = '22px system-ui';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('🌱', r.x + r.w / 2, r.y + 22);
+        drawCustomSprout(ctx, r.x + r.w / 2, r.y + 20, pct);
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
         drawRoundedRect(ctx, r.x + 10, r.y + r.h - 21, r.w - 20, 14, 7);
@@ -1493,7 +1824,8 @@ export function mountFunHayGame(
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 10px system-ui';
-        ctx.fillText(`${def.emoji} ${rem}s`, r.x + r.w / 2, r.y + r.h - 14);
+        ctx.textAlign = 'center';
+        ctx.fillText(`${def.name} ${rem}s`, r.x + r.w / 2, r.y + r.h - 11);
       }
     }
     ctx.restore();
@@ -1514,7 +1846,6 @@ export function mountFunHayGame(
       ctx.fill();
       ctx.stroke();
 
-      // Grass tufts & wooden fence posts
       ctx.fillStyle = '#65a30d';
       for (let gx = r.x + 24; gx < r.x + 245; gx += 52) {
         ctx.beginPath();
@@ -1527,7 +1858,6 @@ export function mountFunHayGame(
         ctx.fillRect(fx, r.y - 4, 6, 12);
       }
 
-      // Autonomous custom-illustrated animals sorted by Y for natural 2.5D depth
       const penAgents = animalAgents
         .filter((a) => a.kind === def.id)
         .sort((a, b) => a.y - b.y);
@@ -1560,14 +1890,14 @@ export function mountFunHayGame(
       const feedMeta = GOODS[def.feedGood];
       const prodMeta = GOODS[def.productGood];
       if (!slot.unlocked) {
-        ctx.fillText(`🔒 ${def.title} (${def.unlockCost}🪙)`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`Kilitli · ${def.unlockCost} Altın`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else if (isReady) {
-        ctx.fillText(`✨ +${def.yieldCount} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`+${def.yieldCount} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else if (isWorking) {
         const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        ctx.fillText(`⏳ ${prodMeta.name} (${rem}sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${prodMeta.name} (${rem} sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else {
-        ctx.fillText(`${feedMeta.emoji} Besle → +${def.yieldCount} ${prodMeta.name}`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${feedMeta.name} Ver · +${def.yieldCount} ${prodMeta.name}`, badgeX + badgeW / 2, r.y + r.h / 2);
       }
       ctx.restore();
     }
@@ -1597,19 +1927,22 @@ export function mountFunHayGame(
       ctx.beginPath();
       ctx.arc(194, 514 + bob, 11, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText('✓', 194, 518 + bob);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(189, 514 + bob);
+      ctx.lineTo(193, 518 + bob);
+      ctx.lineTo(199, 510 + bob);
+      ctx.stroke();
     }
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 98, 578, 104, 20, 10);
+    drawRoundedRect(ctx, 100, 578, 100, 20, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('📋 Siparişler', 150, 592);
+    ctx.fillText('Siparişler', 150, 592);
     ctx.restore();
 
     ctx.save();
@@ -1648,12 +1981,12 @@ export function mountFunHayGame(
     ctx.fill();
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, tx + 18, ty - 8, 120, 20, 10);
+    drawRoundedRect(ctx, tx + 24, ty - 8, 108, 20, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🚚 Teslimat', tx + 78, ty + 6);
+    ctx.fillText('Teslimat', tx + 78, ty + 6);
     ctx.restore();
 
     ctx.save();
@@ -1697,12 +2030,12 @@ export function mountFunHayGame(
     ctx.fill();
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, rx + 18, ry - 12, 98, 20, 10);
+    drawRoundedRect(ctx, rx + 24, ry - 12, 86, 20, 10);
     ctx.fill();
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 11px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🚜 Traktör!', rx + 67, ry + 2);
+    ctx.fillText('Traktör', rx + 67, ry + 2);
     ctx.restore();
 
     ctx.save();
@@ -1726,12 +2059,12 @@ export function mountFunHayGame(
     ctx.strokeRect(935, 514, 186, 26);
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
-    drawRoundedRect(ctx, 956, 580, 144, 22, 10);
+    drawRoundedRect(ctx, 962, 580, 132, 22, 10);
     ctx.fill();
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 12px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('🏪 Satış Tezgahı', 1028, 595);
+    ctx.fillText('Satış Tezgahı', 1028, 595);
     ctx.restore();
   };
 
@@ -1751,10 +2084,11 @@ export function mountFunHayGame(
         ctx.stroke();
       }
       const head = sickleTrail[sickleTrail.length - 1];
-      ctx.font = '24px system-ui';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(state.activeTool === 'sickle' ? '🌙' : getCropDef(state.activeTool).emoji, head.x, head.y);
+      if (state.activeTool === 'sickle') {
+        drawCustomSickle(ctx, head.x, head.y);
+      } else {
+        drawCustomCrop(ctx, state.activeTool, head.x, head.y, 0);
+      }
       ctx.restore();
     }
 
