@@ -2,7 +2,10 @@ import {
   createFarmAnimalAgents,
   drawCustomChicken,
   drawCustomCow,
+  drawCustomGoat,
+  drawCustomPig,
   drawCustomPondDuck,
+  drawCustomPondFish,
   drawCustomSheep,
   drawPenReadyProp,
   updateFarmAnimalAgents,
@@ -10,15 +13,27 @@ import {
 import { createItemPreview } from './FunHayPreviews';
 
 export type CropId = 'wheat' | 'corn' | 'carrot' | 'strawberry';
-export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cornbread' | 'cake';
-export type AnimalId = 'chicken' | 'cow' | 'sheep';
+export type GoodId =
+  | CropId
+  | 'egg'
+  | 'milk'
+  | 'wool'
+  | 'bacon'
+  | 'goatMilk'
+  | 'fish'
+  | 'bread'
+  | 'cornbread'
+  | 'cake';
+export type AnimalId = 'chicken' | 'cow' | 'pig' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
 export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | null;
+export type FarmLang = 'tr' | 'en';
 
 interface GoodMeta {
   id: GoodId;
-  name: string;
+  nameTr: string;
+  nameEn: string;
   sellPrice: number;
 }
 
@@ -32,7 +47,8 @@ interface CropDef extends GoodMeta {
 
 interface AnimalDef {
   id: AnimalId;
-  title: string;
+  titleTr: string;
+  titleEn: string;
   unlockCost: number;
   feedGood: CropId;
   feedCount: number;
@@ -44,7 +60,8 @@ interface AnimalDef {
 
 interface BakeryDef {
   id: BakeryId;
-  title: string;
+  titleTr: string;
+  titleEn: string;
   ingredients: Partial<Record<GoodId, number>>;
   productGood: GoodId;
   yieldCount: number;
@@ -75,6 +92,7 @@ interface FarmOrder {
 
 interface FunHaySaveState {
   farmName: string;
+  lang: FarmLang;
   coins: number;
   diamonds: number;
   xp: number;
@@ -83,6 +101,7 @@ interface FunHaySaveState {
   barn: Record<GoodId, number>;
   plots: PlotState[];
   animals: Record<AnimalId, TimedSlotState>;
+  pond: { startedAt: number; readyAt: number };
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
 }
@@ -119,23 +138,26 @@ const VH = 1400;
 const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
-  { id: 'wheat', name: 'Buğday', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
-  { id: 'corn', name: 'Mısır', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
-  { id: 'carrot', name: 'Havuç', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
-  { id: 'strawberry', name: 'Çilek', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
+  { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
+  { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
+  { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
+  { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
-  wheat: { id: 'wheat', name: 'Buğday', sellPrice: 6 },
-  corn: { id: 'corn', name: 'Mısır', sellPrice: 14 },
-  carrot: { id: 'carrot', name: 'Havuç', sellPrice: 26 },
-  strawberry: { id: 'strawberry', name: 'Çilek', sellPrice: 45 },
-  egg: { id: 'egg', name: 'Yumurta', sellPrice: 18 },
-  milk: { id: 'milk', name: 'Süt', sellPrice: 32 },
-  wool: { id: 'wool', name: 'Yün', sellPrice: 50 },
-  bread: { id: 'bread', name: 'Ekmek', sellPrice: 24 },
-  cornbread: { id: 'cornbread', name: 'Mısır Ekmeği', sellPrice: 36 },
-  cake: { id: 'cake', name: 'Çilekli Pasta', sellPrice: 110 },
+  wheat: { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', sellPrice: 6 },
+  corn: { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', sellPrice: 14 },
+  carrot: { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', sellPrice: 26 },
+  strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', sellPrice: 45 },
+  egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', sellPrice: 18 },
+  milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', sellPrice: 32 },
+  wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', sellPrice: 50 },
+  bacon: { id: 'bacon', nameTr: 'Pastırma', nameEn: 'Bacon', sellPrice: 42 },
+  goatMilk: { id: 'goatMilk', nameTr: 'Keçi Sütü', nameEn: 'Goat Milk', sellPrice: 56 },
+  fish: { id: 'fish', nameTr: 'Balık', nameEn: 'Fish', sellPrice: 30 },
+  bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', sellPrice: 24 },
+  cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', sellPrice: 36 },
+  cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', sellPrice: 110 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -146,6 +168,9 @@ const ALL_GOOD_IDS: GoodId[] = [
   'egg',
   'milk',
   'wool',
+  'bacon',
+  'goatMilk',
+  'fish',
   'bread',
   'cornbread',
   'cake',
@@ -154,7 +179,8 @@ const ALL_GOOD_IDS: GoodId[] = [
 const ANIMALS: AnimalDef[] = [
   {
     id: 'chicken',
-    title: 'Tavuk Kümesi',
+    titleTr: 'Tavuk Kümesi',
+    titleEn: 'Chicken Coop',
     unlockCost: 0,
     feedGood: 'wheat',
     feedCount: 1,
@@ -165,7 +191,8 @@ const ANIMALS: AnimalDef[] = [
   },
   {
     id: 'cow',
-    title: 'İnek Çayırı',
+    titleTr: 'İnek Çayırı',
+    titleEn: 'Cow Pasture',
     unlockCost: 60,
     feedGood: 'corn',
     feedCount: 1,
@@ -175,8 +202,21 @@ const ANIMALS: AnimalDef[] = [
     xp: 16,
   },
   {
+    id: 'pig',
+    titleTr: 'Domuz Ağılı',
+    titleEn: 'Pig Pen',
+    unlockCost: 85,
+    feedGood: 'carrot',
+    feedCount: 1,
+    productGood: 'bacon',
+    yieldCount: 2,
+    durationMs: 11000,
+    xp: 20,
+  },
+  {
     id: 'sheep',
-    title: 'Koyun Çayırı',
+    titleTr: 'Koyun Çayırı',
+    titleEn: 'Sheep Pasture',
     unlockCost: 110,
     feedGood: 'carrot',
     feedCount: 1,
@@ -185,12 +225,25 @@ const ANIMALS: AnimalDef[] = [
     durationMs: 12000,
     xp: 22,
   },
+  {
+    id: 'goat',
+    titleTr: 'Keçi Çayırı',
+    titleEn: 'Goat Pasture',
+    unlockCost: 140,
+    feedGood: 'corn',
+    feedCount: 1,
+    productGood: 'goatMilk',
+    yieldCount: 2,
+    durationMs: 12000,
+    xp: 24,
+  },
 ];
 
 const BAKERY_ITEMS: BakeryDef[] = [
   {
     id: 'bread',
-    title: 'Ekmek',
+    titleTr: 'Ekmek',
+    titleEn: 'Bread',
     ingredients: { wheat: 2 },
     productGood: 'bread',
     yieldCount: 1,
@@ -199,7 +252,8 @@ const BAKERY_ITEMS: BakeryDef[] = [
   },
   {
     id: 'cornbread',
-    title: 'Mısır Ekmeği',
+    titleTr: 'Mısır Ekmeği',
+    titleEn: 'Cornbread',
     ingredients: { corn: 2 },
     productGood: 'cornbread',
     yieldCount: 1,
@@ -208,7 +262,8 @@ const BAKERY_ITEMS: BakeryDef[] = [
   },
   {
     id: 'cake',
-    title: 'Çilekli Pasta',
+    titleTr: 'Çilekli Pasta',
+    titleEn: 'Strawberry Cake',
     ingredients: { strawberry: 1, egg: 1, milk: 1 },
     productGood: 'cake',
     yieldCount: 1,
@@ -219,21 +274,27 @@ const BAKERY_ITEMS: BakeryDef[] = [
 
 const CUSTOMERS = ['Ayşe Teyze', 'Usta Mehmet', 'Ali', 'Zeynep Nine', 'Köylü Hasan', 'Pastacı Ece'];
 
-// Big 2200x1400 countryside bounding boxes
 const RECT_BARN: HitRect = { x: 170, y: 195, w: 265, h: 205 };
 const RECT_HOUSE: HitRect = { x: 500, y: 190, w: 250, h: 205 };
 const RECT_BAKERY: HitRect = { x: 810, y: 215, w: 230, h: 185 };
 const RECT_WINDMILL: HitRect = { x: 1100, y: 145, w: 175, h: 235 };
+const RECT_POND: HitRect = { x: 1375, y: 205, w: 440, h: 170 };
 const RECT_ORDER_BOARD: HitRect = { x: 180, y: 905, w: 155, h: 115 };
 const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
 const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
 const RECT_SHOP: HitRect = { x: 1700, y: 910, w: 260, h: 140 };
 
 const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
-  chicken: { x: 1110, y: 455, w: 430, h: 195 },
-  cow: { x: 1570, y: 455, w: 430, h: 195 },
-  sheep: { x: 1335, y: 690, w: 450, h: 195 },
+  chicken: { x: 1030, y: 445, w: 335, h: 185 },
+  cow: { x: 1385, y: 445, w: 335, h: 185 },
+  pig: { x: 1740, y: 445, w: 335, h: 185 },
+  sheep: { x: 1120, y: 660, w: 430, h: 185 },
+  goat: { x: 1580, y: 660, w: 430, h: 185 },
 };
+
+const POND_DURATION_MS = 6000;
+const POND_YIELD_COUNT = 2;
+const POND_XP = 14;
 
 function xpNeedForLevel(level: number): number {
   return level * 40;
@@ -259,12 +320,18 @@ function getPlotRect(idx: number): HitRect {
 }
 
 function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
-  const pool: GoodId[] = ['wheat', 'corn', 'egg', 'bread', 'cornbread', 'carrot'];
+  const pool: GoodId[] = ['wheat', 'corn', 'egg', 'fish', 'bread', 'cornbread', 'carrot'];
   if (state.animals.cow.unlocked) {
     pool.push('milk', 'strawberry', 'cake');
   }
+  if (state.animals.pig.unlocked) {
+    pool.push('bacon');
+  }
   if (state.animals.sheep.unlocked) {
     pool.push('wool');
+  }
+  if (state.animals.goat.unlocked) {
+    pool.push('goatMilk');
   }
   const item = pool[Math.floor(Math.random() * pool.length)];
   const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
@@ -282,6 +349,7 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
 function createDefaultState(): FunHaySaveState {
   const state: FunHaySaveState = {
     farmName: DEFAULT_FARM_NAME,
+    lang: 'tr',
     coins: 120,
     diamonds: 5,
     xp: 0,
@@ -295,6 +363,9 @@ function createDefaultState(): FunHaySaveState {
       egg: 0,
       milk: 0,
       wool: 0,
+      bacon: 0,
+      goatMilk: 0,
+      fish: 0,
       bread: 0,
       cornbread: 0,
       cake: 0,
@@ -303,8 +374,11 @@ function createDefaultState(): FunHaySaveState {
     animals: {
       chicken: { unlocked: true, startedAt: 0, readyAt: 0 },
       cow: { unlocked: false, startedAt: 0, readyAt: 0 },
+      pig: { unlocked: false, startedAt: 0, readyAt: 0 },
       sheep: { unlocked: false, startedAt: 0, readyAt: 0 },
+      goat: { unlocked: false, startedAt: 0, readyAt: 0 },
     },
+    pond: { startedAt: 0, readyAt: 0 },
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
@@ -348,6 +422,7 @@ function loadState(): FunHaySaveState {
 
     return {
       farmName: cleanName,
+      lang: parsed.lang === 'en' ? 'en' : 'tr',
       coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
       diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
@@ -358,8 +433,11 @@ function loadState(): FunHaySaveState {
       animals: {
         chicken: parsed.animals?.chicken ?? def.animals.chicken,
         cow: parsed.animals?.cow ?? def.animals.cow,
+        pig: parsed.animals?.pig ?? def.animals.pig,
         sheep: parsed.animals?.sheep ?? def.animals.sheep,
+        goat: parsed.animals?.goat ?? def.animals.goat,
       },
+      pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -533,13 +611,14 @@ function drawCustomSickle(ctx: CanvasRenderingContext2D, x: number, y: number): 
 }
 
 /**
- * Mounts the huge, pannable/zoomable Hay Day-inspired Fun-Hay countryside inside `container`.
+ * Mounts the huge, pannable/zoomable Hay Day-inspired Fun-Hay farm world with Start Screen, TR/EN & 5 animals + pond fish.
  */
 export function mountFunHayGame(
   container: HTMLElement,
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
   let state = loadState();
+  let isPlaying = false;
   let openModal: ModalKind = null;
   let resetConfirmUntil = 0;
 
@@ -553,6 +632,11 @@ export function mountFunHayGame(
   const sickleTrail: TrailPoint[] = [];
   const animalAgents = createFarmAnimalAgents(ANIMAL_RECTS);
 
+  const tr = <T>(trVal: T, enVal: T): T => (state.lang === 'en' ? enVal : trVal);
+  const goodName = (id: GoodId): string => (state.lang === 'en' ? GOODS[id].nameEn : GOODS[id].nameTr);
+  const animalTitle = (def: AnimalDef): string => (state.lang === 'en' ? def.titleEn : def.titleTr);
+  const bakeryTitle = (def: BakeryDef): string => (state.lang === 'en' ? def.titleEn : def.titleTr);
+
   const stage = document.createElement('div');
   stage.className = 'fh-stage';
 
@@ -560,13 +644,69 @@ export function mountFunHayGame(
   canvas.className = 'fh-canvas';
   const ctx = canvas.getContext('2d')!;
 
+  // Start Screen Overlay (just like Fun-Craft!)
+  const startOverlay = document.createElement('div');
+  startOverlay.className = 'fh-start-overlay';
+
+  const startTop = document.createElement('div');
+  startTop.className = 'fh-start-top';
+  const startLogo = document.createElement('img');
+  startLogo.className = 'fh-start-logo';
+  startLogo.src = './fun-hay-icon.svg';
+  startLogo.alt = 'Fun-Hay Logo';
+  const startTitle = document.createElement('h1');
+  startTitle.className = 'fh-start-title';
+  startTitle.textContent = 'Fun-Hay';
+  const startTopRow = document.createElement('div');
+  startTopRow.className = 'fh-start-title-row';
+  startTopRow.append(startLogo, startTitle);
+  const startSub = document.createElement('div');
+  startSub.className = 'fh-start-sub';
+  startTop.append(startTopRow, startSub);
+
+  const startDock = document.createElement('div');
+  startDock.className = 'fh-start-dock';
+
+  const startNameInput = document.createElement('input');
+  startNameInput.type = 'text';
+  startNameInput.className = 'fh-name-input';
+  startNameInput.maxLength = 28;
+  startNameInput.value = state.farmName;
+  startNameInput.addEventListener('input', () => {
+    const val = startNameInput.value.trim();
+    if (val.length > 0) {
+      state.farmName = val.slice(0, 28);
+      saveState(state);
+      syncHud();
+    }
+  });
+
+  const startLangRow = document.createElement('div');
+  startLangRow.className = 'fh-start-row';
+  const startBtnTr = document.createElement('button');
+  startBtnTr.type = 'button';
+  startBtnTr.className = 'fh-lang-btn';
+  startBtnTr.textContent = 'Türkçe (TR)';
+  const startBtnEn = document.createElement('button');
+  startBtnEn.type = 'button';
+  startBtnEn.className = 'fh-lang-btn';
+  startBtnEn.textContent = 'English (EN)';
+
+  const startPlayBtn = document.createElement('button');
+  startPlayBtn.type = 'button';
+  startPlayBtn.className = 'fh-start-play-btn';
+
+  startLangRow.append(startBtnTr, startBtnEn);
+  startDock.append(startNameInput, startLangRow, startPlayBtn);
+  startOverlay.append(startTop, startDock);
+
+  // Gameplay Top HUD
   const topHud = document.createElement('div');
   topHud.className = 'fh-top-hud';
 
   const starBadge = document.createElement('button');
   starBadge.type = 'button';
   starBadge.className = 'fh-star-badge';
-  starBadge.title = 'Çiftliğine isim ver veya ismini değiştir';
   const starCircle = document.createElement('div');
   starCircle.className = 'fh-star-circle';
   const xpCol = document.createElement('div');
@@ -589,38 +729,45 @@ export function mountFunHayGame(
   const diamondPill = document.createElement('div');
   diamondPill.className = 'fh-res-pill';
 
-  const mkHudBtn = (label: string, modal: ModalKind) => {
+  const mkHudBtn = (modal: ModalKind) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'fh-wood-btn';
-    b.textContent = label;
     b.addEventListener('click', () => showModal(modal));
     return b;
   };
+  const btnBarn = mkHudBtn('barn');
+  const btnOrders = mkHudBtn('orders');
+  const btnBakery = mkHudBtn('bakery');
+  const btnShop = mkHudBtn('shop');
 
-  topHud.append(
-    starBadge,
-    coinPill,
-    diamondPill,
-    mkHudBtn('Ambar', 'barn'),
-    mkHudBtn('Siparişler', 'orders'),
-    mkHudBtn('Fırın', 'bakery'),
-    mkHudBtn('Tezgah', 'shop'),
-  );
+  const btnLang = document.createElement('button');
+  btnLang.type = 'button';
+  btnLang.className = 'fh-wood-btn';
+  btnLang.addEventListener('click', () => setLang(state.lang === 'tr' ? 'en' : 'tr'));
+
+  const btnMenu = document.createElement('button');
+  btnMenu.type = 'button';
+  btnMenu.className = 'fh-wood-btn';
+  btnMenu.addEventListener('click', () => {
+    isPlaying = false;
+    showModal(null);
+    syncHud();
+  });
+
+  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnLang, btnMenu);
 
   const toastEl = document.createElement('div');
   toastEl.className = 'fh-toast';
-  toastEl.textContent = 'Büyük çiftliğine hoş geldin! Sürükleyerek gez, tarlaya ek, Orak ile biç!';
 
   const dock = document.createElement('div');
   dock.className = 'fh-dock';
   const toolBtns = new Map<FarmTool, HTMLButtonElement>();
 
-  const mkToolBtn = (tool: FarmTool, label: string) => {
+  const mkToolBtn = (tool: FarmTool) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'fh-tool-btn';
-    btn.textContent = label;
     btn.addEventListener('click', () => {
       state.activeTool = tool;
       saveState(state);
@@ -630,51 +777,44 @@ export function mountFunHayGame(
     dock.appendChild(btn);
   };
 
-  mkToolBtn('sickle', 'Orak (Biç)');
+  mkToolBtn('sickle');
   for (const c of CROPS) {
-    const costLabel = c.seedCost === 0 ? 'Ücretsiz' : `${c.seedCost} Altın`;
-    mkToolBtn(c.id, `${c.name} (${costLabel})`);
+    mkToolBtn(c.id);
   }
 
   const plantAllBtn = document.createElement('button');
   plantAllBtn.type = 'button';
   plantAllBtn.className = 'fh-tool-btn plant-all-btn';
-  plantAllBtn.textContent = 'Hepsini Ek';
 
   const tractorBtn = document.createElement('button');
   tractorBtn.type = 'button';
   tractorBtn.className = 'fh-tool-btn tractor-btn';
-  tractorBtn.textContent = 'Traktör';
 
   dock.append(plantAllBtn, tractorBtn);
 
-  // Camera zoom controls tucked neatly above Market button
+  // Camera zoom controls
   const zoomControls = document.createElement('div');
   zoomControls.className = 'fh-zoom-controls';
   const zoomInBtn = document.createElement('button');
   zoomInBtn.type = 'button';
   zoomInBtn.className = 'fh-zoom-btn';
-  zoomInBtn.title = 'Yakınlaştır';
   zoomInBtn.textContent = '+';
   const zoomOutBtn = document.createElement('button');
   zoomOutBtn.type = 'button';
   zoomOutBtn.className = 'fh-zoom-btn';
-  zoomOutBtn.title = 'Uzaklaştır';
   zoomOutBtn.textContent = '-';
   const zoomFitBtn = document.createElement('button');
   zoomFitBtn.type = 'button';
   zoomFitBtn.className = 'fh-zoom-btn';
-  zoomFitBtn.title = 'Tüm Çiftliği Gör';
-  zoomFitBtn.textContent = 'Tam';
   zoomControls.append(zoomInBtn, zoomOutBtn, zoomFitBtn);
 
-  // Bottom-right Market button
   const marketBtn = document.createElement('button');
   marketBtn.type = 'button';
   marketBtn.className = 'fh-market-btn';
   marketBtn.textContent = 'Market';
   marketBtn.addEventListener('click', () => showModal('market'));
 
+  // Modal
   const modalBackdrop = document.createElement('div');
   modalBackdrop.className = 'fh-modal-backdrop hidden';
   const modalCard = document.createElement('div');
@@ -685,7 +825,6 @@ export function mountFunHayGame(
   const modalClose = document.createElement('button');
   modalClose.type = 'button';
   modalClose.className = 'fh-modal-close';
-  modalClose.textContent = 'Kapat';
   modalHeader.append(modalTitle, modalClose);
   const modalBody = document.createElement('div');
   modalBody.className = 'fh-modal-body';
@@ -697,14 +836,14 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, topHud, toastEl, dock, zoomControls, marketBtn, modalBackdrop);
+  stage.append(canvas, startOverlay, topHud, toastEl, dock, zoomControls, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   // Pan & Zoom Camera state
   let dpr = 1;
   let screenW = 1200;
   let screenH = 720;
-  let camX = 1040;
+  let camX = 1120;
   let camY = 630;
   let camZoom = 0.85;
   let minZoom = 0.35;
@@ -771,7 +910,7 @@ export function mountFunHayGame(
   });
 
   const onWheel = (e: WheelEvent) => {
-    if (openModal !== null) return;
+    if (!isPlaying || openModal !== null) return;
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
     setZoom(camZoom * factor);
@@ -820,30 +959,97 @@ export function mountFunHayGame(
       state.coins += 30;
       state.diamonds += 1;
       playNote(587.33, 0.35);
-      spawnBurst(camX, camY - 120, '#facc15', 14, `Seviye ${state.level}! +30 Altın`);
-      showToast(`Tebrikler! Seviye ${state.level} oldun! +30 Altın ve +1 Elmas kazandın!`);
+      spawnBurst(camX, camY - 120, '#facc15', 14, tr(`Seviye ${state.level}! +30 Altın`, `Level ${state.level}! +30 Coins`));
+      showToast(tr(`Tebrikler! Seviye ${state.level} oldun! +30 Altın ve +1 Elmas kazandın!`, `Congrats! You reached Level ${state.level}! +30 Coins & +1 Diamond!`));
     }
   };
 
   const syncHud = () => {
     const need = xpNeedForLevel(state.level);
+
+    // Visibility of start screen vs gameplay HUD
+    startOverlay.classList.toggle('hidden', isPlaying);
+    topHud.classList.toggle('hidden', !isPlaying);
+    toastEl.classList.toggle('hidden', !isPlaying);
+    dock.classList.toggle('hidden', !isPlaying);
+    zoomControls.classList.toggle('hidden', !isPlaying);
+    marketBtn.classList.toggle('hidden', !isPlaying);
+
+    startSub.textContent = state.farmName;
+    startNameInput.placeholder = tr('Çiftliğine isim ver...', 'Name your farm...');
+    if (document.activeElement !== startNameInput) {
+      startNameInput.value = state.farmName;
+    }
+    startBtnTr.classList.toggle('active', state.lang === 'tr');
+    startBtnEn.classList.toggle('active', state.lang === 'en');
+    startPlayBtn.textContent = tr('OYNA', 'PLAY');
+
+    starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm');
     starCircle.textContent = String(state.level);
     farmNameEl.textContent = state.farmName;
     xpLabel.textContent = `XP ${state.xp}/${need}`;
     xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
-    coinPill.textContent = `Altın: ${state.coins}`;
-    diamondPill.textContent = `Elmas: ${state.diamonds}`;
-    for (const [tool, btn] of toolBtns) {
-      btn.classList.toggle('active', state.activeTool === tool);
+    coinPill.textContent = tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`);
+    diamondPill.textContent = tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`);
+
+    btnBarn.textContent = tr('Ambar', 'Barn');
+    btnOrders.textContent = tr('Siparişler', 'Orders');
+    btnBakery.textContent = tr('Fırın', 'Bakery');
+    btnShop.textContent = tr('Tezgah', 'Shop');
+    btnLang.textContent = state.lang === 'tr' ? 'TR / EN' : 'EN / TR';
+    btnMenu.textContent = tr('Menü', 'Menu');
+    modalClose.textContent = tr('Kapat', 'Close');
+    marketBtn.textContent = 'Market';
+
+    const sickleBtn = toolBtns.get('sickle');
+    if (sickleBtn) {
+      sickleBtn.textContent = tr('Orak (Biç)', 'Sickle (Harvest)');
+      sickleBtn.classList.toggle('active', state.activeTool === 'sickle');
     }
+    for (const c of CROPS) {
+      const btn = toolBtns.get(c.id);
+      if (!btn) continue;
+      const costText = c.seedCost === 0 ? tr('Ücretsiz', 'Free') : tr(`${c.seedCost} Altın`, `${c.seedCost} Coins`);
+      btn.textContent = `${goodName(c.id)} (${costText})`;
+      btn.classList.toggle('active', state.activeTool === c.id);
+    }
+
+    plantAllBtn.textContent = tr('Hepsini Ek', 'Plant All');
+    tractorBtn.textContent = tr('Traktör', 'Tractor');
+    zoomFitBtn.textContent = tr('Tam', 'Full');
+    zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm');
+    zoomInBtn.title = tr('Yakınlaştır', 'Zoom In');
+    zoomOutBtn.title = tr('Uzaklaştır', 'Zoom Out');
   };
+
+  const setLang = (next: FarmLang) => {
+    state.lang = next;
+    saveState(state);
+    syncHud();
+    if (openModal !== null) renderModalContent();
+    showToast(tr('Dil Türkçe olarak ayarlandı!', 'Language switched to English!'));
+  };
+
+  startBtnTr.addEventListener('click', () => setLang('tr'));
+  startBtnEn.addEventListener('click', () => setLang('en'));
+  startPlayBtn.addEventListener('click', () => {
+    const typed = startNameInput.value.trim();
+    if (typed.length > 0) {
+      state.farmName = typed.slice(0, 28);
+      saveState(state);
+    }
+    isPlaying = true;
+    playNote(523.25, 0.22);
+    syncHud();
+    showToast(tr('Büyük çiftliğine hoş geldin! Sürükleyerek gez, tarlaya ek, gölette balık tut!', 'Welcome to your big farm! Drag to explore, plant fields, and fish in the pond!'));
+  });
 
   const plantPlot = (idx: number, seedId: CropId, quiet = false): boolean => {
     const plot = state.plots[idx];
     if (plot.crop !== null) return false;
     const def = getCropDef(seedId);
     if (state.coins < def.seedCost) {
-      if (!quiet) showToast(`${def.name} tohumu için ${def.seedCost} Altın gerekiyor!`);
+      if (!quiet) showToast(tr(`${def.nameTr} tohumu için ${def.seedCost} Altın gerekiyor!`, `Need ${def.seedCost} Coins for ${def.nameEn} seeds!`));
       return false;
     }
     state.coins -= def.seedCost;
@@ -855,7 +1061,7 @@ export function mountFunHayGame(
     spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#4ade80', 6);
     if (!quiet) {
       playNote(392.0, 0.12);
-      showToast(`${def.name} ekildi!`);
+      showToast(tr(`${def.nameTr} ekildi!`, `${def.nameEn} planted!`));
     }
     syncHud();
     return true;
@@ -872,10 +1078,10 @@ export function mountFunHayGame(
     plot.plantedAt = 0;
     plot.readyAt = 0;
     const r = getPlotRect(idx);
-    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#fde047', 8, `+${def.yieldCount} ${def.name}`);
+    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#fde047', 8, `+${def.yieldCount} ${goodName(def.id)}`);
     if (!quiet) {
       playNote(523.25, 0.18);
-      showToast(`+${def.yieldCount} ${def.name} toplandı!`);
+      showToast(tr(`+${def.yieldCount} ${def.nameTr} toplandı!`, `Harvested +${def.yieldCount} ${def.nameEn}!`));
     }
     syncHud();
     return true;
@@ -894,9 +1100,9 @@ export function mountFunHayGame(
     window.setTimeout(() => playNote(329.63, 0.18), 90);
     if (harvested > 0) {
       saveState(state);
-      showToast(`Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`);
+      showToast(tr(`Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`, `Tractor swept through and harvested ${harvested} plots!`));
     } else {
-      showToast('Düt düüt! Traktör gezintiye çıktı.');
+      showToast(tr('Düt düüt! Traktör gezintiye çıktı.', 'Honk honk! Tractor went for a ride.'));
     }
   };
 
@@ -909,10 +1115,9 @@ export function mountFunHayGame(
     if (planted > 0) {
       playNote(440.0, 0.18);
       saveState(state);
-      const def = getCropDef(seedId);
-      showToast(`${planted} tarlaya ${def.name} ekildi!`);
+      showToast(tr(`${planted} tarlaya ${goodName(seedId)} ekildi!`, `Planted ${goodName(seedId)} on ${planted} plots!`));
     } else {
-      showToast('Boş tarla yok veya yeterli altın yok!');
+      showToast(tr('Boş tarla yok veya yeterli altın yok!', 'No empty plots or not enough coins!'));
     }
   });
 
@@ -925,55 +1130,96 @@ export function mountFunHayGame(
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
     const now = Date.now();
+    const title = animalTitle(def);
 
     if (!slot.unlocked) {
       if (state.coins < def.unlockCost) {
-        showToast(`${def.title} açmak için ${def.unlockCost} Altın biriktir!`);
+        showToast(tr(`${title} açmak için ${def.unlockCost} Altın biriktir!`, `Save ${def.unlockCost} Coins to unlock ${title}!`));
         return;
       }
       state.coins -= def.unlockCost;
       slot.unlocked = true;
       playNote(523.25, 0.24);
-      spawnBurst(cx, cy, '#facc15', 14, `${def.title} Açıldı!`);
-      showToast(`${def.title} çiftliğine eklendi!`);
+      spawnBurst(cx, cy, '#facc15', 14, tr(`${title} Açıldı!`, `${title} Unlocked!`));
+      showToast(tr(`${title} çiftliğine eklendi!`, `${title} added to your farm!`));
       saveState(state);
       syncHud();
       return;
     }
 
     if (slot.readyAt === 0) {
-      const feed = GOODS[def.feedGood];
+      const feedName = goodName(def.feedGood);
       if (state.barn[def.feedGood] < def.feedCount) {
-        showToast(`Beslemek için ${def.feedCount} ${feed.name} yetiştir!`);
+        showToast(tr(`Beslemek için ${def.feedCount} ${feedName} yetiştir!`, `Grow ${def.feedCount} ${feedName} to feed!`));
         return;
       }
       state.barn[def.feedGood] -= def.feedCount;
       slot.startedAt = now;
       slot.readyAt = now + def.durationMs;
       playNote(440.0, 0.16);
-      spawnBurst(cx, cy, '#4ade80', 8, `-${def.feedCount} ${feed.name}`);
-      showToast(`${def.title} beslendi! ${Math.round(def.durationMs / 1000)} sn sonra ürün hazır!`);
+      spawnBurst(cx, cy, '#4ade80', 8, `-${def.feedCount} ${feedName}`);
+      showToast(tr(`${title} beslendi! ${Math.round(def.durationMs / 1000)} sn sonra hazır!`, `${title} fed! Ready in ${Math.round(def.durationMs / 1000)}s!`));
       saveState(state);
       syncHud();
       return;
     }
 
     if (now >= slot.readyAt) {
-      const prod = GOODS[def.productGood];
+      const prodName = goodName(def.productGood);
       state.barn[def.productGood] += def.yieldCount;
       addXp(def.xp);
       slot.startedAt = 0;
       slot.readyAt = 0;
       playNote(659.25, 0.22);
-      spawnBurst(cx, cy, '#fde047', 12, `+${def.yieldCount} ${prod.name}`);
-      showToast(`+${def.yieldCount} ${prod.name} toplandı!`);
+      spawnBurst(cx, cy, '#fde047', 12, `+${def.yieldCount} ${prodName}`);
+      showToast(tr(`+${def.yieldCount} ${prodName} toplandı!`, `Collected +${def.yieldCount} ${prodName}!`));
       saveState(state);
       syncHud();
       return;
     }
 
     const rem = Math.ceil((slot.readyAt - now) / 1000);
-    showToast(`${def.title}: ürün hazırlanıyor (${rem} sn kaldı)!`);
+    showToast(tr(`${title}: ürün hazırlanıyor (${rem} sn kaldı)!`, `${title}: preparing (${rem}s left)!`));
+  };
+
+  const handlePondTap = () => {
+    const now = Date.now();
+    const cx = RECT_POND.x + RECT_POND.w / 2;
+    const cy = RECT_POND.y + RECT_POND.h / 2;
+
+    if (state.pond.readyAt === 0) {
+      const wheatName = goodName('wheat');
+      if (state.barn.wheat < 1) {
+        showToast(tr(`Balık tutmak için 1 ${wheatName} gerekli!`, `Need 1 ${wheatName} to go fishing!`));
+        return;
+      }
+      state.barn.wheat -= 1;
+      state.pond.startedAt = now;
+      state.pond.readyAt = now + POND_DURATION_MS;
+      playNote(493.88, 0.16);
+      spawnBurst(cx, cy, '#38bdf8', 10, tr('Olta atıldı!', 'Line cast!'));
+      showToast(tr('Olta atıldı! 6 sn sonra balıklar hazır!', 'Line cast! Fish ready in 6s!'));
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    if (now >= state.pond.readyAt) {
+      const fishName = goodName('fish');
+      state.barn.fish += POND_YIELD_COUNT;
+      addXp(POND_XP);
+      state.pond.startedAt = 0;
+      state.pond.readyAt = 0;
+      playNote(659.25, 0.22);
+      spawnBurst(cx, cy, '#fde047', 12, `+${POND_YIELD_COUNT} ${fishName}`);
+      showToast(tr(`+${POND_YIELD_COUNT} ${fishName} yakalandı!`, `Caught +${POND_YIELD_COUNT} ${fishName}!`));
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    const rem = Math.max(1, Math.ceil((state.pond.readyAt - now) / 1000));
+    showToast(tr(`Balıklar oltaya geliyor... ${rem} sn kaldı!`, `Reeling in fish... ${rem}s left!`));
   };
 
   const renderModalContent = () => {
@@ -981,15 +1227,18 @@ export function mountFunHayGame(
     modalBody.innerHTML = '';
 
     if (openModal === 'farmName') {
-      modalTitle.textContent = 'Çiftliğine İsim Ver';
+      modalTitle.textContent = tr('Çiftliğine İsim Ver', 'Name Your Farm');
       const intro = document.createElement('div');
       intro.className = 'fh-crate-card ready';
       const infoTitle = document.createElement('div');
       infoTitle.className = 'fh-crate-title';
-      infoTitle.textContent = `Şu anki isim: ${state.farmName}`;
+      infoTitle.textContent = tr(`Şu anki isim: ${state.farmName}`, `Current name: ${state.farmName}`);
       const infoSub = document.createElement('div');
       infoSub.className = 'fh-crate-sub';
-      infoSub.textContent = `Seviye ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`;
+      infoSub.textContent = tr(
+        `Seviye ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`,
+        `Level ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Saved permanently, change anytime.`,
+      );
       intro.append(infoTitle, infoSub);
 
       const form = document.createElement('form');
@@ -999,12 +1248,12 @@ export function mountFunHayGame(
       input.className = 'fh-name-input';
       input.maxLength = 28;
       input.value = state.farmName;
-      input.placeholder = 'Yeni çiftlik ismini yaz...';
+      input.placeholder = tr('Yeni çiftlik ismini yaz...', 'Enter new farm name...');
 
       const saveBtn = document.createElement('button');
       saveBtn.type = 'submit';
       saveBtn.className = 'fh-btn-green';
-      saveBtn.textContent = 'İsmi Kaydet';
+      saveBtn.textContent = tr('İsmi Kaydet', 'Save Name');
 
       form.append(input, saveBtn);
       form.addEventListener('submit', (e) => {
@@ -1016,7 +1265,7 @@ export function mountFunHayGame(
         syncHud();
         playNote(659.25, 0.22);
         spawnBurst(RECT_HOUSE.x + 125, RECT_HOUSE.y + 60, '#facc15', 12, state.farmName);
-        showToast(`Çiftliğinin yeni adı: ${state.farmName}`);
+        showToast(tr(`Çiftliğinin yeni adı: ${state.farmName}`, `Farm renamed to: ${state.farmName}`));
         showModal(null);
       });
 
@@ -1029,13 +1278,13 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'market') {
-      modalTitle.textContent = 'Çiftlik Marketi';
+      modalTitle.textContent = tr('Çiftlik Marketi', 'Farm Market');
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
 
       const mkMarketCard = (
         title: string,
-        previewKey: 'cowPen' | 'sheepPen' | 'fertilizer' | 'feedPack',
+        previewKey: 'cowPen' | 'pigPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack',
         desc: string,
         btnText: string,
         cost: number,
@@ -1063,10 +1312,10 @@ export function mountFunHayGame(
 
       const cowUnlocked = state.animals.cow.unlocked;
       mkMarketCard(
-        'İnek Çayırı',
+        tr('İnek Çayırı', 'Cow Pasture'),
         'cowPen',
-        'Mısır ile besle, 2 Süt topla.',
-        cowUnlocked ? 'Alındı' : 'Satın Al (60 Altın)',
+        tr('Mısır ile besle, 2 Süt topla.', 'Feed Corn, collect 2 Milk.'),
+        cowUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (60 Altın)', 'Buy (60 Coins)'),
         60,
         cowUnlocked,
         () => {
@@ -1074,7 +1323,27 @@ export function mountFunHayGame(
           state.coins -= 60;
           state.animals.cow.unlocked = true;
           playNote(523.25, 0.24);
-          showToast('İnek Çayırı açıldı!');
+          showToast(tr('İnek Çayırı açıldı!', 'Cow Pasture unlocked!'));
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const pigUnlocked = state.animals.pig.unlocked;
+      mkMarketCard(
+        tr('Domuz Ağılı', 'Pig Pen'),
+        'pigPen',
+        tr('Havuç ile besle, 2 Pastırma çıkar.', 'Feed Carrot, collect 2 Bacon.'),
+        pigUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (85 Altın)', 'Buy (85 Coins)'),
+        85,
+        pigUnlocked,
+        () => {
+          if (state.animals.pig.unlocked || state.coins < 85) return;
+          state.coins -= 85;
+          state.animals.pig.unlocked = true;
+          playNote(554.37, 0.24);
+          showToast(tr('Domuz Ağılı açıldı! Artık Pastırma üretebilirsin!', 'Pig Pen unlocked! Produce Bacon now!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1083,10 +1352,10 @@ export function mountFunHayGame(
 
       const sheepUnlocked = state.animals.sheep.unlocked;
       mkMarketCard(
-        'Koyun Çayırı',
+        tr('Koyun Çayırı', 'Sheep Pasture'),
         'sheepPen',
-        'Havuç ile besle, 2 Yün topla.',
-        sheepUnlocked ? 'Alındı' : 'Satın Al (110 Altın)',
+        tr('Havuç ile besle, 2 Yün topla.', 'Feed Carrot, collect 2 Wool.'),
+        sheepUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (110 Altın)', 'Buy (110 Coins)'),
         110,
         sheepUnlocked,
         () => {
@@ -1094,7 +1363,27 @@ export function mountFunHayGame(
           state.coins -= 110;
           state.animals.sheep.unlocked = true;
           playNote(587.33, 0.24);
-          showToast('Koyun Çayırı açıldı!');
+          showToast(tr('Koyun Çayırı açıldı!', 'Sheep Pasture unlocked!'));
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const goatUnlocked = state.animals.goat.unlocked;
+      mkMarketCard(
+        tr('Keçi Çayırı', 'Goat Pasture'),
+        'goatPen',
+        tr('Mısır ile besle, 2 Keçi Sütü topla.', 'Feed Corn, collect 2 Goat Milk.'),
+        goatUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (140 Altın)', 'Buy (140 Coins)'),
+        140,
+        goatUnlocked,
+        () => {
+          if (state.animals.goat.unlocked || state.coins < 140) return;
+          state.coins -= 140;
+          state.animals.goat.unlocked = true;
+          playNote(622.25, 0.24);
+          showToast(tr('Keçi Çayırı açıldı!', 'Goat Pasture unlocked!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1103,10 +1392,10 @@ export function mountFunHayGame(
 
       const growingCount = state.plots.filter((p) => p.crop !== null && Date.now() < p.readyAt).length;
       mkMarketCard(
-        'Süper Gübre',
+        tr('Süper Gübre', 'Super Fertilizer'),
         'fertilizer',
-        'Büyüyen tüm tarlaları hemen olgunlaştırır.',
-        'Satın Al (25 Altın)',
+        tr('Büyüyen tüm tarlaları hemen olgunlaştırır.', 'Instantly ripens all growing crops.'),
+        tr('Satın Al (25 Altın)', 'Buy (25 Coins)'),
         25,
         growingCount === 0,
         () => {
@@ -1122,7 +1411,7 @@ export function mountFunHayGame(
           if (boosted === 0) return;
           state.coins -= 25;
           playNote(659.25, 0.22);
-          showToast(`Süper Gübre kullanıldı! ${boosted} tarla hemen büyüdü!`);
+          showToast(tr(`Süper Gübre kullanıldı! ${boosted} tarla hemen büyüdü!`, `Used Super Fertilizer! ${boosted} crops ripened!`));
           saveState(state);
           syncHud();
           showModal(null);
@@ -1130,10 +1419,10 @@ export function mountFunHayGame(
       );
 
       mkMarketCard(
-        'Yem Paketi',
+        tr('Yem Paketi', 'Feed Crate'),
         'feedPack',
-        'Ambara +5 Buğday ve +3 Mısır ekler.',
-        'Satın Al (35 Altın)',
+        tr('Ambara +5 Buğday ve +3 Mısır ekler.', 'Adds +5 Wheat and +3 Corn to Barn.'),
+        tr('Satın Al (35 Altın)', 'Buy (35 Coins)'),
         35,
         false,
         () => {
@@ -1142,7 +1431,7 @@ export function mountFunHayGame(
           state.barn.wheat += 5;
           state.barn.corn += 3;
           playNote(493.88, 0.18);
-          showToast('Ambara +5 Buğday ve +3 Mısır eklendi!');
+          showToast(tr('Ambara +5 Buğday ve +3 Mısır eklendi!', 'Added +5 Wheat and +3 Corn to Barn!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1154,31 +1443,30 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'barn') {
-      modalTitle.textContent = 'Kırmızı Ahır & Silo (Ambarım)';
+      modalTitle.textContent = tr('Kırmızı Ahır & Silo (Ambarım)', 'Red Barn & Silo (My Barn)');
       const ownedIds = ALL_GOOD_IDS.filter((id) => state.barn[id] > 0);
       if (ownedIds.length === 0) {
         const emptyMsg = document.createElement('div');
         emptyMsg.className = 'fh-crate-card';
         const et = document.createElement('div');
         et.className = 'fh-crate-title';
-        et.textContent = 'Ambarında henüz eşya yok — tarladan ürün topla!';
+        et.textContent = tr('Ambarında henüz eşya yok — tarladan ürün topla!', 'Your barn is empty — harvest some crops!');
         emptyMsg.appendChild(et);
         modalBody.appendChild(emptyMsg);
       } else {
         const grid = document.createElement('div');
         grid.className = 'fh-modal-grid';
         for (const id of ownedIds) {
-          const gm = GOODS[id];
           const count = state.barn[id];
           const card = document.createElement('div');
           card.className = 'fh-crate-card ready';
           const t = document.createElement('div');
           t.className = 'fh-crate-title';
-          t.textContent = gm.name;
+          t.textContent = goodName(id);
           const preview = createItemPreview(id);
           const s = document.createElement('div');
           s.className = 'fh-crate-sub';
-          s.textContent = `Miktar: ${count} adet`;
+          s.textContent = tr(`Miktar: ${count} adet`, `Amount: ${count}`);
           card.append(t, preview, s);
           grid.appendChild(card);
         }
@@ -1189,25 +1477,29 @@ export function mountFunHayGame(
       footer.className = 'fh-modal-footer';
       const tip = document.createElement('span');
       tip.className = 'fh-crate-sub';
-      tip.textContent = 'Çiftliğin her işlemde otomatik kaydedilir.';
+      tip.textContent = tr('Çiftliğin her işlemde otomatik kaydedilir.', 'Your farm saves automatically.');
 
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
       resetBtn.className = 'fh-btn-red';
-      resetBtn.textContent = Date.now() <= resetConfirmUntil ? 'Emin misin? Tekrar Tıkla' : 'Çiftliği Sıfırla';
+      resetBtn.textContent = Date.now() <= resetConfirmUntil
+        ? tr('Emin misin? Tekrar Tıkla', 'Are you sure? Click Again')
+        : tr('Çiftliği Sıfırla', 'Reset Farm');
       resetBtn.addEventListener('click', () => {
         const now = Date.now();
         if (now > resetConfirmUntil) {
           resetConfirmUntil = now + 4000;
-          resetBtn.textContent = 'Emin misin? Tekrar Tıkla';
+          resetBtn.textContent = tr('Emin misin? Tekrar Tıkla', 'Are you sure? Click Again');
           return;
         }
         resetConfirmUntil = 0;
+        const keepLang = state.lang;
         state = createDefaultState();
+        state.lang = keepLang;
         saveState(state);
         syncHud();
         playNote(392.0, 0.2);
-        showToast('Yepyeni bir çiftlik kuruldu!');
+        showToast(tr('Yepyeni bir çiftlik kuruldu!', 'Started a brand new farm!'));
         renderModalContent();
       });
 
@@ -1217,16 +1509,16 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'bakery') {
-      modalTitle.textContent = 'Köy Fırını';
+      modalTitle.textContent = tr('Köy Fırını', 'Village Bakery');
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
       const now = Date.now();
 
       for (const def of BAKERY_ITEMS) {
         const slot = state.bakery[def.id];
-        const prod = GOODS[def.productGood];
+        const prodName = goodName(def.productGood);
         const ingText = (Object.entries(def.ingredients) as Array<[GoodId, number]>)
-          .map(([gId, req]) => `${req}x ${GOODS[gId].name} (${state.barn[gId]})`)
+          .map(([gId, req]) => `${req}x ${goodName(gId)} (${state.barn[gId]})`)
           .join(', ');
 
         const card = document.createElement('div');
@@ -1235,7 +1527,7 @@ export function mountFunHayGame(
 
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = def.title;
+        t.textContent = bakeryTitle(def);
 
         const preview = createItemPreview(def.productGood);
 
@@ -1243,15 +1535,15 @@ export function mountFunHayGame(
         s.className = 'fh-crate-sub';
 
         if (slot.readyAt === 0) {
-          s.textContent = `Malzeme: ${ingText} · ${Math.round(def.durationMs / 1000)} sn`;
+          s.textContent = tr(`Malzeme: ${ingText} · ${Math.round(def.durationMs / 1000)} sn`, `Needs: ${ingText} · ${Math.round(def.durationMs / 1000)}s`);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'fh-btn-green';
-          btn.textContent = 'Pişir';
+          btn.textContent = tr('Pişir', 'Bake');
           btn.addEventListener('click', () => {
             for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
               if (state.barn[gId] < req) {
-                showToast(`Eksik: ${req} ${GOODS[gId].name} gerekli!`);
+                showToast(tr(`Eksik: ${req} ${goodName(gId)} gerekli!`, `Missing: need ${req} ${goodName(gId)}!`));
                 return;
               }
             }
@@ -1262,25 +1554,25 @@ export function mountFunHayGame(
             slot.startedAt = tNow;
             slot.readyAt = tNow + def.durationMs;
             playNote(349.23, 0.16);
-            showToast(`${def.title} fırında pişiyor!`);
+            showToast(tr(`${bakeryTitle(def)} fırında pişiyor!`, `${bakeryTitle(def)} is baking!`));
             saveState(state);
             renderModalContent();
           });
           card.append(t, preview, s, btn);
         } else if (isReady) {
-          s.textContent = `Sıcak ${def.title} hazır!`;
+          s.textContent = tr(`Sıcak ${bakeryTitle(def)} hazır!`, `Fresh ${bakeryTitle(def)} is ready!`);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'fh-btn-amber';
-          btn.textContent = 'Fırından Al';
+          btn.textContent = tr('Fırından Al', 'Collect');
           btn.addEventListener('click', () => {
             state.barn[def.productGood] += def.yieldCount;
             addXp(def.xp);
             slot.startedAt = 0;
             slot.readyAt = 0;
             playNote(587.33, 0.22);
-            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 50, '#fde047', 10, `+1 ${prod.name}`);
-            showToast(`Taze ${prod.name} ambara eklendi!`);
+            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 50, '#fde047', 10, `+1 ${prodName}`);
+            showToast(tr(`Taze ${prodName} ambara eklendi!`, `Added fresh ${prodName} to Barn!`));
             saveState(state);
             syncHud();
             renderModalContent();
@@ -1288,12 +1580,12 @@ export function mountFunHayGame(
           card.append(t, preview, s, btn);
         } else {
           const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-          s.textContent = `Pişiyor... ${rem} sn kaldı`;
+          s.textContent = tr(`Pişiyor... ${rem} sn kaldı`, `Baking... ${rem}s left`);
           const speedBtn = document.createElement('button');
           speedBtn.type = 'button';
           speedBtn.className = 'fh-btn-blue';
           speedBtn.disabled = state.diamonds < 1;
-          speedBtn.textContent = '1 Elmasla Hemen Bitir';
+          speedBtn.textContent = tr('1 Elmasla Hemen Bitir', 'Finish Now (1 Diamond)');
           speedBtn.addEventListener('click', () => {
             if (state.diamonds < 1) return;
             state.diamonds -= 1;
@@ -1312,12 +1604,11 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'orders') {
-      modalTitle.textContent = 'Kamyon Sipariş Panosu';
+      modalTitle.textContent = tr('Kamyon Sipariş Panosu', 'Truck Order Board');
       const list = document.createElement('div');
       list.className = 'fh-modal-grid';
 
       state.orders.forEach((order, idx) => {
-        const gm = GOODS[order.item];
         const have = state.barn[order.item];
         const canSend = have >= order.qty;
 
@@ -1332,11 +1623,14 @@ export function mountFunHayGame(
 
         const req = document.createElement('div');
         req.className = 'fh-crate-sub';
-        req.textContent = `Sipariş: ${order.qty}x ${gm.name} (Sende: ${have})`;
+        req.textContent = tr(
+          `Sipariş: ${order.qty}x ${goodName(order.item)} (Sende: ${have})`,
+          `Order: ${order.qty}x ${goodName(order.item)} (Have: ${have})`,
+        );
 
         const rew = document.createElement('div');
         rew.className = 'fh-crate-sub';
-        rew.textContent = `Ödül: +${order.rewardCoins} Altın · +${order.rewardXp} XP`;
+        rew.textContent = tr(`Ödül: +${order.rewardCoins} Altın · +${order.rewardXp} XP`, `Reward: +${order.rewardCoins} Coins · +${order.rewardXp} XP`);
 
         const row = document.createElement('div');
         row.style.display = 'flex';
@@ -1347,7 +1641,7 @@ export function mountFunHayGame(
         sendBtn.className = 'fh-btn-green';
         sendBtn.style.flex = '1';
         sendBtn.disabled = !canSend;
-        sendBtn.textContent = 'Kamyonla Gönder!';
+        sendBtn.textContent = tr('Kamyonla Gönder!', 'Deliver by Truck!');
         sendBtn.addEventListener('click', () => {
           if (state.barn[order.item] < order.qty) return;
           state.barn[order.item] -= order.qty;
@@ -1357,8 +1651,8 @@ export function mountFunHayGame(
           truckAnimActive = true;
           truckAnimT = 0;
           playNote(659.25, 0.24);
-          spawnBurst(RECT_TRUCK.x + 110, RECT_TRUCK.y + 30, '#facc15', 14, `+${order.rewardCoins} Altın`);
-          showToast(`Teslimat kamyonu yola çıktı! +${order.rewardCoins} Altın ve +${order.rewardXp} XP!`);
+          spawnBurst(RECT_TRUCK.x + 110, RECT_TRUCK.y + 30, '#facc15', 14, tr(`+${order.rewardCoins} Altın`, `+${order.rewardCoins} Coins`));
+          showToast(tr(`Teslimat kamyonu yola çıktı! +${order.rewardCoins} Altın ve +${order.rewardXp} XP!`, `Delivery truck departed! +${order.rewardCoins} Coins & +${order.rewardXp} XP!`));
           saveState(state);
           syncHud();
           showModal(null);
@@ -1367,8 +1661,7 @@ export function mountFunHayGame(
         const skipBtn = document.createElement('button');
         skipBtn.type = 'button';
         skipBtn.className = 'fh-btn-amber';
-        skipBtn.textContent = 'Değiştir';
-        skipBtn.title = 'Siparişi Değiştir';
+        skipBtn.textContent = tr('Değiştir', 'New');
         skipBtn.addEventListener('click', () => {
           state.orders[idx] = createOrder(state, idx + 1);
           saveState(state);
@@ -1384,35 +1677,34 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'shop') {
-      modalTitle.textContent = 'Yol Kenarı Satış Tezgahı (+%15 Kâr!)';
+      modalTitle.textContent = tr('Yol Kenarı Satış Tezgahı (+%15 Kâr!)', 'Roadside Shop (+15% Bonus!)');
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
       for (const id of ALL_GOOD_IDS) {
-        const gm = GOODS[id];
         const count = state.barn[id];
-        const shopPrice = Math.max(gm.sellPrice + 1, Math.round(gm.sellPrice * 1.15));
+        const shopPrice = Math.max(GOODS[id].sellPrice + 1, Math.round(GOODS[id].sellPrice * 1.15));
         const card = document.createElement('div');
         card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = `${gm.name} (${count})`;
+        t.textContent = `${goodName(id)} (${count})`;
         const preview = createItemPreview(id);
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
-        s.textContent = `Tezgah Fiyatı: ${shopPrice} Altın`;
+        s.textContent = tr(`Tezgah Fiyatı: ${shopPrice} Altın`, `Shop Price: ${shopPrice} Coins`);
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fh-btn-amber';
         btn.disabled = count <= 0;
-        btn.textContent = `Tezgaha Koy (+${shopPrice} Altın)`;
+        btn.textContent = tr(`Tezgaha Koy (+${shopPrice} Altın)`, `Sell (+${shopPrice} Coins)`);
         btn.addEventListener('click', () => {
           if (state.barn[id] <= 0) return;
           state.barn[id] -= 1;
           state.coins += shopPrice;
           playNote(587.33, 0.16);
-          spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 10, `+${shopPrice} Altın`);
-          showToast(`Tezgahından 1 ${gm.name} satıldı! +${shopPrice} Altın`);
+          spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 10, tr(`+${shopPrice} Altın`, `+${shopPrice} Coins`));
+          showToast(tr(`Tezgahından 1 ${goodName(id)} satıldı! +${shopPrice} Altın`, `Sold 1 ${goodName(id)}! +${shopPrice} Coins`));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1458,7 +1750,7 @@ export function mountFunHayGame(
       } else if (state.activeTool === 'sickle') {
         if (plot.crop !== null) {
           const rem = Math.max(1, Math.ceil((plot.readyAt - Date.now()) / 1000));
-          showToast(`Biçmek için ${rem} sn daha bekle!`);
+          showToast(tr(`Biçmek için ${rem} sn daha bekle!`, `Wait ${rem}s more to harvest!`));
         }
       } else if (plot.crop === null) {
         if (plantPlot(i, state.activeTool)) saveState(state);
@@ -1467,7 +1759,7 @@ export function mountFunHayGame(
   };
 
   const onPointerDown = (e: PointerEvent) => {
-    if (openModal !== null) return;
+    if (!isPlaying || openModal !== null) return;
     pointerMoved = false;
     downClientX = e.clientX;
     downClientY = e.clientY;
@@ -1487,7 +1779,7 @@ export function mountFunHayGame(
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (dragMode === 'none' || openModal !== null) return;
+    if (!isPlaying || dragMode === 'none' || openModal !== null) return;
     const dx = e.clientX - lastClientX;
     const dy = e.clientY - lastClientY;
     lastClientX = e.clientX;
@@ -1513,7 +1805,7 @@ export function mountFunHayGame(
     if (dragMode === 'none') return;
     const prevMode = dragMode;
     dragMode = 'none';
-    if (pointerMoved || openModal !== null || prevMode === 'plot') return;
+    if (!isPlaying || pointerMoved || openModal !== null || prevMode === 'plot') return;
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
 
@@ -1539,12 +1831,12 @@ export function mountFunHayGame(
           slot.startedAt = 0;
           slot.readyAt = 0;
           collected = true;
-          spawnBurst(RECT_BAKERY.x + 115, RECT_BAKERY.y + 45, '#fde047', 10, `+1 ${GOODS[def.productGood].name}`);
+          spawnBurst(RECT_BAKERY.x + 115, RECT_BAKERY.y + 45, '#fde047', 10, `+1 ${goodName(def.productGood)}`);
         }
       }
       if (collected) {
         playNote(587.33, 0.22);
-        showToast('Fırından taze ürünler toplandı!');
+        showToast(tr('Fırından taze ürünler toplandı!', 'Collected fresh items from Bakery!'));
         saveState(state);
         syncHud();
       } else {
@@ -1555,8 +1847,12 @@ export function mountFunHayGame(
     }
     if (hitTest(RECT_WINDMILL, vx, vy)) {
       playNote(493.88, 0.14);
-      spawnBurst(RECT_WINDMILL.x + 88, RECT_WINDMILL.y + 85, '#fef08a', 10, 'Rüzgar esiyor!');
-      showToast('Yel değirmeni rüzgarla hızla dönüyor!');
+      spawnBurst(RECT_WINDMILL.x + 88, RECT_WINDMILL.y + 85, '#fef08a', 10, tr('Rüzgar esiyor!', 'Wind is blowing!'));
+      showToast(tr('Yel değirmeni rüzgarla hızla dönüyor!', 'The windmill spins in the breeze!'));
+      return;
+    }
+    if (hitTest(RECT_POND, vx, vy)) {
+      handlePondTap();
       return;
     }
     if (hitTest(RECT_ORDER_BOARD, vx, vy) || hitTest(RECT_TRUCK, vx, vy)) {
@@ -1574,7 +1870,7 @@ export function mountFunHayGame(
       return;
     }
 
-    for (const aId of ['chicken', 'cow', 'sheep'] as AnimalId[]) {
+    for (const aId of ['chicken', 'cow', 'pig', 'sheep', 'goat'] as AnimalId[]) {
       if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
         handleAnimalTap(aId);
         return;
@@ -1609,8 +1905,7 @@ export function mountFunHayGame(
     }
   };
 
-  const drawScenery = (tSec: number) => {
-    // Rotating sun
+  const drawScenery = (tSec: number, now: number) => {
     ctx.save();
     ctx.translate(1980, 105);
     ctx.rotate(tSec * 0.18);
@@ -1630,7 +1925,6 @@ export function mountFunHayGame(
     ctx.arc(1980, 105, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rolling countryside hills
     ctx.fillStyle = '#a3e635';
     ctx.beginPath();
     ctx.moveTo(0, 355);
@@ -1641,7 +1935,6 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
 
-    // Drifting clouds across wide sky
     const drawCloud = (cx: number, cy: number, sc: number) => {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.beginPath();
@@ -1655,15 +1948,22 @@ export function mountFunHayGame(
     drawCloud(((1380 + tSec * 14) % 2400) - 120, 98, 1.05);
     drawCloud(((1880 + tSec * 12) % 2400) - 120, 74, 0.9);
 
-    // Wide blue duck pond
+    // Wide clickable Fish & Duck Pond
     ctx.save();
     ctx.fillStyle = '#0ea5e9';
     ctx.strokeStyle = '#d9f99d';
     ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(1590, 290, 215, 76, 0, 0, Math.PI * 2);
+    ctx.ellipse(1595, 290, 215, 76, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Small wooden fishing pier on west shore of pond
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(1375, 276, 52, 24);
+    ctx.strokeRect(1375, 276, 52, 24);
 
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
     ctx.lineWidth = 2.5;
@@ -1672,14 +1972,49 @@ export function mountFunHayGame(
     ctx.ellipse(1545 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
 
+    // 5 colorful swimming pond fish
+    const fishSpecs: Array<[number, number, number, string]> = [
+      [1485, 260, 0.95, '#f97316'],
+      [1575, 315, 1.15, '#38bdf8'],
+      [1680, 268, 0.85, '#facc15'],
+      [1725, 306, 1.05, '#fb7185'],
+      [1520, 326, 0.75, '#f59e0b'],
+    ];
+    for (let f = 0; f < fishSpecs.length; f++) {
+      const [bx, by, spd, col] = fishSpecs[f];
+      const fx = bx + Math.sin(tSec * spd + f * 1.4) * 42;
+      const fy = by + Math.cos(tSec * 1.3 + f) * 7;
+      const dir: 1 | -1 = Math.cos(tSec * spd + f * 1.4) >= 0 ? 1 : -1;
+      drawCustomPondFish(ctx, fx, fy, dir, col, tSec + f);
+    }
+
     // Two swimming ducks
     const duck1X = 1540 + Math.sin(tSec * 0.8) * 80;
-    const duck1Y = 278 + Math.cos(tSec * 1.4) * 7;
+    const duck1Y = 274 + Math.cos(tSec * 1.4) * 6;
     drawCustomPondDuck(ctx, duck1X, duck1Y, Math.cos(tSec * 0.8) >= 0 ? 1 : -1, tSec);
 
     const duck2X = 1650 + Math.sin(tSec * 0.65 + 2.2) * 65;
-    const duck2Y = 304 + Math.cos(tSec * 1.2 + 1.5) * 6;
+    const duck2Y = 304 + Math.cos(tSec * 1.2 + 1.5) * 5;
     drawCustomPondDuck(ctx, duck2X, duck2Y, Math.cos(tSec * 0.65 + 2.2) >= 0 ? 1 : -1, tSec + 1.2);
+
+    // Fishing pond status pill
+    const pondReady = state.pond.readyAt > 0 && now >= state.pond.readyAt;
+    const pondWorking = state.pond.readyAt > 0 && now < state.pond.readyAt;
+    ctx.fillStyle = pondReady ? '#fef08a' : 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, 1460, 355, 270, 26, 12);
+    ctx.fill();
+    ctx.fillStyle = '#0369a1';
+    ctx.font = 'bold 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (pondReady) {
+      ctx.fillText(tr(`Balık Hazır: +${POND_YIELD_COUNT} Balık Topla!`, `Fish Ready: Collect +${POND_YIELD_COUNT} Fish!`), 1595, 368);
+    } else if (pondWorking) {
+      const rem = Math.max(1, Math.ceil((state.pond.readyAt - now) / 1000));
+      ctx.fillText(tr(`Balık Tutuluyor (${rem} sn)`, `Fishing (${rem}s)`), 1595, 368);
+    } else {
+      ctx.fillText(tr(`Balık Göleti: ${goodName('wheat')} ile Olta At`, `Fish Pond: Cast with ${goodName('wheat')}`), 1595, 368);
+    }
     ctx.restore();
 
     // Long foreground dirt farm road
@@ -1698,7 +2033,6 @@ export function mountFunHayGame(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Apple orchard groves on east/west meadow + wildflowers + hay bales
     const drawTree = (tx: number, ty: number, sc = 1) => {
       ctx.save();
       ctx.translate(tx, ty);
@@ -1726,13 +2060,13 @@ export function mountFunHayGame(
     drawTree(78, 320, 1.2);
     drawTree(75, 510, 1.1);
     drawTree(85, 730, 1.15);
-    drawTree(1340, 295, 1.1);
+    drawTree(1320, 295, 1.1);
     drawTree(1920, 290, 1.2);
-    drawTree(2095, 430, 1.15);
-    drawTree(2095, 650, 1.2);
+    drawTree(2130, 440, 1.15);
+    drawTree(2130, 680, 1.2);
     drawTree(2090, 860, 1.1);
 
-    // Golden hay bales in meadow
+    // Golden hay bales in clear meadow spots
     const drawHayBale = (hx: number, hy: number) => {
       ctx.save();
       ctx.fillStyle = '#eab308';
@@ -1750,28 +2084,27 @@ export function mountFunHayGame(
       ctx.stroke();
       ctx.restore();
     };
-    drawHayBale(1040, 740);
-    drawHayBale(1070, 780);
-    drawHayBale(1880, 750);
+    drawHayBale(1025, 755);
     drawHayBale(280, 1170);
     drawHayBale(1460, 1180);
+    drawHayBale(1980, 1175);
 
-    // Stone water well near farmhouse
+    // Stone water well west of sheep pasture
     ctx.save();
     ctx.fillStyle = '#94a3b8';
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 2.5;
-    drawRoundedRect(ctx, 1015, 780, 56, 42, 8);
+    drawRoundedRect(ctx, 1015, 815, 56, 42, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#78350f';
-    ctx.fillRect(1020, 738, 6, 44);
-    ctx.fillRect(1060, 738, 6, 44);
+    ctx.fillRect(1020, 773, 6, 44);
+    ctx.fillRect(1060, 773, 6, 44);
     ctx.fillStyle = '#b91c1c';
     ctx.beginPath();
-    ctx.moveTo(1008, 742);
-    ctx.lineTo(1043, 714);
-    ctx.lineTo(1078, 742);
+    ctx.moveTo(1008, 777);
+    ctx.lineTo(1043, 749);
+    ctx.lineTo(1078, 777);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -1779,7 +2112,7 @@ export function mountFunHayGame(
   };
 
   const drawBuildings = (tSec: number, now: number) => {
-    // 1. Kırmızı Ahır & Silo (scaled big!)
+    // 1. Red Barn & Silo
     ctx.save();
     ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = '#64748b';
@@ -1826,10 +2159,10 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Ahır & Silo', 279, 400);
+    ctx.fillText(tr('Ahır & Silo', 'Barn & Silo'), 279, 400);
     ctx.restore();
 
-    // 2. Çiftlik Evi
+    // 2. Farmhouse
     ctx.save();
     ctx.fillStyle = '#b45309';
     ctx.fillRect(674, 198, 26, 52);
@@ -1872,7 +2205,7 @@ export function mountFunHayGame(
     ctx.fillText(houseLabel, 620, 396);
     ctx.restore();
 
-    // 3. Köy Fırını
+    // 3. Village Bakery
     ctx.save();
     let bakeryReadyCount = 0;
     let bakeryBaking = false;
@@ -1919,7 +2252,7 @@ export function mountFunHayGame(
       ctx.fillStyle = '#451a03';
       ctx.font = 'bold 14px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('Fırın Hazır!', 923, 203 + bob);
+      ctx.fillText(tr('Fırın Hazır!', 'Bakery Ready!'), 923, 203 + bob);
     }
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
@@ -1928,10 +2261,10 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Köy Fırını', 923, 396);
+    ctx.fillText(tr('Köy Fırını', 'Bakery'), 923, 396);
     ctx.restore();
 
-    // 4. Spinning Wooden Windmill (Yel Değirmeni)
+    // 4. Spinning Wooden Windmill
     ctx.save();
     ctx.fillStyle = '#fef3c7';
     ctx.strokeStyle = '#92400e';
@@ -1958,7 +2291,6 @@ export function mountFunHayGame(
     drawRoundedRect(ctx, 1173, 320, 30, 48, 6);
     ctx.fill();
 
-    // Rotating 4 windmill sails
     ctx.save();
     ctx.translate(1188, 228);
     ctx.rotate(tSec * 0.9);
@@ -1989,7 +2321,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Yel Değirmeni', 1188, 378);
+    ctx.fillText(tr('Yel Değirmeni', 'Windmill'), 1188, 378);
     ctx.restore();
   };
 
@@ -2028,7 +2360,6 @@ export function mountFunHayGame(
         continue;
       }
 
-      const def = getCropDef(plot.crop);
       if (isReady) {
         const sway = Math.sin(tSec * 4 + i * 0.7) * 3;
         drawCustomCrop(ctx, plot.crop, r.x + r.w / 2, r.y + 34, sway);
@@ -2040,7 +2371,7 @@ export function mountFunHayGame(
         ctx.fillStyle = '#78350f';
         ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText('Biç!', r.x + r.w / 2, r.y + r.h - 11);
+        ctx.fillText(tr('Biç!', 'Reap!'), r.x + r.w / 2, r.y + r.h - 11);
       } else {
         const pct = Math.max(0.05, Math.min(0.98, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)));
         const rem = Math.max(1, Math.ceil((plot.readyAt - now) / 1000));
@@ -2055,7 +2386,7 @@ export function mountFunHayGame(
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText(`${def.name} ${rem}s`, r.x + r.w / 2, r.y + r.h - 12);
+        ctx.fillText(`${goodName(plot.crop)} ${rem}s`, r.x + r.w / 2, r.y + r.h - 12);
       }
     }
     ctx.restore();
@@ -2076,16 +2407,15 @@ export function mountFunHayGame(
       ctx.fill();
       ctx.stroke();
 
-      // Grass tufts & wooden fence posts
       ctx.fillStyle = '#65a30d';
-      for (let gx = r.x + 36; gx < r.x + r.w - 30; gx += 68) {
+      for (let gx = r.x + 32; gx < r.x + r.w - 28; gx += 62) {
         ctx.beginPath();
         ctx.arc(gx, r.y + 42, 3.5, 0, Math.PI * 2);
         ctx.arc(gx + 6, r.y + 40, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = '#b45309';
-      for (let fx = r.x + 22; fx < r.x + r.w - 20; fx += 52) {
+      for (let fx = r.x + 20; fx < r.x + r.w - 18; fx += 48) {
         ctx.fillRect(fx, r.y - 6, 8, 15);
       }
 
@@ -2098,39 +2428,43 @@ export function mountFunHayGame(
           drawCustomChicken(ctx, agent, isReady, now, tSec);
         } else if (def.id === 'cow') {
           drawCustomCow(ctx, agent, isReady, now, tSec);
-        } else {
+        } else if (def.id === 'pig') {
+          drawCustomPig(ctx, agent, isReady, now, tSec);
+        } else if (def.id === 'sheep') {
           drawCustomSheep(ctx, agent, isReady, now, tSec);
+        } else {
+          drawCustomGoat(ctx, agent, isReady, now, tSec);
         }
       }
       ctx.globalAlpha = 1;
 
       if (isReady) {
-        drawPenReadyProp(ctx, def.id, r.x + r.w - 48, r.y + r.h - 62, tSec);
+        drawPenReadyProp(ctx, def.id, r.x + r.w - 40, r.y + r.h - 62, tSec);
       }
 
-      // Status pill cleanly along bottom of pasture
-      const badgeW = r.w - 40;
-      const badgeX = r.x + 20;
+      const badgeW = r.w - 28;
+      const badgeX = r.x + 14;
       const badgeY = r.y + r.h - 38;
       ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.95)';
       drawRoundedRect(ctx, badgeX, badgeY, badgeW, 28, 12);
       ctx.fill();
 
       ctx.fillStyle = '#78350f';
-      ctx.font = 'bold 13px system-ui';
+      ctx.font = 'bold 12px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const feedMeta = GOODS[def.feedGood];
-      const prodMeta = GOODS[def.productGood];
+      const title = animalTitle(def);
+      const feedName = goodName(def.feedGood);
+      const prodName = goodName(def.productGood);
       if (!slot.unlocked) {
-        ctx.fillText(`${def.title} · Kilitli (${def.unlockCost} Altın)`, r.x + r.w / 2, badgeY + 14);
+        ctx.fillText(tr(`${title} · ${def.unlockCost} Altın`, `${title} · ${def.unlockCost} Coins`), r.x + r.w / 2, badgeY + 14);
       } else if (isReady) {
-        ctx.fillText(`${def.title}: +${def.yieldCount} ${prodMeta.name} Topla!`, r.x + r.w / 2, badgeY + 14);
+        ctx.fillText(tr(`${title}: +${def.yieldCount} ${prodName} Topla!`, `${title}: Collect +${def.yieldCount} ${prodName}!`), r.x + r.w / 2, badgeY + 14);
       } else if (isWorking) {
         const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        ctx.fillText(`${def.title}: ${prodMeta.name} Hazırlanıyor (${rem} sn)`, r.x + r.w / 2, badgeY + 14);
+        ctx.fillText(tr(`${title}: ${prodName} (${rem} sn)`, `${title}: ${prodName} (${rem}s)`), r.x + r.w / 2, badgeY + 14);
       } else {
-        ctx.fillText(`${def.title}: ${feedMeta.name} Ver → +${def.yieldCount} ${prodMeta.name}`, r.x + r.w / 2, badgeY + 14);
+        ctx.fillText(tr(`${title}: ${feedName} Ver → +${def.yieldCount} ${prodName}`, `${title}: Feed ${feedName} → +${def.yieldCount} ${prodName}`), r.x + r.w / 2, badgeY + 14);
       }
       ctx.restore();
     }
@@ -2176,7 +2510,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Siparişler', 257, 1013);
+    ctx.fillText(tr('Siparişler', 'Orders'), 257, 1013);
     ctx.restore();
 
     // 2. Delivery Truck
@@ -2221,7 +2555,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Teslimat', tx + 105, ty + 9);
+    ctx.fillText(tr('Teslimat', 'Delivery'), tx + 105, ty + 9);
     ctx.restore();
 
     // 3. Red Tractor
@@ -2271,7 +2605,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Traktör', rx + 90, ry + 3);
+    ctx.fillText(tr('Traktör', 'Tractor'), rx + 90, ry + 3);
     ctx.restore();
 
     // 4. Roadside Shop
@@ -2301,7 +2635,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#78350f';
     ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Satış Tezgahı', 1829, 1020);
+    ctx.fillText(tr('Satış Tezgahı', 'Roadside Shop'), 1829, 1020);
     ctx.restore();
   };
 
@@ -2361,6 +2695,13 @@ export function mountFunHayGame(
     const tSec = ts / 1000;
     const now = Date.now();
 
+    if (!isPlaying) {
+      // Gentle scenic pan across the sunny farm behind the start screen
+      camX = 1100 + Math.sin(tSec * 0.2) * 180;
+      camY = 580 + Math.cos(tSec * 0.16) * 45;
+      clampCamera();
+    }
+
     if (truckAnimActive) {
       truckAnimT += dt * 0.48;
       if (truckAnimT >= 1) {
@@ -2398,7 +2739,9 @@ export function mountFunHayGame(
     updateFarmAnimalAgents(animalAgents, ANIMAL_RECTS, dt, now, {
       chicken: state.animals.chicken.unlocked,
       cow: state.animals.cow.unlocked,
+      pig: state.animals.pig.unlocked,
       sheep: state.animals.sheep.unlocked,
+      goat: state.animals.goat.unlocked,
     });
 
     if (openModal === 'bakery' && ts - lastModalRefreshAt > 450) {
@@ -2412,7 +2755,7 @@ export function mountFunHayGame(
     const viewTx = screenW / 2 - camX * camZoom;
     const viewTy = screenH / 2 - camY * camZoom;
     ctx.setTransform(dpr * camZoom, 0, 0, dpr * camZoom, dpr * viewTx, dpr * viewTy);
-    drawScenery(tSec);
+    drawScenery(tSec, now);
     drawBuildings(tSec, now);
     drawPlots(tSec, now);
     drawAnimalPens(tSec, now);

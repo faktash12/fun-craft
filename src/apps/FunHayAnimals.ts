@@ -1,4 +1,4 @@
-export type AnimalKind = 'chicken' | 'cow' | 'sheep';
+export type AnimalKind = 'chicken' | 'cow' | 'pig' | 'sheep' | 'goat';
 
 export interface PenBounds {
   x: number;
@@ -50,7 +50,9 @@ export function createFarmAnimalAgents(pens: Record<AnimalKind, PenBounds>): Far
   const specs: Array<{ kind: AnimalKind; count: number; speed: number }> = [
     { kind: 'chicken', count: 4, speed: 34 },
     { kind: 'cow', count: 3, speed: 22 },
+    { kind: 'pig', count: 3, speed: 28 },
     { kind: 'sheep', count: 4, speed: 26 },
+    { kind: 'goat', count: 3, speed: 30 },
   ];
 
   let idx = 0;
@@ -603,7 +605,278 @@ export function drawCustomPondDuck(
 }
 
 /**
- * Draws a harvestable farm prop (egg nest, milk bucket, or wool basket) when a pen is ready.
+ * Draws an illustrated pink farm pig with curly tail, floppy ears, oval snout, and trotting trotters.
+ */
+export function drawCustomPig(
+  ctx: CanvasRenderingContext2D,
+  agent: FarmAnimalAgent,
+  isReady: boolean,
+  now: number,
+  tSec: number,
+): void {
+  const isWalking = now >= agent.waitUntil;
+  const bob = isReady ? Math.abs(Math.sin(tSec * 4.8 + agent.seed)) * 4 : isWalking ? Math.abs(Math.sin(agent.walkPhase)) * 1.5 : 0;
+  const legSwing = isWalking ? Math.sin(agent.walkPhase) * 3.2 : 0;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y);
+
+  // Soft shadow
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 16, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+  ctx.translate(0, -bob);
+
+  // Curly pink tail
+  ctx.strokeStyle = '#db2777';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.moveTo(-14, -2);
+  ctx.bezierCurveTo(-21, -8, -22, 2, -17, 1);
+  ctx.stroke();
+
+  // 4 trotting legs with dark hooves
+  const legXs = [-9, -4, 4, 9];
+  for (let i = 0; i < 4; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const footX = legXs[i] + dir * legSwing * 0.6;
+    ctx.strokeStyle = '#fda4af';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(legXs[i], 2);
+    ctx.lineTo(footX, 9.5);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(footX - 2, 8, 4, 2.2);
+  }
+
+  // Plump pink pig body
+  ctx.fillStyle = '#fda4af';
+  ctx.strokeStyle = '#be185d';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(-1, -2, 15, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute muddy/rosy cheek spot
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.ellipse(-5, -5, 4.5, 3, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.save();
+  ctx.translate(12, -5);
+  // Floppy pig ear
+  ctx.fillStyle = '#fb7185';
+  ctx.strokeStyle = '#be185d';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(-3, -6, 4.4, 2.6, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Face
+  ctx.fillStyle = '#fecdd3';
+  ctx.beginPath();
+  ctx.arc(1, 0, 7.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pink oval snout + nostrils
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.ellipse(7.2, 1.5, 4.2, 3.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#881337';
+  ctx.beginPath();
+  ctx.arc(6.5, 1.2, 1, 0, Math.PI * 2);
+  ctx.arc(9, 1.4, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawEye(ctx, 2.8, -2.5, 1.7, blinking);
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Draws an illustrated farm goat with curved horns, goatee beard, floppy ears, and tail.
+ */
+export function drawCustomGoat(
+  ctx: CanvasRenderingContext2D,
+  agent: FarmAnimalAgent,
+  isReady: boolean,
+  now: number,
+  tSec: number,
+): void {
+  const isWalking = now >= agent.waitUntil;
+  const isGrazing = !isWalking && Math.sin(agent.actionPhase + agent.seed) > 0.3;
+  const bob = isReady ? Math.abs(Math.sin(tSec * 4.6 + agent.seed)) * 3.8 : isWalking ? Math.abs(Math.sin(agent.walkPhase)) * 1.6 : 0;
+  const legSwing = isWalking ? Math.sin(agent.walkPhase) * 3.2 : 0;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y);
+
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 15, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+  ctx.translate(0, -bob);
+
+  // Perky goat tail
+  ctx.fillStyle = '#fde68a';
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(-14, -6, 3.8, 2.2, -0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 4 slender legs with hooves
+  const legXs = [-8, -3, 3, 8];
+  for (let i = 0; i < 4; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const footX = legXs[i] + dir * legSwing * 0.6;
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(legXs[i], 2);
+    ctx.lineTo(footX, 9.5);
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(footX - 1.8, 8, 3.6, 2);
+  }
+
+  // Cream/tan goat body
+  ctx.fillStyle = '#fef3c7';
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 14, 8.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tan saddle patch
+  ctx.fillStyle = '#d6d3d1';
+  ctx.beginPath();
+  ctx.ellipse(-2, -4, 6.5, 4.2, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head + horns + goatee beard
+  ctx.save();
+  ctx.translate(12, -7);
+  ctx.rotate(isGrazing ? 0.35 : 0);
+
+  // Curved brown horns
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-1, -5);
+  ctx.quadraticCurveTo(-5, -13, -10, -10);
+  ctx.moveTo(2, -5);
+  ctx.quadraticCurveTo(0, -13, -5, -11);
+  ctx.stroke();
+
+  // Floppy ear
+  ctx.fillStyle = '#e7e5e4';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(-3.5, -2, 4.5, 2, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Goatee beard
+  ctx.fillStyle = '#e7e5e4';
+  ctx.beginPath();
+  ctx.moveTo(2, 4);
+  ctx.lineTo(6.5, 4);
+  ctx.lineTo(4.2, 9.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Head oval
+  ctx.fillStyle = '#fef3c7';
+  ctx.beginPath();
+  ctx.ellipse(2, 0, 6.5, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  drawEye(ctx, 3.8, -1.2, 1.6, blinking);
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Draws a custom-illustrated swimming fish inside the pond with swishing tail & water ripples.
+ */
+export function drawCustomPondFish(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  facing: 1 | -1,
+  bodyColor: string,
+  tSec: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Faint water ripple around swimming fish
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 14 + Math.sin(tSec * 4) * 2, 5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.scale(facing, 1);
+  const tailWag = Math.sin(tSec * 9) * 3;
+
+  // Tail fin
+  ctx.fillStyle = bodyColor;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-7, 0);
+  ctx.lineTo(-14, -5 + tailWag * 0.4);
+  ctx.lineTo(-14, 5 + tailWag * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top dorsal fin
+  ctx.beginPath();
+  ctx.moveTo(-2, -4);
+  ctx.lineTo(-6, -8);
+  ctx.lineTo(3, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Fish body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8.5, 4.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  drawEye(ctx, 4.5, -1, 1.2, false);
+  ctx.restore();
+}
+
+/**
+ * Draws a harvestable farm prop (egg nest, milk bucket, wool basket, bacon board, or goat milk pitcher) when a pen is ready.
  */
 export function drawPenReadyProp(
   ctx: CanvasRenderingContext2D,
@@ -617,7 +890,6 @@ export function drawPenReadyProp(
   ctx.translate(x, y + bob);
 
   if (kind === 'chicken') {
-    // Straw nest + 2 glossy eggs
     ctx.fillStyle = '#d97706';
     ctx.strokeStyle = '#92400e';
     ctx.lineWidth = 1.4;
@@ -637,7 +909,6 @@ export function drawPenReadyProp(
     ctx.fill();
     ctx.stroke();
   } else if (kind === 'cow') {
-    // Silver milk bucket with frothy cream top
     ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 1.5;
@@ -655,8 +926,37 @@ export function drawPenReadyProp(
     ctx.ellipse(0, -5, 8, 3, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (kind === 'pig') {
+    // Wooden board with 2 smoked Pastirma / bacon strips
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.roundRect(-11, -3, 22, 10, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    for (const py of [-1, 3]) {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-8, py, 16, 3);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-8, py + 1, 16, 1);
+    }
+  } else if (kind === 'goat') {
+    // Cream ceramic goat-milk pitcher
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-6, -6, 12, 14, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 5.5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   } else {
-    // Woven basket with fluffy wool ball
     ctx.fillStyle = '#b45309';
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 1.4;

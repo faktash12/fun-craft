@@ -1,9 +1,17 @@
 import type { GoodId } from './FunHayGame';
-import { drawCustomCow, drawCustomSheep, type FarmAnimalAgent } from './FunHayAnimals';
+import {
+  drawCustomCow,
+  drawCustomGoat,
+  drawCustomPig,
+  drawCustomPondFish,
+  drawCustomSheep,
+  type AnimalKind,
+  type FarmAnimalAgent,
+} from './FunHayAnimals';
 
-export type PreviewKey = GoodId | 'cowPen' | 'sheepPen' | 'fertilizer' | 'feedPack';
+export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack';
 
-function dummyAgent(kind: 'cow' | 'sheep', x: number, y: number): FarmAnimalAgent {
+function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
     kind,
     x,
@@ -341,6 +349,64 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'bacon': {
+      // Wooden cutting board with 3 wavy smoked Pastirma / bacon strips
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 28, cy - 12, 56, 30, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      for (const py of [-6, 1, 8]) {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(cx - 21, cy + py - 2, 42, 5);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(cx - 21, cy + py, 42, 1.8);
+      }
+      break;
+    }
+
+    case 'goatMilk': {
+      // Rustic ceramic pitcher with frothy white goat milk top
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 11, 28, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 3, 7, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 11, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'fish': {
+      // Water pool with shimmering river fish
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 42, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy + 2);
+      ctx.scale(1.6, 1.6);
+      drawCustomPondFish(ctx, 0, 0, 1, '#f97316', 0.4);
+      ctx.restore();
+      break;
+    }
+
     case 'cowPen': {
       ctx.fillStyle = '#84cc16';
       ctx.fillRect(10, 18, w - 20, h - 24);
@@ -351,6 +417,16 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'pigPen': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(10, 18, w - 20, h - 24);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 18, w - 20, h - 24);
+      drawCustomPig(ctx, dummyAgent('pig', cx, cy + 4), false, 0, 0);
+      break;
+    }
+
     case 'sheepPen': {
       ctx.fillStyle = '#84cc16';
       ctx.fillRect(10, 18, w - 20, h - 24);
@@ -358,6 +434,16 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.lineWidth = 3;
       ctx.strokeRect(10, 18, w - 20, h - 24);
       drawCustomSheep(ctx, dummyAgent('sheep', cx, cy + 4), false, 0, 0);
+      break;
+    }
+
+    case 'goatPen': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(10, 18, w - 20, h - 24);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 18, w - 20, h - 24);
+      drawCustomGoat(ctx, dummyAgent('goat', cx, cy + 4), false, 0, 0);
       break;
     }
 
