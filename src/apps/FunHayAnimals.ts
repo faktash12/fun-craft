@@ -25,10 +25,10 @@ export interface FarmAnimalAgent {
 
 function pastureBox(pen: PenBounds): { minX: number; maxX: number; minY: number; maxY: number } {
   return {
-    minX: pen.x + 34,
-    maxX: pen.x + 245,
-    minY: pen.y + 24,
-    maxY: pen.y + pen.h - 14,
+    minX: pen.x + 36,
+    maxX: pen.x + pen.w - 36,
+    minY: pen.y + 34,
+    maxY: pen.y + pen.h - 46,
   };
 }
 
@@ -48,9 +48,9 @@ export function createFarmAnimalAgents(pens: Record<AnimalKind, PenBounds>): Far
   const agents: FarmAnimalAgent[] = [];
 
   const specs: Array<{ kind: AnimalKind; count: number; speed: number }> = [
-    { kind: 'chicken', count: 3, speed: 34 },
-    { kind: 'cow', count: 2, speed: 22 },
-    { kind: 'sheep', count: 3, speed: 26 },
+    { kind: 'chicken', count: 4, speed: 34 },
+    { kind: 'cow', count: 3, speed: 22 },
+    { kind: 'sheep', count: 4, speed: 26 },
   ];
 
   let idx = 0;

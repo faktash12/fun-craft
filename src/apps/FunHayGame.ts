@@ -7,6 +7,7 @@ import {
   drawPenReadyProp,
   updateFarmAnimalAgents,
 } from './FunHayAnimals';
+import { createItemPreview } from './FunHayPreviews';
 
 export type CropId = 'wheat' | 'corn' | 'carrot' | 'strawberry';
 export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cornbread' | 'cake';
@@ -113,9 +114,9 @@ interface HitRect {
 
 const SAVE_KEY = 'funhay_save_v1';
 const DEFAULT_FARM_NAME = 'Benim Çiftliğim';
-const VW = 1200;
-const VH = 720;
-const PLOT_COUNT = 15;
+const VW = 2200;
+const VH = 1400;
+const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
   { id: 'wheat', name: 'Buğday', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
@@ -218,18 +219,20 @@ const BAKERY_ITEMS: BakeryDef[] = [
 
 const CUSTOMERS = ['Ayşe Teyze', 'Usta Mehmet', 'Ali', 'Zeynep Nine', 'Köylü Hasan', 'Pastacı Ece'];
 
-const RECT_BARN: HitRect = { x: 75, y: 120, w: 190, h: 145 };
-const RECT_HOUSE: HitRect = { x: 295, y: 118, w: 170, h: 140 };
-const RECT_BAKERY: HitRect = { x: 505, y: 138, w: 165, h: 130 };
-const RECT_ORDER_BOARD: HitRect = { x: 95, y: 508, w: 110, h: 90 };
-const RECT_TRUCK: HitRect = { x: 225, y: 542, w: 165, h: 84 };
-const RECT_TRACTOR: HitRect = { x: 445, y: 545, w: 130, h: 83 };
-const RECT_SHOP: HitRect = { x: 930, y: 510, w: 195, h: 108 };
+// Big 2200x1400 countryside bounding boxes
+const RECT_BARN: HitRect = { x: 170, y: 195, w: 265, h: 205 };
+const RECT_HOUSE: HitRect = { x: 500, y: 190, w: 250, h: 205 };
+const RECT_BAKERY: HitRect = { x: 810, y: 215, w: 230, h: 185 };
+const RECT_WINDMILL: HitRect = { x: 1100, y: 145, w: 175, h: 235 };
+const RECT_ORDER_BOARD: HitRect = { x: 180, y: 905, w: 155, h: 115 };
+const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
+const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
+const RECT_SHOP: HitRect = { x: 1700, y: 910, w: 260, h: 140 };
 
 const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
-  chicken: { x: 682, y: 270, w: 448, h: 74 },
-  cow: { x: 682, y: 352, w: 448, h: 76 },
-  sheep: { x: 682, y: 436, w: 448, h: 70 },
+  chicken: { x: 1110, y: 455, w: 430, h: 195 },
+  cow: { x: 1570, y: 455, w: 430, h: 195 },
+  sheep: { x: 1335, y: 690, w: 450, h: 195 },
 };
 
 function xpNeedForLevel(level: number): number {
@@ -245,13 +248,13 @@ function hitTest(r: HitRect, x: number, y: number): boolean {
 }
 
 function getPlotRect(idx: number): HitRect {
-  const col = idx % 5;
-  const row = Math.floor(idx / 5);
+  const col = idx % 6;
+  const row = Math.floor(idx / 6);
   return {
-    x: 84 + col * 112,
-    y: 298 + row * 71,
-    w: 102,
-    h: 62,
+    x: 156 + col * 134,
+    y: 458 + row * 102,
+    w: 120,
+    h: 88,
   };
 }
 
@@ -390,29 +393,29 @@ function drawRoundedRect(
 }
 
 function drawCustomSprout(ctx: CanvasRenderingContext2D, cx: number, cy: number, pct: number): void {
-  const scale = 0.7 + pct * 0.45;
+  const scale = 0.8 + pct * 0.55;
   ctx.save();
-  ctx.translate(cx, cy + 6);
+  ctx.translate(cx, cy + 8);
   ctx.scale(scale, scale);
 
   ctx.strokeStyle = '#15803d';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(0, 4);
-  ctx.lineTo(0, -10);
+  ctx.lineTo(0, -11);
   ctx.stroke();
 
   ctx.fillStyle = '#4ade80';
   ctx.strokeStyle = '#166534';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.ellipse(-6, -10, 6.5, 3.2, -0.45, 0, Math.PI * 2);
+  ctx.ellipse(-6.5, -11, 7, 3.4, -0.45, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.ellipse(6, -10, 6.5, 3.2, 0.45, 0, Math.PI * 2);
+  ctx.ellipse(6.5, -11, 7, 3.4, 0.45, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -421,6 +424,7 @@ function drawCustomSprout(ctx: CanvasRenderingContext2D, cx: number, cy: number,
 function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: number, cy: number, sway: number): void {
   ctx.save();
   ctx.translate(cx, cy);
+  ctx.scale(1.18, 1.18);
 
   if (cropId === 'wheat') {
     for (const ox of [-18, -6, 6, 18]) {
@@ -477,7 +481,6 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.stroke();
     }
   } else {
-    // Strawberry bush with red berries
     ctx.fillStyle = '#15803d';
     for (const [bx, by, br] of [
       [-14, 0, 10],
@@ -530,7 +533,7 @@ function drawCustomSickle(ctx: CanvasRenderingContext2D, x: number, y: number): 
 }
 
 /**
- * Mounts the full-screen Hay Day-inspired Fun-Hay farm world inside `container`.
+ * Mounts the huge, pannable/zoomable Hay Day-inspired Fun-Hay countryside inside `container`.
  */
 export function mountFunHayGame(
   container: HTMLElement,
@@ -607,7 +610,7 @@ export function mountFunHayGame(
 
   const toastEl = document.createElement('div');
   toastEl.className = 'fh-toast';
-  toastEl.textContent = 'Çiftliğine hoş geldin! Tarlaya dokunup sürükleyerek ek, Orak ile biç!';
+  toastEl.textContent = 'Büyük çiftliğine hoş geldin! Sürükleyerek gez, tarlaya ek, Orak ile biç!';
 
   const dock = document.createElement('div');
   dock.className = 'fh-dock';
@@ -645,6 +648,26 @@ export function mountFunHayGame(
 
   dock.append(plantAllBtn, tractorBtn);
 
+  // Camera zoom controls tucked neatly above Market button
+  const zoomControls = document.createElement('div');
+  zoomControls.className = 'fh-zoom-controls';
+  const zoomInBtn = document.createElement('button');
+  zoomInBtn.type = 'button';
+  zoomInBtn.className = 'fh-zoom-btn';
+  zoomInBtn.title = 'Yakınlaştır';
+  zoomInBtn.textContent = '+';
+  const zoomOutBtn = document.createElement('button');
+  zoomOutBtn.type = 'button';
+  zoomOutBtn.className = 'fh-zoom-btn';
+  zoomOutBtn.title = 'Uzaklaştır';
+  zoomOutBtn.textContent = '-';
+  const zoomFitBtn = document.createElement('button');
+  zoomFitBtn.type = 'button';
+  zoomFitBtn.className = 'fh-zoom-btn';
+  zoomFitBtn.title = 'Tüm Çiftliği Gör';
+  zoomFitBtn.textContent = 'Tam';
+  zoomControls.append(zoomInBtn, zoomOutBtn, zoomFitBtn);
+
   // Bottom-right Market button
   const marketBtn = document.createElement('button');
   marketBtn.type = 'button';
@@ -674,23 +697,53 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, topHud, toastEl, dock, marketBtn, modalBackdrop);
+  stage.append(canvas, topHud, toastEl, dock, zoomControls, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
-  let viewScale = 1;
-  let viewTx = 0;
-  let viewTy = 0;
+  // Pan & Zoom Camera state
   let dpr = 1;
+  let screenW = 1200;
+  let screenH = 720;
+  let camX = 1040;
+  let camY = 630;
+  let camZoom = 0.85;
+  let minZoom = 0.35;
+  const maxZoom = 1.45;
+  let initializedView = false;
+
+  const clampCamera = () => {
+    const halfW = screenW / (2 * camZoom);
+    const halfH = screenH / (2 * camZoom);
+    if (halfW * 2 >= VW) {
+      camX = VW / 2;
+    } else {
+      camX = Math.max(halfW, Math.min(VW - halfW, camX));
+    }
+    if (halfH * 2 >= VH) {
+      camY = VH / 2;
+    } else {
+      camY = Math.max(halfH, Math.min(VH - halfH, camY));
+    }
+  };
 
   const resizeCanvas = () => {
     const rect = stage.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
-    viewScale = Math.min(rect.width / VW, rect.height / VH);
-    viewTx = (rect.width - VW * viewScale) / 2;
-    viewTy = (rect.height - VH * viewScale) / 2;
+    screenW = rect.width;
+    screenH = rect.height;
+    canvas.width = Math.round(screenW * dpr);
+    canvas.height = Math.round(screenH * dpr);
+
+    const fitZoom = Math.min(screenW / VW, screenH / VH);
+    minZoom = Math.max(0.32, fitZoom * 0.94);
+    if (!initializedView) {
+      initializedView = true;
+      camZoom = Math.max(minZoom, Math.min(1.05, fitZoom * 1.45));
+    } else {
+      camZoom = Math.max(minZoom, Math.min(maxZoom, camZoom));
+    }
+    clampCamera();
   };
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
@@ -698,10 +751,32 @@ export function mountFunHayGame(
   const clientToVirtual = (clientX: number, clientY: number): [number, number] => {
     const rect = canvas.getBoundingClientRect();
     return [
-      (clientX - rect.left - viewTx) / viewScale,
-      (clientY - rect.top - viewTy) / viewScale,
+      (clientX - rect.left - screenW / 2) / camZoom + camX,
+      (clientY - rect.top - screenH / 2) / camZoom + camY,
     ];
   };
+
+  const setZoom = (nextZoom: number) => {
+    camZoom = Math.max(minZoom, Math.min(maxZoom, nextZoom));
+    clampCamera();
+  };
+
+  zoomInBtn.addEventListener('click', () => setZoom(camZoom * 1.2));
+  zoomOutBtn.addEventListener('click', () => setZoom(camZoom / 1.2));
+  zoomFitBtn.addEventListener('click', () => {
+    camZoom = Math.min(screenW / VW, screenH / VH);
+    camX = VW / 2;
+    camY = VH / 2;
+    clampCamera();
+  });
+
+  const onWheel = (e: WheelEvent) => {
+    if (openModal !== null) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    setZoom(camZoom * factor);
+  };
+  canvas.addEventListener('wheel', onWheel, { passive: false });
 
   const showToast = (msg: string) => {
     toastEl.textContent = msg;
@@ -710,27 +785,27 @@ export function mountFunHayGame(
   const spawnBurst = (x: number, y: number, color: string, count: number, floatText?: string) => {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 45 + Math.random() * 95;
+      const spd = 55 + Math.random() * 110;
       particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 35,
+        vy: Math.sin(ang) * spd - 40,
         life: 0.75 + Math.random() * 0.3,
         maxLife: 1.0,
-        size: 4 + Math.random() * 4,
+        size: 5 + Math.random() * 4,
         color,
       });
     }
     if (floatText) {
       particles.push({
         x,
-        y: y - 10,
+        y: y - 12,
         vx: 0,
-        vy: -55,
+        vy: -60,
         life: 1.25,
         maxLife: 1.25,
-        size: 18,
+        size: 20,
         color,
         text: floatText,
       });
@@ -745,7 +820,7 @@ export function mountFunHayGame(
       state.coins += 30;
       state.diamonds += 1;
       playNote(587.33, 0.35);
-      spawnBurst(150, 90, '#facc15', 14, `Seviye ${state.level}! +30 Altın`);
+      spawnBurst(camX, camY - 120, '#facc15', 14, `Seviye ${state.level}! +30 Altın`);
       showToast(`Tebrikler! Seviye ${state.level} oldun! +30 Altın ve +1 Elmas kazandın!`);
     }
   };
@@ -940,7 +1015,7 @@ export function mountFunHayGame(
         saveState(state);
         syncHud();
         playNote(659.25, 0.22);
-        spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#facc15', 12, state.farmName);
+        spawnBurst(RECT_HOUSE.x + 125, RECT_HOUSE.y + 60, '#facc15', 12, state.farmName);
         showToast(`Çiftliğinin yeni adı: ${state.farmName}`);
         showModal(null);
       });
@@ -960,6 +1035,7 @@ export function mountFunHayGame(
 
       const mkMarketCard = (
         title: string,
+        previewKey: 'cowPen' | 'sheepPen' | 'fertilizer' | 'feedPack',
         desc: string,
         btnText: string,
         cost: number,
@@ -971,6 +1047,7 @@ export function mountFunHayGame(
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
         t.textContent = title;
+        const preview = createItemPreview(previewKey);
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
         s.textContent = desc;
@@ -980,13 +1057,14 @@ export function mountFunHayGame(
         btn.disabled = disabled || state.coins < cost;
         btn.textContent = btnText;
         btn.addEventListener('click', onBuy);
-        card.append(t, s, btn);
+        card.append(t, preview, s, btn);
         grid.appendChild(card);
       };
 
       const cowUnlocked = state.animals.cow.unlocked;
       mkMarketCard(
         'İnek Çayırı',
+        'cowPen',
         'Mısır ile besle, 2 Süt topla.',
         cowUnlocked ? 'Alındı' : 'Satın Al (60 Altın)',
         60,
@@ -1006,6 +1084,7 @@ export function mountFunHayGame(
       const sheepUnlocked = state.animals.sheep.unlocked;
       mkMarketCard(
         'Koyun Çayırı',
+        'sheepPen',
         'Havuç ile besle, 2 Yün topla.',
         sheepUnlocked ? 'Alındı' : 'Satın Al (110 Altın)',
         110,
@@ -1025,6 +1104,7 @@ export function mountFunHayGame(
       const growingCount = state.plots.filter((p) => p.crop !== null && Date.now() < p.readyAt).length;
       mkMarketCard(
         'Süper Gübre',
+        'fertilizer',
         'Büyüyen tüm tarlaları hemen olgunlaştırır.',
         'Satın Al (25 Altın)',
         25,
@@ -1051,6 +1131,7 @@ export function mountFunHayGame(
 
       mkMarketCard(
         'Yem Paketi',
+        'feedPack',
         'Ambara +5 Buğday ve +3 Mısır ekler.',
         'Satın Al (35 Altın)',
         35,
@@ -1062,24 +1143,6 @@ export function mountFunHayGame(
           state.barn.corn += 3;
           playNote(493.88, 0.18);
           showToast('Ambara +5 Buğday ve +3 Mısır eklendi!');
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
-
-      mkMarketCard(
-        'Elmas Paketi',
-        'Fırını hızlandırmak için +3 Elmas verir.',
-        'Satın Al (120 Altın)',
-        120,
-        false,
-        () => {
-          if (state.coins < 120) return;
-          state.coins -= 120;
-          state.diamonds += 3;
-          playNote(659.25, 0.24);
-          showToast('+3 Elmas satın alındı!');
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1112,10 +1175,11 @@ export function mountFunHayGame(
           const t = document.createElement('div');
           t.className = 'fh-crate-title';
           t.textContent = gm.name;
+          const preview = createItemPreview(id);
           const s = document.createElement('div');
           s.className = 'fh-crate-sub';
           s.textContent = `Miktar: ${count} adet`;
-          card.append(t, s);
+          card.append(t, preview, s);
           grid.appendChild(card);
         }
         modalBody.appendChild(grid);
@@ -1173,6 +1237,8 @@ export function mountFunHayGame(
         t.className = 'fh-crate-title';
         t.textContent = def.title;
 
+        const preview = createItemPreview(def.productGood);
+
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
 
@@ -1200,7 +1266,7 @@ export function mountFunHayGame(
             saveState(state);
             renderModalContent();
           });
-          card.append(t, s, btn);
+          card.append(t, preview, s, btn);
         } else if (isReady) {
           s.textContent = `Sıcak ${def.title} hazır!`;
           const btn = document.createElement('button');
@@ -1213,13 +1279,13 @@ export function mountFunHayGame(
             slot.startedAt = 0;
             slot.readyAt = 0;
             playNote(587.33, 0.22);
-            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 40, '#fde047', 10, `+1 ${prod.name}`);
+            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 50, '#fde047', 10, `+1 ${prod.name}`);
             showToast(`Taze ${prod.name} ambara eklendi!`);
             saveState(state);
             syncHud();
             renderModalContent();
           });
-          card.append(t, s, btn);
+          card.append(t, preview, s, btn);
         } else {
           const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
           s.textContent = `Pişiyor... ${rem} sn kaldı`;
@@ -1237,7 +1303,7 @@ export function mountFunHayGame(
             syncHud();
             renderModalContent();
           });
-          card.append(t, s, speedBtn);
+          card.append(t, preview, s, speedBtn);
         }
         grid.appendChild(card);
       }
@@ -1261,6 +1327,8 @@ export function mountFunHayGame(
         const who = document.createElement('div');
         who.className = 'fh-crate-title';
         who.textContent = order.customer;
+
+        const preview = createItemPreview(order.item);
 
         const req = document.createElement('div');
         req.className = 'fh-crate-sub';
@@ -1289,7 +1357,7 @@ export function mountFunHayGame(
           truckAnimActive = true;
           truckAnimT = 0;
           playNote(659.25, 0.24);
-          spawnBurst(RECT_TRUCK.x + 80, RECT_TRUCK.y + 20, '#facc15', 14, `+${order.rewardCoins} Altın`);
+          spawnBurst(RECT_TRUCK.x + 110, RECT_TRUCK.y + 30, '#facc15', 14, `+${order.rewardCoins} Altın`);
           showToast(`Teslimat kamyonu yola çıktı! +${order.rewardCoins} Altın ve +${order.rewardXp} XP!`);
           saveState(state);
           syncHud();
@@ -1308,7 +1376,7 @@ export function mountFunHayGame(
         });
 
         row.append(sendBtn, skipBtn);
-        card.append(who, req, rew, row);
+        card.append(who, preview, req, rew, row);
         list.appendChild(card);
       });
       modalBody.appendChild(list);
@@ -1328,6 +1396,7 @@ export function mountFunHayGame(
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
         t.textContent = `${gm.name} (${count})`;
+        const preview = createItemPreview(id);
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
         s.textContent = `Tezgah Fiyatı: ${shopPrice} Altın`;
@@ -1342,13 +1411,13 @@ export function mountFunHayGame(
           state.barn[id] -= 1;
           state.coins += shopPrice;
           playNote(587.33, 0.16);
-          spawnBurst(RECT_SHOP.x + 95, RECT_SHOP.y + 40, '#facc15', 10, `+${shopPrice} Altın`);
+          spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 10, `+${shopPrice} Altın`);
           showToast(`Tezgahından 1 ${gm.name} satıldı! +${shopPrice} Altın`);
           saveState(state);
           syncHud();
           renderModalContent();
         });
-        card.append(t, s, btn);
+        card.append(t, preview, s, btn);
         grid.appendChild(card);
       }
       modalBody.appendChild(grid);
@@ -1363,11 +1432,20 @@ export function mountFunHayGame(
     }
   };
 
-  let pointerActive = false;
+  let dragMode: 'none' | 'plot' | 'pan' = 'none';
   let pointerMoved = false;
-  let downX = 0;
-  let downY = 0;
+  let downClientX = 0;
+  let downClientY = 0;
+  let lastClientX = 0;
+  let lastClientY = 0;
   const touchedPlotsInStroke = new Set<number>();
+
+  const isInsideAnyPlot = (vx: number, vy: number): boolean => {
+    for (let i = 0; i < PLOT_COUNT; i++) {
+      if (hitTest(getPlotRect(i), vx, vy)) return true;
+    }
+    return false;
+  };
 
   const swipePlotAt = (vx: number, vy: number) => {
     for (let i = 0; i < PLOT_COUNT; i++) {
@@ -1390,31 +1468,53 @@ export function mountFunHayGame(
 
   const onPointerDown = (e: PointerEvent) => {
     if (openModal !== null) return;
-    pointerActive = true;
     pointerMoved = false;
+    downClientX = e.clientX;
+    downClientY = e.clientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
     touchedPlotsInStroke.clear();
     canvas.setPointerCapture(e.pointerId);
+
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
-    downX = vx;
-    downY = vy;
-    sickleTrail.push({ x: vx, y: vy, life: 0.35 });
-    swipePlotAt(vx, vy);
+    if (isInsideAnyPlot(vx, vy)) {
+      dragMode = 'plot';
+      sickleTrail.push({ x: vx, y: vy, life: 0.35 });
+      swipePlotAt(vx, vy);
+    } else {
+      dragMode = 'pan';
+    }
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (!pointerActive || openModal !== null) return;
-    const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
-    if (Math.hypot(vx - downX, vy - downY) > 6) {
+    if (dragMode === 'none' || openModal !== null) return;
+    const dx = e.clientX - lastClientX;
+    const dy = e.clientY - lastClientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+
+    if (Math.hypot(e.clientX - downClientX, e.clientY - downClientY) > 8) {
       pointerMoved = true;
     }
+
+    if (dragMode === 'pan') {
+      camX -= dx / camZoom;
+      camY -= dy / camZoom;
+      clampCamera();
+      return;
+    }
+
+    const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
     sickleTrail.push({ x: vx, y: vy, life: 0.35 });
     swipePlotAt(vx, vy);
   };
 
   const onPointerUp = (e: PointerEvent) => {
-    if (!pointerActive) return;
-    pointerActive = false;
-    if (pointerMoved || openModal !== null) return;
+    if (dragMode === 'none') return;
+    const prevMode = dragMode;
+    dragMode = 'none';
+    if (pointerMoved || openModal !== null || prevMode === 'plot') return;
+
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
 
     if (hitTest(RECT_BARN, vx, vy)) {
@@ -1424,7 +1524,7 @@ export function mountFunHayGame(
     }
     if (hitTest(RECT_HOUSE, vx, vy)) {
       playNote(523.25, 0.15);
-      spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#fde047', 10, state.farmName);
+      spawnBurst(RECT_HOUSE.x + 125, RECT_HOUSE.y + 60, '#fde047', 10, state.farmName);
       showModal('farmName');
       return;
     }
@@ -1439,7 +1539,7 @@ export function mountFunHayGame(
           slot.startedAt = 0;
           slot.readyAt = 0;
           collected = true;
-          spawnBurst(RECT_BAKERY.x + 80, RECT_BAKERY.y + 30, '#fde047', 10, `+1 ${GOODS[def.productGood].name}`);
+          spawnBurst(RECT_BAKERY.x + 115, RECT_BAKERY.y + 45, '#fde047', 10, `+1 ${GOODS[def.productGood].name}`);
         }
       }
       if (collected) {
@@ -1451,6 +1551,12 @@ export function mountFunHayGame(
         playNote(440, 0.12);
         showModal('bakery');
       }
+      return;
+    }
+    if (hitTest(RECT_WINDMILL, vx, vy)) {
+      playNote(493.88, 0.14);
+      spawnBurst(RECT_WINDMILL.x + 88, RECT_WINDMILL.y + 85, '#fef08a', 10, 'Rüzgar esiyor!');
+      showToast('Yel değirmeni rüzgarla hızla dönüyor!');
       return;
     }
     if (hitTest(RECT_ORDER_BOARD, vx, vy) || hitTest(RECT_TRUCK, vx, vy)) {
@@ -1474,236 +1580,299 @@ export function mountFunHayGame(
         return;
       }
     }
-
-    for (let i = 0; i < PLOT_COUNT; i++) {
-      if (hitTest(getPlotRect(i), vx, vy)) {
-        const p = state.plots[i];
-        if (p.crop && Date.now() < p.readyAt) {
-          const def = getCropDef(p.crop);
-          const rem = Math.max(1, Math.ceil((p.readyAt - Date.now()) / 1000));
-          showToast(`${def.name} büyüyor... ${rem} sn kaldı!`);
-        }
-        return;
-      }
-    }
   };
 
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', () => {
-    pointerActive = false;
+    dragMode = 'none';
   });
 
   const drawBackdropFull = (w: number, h: number) => {
-    const skyH = Math.max(h * 0.38, viewTy + 240 * viewScale);
-    const sky = ctx.createLinearGradient(0, 0, 0, skyH);
+    const viewTy = h / 2 - camY * camZoom;
+    const skyH = Math.max(h * 0.22, viewTy + 340 * camZoom);
+    const sky = ctx.createLinearGradient(0, 0, 0, Math.min(h, skyH));
     sky.addColorStop(0, '#38bdf8');
     sky.addColorStop(0.65, '#bae6fd');
     sky.addColorStop(1, '#fef9c3');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, skyH);
+    ctx.fillRect(0, 0, w, h);
 
-    const meadow = ctx.createLinearGradient(0, skyH - 20, 0, h);
-    meadow.addColorStop(0, '#84cc16');
-    meadow.addColorStop(0.45, '#65a30d');
-    meadow.addColorStop(1, '#4d7c0f');
-    ctx.fillStyle = meadow;
-    ctx.fillRect(0, skyH - 20, w, h - skyH + 20);
-
-    ctx.fillStyle = '#a3e635';
-    ctx.beginPath();
-    ctx.moveTo(0, skyH);
-    ctx.quadraticCurveTo(w * 0.25, skyH - 42, w * 0.52, skyH - 6);
-    ctx.quadraticCurveTo(w * 0.8, skyH + 24, w, skyH - 28);
-    ctx.lineTo(w, skyH + 40);
-    ctx.lineTo(0, skyH + 40);
-    ctx.closePath();
-    ctx.fill();
+    if (skyH < h) {
+      const meadow = ctx.createLinearGradient(0, Math.max(0, skyH - 20), 0, h);
+      meadow.addColorStop(0, '#84cc16');
+      meadow.addColorStop(0.45, '#65a30d');
+      meadow.addColorStop(1, '#4d7c0f');
+      ctx.fillStyle = meadow;
+      ctx.fillRect(0, Math.max(0, skyH - 20), w, h - Math.max(0, skyH - 20));
+    }
   };
 
   const drawScenery = (tSec: number) => {
+    // Rotating sun
     ctx.save();
-    ctx.translate(1070, 74);
+    ctx.translate(1980, 105);
     ctx.rotate(tSec * 0.18);
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
-    for (let i = 0; i < 10; i++) {
-      ctx.rotate((Math.PI * 2) / 10);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate((Math.PI * 2) / 12);
       ctx.beginPath();
-      ctx.moveTo(-6, -34);
-      ctx.lineTo(6, -34);
-      ctx.lineTo(0, -60);
+      ctx.moveTo(-8, -46);
+      ctx.lineTo(8, -46);
+      ctx.lineTo(0, -82);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(1070, 74, 30, 0, Math.PI * 2);
+    ctx.arc(1980, 105, 42, 0, Math.PI * 2);
     ctx.fill();
 
+    // Rolling countryside hills
+    ctx.fillStyle = '#a3e635';
+    ctx.beginPath();
+    ctx.moveTo(0, 355);
+    ctx.quadraticCurveTo(450, 270, 950, 340);
+    ctx.quadraticCurveTo(1550, 260, 2200, 345);
+    ctx.lineTo(2200, 420);
+    ctx.lineTo(0, 420);
+    ctx.closePath();
+    ctx.fill();
+
+    // Drifting clouds across wide sky
     const drawCloud = (cx: number, cy: number, sc: number) => {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.beginPath();
-      ctx.arc(cx, cy, 24 * sc, 0, Math.PI * 2);
-      ctx.arc(cx + 24 * sc, cy - 8 * sc, 28 * sc, 0, Math.PI * 2);
-      ctx.arc(cx + 50 * sc, cy, 22 * sc, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 30 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 30 * sc, cy - 10 * sc, 36 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 64 * sc, cy, 28 * sc, 0, Math.PI * 2);
       ctx.fill();
     };
-    drawCloud(((140 + tSec * 14) % 1340) - 90, 62, 1.0);
-    drawCloud(((560 + tSec * 10) % 1340) - 90, 48, 0.85);
-    drawCloud(((880 + tSec * 12) % 1340) - 90, 72, 0.92);
+    drawCloud(((160 + tSec * 16) % 2400) - 120, 88, 1.15);
+    drawCloud(((760 + tSec * 11) % 2400) - 120, 68, 0.95);
+    drawCloud(((1380 + tSec * 14) % 2400) - 120, 98, 1.05);
+    drawCloud(((1880 + tSec * 12) % 2400) - 120, 74, 0.9);
 
+    // Wide blue duck pond
     ctx.save();
     ctx.fillStyle = '#0ea5e9';
     ctx.strokeStyle = '#d9f99d';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(905, 202, 145, 48, 0, 0, Math.PI * 2);
+    ctx.ellipse(1590, 290, 215, 76, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
-    ctx.lineWidth = 2;
-    const rip = Math.sin(tSec * 2.5) * 6;
+    ctx.lineWidth = 2.5;
+    const rip = Math.sin(tSec * 2.5) * 8;
     ctx.beginPath();
-    ctx.ellipse(885 + rip, 198, 36, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(1545 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    const duckX = 910 + Math.sin(tSec * 0.9) * 55;
-    const duckY = 200 + Math.cos(tSec * 1.6) * 5;
-    const duckFacing: 1 | -1 = Math.cos(tSec * 0.9) >= 0 ? 1 : -1;
-    drawCustomPondDuck(ctx, duckX, duckY, duckFacing, tSec);
+    // Two swimming ducks
+    const duck1X = 1540 + Math.sin(tSec * 0.8) * 80;
+    const duck1Y = 278 + Math.cos(tSec * 1.4) * 7;
+    drawCustomPondDuck(ctx, duck1X, duck1Y, Math.cos(tSec * 0.8) >= 0 ? 1 : -1, tSec);
+
+    const duck2X = 1650 + Math.sin(tSec * 0.65 + 2.2) * 65;
+    const duck2Y = 304 + Math.cos(tSec * 1.2 + 1.5) * 6;
+    drawCustomPondDuck(ctx, duck2X, duck2Y, Math.cos(tSec * 0.65 + 2.2) >= 0 ? 1 : -1, tSec + 1.2);
     ctx.restore();
 
+    // Long foreground dirt farm road
     ctx.fillStyle = '#d97706';
-    drawRoundedRect(ctx, 40, 562, 1120, 82, 28);
+    drawRoundedRect(ctx, 50, 972, 2100, 114, 34);
     ctx.fill();
     ctx.fillStyle = '#f59e0b';
-    drawRoundedRect(ctx, 50, 570, 1100, 66, 22);
+    drawRoundedRect(ctx, 64, 984, 2072, 90, 28);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(120, 53, 15, 0.3)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([18, 16]);
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([24, 20]);
     ctx.beginPath();
-    ctx.moveTo(75, 603);
-    ctx.lineTo(1125, 603);
+    ctx.moveTo(95, 1029);
+    ctx.lineTo(2105, 1029);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const drawTree = (tx: number, ty: number) => {
+    // Apple orchard groves on east/west meadow + wildflowers + hay bales
+    const drawTree = (tx: number, ty: number, sc = 1) => {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(sc, sc);
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(tx - 8, ty, 16, 36);
+      ctx.fillRect(-9, 0, 18, 42);
       ctx.fillStyle = '#15803d';
       ctx.beginPath();
-      ctx.arc(tx, ty - 10, 30, 0, Math.PI * 2);
-      ctx.arc(tx - 18, ty + 2, 22, 0, Math.PI * 2);
-      ctx.arc(tx + 18, ty + 2, 22, 0, Math.PI * 2);
+      ctx.arc(0, -12, 34, 0, Math.PI * 2);
+      ctx.arc(-20, 3, 25, 0, Math.PI * 2);
+      ctx.arc(20, 3, 25, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(tx - 10, ty - 6, 4, 0, Math.PI * 2);
-      ctx.arc(tx + 12, ty + 4, 4, 0, Math.PI * 2);
-      ctx.arc(tx + 2, ty - 18, 4, 0, Math.PI * 2);
-      ctx.fill();
+      for (const [ax, ay] of [
+        [-12, -8],
+        [14, 5],
+        [3, -22],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(ax, ay, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     };
-    drawTree(45, 225);
-    drawTree(710, 210);
-    drawTree(1152, 228);
+    drawTree(78, 320, 1.2);
+    drawTree(75, 510, 1.1);
+    drawTree(85, 730, 1.15);
+    drawTree(1340, 295, 1.1);
+    drawTree(1920, 290, 1.2);
+    drawTree(2095, 430, 1.15);
+    drawTree(2095, 650, 1.2);
+    drawTree(2090, 860, 1.1);
+
+    // Golden hay bales in meadow
+    const drawHayBale = (hx: number, hy: number) => {
+      ctx.save();
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, hx, hy, 56, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.moveTo(hx + 16, hy);
+      ctx.lineTo(hx + 16, hy + 36);
+      ctx.moveTo(hx + 40, hy);
+      ctx.lineTo(hx + 40, hy + 36);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawHayBale(1040, 740);
+    drawHayBale(1070, 780);
+    drawHayBale(1880, 750);
+    drawHayBale(280, 1170);
+    drawHayBale(1460, 1180);
+
+    // Stone water well near farmhouse
+    ctx.save();
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.5;
+    drawRoundedRect(ctx, 1015, 780, 56, 42, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(1020, 738, 6, 44);
+    ctx.fillRect(1060, 738, 6, 44);
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(1008, 742);
+    ctx.lineTo(1043, 714);
+    ctx.lineTo(1078, 742);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   };
 
   const drawBuildings = (tSec: number, now: number) => {
+    // 1. Kırmızı Ahır & Silo (scaled big!)
     ctx.save();
     ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 218, 128, 44, 130, 10);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 368, 212, 60, 178, 12);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.arc(240, 134, 22, Math.PI, 0);
+    ctx.arc(398, 220, 30, Math.PI, 0);
     ctx.fill();
 
     ctx.fillStyle = '#dc2626';
     ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 82, 162, 144, 98, 8);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 180, 260, 198, 134, 10);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#991b1b';
     ctx.beginPath();
-    ctx.moveTo(72, 168);
-    ctx.lineTo(154, 114);
-    ctx.lineTo(236, 168);
+    ctx.moveTo(166, 268);
+    ctx.lineTo(279, 194);
+    ctx.lineTo(392, 268);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#78350f';
     ctx.strokeStyle = '#fffbeb';
-    ctx.lineWidth = 3;
-    ctx.fillRect(122, 198, 64, 62);
-    ctx.strokeRect(122, 198, 64, 62);
+    ctx.lineWidth = 3.5;
+    ctx.fillRect(236, 310, 86, 84);
+    ctx.strokeRect(236, 310, 86, 84);
     ctx.beginPath();
-    ctx.moveTo(122, 198);
-    ctx.lineTo(186, 260);
-    ctx.moveTo(186, 198);
-    ctx.lineTo(122, 260);
+    ctx.moveTo(236, 310);
+    ctx.lineTo(322, 394);
+    ctx.moveTo(322, 310);
+    ctx.lineTo(236, 394);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 102, 252, 110, 22, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, 214, 382, 130, 26, 12);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 12px system-ui';
+    ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Ahır & Silo', 157, 267);
+    ctx.fillText('Ahır & Silo', 279, 400);
     ctx.restore();
 
+    // 2. Çiftlik Evi
     ctx.save();
     ctx.fillStyle = '#b45309';
-    ctx.fillRect(410, 118, 20, 38);
+    ctx.fillRect(674, 198, 26, 52);
     for (let k = 0; k < 3; k++) {
       const puff = (tSec * 0.6 + k * 0.33) % 1;
       ctx.fillStyle = `rgba(255, 255, 255, ${(1 - puff) * 0.65})`;
       ctx.beginPath();
-      ctx.arc(420 + Math.sin(tSec * 2 + k) * 6, 112 - puff * 34, 6 + puff * 8, 0, Math.PI * 2);
+      ctx.arc(687 + Math.sin(tSec * 2 + k) * 8, 190 - puff * 44, 8 + puff * 10, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = '#fef3c7';
     ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 305, 166, 148, 90, 8);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 514, 260, 212, 126, 10);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#0284c7';
     ctx.beginPath();
-    ctx.moveTo(294, 170);
-    ctx.lineTo(379, 120);
-    ctx.lineTo(464, 170);
+    ctx.moveTo(498, 266);
+    ctx.lineTo(620, 196);
+    ctx.lineTo(742, 266);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#92400e';
-    drawRoundedRect(ctx, 362, 204, 34, 52, 5);
+    drawRoundedRect(ctx, 598, 314, 44, 72, 6);
     ctx.fill();
     ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(320, 190, 26, 26);
-    ctx.fillRect(412, 190, 26, 26);
+    ctx.fillRect(536, 294, 38, 38);
+    ctx.fillRect(666, 294, 38, 38);
     ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
-    drawRoundedRect(ctx, 302, 250, 154, 22, 10);
+    drawRoundedRect(ctx, 522, 378, 196, 26, 12);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 11px system-ui';
+    ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    const houseLabel = state.farmName.length > 18 ? `${state.farmName.slice(0, 17)}...` : state.farmName;
-    ctx.fillText(houseLabel, 379, 265);
+    const houseLabel = state.farmName.length > 20 ? `${state.farmName.slice(0, 19)}...` : state.farmName;
+    ctx.fillText(houseLabel, 620, 396);
     ctx.restore();
 
+    // 3. Köy Fırını
     ctx.save();
     let bakeryReadyCount = 0;
     let bakeryBaking = false;
@@ -1717,59 +1886,120 @@ export function mountFunHayGame(
 
     ctx.fillStyle = '#fed7aa';
     ctx.strokeStyle = '#9a3412';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 518, 176, 138, 84, 12);
+    ctx.lineWidth = 4;
+    drawRoundedRect(ctx, 825, 272, 196, 118, 14);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#ea580c';
     ctx.beginPath();
-    ctx.moveTo(506, 180);
-    ctx.lineTo(587, 136);
-    ctx.lineTo(668, 180);
+    ctx.moveTo(810, 278);
+    ctx.lineTo(923, 218);
+    ctx.lineTo(1036, 278);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = bakeryBaking || bakeryReadyCount > 0 ? '#f97316' : '#451a03';
     ctx.beginPath();
-    ctx.arc(587, 232, 24, Math.PI, 0);
-    ctx.lineTo(611, 256);
-    ctx.lineTo(563, 256);
+    ctx.arc(923, 352, 34, Math.PI, 0);
+    ctx.lineTo(957, 386);
+    ctx.lineTo(889, 386);
     ctx.closePath();
     ctx.fill();
 
     if (bakeryReadyCount > 0) {
-      const bob = Math.sin(tSec * 5) * 4;
+      const bob = Math.sin(tSec * 5) * 5;
       ctx.fillStyle = '#facc15';
       ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 2;
-      drawRoundedRect(ctx, 540, 108 + bob, 94, 24, 12);
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(ctx, 862, 184 + bob, 122, 28, 13);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#451a03';
-      ctx.font = 'bold 12px system-ui';
+      ctx.font = 'bold 14px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('Fırın Hazır!', 587, 124 + bob);
+      ctx.fillText('Fırın Hazır!', 923, 203 + bob);
     }
 
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 537, 250, 100, 22, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, 858, 378, 130, 26, 12);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 12px system-ui';
+    ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Köy Fırını', 587, 265);
+    ctx.fillText('Köy Fırını', 923, 396);
+    ctx.restore();
+
+    // 4. Spinning Wooden Windmill (Yel Değirmeni)
+    ctx.save();
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(1148, 368);
+    ctx.lineTo(1228, 368);
+    ctx.lineTo(1212, 224);
+    ctx.lineTo(1164, 224);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(1154, 226);
+    ctx.lineTo(1188, 178);
+    ctx.lineTo(1222, 226);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#78350f';
+    drawRoundedRect(ctx, 1173, 320, 30, 48, 6);
+    ctx.fill();
+
+    // Rotating 4 windmill sails
+    ctx.save();
+    ctx.translate(1188, 228);
+    ctx.rotate(tSec * 0.9);
+    for (let b = 0; b < 4; b++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -82);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2;
+      ctx.fillRect(3, -78, 22, 54);
+      ctx.strokeRect(3, -78, 22, 54);
+    }
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, 1126, 360, 124, 26, 12);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('Yel Değirmeni', 1188, 378);
     ctx.restore();
   };
 
   const drawPlots = (tSec: number, now: number) => {
     ctx.save();
-    ctx.fillStyle = 'rgba(120, 53, 15, 0.25)';
-    drawRoundedRect(ctx, 72, 288, 574, 226, 18);
+    ctx.fillStyle = 'rgba(120, 53, 15, 0.24)';
+    drawRoundedRect(ctx, 134, 440, 834, 434, 24);
     ctx.fill();
     ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.stroke();
 
     for (let i = 0; i < PLOT_COUNT; i++) {
@@ -1780,17 +2010,17 @@ export function mountFunHayGame(
 
       ctx.fillStyle = isReady ? '#854d0e' : isGrowing ? '#713f12' : '#92400e';
       ctx.strokeStyle = isReady ? '#fde047' : '#451a03';
-      ctx.lineWidth = isReady ? 3 : 2;
-      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 10);
+      ctx.lineWidth = isReady ? 3.5 : 2.5;
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 12);
       ctx.fill();
       ctx.stroke();
 
       ctx.strokeStyle = 'rgba(69, 26, 3, 0.45)';
       ctx.lineWidth = 2;
-      for (let fy = 18; fy <= 46; fy += 14) {
+      for (let fy = 22; fy <= r.h - 18; fy += 18) {
         ctx.beginPath();
-        ctx.moveTo(r.x + 10, r.y + fy);
-        ctx.lineTo(r.x + r.w - 10, r.y + fy);
+        ctx.moveTo(r.x + 12, r.y + fy);
+        ctx.lineTo(r.x + r.w - 12, r.y + fy);
         ctx.stroke();
       }
 
@@ -1801,31 +2031,31 @@ export function mountFunHayGame(
       const def = getCropDef(plot.crop);
       if (isReady) {
         const sway = Math.sin(tSec * 4 + i * 0.7) * 3;
-        drawCustomCrop(ctx, plot.crop, r.x + r.w / 2, r.y + 24, sway);
+        drawCustomCrop(ctx, plot.crop, r.x + r.w / 2, r.y + 34, sway);
 
-        const pulse = 0.7 + 0.3 * Math.sin(tSec * 6 + i);
+        const pulse = 0.72 + 0.28 * Math.sin(tSec * 6 + i);
         ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
-        drawRoundedRect(ctx, r.x + 18, r.y + r.h - 20, r.w - 36, 16, 8);
+        drawRoundedRect(ctx, r.x + 22, r.y + r.h - 24, r.w - 44, 18, 9);
         ctx.fill();
         ctx.fillStyle = '#78350f';
-        ctx.font = 'bold 10px system-ui';
+        ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText('Biç!', r.x + r.w / 2, r.y + r.h - 9);
+        ctx.fillText('Biç!', r.x + r.w / 2, r.y + r.h - 11);
       } else {
         const pct = Math.max(0.05, Math.min(0.98, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)));
         const rem = Math.max(1, Math.ceil((plot.readyAt - now) / 1000));
-        drawCustomSprout(ctx, r.x + r.w / 2, r.y + 20, pct);
+        drawCustomSprout(ctx, r.x + r.w / 2, r.y + 30, pct);
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-        drawRoundedRect(ctx, r.x + 10, r.y + r.h - 21, r.w - 20, 14, 7);
+        drawRoundedRect(ctx, r.x + 12, r.y + r.h - 24, r.w - 24, 16, 8);
         ctx.fill();
         ctx.fillStyle = '#4ade80';
-        drawRoundedRect(ctx, r.x + 10, r.y + r.h - 21, (r.w - 20) * pct, 14, 7);
+        drawRoundedRect(ctx, r.x + 12, r.y + r.h - 24, (r.w - 24) * pct, 16, 8);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px system-ui';
+        ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
-        ctx.fillText(`${def.name} ${rem}s`, r.x + r.w / 2, r.y + r.h - 11);
+        ctx.fillText(`${def.name} ${rem}s`, r.x + r.w / 2, r.y + r.h - 12);
       }
     }
     ctx.restore();
@@ -1841,21 +2071,22 @@ export function mountFunHayGame(
       ctx.save();
       ctx.fillStyle = !slot.unlocked ? 'rgba(120, 113, 108, 0.5)' : isReady ? '#bef264' : '#a3e635';
       ctx.strokeStyle = isReady ? '#fde047' : '#92400e';
-      ctx.lineWidth = isReady ? 4 : 3;
-      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 14);
+      ctx.lineWidth = isReady ? 5 : 4;
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 18);
       ctx.fill();
       ctx.stroke();
 
+      // Grass tufts & wooden fence posts
       ctx.fillStyle = '#65a30d';
-      for (let gx = r.x + 24; gx < r.x + 245; gx += 52) {
+      for (let gx = r.x + 36; gx < r.x + r.w - 30; gx += 68) {
         ctx.beginPath();
-        ctx.arc(gx, r.y + r.h - 14, 3, 0, Math.PI * 2);
-        ctx.arc(gx + 5, r.y + r.h - 16, 2.5, 0, Math.PI * 2);
+        ctx.arc(gx, r.y + 42, 3.5, 0, Math.PI * 2);
+        ctx.arc(gx + 6, r.y + 40, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = '#b45309';
-      for (let fx = r.x + 16; fx < r.x + r.w - 16; fx += 44) {
-        ctx.fillRect(fx, r.y - 4, 6, 12);
+      for (let fx = r.x + 22; fx < r.x + r.w - 20; fx += 52) {
+        ctx.fillRect(fx, r.y - 6, 8, 15);
       }
 
       const penAgents = animalAgents
@@ -1874,197 +2105,203 @@ export function mountFunHayGame(
       ctx.globalAlpha = 1;
 
       if (isReady) {
-        drawPenReadyProp(ctx, def.id, r.x + 245, r.y + r.h - 20, tSec);
+        drawPenReadyProp(ctx, def.id, r.x + r.w - 48, r.y + r.h - 62, tSec);
       }
 
-      const badgeX = r.x + 265;
-      const badgeW = r.w - 275;
-      ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.94)';
-      drawRoundedRect(ctx, badgeX, r.y + 12, badgeW, r.h - 24, 12);
+      // Status pill cleanly along bottom of pasture
+      const badgeW = r.w - 40;
+      const badgeX = r.x + 20;
+      const badgeY = r.y + r.h - 38;
+      ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.95)';
+      drawRoundedRect(ctx, badgeX, badgeY, badgeW, 28, 12);
       ctx.fill();
 
       ctx.fillStyle = '#78350f';
-      ctx.font = 'bold 12px system-ui';
+      ctx.font = 'bold 13px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const feedMeta = GOODS[def.feedGood];
       const prodMeta = GOODS[def.productGood];
       if (!slot.unlocked) {
-        ctx.fillText(`Kilitli · ${def.unlockCost} Altın`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${def.title} · Kilitli (${def.unlockCost} Altın)`, r.x + r.w / 2, badgeY + 14);
       } else if (isReady) {
-        ctx.fillText(`+${def.yieldCount} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${def.title}: +${def.yieldCount} ${prodMeta.name} Topla!`, r.x + r.w / 2, badgeY + 14);
       } else if (isWorking) {
         const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        ctx.fillText(`${prodMeta.name} (${rem} sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${def.title}: ${prodMeta.name} Hazırlanıyor (${rem} sn)`, r.x + r.w / 2, badgeY + 14);
       } else {
-        ctx.fillText(`${feedMeta.name} Ver · +${def.yieldCount} ${prodMeta.name}`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${def.title}: ${feedMeta.name} Ver → +${def.yieldCount} ${prodMeta.name}`, r.x + r.w / 2, badgeY + 14);
       }
       ctx.restore();
     }
   };
 
   const drawVehiclesAndLandmarks = (tSec: number) => {
+    // 1. Order Board
     ctx.save();
     ctx.fillStyle = '#78350f';
-    ctx.fillRect(118, 558, 12, 34);
-    ctx.fillRect(172, 558, 12, 34);
+    ctx.fillRect(216, 976, 14, 42);
+    ctx.fillRect(284, 976, 14, 42);
     ctx.fillStyle = '#b45309';
     ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 100, 510, 100, 56, 8);
+    ctx.lineWidth = 3.5;
+    drawRoundedRect(ctx, 188, 912, 138, 72, 10);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fef9c3';
-    ctx.fillRect(112, 520, 22, 26);
-    ctx.fillRect(139, 518, 22, 28);
-    ctx.fillRect(166, 522, 22, 24);
+    ctx.fillRect(204, 926, 28, 34);
+    ctx.fillRect(243, 922, 28, 38);
+    ctx.fillRect(282, 928, 28, 32);
 
     const anyOrderReady = state.orders.some((o) => state.barn[o.item] >= o.qty);
     if (anyOrderReady) {
-      const bob = Math.sin(tSec * 5) * 3;
+      const bob = Math.sin(tSec * 5) * 4;
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.arc(194, 514 + bob, 11, 0, Math.PI * 2);
+      ctx.arc(316, 916 + bob, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(189, 514 + bob);
-      ctx.lineTo(193, 518 + bob);
-      ctx.lineTo(199, 510 + bob);
+      ctx.moveTo(310, 916 + bob);
+      ctx.lineTo(315, 921 + bob);
+      ctx.lineTo(323, 911 + bob);
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, 100, 578, 100, 20, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, 196, 996, 122, 24, 11);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 11px system-ui';
+    ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Siparişler', 150, 592);
+    ctx.fillText('Siparişler', 257, 1013);
     ctx.restore();
 
+    // 2. Delivery Truck
     ctx.save();
     let truckOffsetX = 0;
     if (truckAnimActive) {
-      truckOffsetX = truckAnimT < 0.5 ? truckAnimT * 2 * 960 : (1 - (truckAnimT - 0.5) * 2) * 960;
+      truckOffsetX = truckAnimT < 0.5 ? truckAnimT * 2 * 1650 : (1 - (truckAnimT - 0.5) * 2) * 1650;
     }
     const tx = RECT_TRUCK.x + truckOffsetX;
-    const ty = RECT_TRUCK.y + Math.sin(tSec * (truckAnimActive ? 18 : 2.5)) * (truckAnimActive ? 2 : 0.6);
+    const ty = RECT_TRUCK.y + Math.sin(tSec * (truckAnimActive ? 18 : 2.5)) * (truckAnimActive ? 2.5 : 0.8);
 
     ctx.fillStyle = '#fef3c7';
     ctx.strokeStyle = '#92400e';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, tx + 8, ty + 14, 92, 46, 8);
+    ctx.lineWidth = 3.5;
+    drawRoundedRect(ctx, tx + 10, ty + 18, 124, 60, 10);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#ef4444';
     ctx.strokeStyle = '#7f1d1d';
-    drawRoundedRect(ctx, tx + 96, ty + 20, 52, 40, 8);
+    drawRoundedRect(ctx, tx + 130, ty + 26, 72, 52, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#bae6fd';
-    drawRoundedRect(ctx, tx + 114, ty + 26, 26, 16, 4);
+    drawRoundedRect(ctx, tx + 154, ty + 34, 34, 22, 5);
     ctx.fill();
 
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.arc(tx + 38, ty + 62, 13, 0, Math.PI * 2);
-    ctx.arc(tx + 124, ty + 62, 13, 0, Math.PI * 2);
+    ctx.arc(tx + 52, ty + 82, 16, 0, Math.PI * 2);
+    ctx.arc(tx + 168, ty + 82, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(tx + 38, ty + 62, 6, 0, Math.PI * 2);
-    ctx.arc(tx + 124, ty + 62, 6, 0, Math.PI * 2);
+    ctx.arc(tx + 52, ty + 82, 7.5, 0, Math.PI * 2);
+    ctx.arc(tx + 168, ty + 82, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, tx + 24, ty - 8, 108, 20, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, tx + 40, ty - 8, 130, 24, 11);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 11px system-ui';
+    ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Teslimat', tx + 78, ty + 6);
+    ctx.fillText('Teslimat', tx + 105, ty + 9);
     ctx.restore();
 
+    // 3. Red Tractor
     ctx.save();
     let trOffsetX = 0;
     if (tractorAnimActive) {
-      trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 430 : (1 - (tractorAnimT - 0.5) * 2) * 430;
+      trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 1120 : (1 - (tractorAnimT - 0.5) * 2) * 1120;
     }
     const rx = RECT_TRACTOR.x + trOffsetX;
-    const ry = RECT_TRACTOR.y + Math.sin(tSec * (tractorAnimActive ? 22 : 8)) * (tractorAnimActive ? 2.5 : 0.8);
+    const ry = RECT_TRACTOR.y + Math.sin(tSec * (tractorAnimActive ? 22 : 8)) * (tractorAnimActive ? 3 : 0.9);
 
     ctx.fillStyle = '#334155';
-    ctx.fillRect(rx + 84, ry + 8, 7, 22);
+    ctx.fillRect(rx + 114, ry + 10, 9, 28);
     const ex = (tSec * 1.4) % 1;
     ctx.fillStyle = `rgba(255, 255, 255, ${(1 - ex) * 0.7})`;
     ctx.beginPath();
-    ctx.arc(rx + 87, ry + 5 - ex * 22, 4 + ex * 6, 0, Math.PI * 2);
+    ctx.arc(rx + 118, ry + 6 - ex * 28, 5 + ex * 8, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#dc2626';
     ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, rx + 26, ry + 8, 42, 34, 6);
+    ctx.lineWidth = 3.5;
+    drawRoundedRect(ctx, rx + 34, ry + 10, 56, 46, 8);
     ctx.fill();
     ctx.stroke();
-    drawRoundedRect(ctx, rx + 58, ry + 24, 52, 28, 6);
+    drawRoundedRect(ctx, rx + 78, ry + 32, 68, 38, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(rx + 32, ry + 14, 28, 16);
+    ctx.fillRect(rx + 42, ry + 18, 38, 22);
 
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.arc(rx + 42, ry + 56, 19, 0, Math.PI * 2);
-    ctx.arc(rx + 98, ry + 61, 13, 0, Math.PI * 2);
+    ctx.arc(rx + 56, ry + 74, 24, 0, Math.PI * 2);
+    ctx.arc(rx + 132, ry + 80, 17, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.arc(rx + 42, ry + 56, 10, 0, Math.PI * 2);
-    ctx.arc(rx + 98, ry + 61, 6, 0, Math.PI * 2);
+    ctx.arc(rx + 56, ry + 74, 12, 0, Math.PI * 2);
+    ctx.arc(rx + 132, ry + 80, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
-    drawRoundedRect(ctx, rx + 24, ry - 12, 86, 20, 10);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.95)';
+    drawRoundedRect(ctx, rx + 36, ry - 14, 108, 24, 11);
     ctx.fill();
     ctx.fillStyle = '#b91c1c';
-    ctx.font = 'bold 11px system-ui';
+    ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Traktör', rx + 67, ry + 2);
+    ctx.fillText('Traktör', rx + 90, ry + 3);
     ctx.restore();
 
+    // 4. Roadside Shop
     ctx.save();
     ctx.fillStyle = '#92400e';
     ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 3;
-    ctx.fillRect(948, 530, 12, 82);
-    ctx.fillRect(1096, 530, 12, 82);
-    drawRoundedRect(ctx, 940, 566, 176, 46, 8);
+    ctx.lineWidth = 3.5;
+    ctx.fillRect(1724, 936, 16, 106);
+    ctx.fillRect(1918, 936, 16, 106);
+    drawRoundedRect(ctx, 1714, 984, 230, 58, 10);
     ctx.fill();
     ctx.stroke();
 
     const stripes = 6;
-    const sw = 186 / stripes;
+    const sw = 244 / stripes;
     for (let s = 0; s < stripes; s++) {
       ctx.fillStyle = s % 2 === 0 ? '#dc2626' : '#fffbeb';
-      ctx.fillRect(935 + s * sw, 514, sw, 26);
+      ctx.fillRect(1707 + s * sw, 916, sw, 32);
     }
     ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(935, 514, 186, 26);
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(1707, 916, 244, 32);
 
     ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
-    drawRoundedRect(ctx, 962, 580, 132, 22, 10);
+    drawRoundedRect(ctx, 1746, 1002, 166, 26, 12);
     ctx.fill();
     ctx.fillStyle = '#78350f';
-    ctx.font = 'bold 12px system-ui';
+    ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Satış Tezgahı', 1028, 595);
+    ctx.fillText('Satış Tezgahı', 1829, 1020);
     ctx.restore();
   };
 
@@ -2077,7 +2314,7 @@ export function mountFunHayGame(
         const a = sickleTrail[i - 1];
         const b = sickleTrail[i];
         ctx.strokeStyle = `rgba(254, 240, 138, ${Math.max(0, b.life * 2.5)})`;
-        ctx.lineWidth = 10 * b.life * 2.4;
+        ctx.lineWidth = 12 * b.life * 2.4;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -2136,8 +2373,8 @@ export function mountFunHayGame(
       tractorSparkleCooldown -= dt;
       if (tractorSparkleCooldown <= 0) {
         tractorSparkleCooldown = 0.08;
-        const trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 430 : (1 - (tractorAnimT - 0.5) * 2) * 430;
-        spawnBurst(RECT_TRACTOR.x + trOffsetX + 40, RECT_TRACTOR.y + 56, '#fde047', 2);
+        const trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 1120 : (1 - (tractorAnimT - 0.5) * 2) * 1120;
+        spawnBurst(RECT_TRACTOR.x + trOffsetX + 56, RECT_TRACTOR.y + 74, '#fde047', 2);
       }
       if (tractorAnimT >= 1) {
         tractorAnimActive = false;
@@ -2170,11 +2407,11 @@ export function mountFunHayGame(
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const w = canvas.width / dpr;
-    const h = canvas.height / dpr;
-    drawBackdropFull(w, h);
+    drawBackdropFull(screenW, screenH);
 
-    ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, dpr * viewTx, dpr * viewTy);
+    const viewTx = screenW / 2 - camX * camZoom;
+    const viewTy = screenH / 2 - camY * camZoom;
+    ctx.setTransform(dpr * camZoom, 0, 0, dpr * camZoom, dpr * viewTx, dpr * viewTy);
     drawScenery(tSec);
     drawBuildings(tSec, now);
     drawPlots(tSec, now);
