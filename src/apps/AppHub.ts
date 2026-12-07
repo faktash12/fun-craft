@@ -1,4 +1,6 @@
-export type MiniAppId = 'funcraft' | 'paint' | 'piano' | 'snake' | 'calc' | 'notes';
+import { mountFunHayGame } from './FunHayGame';
+
+export type MiniAppId = 'funcraft' | 'funhay' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -25,6 +27,14 @@ const APPS: AppDef[] = [
     accent: 'linear-gradient(135deg, #16a34a, #0f766e)',
   },
   {
+    id: 'funhay',
+    title: 'Fun-Hay',
+    desc: 'Çiftlik, Tarla & Hayvan Oyunu',
+    icon: '🌾',
+    iconImg: './fun-hay-icon.svg',
+    accent: 'linear-gradient(135deg, #d97706, #b91c1c)',
+  },
+  {
     id: 'paint',
     title: 'Çizim Defteri',
     desc: 'Resim Çiz & Boya',
@@ -44,13 +54,6 @@ const APPS: AppDef[] = [
     desc: 'Elma Ye & Rekor Kır',
     icon: '🐍',
     accent: 'linear-gradient(135deg, #22c55e, #65a30d)',
-  },
-  {
-    id: 'calc',
-    title: 'Hesap Makinesi',
-    desc: 'Hızlı Matematik',
-    icon: '🧮',
-    accent: 'linear-gradient(135deg, #2563eb, #0284c7)',
   },
   {
     id: 'notes',
@@ -87,6 +90,7 @@ export interface AppHubOptions {
 export class AppHub {
   private readonly onPauseGame: (paused: boolean) => void;
   private readonly btnQuickFunCraft = document.getElementById('btn-quick-funcraft') as HTMLButtonElement;
+  private readonly btnQuickFunHay = document.getElementById('btn-quick-funhay') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
   private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
   private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
@@ -117,6 +121,10 @@ export class AppHub {
       (e.currentTarget as HTMLButtonElement).blur();
       this.switchToApp('funcraft');
     });
+    this.btnQuickFunHay.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.switchToApp('funhay');
+    });
     this.hubOverlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.hubOverlay) {
         this.setHubOpen(false);
@@ -145,6 +153,7 @@ export class AppHub {
     const shouldPause = this.hubOpen || this.activeApp !== 'funcraft';
     this.onPauseGame(shouldPause);
     this.btnQuickFunCraft.classList.toggle('hidden', this.activeApp === 'funcraft');
+    this.btnQuickFunHay.classList.toggle('hidden', this.activeApp === 'funhay');
   }
 
   private renderHubGrid(): void {
@@ -205,11 +214,18 @@ export class AppHub {
     }
 
     const def = APPS.find((a) => a.id === appId)!;
-    this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
+    if (appId === 'funhay') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
+    } else {
+      this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
+    }
     this.miniBody.innerHTML = '';
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
+      case 'funhay':
+        this.miniCleanup = mountFunHayGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+        break;
       case 'paint':
         this.mountPaint();
         break;
@@ -218,9 +234,6 @@ export class AppHub {
         break;
       case 'snake':
         this.mountSnake();
-        break;
-      case 'calc':
-        this.mountCalc();
         break;
       case 'notes':
         this.mountNotes();
@@ -386,6 +399,22 @@ export class AppHub {
     canvasWrap.appendChild(canvas);
     panel.append(toolbar, canvasWrap);
     this.miniBody.appendChild(panel);
+  }
+
+  private playSimpleChime(freq: number, dur = 0.25): void {
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.03);
   }
 
   private getAudioContext(): AudioContext | null {
@@ -782,149 +811,6 @@ export class AppHub {
       window.clearInterval(timer);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }
-
-  private mountCalc(): void {
-    let current = '0';
-    let stored: number | null = null;
-    let pendingOp: string | null = null;
-    let resetOnDigit = false;
-    let hasError = false;
-
-    const panel = document.createElement('div');
-    panel.className = 'mini-panel calc-app';
-
-    const display = document.createElement('div');
-    display.className = 'calc-display';
-    const subEl = document.createElement('div');
-    subEl.className = 'calc-sub';
-    const mainEl = document.createElement('div');
-    mainEl.className = 'calc-main';
-    display.append(subEl, mainEl);
-
-    const updateView = () => {
-      mainEl.textContent = current;
-      subEl.textContent = stored !== null && pendingOp ? `${stored} ${pendingOp}` : '';
-    };
-
-    const compute = (a: number, op: string, b: number): number | null => {
-      if (op === '+') return a + b;
-      if (op === '-') return a - b;
-      if (op === '×') return a * b;
-      if (op === '÷') return b === 0 ? null : a / b;
-      return b;
-    };
-
-    const inputDigit = (d: string) => {
-      if (hasError) {
-        current = '0';
-        hasError = false;
-      }
-      if (resetOnDigit) {
-        current = d === '.' ? '0.' : d;
-        resetOnDigit = false;
-      } else if (d === '.') {
-        if (!current.includes('.')) current += '.';
-      } else {
-        current = current === '0' ? d : current + d;
-      }
-      updateView();
-    };
-
-    const chooseOp = (op: string) => {
-      if (hasError) return;
-      const val = Number(current);
-      if (stored !== null && pendingOp && !resetOnDigit) {
-        const res = compute(stored, pendingOp, val);
-        if (res === null || !Number.isFinite(res)) {
-          current = 'Sıfıra bölünmez';
-          stored = null;
-          pendingOp = null;
-          hasError = true;
-          updateView();
-          return;
-        }
-        stored = Number(res.toFixed(8));
-        current = String(stored);
-      } else {
-        stored = val;
-      }
-      pendingOp = op;
-      resetOnDigit = true;
-      updateView();
-    };
-
-    const applyEquals = () => {
-      if (hasError || stored === null || !pendingOp) return;
-      const val = Number(current);
-      const res = compute(stored, pendingOp, val);
-      if (res === null || !Number.isFinite(res)) {
-        current = 'Sıfıra bölünmez';
-        hasError = true;
-      } else {
-        current = String(Number(res.toFixed(8)));
-      }
-      stored = null;
-      pendingOp = null;
-      resetOnDigit = true;
-      updateView();
-    };
-
-    const clearAll = () => {
-      current = '0';
-      stored = null;
-      pendingOp = null;
-      resetOnDigit = false;
-      hasError = false;
-      updateView();
-    };
-
-    const backspace = () => {
-      if (hasError || resetOnDigit) {
-        clearAll();
-        return;
-      }
-      current = current.length > 1 ? current.slice(0, -1) : '0';
-      updateView();
-    };
-
-    const grid = document.createElement('div');
-    grid.className = 'calc-grid';
-    const keys: Array<{ label: string; cls?: string; action: () => void }> = [
-      { label: 'C', cls: 'clear', action: clearAll },
-      { label: '⌫', action: backspace },
-      { label: '÷', cls: 'op', action: () => chooseOp('÷') },
-      { label: '×', cls: 'op', action: () => chooseOp('×') },
-      { label: '7', action: () => inputDigit('7') },
-      { label: '8', action: () => inputDigit('8') },
-      { label: '9', action: () => inputDigit('9') },
-      { label: '-', cls: 'op', action: () => chooseOp('-') },
-      { label: '4', action: () => inputDigit('4') },
-      { label: '5', action: () => inputDigit('5') },
-      { label: '6', action: () => inputDigit('6') },
-      { label: '+', cls: 'op', action: () => chooseOp('+') },
-      { label: '1', action: () => inputDigit('1') },
-      { label: '2', action: () => inputDigit('2') },
-      { label: '3', action: () => inputDigit('3') },
-      { label: '=', cls: 'eq', action: applyEquals },
-      { label: '0', action: () => inputDigit('0') },
-      { label: '.', action: () => inputDigit('.') },
-    ];
-
-    for (const k of keys) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `calc-btn${k.cls ? ` ${k.cls}` : ''}`;
-      btn.textContent = k.label;
-      if (k.label === '0') btn.style.gridColumn = 'span 2';
-      if (k.label === '=') btn.style.gridRow = 'span 2';
-      btn.addEventListener('click', k.action);
-      grid.appendChild(btn);
-    }
-
-    updateView();
-    panel.append(display, grid);
-    this.miniBody.appendChild(panel);
   }
 
   private mountNotes(): void {
