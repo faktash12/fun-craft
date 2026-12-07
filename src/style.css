@@ -1408,6 +1408,22 @@ body,
   padding: 12px 16px 16px;
 }
 
+#mini-app-stage.funhay-fullscreen {
+  padding: 0;
+  background: #7dd3fc;
+}
+
+#mini-app-stage.funhay-fullscreen .mini-app-header {
+  display: none;
+}
+
+#mini-app-stage.funhay-fullscreen #mini-app-body {
+  position: relative;
+  overflow: hidden;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
 .mini-app-header {
   display: flex;
   align-items: center;
@@ -1804,310 +1820,355 @@ body,
   cursor: pointer;
 }
 
-/* ===== Fun-Hay Çiftlik Oyunu ===== */
-.fh-app {
-  width: min(1080px, 97vw);
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: #ffffff;
-}
-
-.fh-hud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: linear-gradient(135deg, rgba(120, 53, 15, 0.9), rgba(20, 83, 45, 0.9));
-  border: 2px solid rgba(253, 224, 71, 0.55);
-  border-radius: 16px;
-  padding: 10px 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.fh-hud-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.fh-pill {
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.fh-pill-gold {
-  background: rgba(250, 204, 21, 0.22);
-  border: 1px solid #facc15;
-  color: #fef08a;
-}
-
-.fh-pill-xp {
-  background: rgba(56, 189, 248, 0.22);
-  border: 1px solid #38bdf8;
-  color: #e0f2fe;
-}
-
-#funhay-toast {
-  flex: 1;
-  min-width: 200px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 800;
-  color: #fef9c3;
-}
-
-.fh-layout {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 12px;
-  align-items: start;
-}
-
-@media (max-width: 860px) {
-  .fh-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.fh-col {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.fh-card {
-  background: rgba(15, 23, 42, 0.92);
-  border: 2px solid rgba(250, 204, 21, 0.32);
-  border-radius: 16px;
-  padding: 12px 14px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-}
-
-.fh-card h4 {
-  font-size: 15px;
-  font-weight: 900;
-  color: #fef08a;
-  margin-bottom: 10px;
-}
-
-.fh-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.fh-card-head h4 {
-  margin-bottom: 0;
-}
-
-.fh-inline-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.fh-gold-btn {
-  background: linear-gradient(135deg, #d97706, #b45309);
-  border-color: #fbbf24;
-  color: #fef9c3;
-}
-
-.fh-seed-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.fh-seed-btn {
-  border: 1px solid #475569;
-  border-radius: 10px;
-  background: #1e293b;
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-
-.fh-seed-btn.active {
-  background: #16a34a;
-  border-color: #86efac;
-  color: #ffffff;
-}
-
-.fh-plot-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.fh-plot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 10px 6px 8px;
-  border-radius: 12px;
-  border: 2px solid #78350f;
-  background: linear-gradient(165deg, #713f12, #451a03);
-  color: #fef3c7;
-  cursor: pointer;
-  min-height: 78px;
-  transition: transform 0.1s ease, border-color 0.15s ease;
-}
-
-.fh-plot:hover {
-  transform: translateY(-1px);
-  border-color: #facc15;
-}
-
-.fh-plot.growing {
-  background: linear-gradient(165deg, #166534, #14532d);
-  border-color: #4ade80;
-}
-
-.fh-plot.ready {
-  background: linear-gradient(165deg, #ca8a04, #854d0e);
-  border-color: #fef08a;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
-}
-
-.fh-plot-icon {
-  font-size: 24px;
-  line-height: 1;
-}
-
-.fh-plot-label {
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.fh-bar {
+/* ===== Fun-Hay (Hay Day Esintili Güneşli Çiftlik) ===== */
+.fh-stage {
+  position: relative;
   width: 100%;
-  height: 5px;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 35%, #84cc16 55%, #4d7c0f 100%);
+  user-select: none;
+}
+
+.fh-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.fh-top-hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 290px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.fh-top-hud > * {
+  pointer-events: auto;
+}
+
+.fh-star-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #fffbeb, #fde68a);
+  border: 3px solid #92400e;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.65);
+  padding: 4px 12px 4px 6px;
+  box-shadow: 0 4px 12px rgba(120, 53, 15, 0.35);
+}
+
+.fh-star-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  border: 2px solid #fef08a;
+  color: #fef08a;
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.fh-xp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fh-xp-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: #78350f;
+}
+
+.fh-xp-bar {
+  width: 74px;
+  height: 7px;
+  border-radius: 999px;
+  background: #d97706;
+  border: 1px solid #78350f;
   overflow: hidden;
 }
 
-.fh-bar-fill {
+.fh-xp-fill {
   height: 100%;
   width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #4ade80, #fde047);
-  transition: width 0.2s linear;
+  background: linear-gradient(90deg, #4ade80, #facc15);
+  transition: width 0.2s ease;
 }
 
-.fh-animals-list,
-.fh-orders-list {
+.fh-res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #fffbeb, #fef3c7);
+  border: 3px solid #92400e;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #78350f;
+  box-shadow: 0 4px 12px rgba(120, 53, 15, 0.32);
+}
+
+.fh-wood-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #d97706, #92400e);
+  border: 2px solid #fef3c7;
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fffbeb;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(120, 53, 15, 0.35);
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.fh-wood-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.fh-toast {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fffbeb, #fef3c7);
+  border: 3px solid #b45309;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #78350f;
+  box-shadow: 0 6px 18px rgba(120, 53, 15, 0.35);
+  pointer-events: none;
+  z-index: 6;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.fh-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.96), rgba(253, 230, 138, 0.96));
+  border: 3px solid #92400e;
+  border-radius: 20px;
+  padding: 8px 12px;
+  box-shadow: 0 8px 26px rgba(69, 26, 3, 0.42);
+  z-index: 6;
+  max-width: 96vw;
+}
+
+.fh-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #fffbeb, #fde68a);
+  border: 2px solid #b45309;
+  border-radius: 13px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #78350f;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.fh-tool-btn:hover {
+  transform: translateY(-2px);
+}
+
+.fh-tool-btn.active {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-color: #14532d;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.45);
+}
+
+.fh-tool-btn.tractor-btn {
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  border-color: #fef08a;
+  color: #fffbeb;
+}
+
+.fh-tool-btn.plant-all-btn {
+  background: linear-gradient(180deg, #facc15, #eab308);
+  border-color: #78350f;
+  color: #451a03;
+}
+
+.fh-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(69, 26, 3, 0.42);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 12;
+  padding: 16px;
+}
+
+.fh-modal-card {
+  width: min(680px, 94vw);
+  max-height: 82vh;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border: 4px solid #92400e;
+  border-radius: 22px;
+  box-shadow: 0 18px 42px rgba(69, 26, 3, 0.5);
+  color: #78350f;
+  overflow: hidden;
 }
 
-.fh-bakery-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.fh-animal-card,
-.fh-bakery-card,
-.fh-order-card {
+.fh-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid #475569;
-  border-radius: 12px;
-  padding: 9px 10px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, #b45309, #92400e);
+  color: #fffbeb;
+  border-bottom: 3px solid #78350f;
 }
 
-.fh-bakery-card {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.fh-order-card.ready {
-  border-color: #4ade80;
-  background: rgba(20, 83, 45, 0.45);
-}
-
-.fh-animal-info,
-.fh-order-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.fh-animal-title,
-.fh-order-who {
-  font-size: 13px;
+.fh-modal-header h3 {
+  font-size: 18px;
   font-weight: 900;
+}
+
+.fh-modal-close {
+  border: 2px solid #fef3c7;
+  border-radius: 10px;
+  background: #dc2626;
   color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 4px 10px;
+  cursor: pointer;
 }
 
-.fh-animal-sub,
-.fh-order-req {
-  font-size: 11px;
-  color: #cbd5e1;
-  font-weight: 700;
-}
-
-.fh-order-reward {
-  font-size: 11px;
-  font-weight: 800;
-  color: #fde047;
-}
-
-.fh-action-btn {
-  white-space: nowrap;
-}
-
-.fh-order-actions {
-  display: flex;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.fh-barn-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-
-@media (max-width: 520px) {
-  .fh-barn-grid,
-  .fh-bakery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.fh-barn-item {
+.fh-modal-body {
+  padding: 14px 16px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 7px 8px;
+  gap: 10px;
 }
 
-.fh-barn-name {
+.fh-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+
+.fh-crate-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 3px 10px rgba(146, 64, 14, 0.14);
+}
+
+.fh-crate-card.ready {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+
+.fh-crate-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: #78350f;
+}
+
+.fh-crate-sub {
   font-size: 12px;
-  font-weight: 800;
-  color: #f8fafc;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.fh-btn-green {
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.fh-btn-green:disabled,
+.fh-btn-amber:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fh-btn-amber {
+  border: 2px solid #78350f;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #facc15, #d97706);
+  color: #451a03;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.fh-btn-blue {
+  border: 2px solid #1e3a8a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.fh-btn-red {
+  border: 2px solid #7f1d1d;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ef4444, #dc2626);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.fh-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(180, 83, 9, 0.3);
 }

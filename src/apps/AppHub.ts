@@ -208,6 +208,7 @@ export class AppHub {
 
     if (appId === 'funcraft') {
       this.miniBody.innerHTML = '';
+      this.miniStage.classList.remove('funhay-fullscreen');
       this.miniStage.classList.add('hidden');
       this.syncPauseState();
       return;
@@ -220,6 +221,7 @@ export class AppHub {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
     this.miniBody.innerHTML = '';
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {

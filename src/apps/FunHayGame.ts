@@ -1,7 +1,9 @@
 export type CropId = 'wheat' | 'corn' | 'carrot' | 'strawberry';
-export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cake';
+export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cornbread' | 'cake';
 export type AnimalId = 'chicken' | 'cow' | 'sheep';
-export type BakeryId = 'bread' | 'cake';
+export type BakeryId = 'bread' | 'cornbread' | 'cake';
+export type FarmTool = 'sickle' | CropId;
+export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | null;
 
 interface GoodMeta {
   id: GoodId;
@@ -65,9 +67,10 @@ interface FarmOrder {
 
 interface FunHaySaveState {
   coins: number;
+  diamonds: number;
   xp: number;
   level: number;
-  selectedSeed: CropId;
+  activeTool: FarmTool;
   barn: Record<GoodId, number>;
   plots: PlotState[];
   animals: Record<AnimalId, TimedSlotState>;
@@ -75,7 +78,35 @@ interface FunHaySaveState {
   orders: FarmOrder[];
 }
 
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+  text?: string;
+}
+
+interface TrailPoint {
+  x: number;
+  y: number;
+  life: number;
+}
+
+interface HitRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 const SAVE_KEY = 'funhay_save_v1';
+const VW = 1200;
+const VH = 720;
+const PLOT_COUNT = 15;
 
 const CROPS: CropDef[] = [
   { id: 'wheat', name: 'Buğday', emoji: '🌾', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
@@ -93,10 +124,22 @@ const GOODS: Record<GoodId, GoodMeta> = {
   milk: { id: 'milk', name: 'Süt', emoji: '🥛', sellPrice: 32 },
   wool: { id: 'wool', name: 'Yün', emoji: '🧶', sellPrice: 50 },
   bread: { id: 'bread', name: 'Ekmek', emoji: '🍞', sellPrice: 24 },
-  cake: { id: 'cake', name: 'Pasta', emoji: '🍰', sellPrice: 110 },
+  cornbread: { id: 'cornbread', name: 'Mısır Ekmeği', emoji: '🫓', sellPrice: 36 },
+  cake: { id: 'cake', name: 'Çilekli Pasta', emoji: '🍰', sellPrice: 110 },
 };
 
-const ALL_GOOD_IDS: GoodId[] = ['wheat', 'corn', 'carrot', 'strawberry', 'egg', 'milk', 'wool', 'bread', 'cake'];
+const ALL_GOOD_IDS: GoodId[] = [
+  'wheat',
+  'corn',
+  'carrot',
+  'strawberry',
+  'egg',
+  'milk',
+  'wool',
+  'bread',
+  'cornbread',
+  'cake',
+];
 
 const ANIMALS: AnimalDef[] = [
   {
@@ -113,7 +156,7 @@ const ANIMALS: AnimalDef[] = [
   },
   {
     id: 'cow',
-    title: 'İnek Ahırı',
+    title: 'İnek Çayırı',
     emoji: '🐄',
     unlockCost: 60,
     feedGood: 'corn',
@@ -140,13 +183,23 @@ const ANIMALS: AnimalDef[] = [
 const BAKERY_ITEMS: BakeryDef[] = [
   {
     id: 'bread',
-    title: 'Ekmek Pişir',
+    title: 'Ekmek',
     emoji: '🍞',
     ingredients: { wheat: 2 },
     productGood: 'bread',
     yieldCount: 1,
     durationMs: 5000,
     xp: 12,
+  },
+  {
+    id: 'cornbread',
+    title: 'Mısır Ekmeği',
+    emoji: '🫓',
+    ingredients: { corn: 2 },
+    productGood: 'cornbread',
+    yieldCount: 1,
+    durationMs: 6000,
+    xp: 18,
   },
   {
     id: 'cake',
@@ -162,6 +215,21 @@ const BAKERY_ITEMS: BakeryDef[] = [
 
 const CUSTOMERS = ['👩‍🌾 Ayşe Teyze', '🧑‍🍳 Usta Mehmet', '🧒 Ali', '👵 Zeynep Nine', '🧑‍🌾 Köylü Hasan', '🧁 Pastacı Ece'];
 
+// Clickable landmark bounding boxes in virtual 1200x720 farm space
+const RECT_BARN: HitRect = { x: 75, y: 120, w: 190, h: 145 };
+const RECT_HOUSE: HitRect = { x: 295, y: 118, w: 170, h: 140 };
+const RECT_BAKERY: HitRect = { x: 505, y: 138, w: 165, h: 130 };
+const RECT_ORDER_BOARD: HitRect = { x: 95, y: 508, w: 110, h: 90 };
+const RECT_TRUCK: HitRect = { x: 225, y: 542, w: 165, h: 84 };
+const RECT_TRACTOR: HitRect = { x: 445, y: 545, w: 130, h: 83 };
+const RECT_SHOP: HitRect = { x: 930, y: 510, w: 195, h: 108 };
+
+const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
+  chicken: { x: 685, y: 300, w: 445, h: 72 },
+  cow: { x: 685, y: 380, w: 445, h: 72 },
+  sheep: { x: 685, y: 460, w: 445, h: 75 },
+};
+
 function xpNeedForLevel(level: number): number {
   return level * 40;
 }
@@ -170,17 +238,31 @@ function getCropDef(id: CropId): CropDef {
   return CROPS.find((c) => c.id === id) ?? CROPS[0];
 }
 
+function hitTest(r: HitRect, x: number, y: number): boolean {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+function getPlotRect(idx: number): HitRect {
+  const col = idx % 5;
+  const row = Math.floor(idx / 5);
+  return {
+    x: 84 + col * 112,
+    y: 298 + row * 71,
+    w: 102,
+    h: 62,
+  };
+}
+
 function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
-  const pool: GoodId[] = ['wheat', 'corn', 'egg', 'bread', 'carrot'];
+  const pool: GoodId[] = ['wheat', 'corn', 'egg', 'bread', 'cornbread', 'carrot'];
   if (state.animals.cow.unlocked) {
     pool.push('milk', 'strawberry', 'cake');
   }
   if (state.animals.sheep.unlocked) {
     pool.push('wool');
   }
-  const idx = Math.floor(Math.random() * pool.length);
-  const item = pool[idx];
-  const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + (Math.floor(Math.random() * 2));
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
   const baseVal = GOODS[item].sellPrice * qty;
   return {
     id: `${Date.now()}-${seedOffset}-${Math.floor(Math.random() * 9999)}`,
@@ -195,9 +277,10 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
 function createDefaultState(): FunHaySaveState {
   const state: FunHaySaveState = {
     coins: 120,
+    diamonds: 5,
     xp: 0,
     level: 1,
-    selectedSeed: 'wheat',
+    activeTool: 'wheat',
     barn: {
       wheat: 4,
       corn: 0,
@@ -207,9 +290,10 @@ function createDefaultState(): FunHaySaveState {
       milk: 0,
       wool: 0,
       bread: 0,
+      cornbread: 0,
       cake: 0,
     },
-    plots: Array.from({ length: 12 }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
+    plots: Array.from({ length: PLOT_COUNT }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
     animals: {
       chicken: { unlocked: true, startedAt: 0, readyAt: 0 },
       cow: { unlocked: false, startedAt: 0, readyAt: 0 },
@@ -217,6 +301,7 @@ function createDefaultState(): FunHaySaveState {
     },
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
+      cornbread: { startedAt: 0, readyAt: 0 },
       cake: { startedAt: 0, readyAt: 0 },
     },
     orders: [],
@@ -231,13 +316,34 @@ function loadState(): FunHaySaveState {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw) as Partial<FunHaySaveState>;
     const def = createDefaultState();
+
+    const rawPlots = Array.isArray(parsed.plots) ? parsed.plots : [];
+    const plots: PlotState[] = Array.from({ length: PLOT_COUNT }, (_, i) => {
+      const p = rawPlots[i];
+      if (p && typeof p === 'object') {
+        return {
+          crop: (p as PlotState).crop ?? null,
+          plantedAt: Number((p as PlotState).plantedAt) || 0,
+          readyAt: Number((p as PlotState).readyAt) || 0,
+        };
+      }
+      return { crop: null, plantedAt: 0, readyAt: 0 };
+    });
+
+    const parsedTool = (parsed as { selectedSeed?: CropId }).selectedSeed ?? parsed.activeTool;
+    const validTool: FarmTool =
+      parsedTool === 'sickle' || parsedTool === 'wheat' || parsedTool === 'corn' || parsedTool === 'carrot' || parsedTool === 'strawberry'
+        ? parsedTool
+        : def.activeTool;
+
     return {
       coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
+      diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
       level: typeof parsed.level === 'number' ? parsed.level : def.level,
-      selectedSeed: parsed.selectedSeed ?? def.selectedSeed,
+      activeTool: validTool,
       barn: { ...def.barn, ...(parsed.barn ?? {}) },
-      plots: Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots,
+      plots,
       animals: {
         chicken: parsed.animals?.chicken ?? def.animals.chicken,
         cow: parsed.animals?.cow ?? def.animals.cow,
@@ -245,6 +351,7 @@ function loadState(): FunHaySaveState {
       },
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
+        cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
         cake: parsed.bakery?.cake ?? def.bakery.cake,
       },
       orders: Array.isArray(parsed.orders) && parsed.orders.length === 3 ? parsed.orders : def.orders,
@@ -262,125 +369,211 @@ function saveState(state: FunHaySaveState): void {
   }
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
 /**
- * Mounts the Hay Day-inspired Fun-Hay farm mini-game inside `container` and returns a cleanup callback.
+ * Mounts the full-screen Hay Day-inspired Fun-Hay farm world inside `container`.
  */
 export function mountFunHayGame(
   container: HTMLElement,
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
   let state = loadState();
+  let openModal: ModalKind = null;
   let resetConfirmUntil = 0;
 
-  const root = document.createElement('div');
-  root.className = 'fh-app';
+  let truckAnimT = 0;
+  let truckAnimActive = false;
+  let tractorAnimT = 0;
+  let tractorAnimActive = false;
+  let tractorSparkleCooldown = 0;
 
-  // Top HUD bar
-  const hud = document.createElement('div');
-  hud.className = 'fh-hud';
-  const hudStats = document.createElement('div');
-  hudStats.className = 'fh-hud-stats';
-  const coinPill = document.createElement('span');
-  coinPill.className = 'fh-pill fh-pill-gold';
-  const levelPill = document.createElement('span');
-  levelPill.className = 'fh-pill fh-pill-xp';
-  hudStats.append(coinPill, levelPill);
+  const particles: Particle[] = [];
+  const sickleTrail: TrailPoint[] = [];
+
+  const stage = document.createElement('div');
+  stage.className = 'fh-stage';
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'fh-canvas';
+  const ctx = canvas.getContext('2d')!;
+
+  const topHud = document.createElement('div');
+  topHud.className = 'fh-top-hud';
+
+  const starBadge = document.createElement('div');
+  starBadge.className = 'fh-star-badge';
+  const starCircle = document.createElement('div');
+  starCircle.className = 'fh-star-circle';
+  const xpCol = document.createElement('div');
+  xpCol.className = 'fh-xp-col';
+  const xpLabel = document.createElement('div');
+  xpLabel.className = 'fh-xp-label';
+  const xpBar = document.createElement('div');
+  xpBar.className = 'fh-xp-bar';
+  const xpFill = document.createElement('div');
+  xpFill.className = 'fh-xp-fill';
+  xpBar.appendChild(xpFill);
+  xpCol.append(xpLabel, xpBar);
+  starBadge.append(starCircle, xpCol);
+
+  const coinPill = document.createElement('div');
+  coinPill.className = 'fh-res-pill';
+  const diamondPill = document.createElement('div');
+  diamondPill.className = 'fh-res-pill';
+
+  const mkHudBtn = (label: string, modal: ModalKind) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fh-wood-btn';
+    b.textContent = label;
+    b.addEventListener('click', () => showModal(modal));
+    return b;
+  };
+
+  topHud.append(
+    starBadge,
+    coinPill,
+    diamondPill,
+    mkHudBtn('🧺 Ambar', 'barn'),
+    mkHudBtn('📋 Siparişler', 'orders'),
+    mkHudBtn('🍞 Fırın', 'bakery'),
+    mkHudBtn('🏪 Tezgah', 'shop'),
+  );
 
   const toastEl = document.createElement('div');
-  toastEl.id = 'funhay-toast';
-  toastEl.textContent = '🌾 Çiftliğine hoş geldin! Tarlaya tohum ek ve hayvanlarını besle!';
+  toastEl.className = 'fh-toast';
+  toastEl.textContent = '🚜 Çiftliğine hoş geldin! Tarlaya dokunup sürükleyerek ek ve Orak ile biç!';
 
-  const resetBtn = document.createElement('button');
-  resetBtn.type = 'button';
-  resetBtn.className = 'mini-btn danger';
-  resetBtn.textContent = '🔄 Çiftliği Sıfırla';
+  const dock = document.createElement('div');
+  dock.className = 'fh-dock';
+  const toolBtns = new Map<FarmTool, HTMLButtonElement>();
 
-  hud.append(hudStats, toastEl, resetBtn);
+  const mkToolBtn = (tool: FarmTool, label: string) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fh-tool-btn';
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      state.activeTool = tool;
+      saveState(state);
+      syncHud();
+    });
+    toolBtns.set(tool, btn);
+    dock.appendChild(btn);
+  };
 
-  // Main 2-column content grid
-  const layout = document.createElement('div');
-  layout.className = 'fh-layout';
+  mkToolBtn('sickle', '🌙 Orak (Biç)');
+  for (const c of CROPS) {
+    const costLabel = c.seedCost === 0 ? 'Ücretsiz' : `${c.seedCost}🪙`;
+    mkToolBtn(c.id, `${c.emoji} ${c.name} (${costLabel})`);
+  }
 
-  const leftCol = document.createElement('div');
-  leftCol.className = 'fh-col';
-
-  const rightCol = document.createElement('div');
-  rightCol.className = 'fh-col';
-
-  // --- Section 1: Tarlalar ---
-  const fieldsCard = document.createElement('div');
-  fieldsCard.className = 'fh-card';
-
-  const fieldsHeader = document.createElement('div');
-  fieldsHeader.className = 'fh-card-head';
-  const fieldsTitle = document.createElement('h4');
-  fieldsTitle.textContent = '🌱 Tarlalar (12 Parsel)';
-  const fieldActions = document.createElement('div');
-  fieldActions.className = 'fh-inline-actions';
   const plantAllBtn = document.createElement('button');
   plantAllBtn.type = 'button';
-  plantAllBtn.className = 'mini-btn primary';
+  plantAllBtn.className = 'fh-tool-btn plant-all-btn';
   plantAllBtn.textContent = '🌱 Hepsini Ek';
-  const harvestAllBtn = document.createElement('button');
-  harvestAllBtn.type = 'button';
-  harvestAllBtn.className = 'mini-btn fh-gold-btn';
-  harvestAllBtn.textContent = '✨ Hepsini Topla';
-  fieldActions.append(plantAllBtn, harvestAllBtn);
-  fieldsHeader.append(fieldsTitle, fieldActions);
 
-  const seedRow = document.createElement('div');
-  seedRow.className = 'fh-seed-row';
+  const tractorBtn = document.createElement('button');
+  tractorBtn.type = 'button';
+  tractorBtn.className = 'fh-tool-btn tractor-btn';
+  tractorBtn.textContent = '🚜 Traktör';
 
-  const plotGrid = document.createElement('div');
-  plotGrid.className = 'fh-plot-grid';
+  dock.append(plantAllBtn, tractorBtn);
 
-  fieldsCard.append(fieldsHeader, seedRow, plotGrid);
+  const modalBackdrop = document.createElement('div');
+  modalBackdrop.className = 'fh-modal-backdrop hidden';
+  const modalCard = document.createElement('div');
+  modalCard.className = 'fh-modal-card';
+  const modalHeader = document.createElement('div');
+  modalHeader.className = 'fh-modal-header';
+  const modalTitle = document.createElement('h3');
+  const modalClose = document.createElement('button');
+  modalClose.type = 'button';
+  modalClose.className = 'fh-modal-close';
+  modalClose.textContent = '✖';
+  modalHeader.append(modalTitle, modalClose);
+  const modalBody = document.createElement('div');
+  modalBody.className = 'fh-modal-body';
+  modalCard.append(modalHeader, modalBody);
+  modalBackdrop.appendChild(modalCard);
 
-  // --- Section 2: Fırın ---
-  const bakeryCard = document.createElement('div');
-  bakeryCard.className = 'fh-card';
-  const bakeryTitle = document.createElement('h4');
-  bakeryTitle.textContent = '🍞 Köy Fırını';
-  const bakeryRow = document.createElement('div');
-  bakeryRow.className = 'fh-bakery-grid';
-  bakeryCard.append(bakeryTitle, bakeryRow);
+  modalClose.addEventListener('click', () => showModal(null));
+  modalBackdrop.addEventListener('pointerdown', (e) => {
+    if (e.target === modalBackdrop) showModal(null);
+  });
 
-  leftCol.append(fieldsCard, bakeryCard);
+  stage.append(canvas, topHud, toastEl, dock, modalBackdrop);
+  container.appendChild(stage);
 
-  // --- Section 3: Hayvan Ağılları ---
-  const animalsCard = document.createElement('div');
-  animalsCard.className = 'fh-card';
-  const animalsTitle = document.createElement('h4');
-  animalsTitle.textContent = '🐄 Hayvan Ağılları';
-  const animalsList = document.createElement('div');
-  animalsList.className = 'fh-animals-list';
-  animalsCard.append(animalsTitle, animalsList);
+  let viewScale = 1;
+  let viewTx = 0;
+  let viewTy = 0;
+  let dpr = 1;
 
-  // --- Section 4: Sipariş Kamyonu ---
-  const ordersCard = document.createElement('div');
-  ordersCard.className = 'fh-card';
-  const ordersTitle = document.createElement('h4');
-  ordersTitle.textContent = '🚚 Sipariş Kamyonu';
-  const ordersList = document.createElement('div');
-  ordersList.className = 'fh-orders-list';
-  ordersCard.append(ordersTitle, ordersList);
+  const resizeCanvas = () => {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    viewScale = Math.min(rect.width / VW, rect.height / VH);
+    viewTx = (rect.width - VW * viewScale) / 2;
+    viewTy = (rect.height - VH * viewScale) / 2;
+  };
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
 
-  // --- Section 5: Ambar & Pazar ---
-  const barnCard = document.createElement('div');
-  barnCard.className = 'fh-card';
-  const barnTitle = document.createElement('h4');
-  barnTitle.textContent = '🏪 Ambar & Hızlı Sat';
-  const barnGrid = document.createElement('div');
-  barnGrid.className = 'fh-barn-grid';
-  barnCard.append(barnTitle, barnGrid);
-
-  rightCol.append(animalsCard, ordersCard, barnCard);
-  layout.append(leftCol, rightCol);
-  root.append(hud, layout);
-  container.appendChild(root);
+  const clientToVirtual = (clientX: number, clientY: number): [number, number] => {
+    const rect = canvas.getBoundingClientRect();
+    return [
+      (clientX - rect.left - viewTx) / viewScale,
+      (clientY - rect.top - viewTy) / viewScale,
+    ];
+  };
 
   const showToast = (msg: string) => {
     toastEl.textContent = msg;
+  };
+
+  const spawnBurst = (x: number, y: number, color: string, count: number, floatText?: string) => {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 45 + Math.random() * 95;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        life: 0.75 + Math.random() * 0.3,
+        maxLife: 1.0,
+        size: 4 + Math.random() * 4,
+        color,
+      });
+    }
+    if (floatText) {
+      particles.push({
+        x,
+        y: y - 10,
+        vx: 0,
+        vy: -55,
+        life: 1.25,
+        maxLife: 1.25,
+        size: 18,
+        color,
+        text: floatText,
+      });
+    }
   };
 
   const addXp = (amount: number) => {
@@ -388,49 +581,32 @@ export function mountFunHayGame(
     while (state.xp >= xpNeedForLevel(state.level)) {
       state.xp -= xpNeedForLevel(state.level);
       state.level += 1;
-      state.coins += 25;
+      state.coins += 30;
+      state.diamonds += 1;
       playNote(587.33, 0.35);
-      showToast(`🎉 Seviye ${state.level} oldun! +25 🪙 hediye kazandın!`);
+      spawnBurst(150, 90, '#facc15', 14, `⭐ Seviye ${state.level}! +30🪙 +1💎`);
+      showToast(`🎉 Tebrikler! Seviye ${state.level} oldun! +30 🪙 ve +1 💎 kazandın!`);
     }
   };
 
-  // DOM element caches so tick timers update cleanly without recreating clickable buttons
-  const plotNodes: Array<{
-    btn: HTMLButtonElement;
-    iconEl: HTMLSpanElement;
-    labelEl: HTMLSpanElement;
-    fillEl: HTMLDivElement;
-    lastStage: string;
-  }> = [];
+  const syncHud = () => {
+    const need = xpNeedForLevel(state.level);
+    starCircle.textContent = String(state.level);
+    xpLabel.textContent = `XP ${state.xp}/${need}`;
+    xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
+    coinPill.textContent = `🪙 ${state.coins}`;
+    diamondPill.textContent = `💎 ${state.diamonds}`;
+    for (const [tool, btn] of toolBtns) {
+      btn.classList.toggle('active', state.activeTool === tool);
+    }
+  };
 
-  for (let i = 0; i < 12; i++) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fh-plot';
-    const iconEl = document.createElement('span');
-    iconEl.className = 'fh-plot-icon';
-    const labelEl = document.createElement('span');
-    labelEl.className = 'fh-plot-label';
-    const bar = document.createElement('div');
-    bar.className = 'fh-bar';
-    const fillEl = document.createElement('div');
-    fillEl.className = 'fh-bar-fill';
-    bar.appendChild(fillEl);
-    btn.append(iconEl, labelEl, bar);
-    btn.addEventListener('click', () => handlePlotClick(i));
-    plotGrid.appendChild(btn);
-    plotNodes.push({ btn, iconEl, labelEl, fillEl, lastStage: '' });
-  }
-
-  const animalTimerRefs = new Map<AnimalId, { btn: HTMLButtonElement; statusEl: HTMLDivElement; fillEl: HTMLDivElement; lastStage: string }>();
-  const bakeryTimerRefs = new Map<BakeryId, { btn: HTMLButtonElement; statusEl: HTMLDivElement; fillEl: HTMLDivElement; lastStage: string }>();
-
-  const plantPlot = (idx: number, quiet = false): boolean => {
+  const plantPlot = (idx: number, seedId: CropId, quiet = false): boolean => {
     const plot = state.plots[idx];
     if (plot.crop !== null) return false;
-    const def = getCropDef(state.selectedSeed);
+    const def = getCropDef(seedId);
     if (state.coins < def.seedCost) {
-      if (!quiet) showToast(`🪙 ${def.name} tohumu için ${def.seedCost} Altın gerekli!`);
+      if (!quiet) showToast(`🪙 ${def.name} tohumu için ${def.seedCost} Altın gerekiyor!`);
       return false;
     }
     state.coins -= def.seedCost;
@@ -438,10 +614,13 @@ export function mountFunHayGame(
     plot.crop = def.id;
     plot.plantedAt = now;
     plot.readyAt = now + def.growMs;
+    const r = getPlotRect(idx);
+    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#4ade80', 6);
     if (!quiet) {
-      playNote(392.0, 0.14);
+      playNote(392.0, 0.12);
       showToast(`${def.emoji} ${def.name} ekildi!`);
     }
+    syncHud();
     return true;
   };
 
@@ -455,474 +634,1204 @@ export function mountFunHayGame(
     plot.crop = null;
     plot.plantedAt = 0;
     plot.readyAt = 0;
+    const r = getPlotRect(idx);
+    spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#fde047', 8, `+${def.yieldCount} ${def.emoji}`);
     if (!quiet) {
-      playNote(523.25, 0.2);
-      showToast(`${def.emoji} +${def.yieldCount} ${def.name} hasat edildi!`);
+      playNote(523.25, 0.18);
+      showToast(`${def.emoji} +${def.yieldCount} ${def.name} toplandı!`);
     }
+    syncHud();
     return true;
   };
 
-  const handlePlotClick = (idx: number) => {
-    const plot = state.plots[idx];
-    if (!plot.crop) {
-      if (plantPlot(idx)) {
-        saveState(state);
-        renderAll();
-      }
-      return;
+  const triggerTractorSweep = () => {
+    if (!tractorAnimActive) {
+      tractorAnimActive = true;
+      tractorAnimT = 0;
     }
-    if (Date.now() >= plot.readyAt) {
-      if (harvestPlot(idx)) {
-        saveState(state);
-        renderAll();
-      }
-      return;
-    }
-    const rem = Math.ceil((plot.readyAt - Date.now()) / 1000);
-    const def = getCropDef(plot.crop);
-    showToast(`${def.emoji} ${def.name} büyüyor... ${rem} sn kaldı!`);
-  };
-
-  plantAllBtn.addEventListener('click', () => {
-    let planted = 0;
-    for (let i = 0; i < state.plots.length; i++) {
-      if (plantPlot(i, true)) planted++;
-    }
-    if (planted > 0) {
-      playNote(440.0, 0.18);
-      const def = getCropDef(state.selectedSeed);
-      showToast(`${def.emoji} ${planted} tarlaya ${def.name} ekildi!`);
-      saveState(state);
-      renderAll();
-    } else {
-      showToast('🌱 Boş tarla yok veya altın yetersiz!');
-    }
-  });
-
-  harvestAllBtn.addEventListener('click', () => {
     let harvested = 0;
     for (let i = 0; i < state.plots.length; i++) {
       if (harvestPlot(i, true)) harvested++;
     }
+    playNote(220.0, 0.14);
+    window.setTimeout(() => playNote(329.63, 0.18), 90);
     if (harvested > 0) {
-      playNote(659.25, 0.25);
-      showToast(`✨ ${harvested} tarladan ürün toplandı!`);
       saveState(state);
-      renderAll();
+      showToast(`🚜 Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`);
     } else {
-      showToast('🌾 Henüz hasada hazır ürün yok!');
+      showToast('🚜 Düt düüt! Traktör gezintiye çıktı (henüz olgun ürün yok).');
+    }
+  };
+
+  plantAllBtn.addEventListener('click', () => {
+    const seedId: CropId = state.activeTool === 'sickle' ? 'wheat' : state.activeTool;
+    let planted = 0;
+    for (let i = 0; i < state.plots.length; i++) {
+      if (plantPlot(i, seedId, true)) planted++;
+    }
+    if (planted > 0) {
+      playNote(440.0, 0.18);
+      saveState(state);
+      const def = getCropDef(seedId);
+      showToast(`🌱 ${planted} tarlaya ${def.emoji} ${def.name} ekildi!`);
+    } else {
+      showToast('🌱 Boş tarla yok veya yeterli altın yok!');
     }
   });
 
-  resetBtn.addEventListener('click', () => {
+  tractorBtn.addEventListener('click', triggerTractorSweep);
+
+  const handleAnimalTap = (id: AnimalId) => {
+    const def = ANIMALS.find((a) => a.id === id)!;
+    const slot = state.animals[id];
+    const r = ANIMAL_RECTS[id];
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
     const now = Date.now();
-    if (now > resetConfirmUntil) {
-      resetConfirmUntil = now + 3500;
-      resetBtn.textContent = '⚠️ Emin misin? Tekrar bas';
-      window.setTimeout(() => {
-        if (Date.now() > resetConfirmUntil) {
-          resetBtn.textContent = '🔄 Çiftliği Sıfırla';
-        }
-      }, 3600);
+
+    if (!slot.unlocked) {
+      if (state.coins < def.unlockCost) {
+        showToast(`🪙 ${def.title} açmak için ${def.unlockCost} Altın biriktir!`);
+        return;
+      }
+      state.coins -= def.unlockCost;
+      slot.unlocked = true;
+      playNote(523.25, 0.24);
+      spawnBurst(cx, cy, '#facc15', 14, `${def.emoji} Açıldı!`);
+      showToast(`🎉 ${def.title} çiftliğine eklendi!`);
+      saveState(state);
+      syncHud();
       return;
     }
-    resetConfirmUntil = 0;
-    resetBtn.textContent = '🔄 Çiftliği Sıfırla';
-    state = createDefaultState();
-    saveState(state);
-    playNote(329.63, 0.2);
-    showToast('🌾 Yeni bir çiftlik kuruldu!');
-    renderAll();
-  });
 
-  const renderSeeds = () => {
-    seedRow.innerHTML = '';
-    for (const c of CROPS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `fh-seed-btn${state.selectedSeed === c.id ? ' active' : ''}`;
-      const costText = c.seedCost === 0 ? 'Ücretsiz' : `${c.seedCost}🪙`;
-      btn.textContent = `${c.emoji} ${c.name} (${costText} · ${Math.round(c.growMs / 1000)}sn)`;
-      btn.addEventListener('click', () => {
-        state.selectedSeed = c.id;
+    if (slot.readyAt === 0) {
+      const feed = GOODS[def.feedGood];
+      if (state.barn[def.feedGood] < def.feedCount) {
+        showToast(`${feed.emoji} Beslemek için ${def.feedCount} ${feed.name} yetiştir!`);
+        return;
+      }
+      state.barn[def.feedGood] -= def.feedCount;
+      slot.startedAt = now;
+      slot.readyAt = now + def.durationMs;
+      playNote(440.0, 0.16);
+      spawnBurst(cx, cy, '#4ade80', 8, `-${def.feedCount}${feed.emoji}`);
+      showToast(`${def.emoji} Beslendi! ${Math.round(def.durationMs / 1000)} sn sonra ürün hazır!`);
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    if (now >= slot.readyAt) {
+      const prod = GOODS[def.productGood];
+      state.barn[def.productGood] += def.yieldCount;
+      addXp(def.xp);
+      slot.startedAt = 0;
+      slot.readyAt = 0;
+      playNote(659.25, 0.22);
+      spawnBurst(cx, cy, '#fde047', 12, `+${def.yieldCount}${prod.emoji}`);
+      showToast(`${prod.emoji} +${def.yieldCount} ${prod.name} toplandı!`);
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    const rem = Math.ceil((slot.readyAt - now) / 1000);
+    showToast(`${def.emoji} Ürün hazırlanıyor... ${rem} sn kaldı!`);
+  };
+
+  const renderModalContent = () => {
+    if (!openModal) return;
+    modalBody.innerHTML = '';
+
+    if (openModal === 'barn') {
+      modalTitle.textContent = '🏠 Kırmızı Ahır & Silo (Ambarım)';
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+      for (const id of ALL_GOOD_IDS) {
+        const gm = GOODS[id];
+        const count = state.barn[id];
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = `${gm.emoji} ${gm.name}`;
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+        s.textContent = `Ambar: ${count} adet · Değer: ${gm.sellPrice}🪙`;
+        const sellBtn = document.createElement('button');
+        sellBtn.type = 'button';
+        sellBtn.className = 'fh-btn-amber';
+        sellBtn.disabled = count <= 0;
+        sellBtn.textContent = `Sat (+${gm.sellPrice}🪙)`;
+        sellBtn.addEventListener('click', () => {
+          if (state.barn[id] <= 0) return;
+          state.barn[id] -= 1;
+          state.coins += gm.sellPrice;
+          playNote(587.33, 0.14);
+          showToast(`🧺 1 ${gm.name} satıldı! +${gm.sellPrice} 🪙`);
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        });
+        card.append(t, s, sellBtn);
+        grid.appendChild(card);
+      }
+
+      const footer = document.createElement('div');
+      footer.className = 'fh-modal-footer';
+      const tip = document.createElement('span');
+      tip.className = 'fh-crate-sub';
+      tip.textContent = '💾 Çiftliğin her işlemde otomatik kaydedilir.';
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'fh-btn-red';
+      resetBtn.textContent = Date.now() <= resetConfirmUntil ? '⚠️ Emin misin? Tekrar Tıkla' : '🔄 Çiftliği Sıfırla';
+      resetBtn.addEventListener('click', () => {
+        const now = Date.now();
+        if (now > resetConfirmUntil) {
+          resetConfirmUntil = now + 4000;
+          resetBtn.textContent = '⚠️ Emin misin? Tekrar Tıkla';
+          return;
+        }
+        resetConfirmUntil = 0;
+        state = createDefaultState();
         saveState(state);
-        renderSeeds();
-      });
-      seedRow.appendChild(btn);
-    }
-  };
-
-  const renderAnimals = () => {
-    animalsList.innerHTML = '';
-    animalTimerRefs.clear();
-    for (const def of ANIMALS) {
-      const card = document.createElement('div');
-      card.className = 'fh-animal-card';
-
-      const info = document.createElement('div');
-      info.className = 'fh-animal-info';
-      const title = document.createElement('div');
-      title.className = 'fh-animal-title';
-      title.textContent = `${def.emoji} ${def.title}`;
-
-      const statusEl = document.createElement('div');
-      statusEl.className = 'fh-animal-sub';
-
-      const bar = document.createElement('div');
-      bar.className = 'fh-bar';
-      const fillEl = document.createElement('div');
-      fillEl.className = 'fh-bar-fill';
-      bar.appendChild(fillEl);
-
-      info.append(title, statusEl, bar);
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mini-btn fh-action-btn';
-
-      btn.addEventListener('click', () => {
-        const now = Date.now();
-        const cur = state.animals[def.id];
-        if (!cur.unlocked) {
-          if (state.coins < def.unlockCost) {
-            showToast(`🪙 ${def.title} için ${def.unlockCost} Altın biriktir!`);
-            return;
-          }
-          state.coins -= def.unlockCost;
-          cur.unlocked = true;
-          playNote(523.25, 0.25);
-          showToast(`🎉 ${def.title} açıldı!`);
-          saveState(state);
-          renderAll();
-          return;
-        }
-        if (cur.readyAt === 0) {
-          const feedMeta = GOODS[def.feedGood];
-          if (state.barn[def.feedGood] < def.feedCount) {
-            showToast(`${feedMeta.emoji} Beslemek için ${def.feedCount} ${feedMeta.name} yetiştir!`);
-            return;
-          }
-          state.barn[def.feedGood] -= def.feedCount;
-          cur.startedAt = now;
-          cur.readyAt = now + def.durationMs;
-          playNote(440.0, 0.16);
-          showToast(`${def.emoji} Beslendi! ${Math.round(def.durationMs / 1000)} sn sonra hazır!`);
-          saveState(state);
-          renderAll();
-          return;
-        }
-        if (now >= cur.readyAt) {
-          const prod = GOODS[def.productGood];
-          state.barn[def.productGood] += def.yieldCount;
-          addXp(def.xp);
-          cur.startedAt = 0;
-          cur.readyAt = 0;
-          playNote(659.25, 0.22);
-          showToast(`${prod.emoji} +${def.yieldCount} ${prod.name} toplandı!`);
-          saveState(state);
-          renderAll();
-        }
+        syncHud();
+        playNote(392.0, 0.2);
+        showToast('🌾 Yepyeni bir Hay Day çiftliği kuruldu!');
+        renderModalContent();
       });
 
-      card.append(info, btn);
-      animalsList.appendChild(card);
-      animalTimerRefs.set(def.id, { btn, statusEl, fillEl, lastStage: '' });
+      footer.append(tip, resetBtn);
+      modalBody.append(grid, footer);
+      return;
     }
-  };
 
-  const renderBakery = () => {
-    bakeryRow.innerHTML = '';
-    bakeryTimerRefs.clear();
-    for (const def of BAKERY_ITEMS) {
-      const slot = state.bakery[def.id];
-      const card = document.createElement('div');
-      card.className = 'fh-bakery-card';
+    if (openModal === 'bakery') {
+      modalTitle.textContent = '🍞 Köy Fırını';
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+      const now = Date.now();
 
-      const title = document.createElement('div');
-      title.className = 'fh-animal-title';
-      title.textContent = `${def.emoji} ${def.title}`;
+      for (const def of BAKERY_ITEMS) {
+        const slot = state.bakery[def.id];
+        const prod = GOODS[def.productGood];
+        const ingText = (Object.entries(def.ingredients) as Array<[GoodId, number]>)
+          .map(([gId, req]) => `${req}×${GOODS[gId].emoji} (${state.barn[gId]})`)
+          .join('  ');
 
-      const statusEl = document.createElement('div');
-      statusEl.className = 'fh-animal-sub';
+        const card = document.createElement('div');
+        const isReady = slot.readyAt > 0 && now >= slot.readyAt;
+        card.className = `fh-crate-card${isReady ? ' ready' : ''}`;
 
-      const bar = document.createElement('div');
-      bar.className = 'fh-bar';
-      const fillEl = document.createElement('div');
-      fillEl.className = 'fh-bar-fill';
-      bar.appendChild(fillEl);
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = `${def.emoji} ${def.title}`;
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mini-btn fh-action-btn';
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
 
-      btn.addEventListener('click', () => {
-        const now = Date.now();
         if (slot.readyAt === 0) {
-          for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
-            if (state.barn[gId] < req) {
-              const gm = GOODS[gId];
-              showToast(`${gm.emoji} Eksik malzeme: ${req} ${gm.name} gerekiyor!`);
-              return;
+          s.textContent = `Malzeme: ${ingText} · ${Math.round(def.durationMs / 1000)}sn`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fh-btn-green';
+          btn.textContent = '🔥 Pişir';
+          btn.addEventListener('click', () => {
+            for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
+              if (state.barn[gId] < req) {
+                showToast(`${GOODS[gId].emoji} Eksik: ${req} ${GOODS[gId].name} gerekli!`);
+                return;
+              }
             }
-          }
-          for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
-            state.barn[gId] -= req;
-          }
-          slot.startedAt = now;
-          slot.readyAt = now + def.durationMs;
-          playNote(349.23, 0.16);
-          showToast(`${def.emoji} Fırında pişiyor!`);
-          saveState(state);
-          renderAll();
-          return;
+            for (const [gId, req] of Object.entries(def.ingredients) as Array<[GoodId, number]>) {
+              state.barn[gId] -= req;
+            }
+            const tNow = Date.now();
+            slot.startedAt = tNow;
+            slot.readyAt = tNow + def.durationMs;
+            playNote(349.23, 0.16);
+            showToast(`${def.emoji} ${def.title} fırında pişiyor!`);
+            saveState(state);
+            renderModalContent();
+          });
+          card.append(t, s, btn);
+        } else if (isReady) {
+          s.textContent = `✨ Sıcak ${def.title} hazır!`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fh-btn-amber';
+          btn.textContent = `${def.emoji} Fırından Al`;
+          btn.addEventListener('click', () => {
+            state.barn[def.productGood] += def.yieldCount;
+            addXp(def.xp);
+            slot.startedAt = 0;
+            slot.readyAt = 0;
+            playNote(587.33, 0.22);
+            spawnBurst(RECT_BAKERY.x + RECT_BAKERY.w / 2, RECT_BAKERY.y + 40, '#fde047', 10, `+1${prod.emoji}`);
+            showToast(`${prod.emoji} Taze ${prod.name} ambara eklendi!`);
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
+          card.append(t, s, btn);
+        } else {
+          const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
+          s.textContent = `🔥 Pişiyor... ${rem} sn kaldı`;
+          const speedBtn = document.createElement('button');
+          speedBtn.type = 'button';
+          speedBtn.className = 'fh-btn-blue';
+          speedBtn.disabled = state.diamonds < 1;
+          speedBtn.textContent = '💎 1 Elmasla Hemen Bitir';
+          speedBtn.addEventListener('click', () => {
+            if (state.diamonds < 1) return;
+            state.diamonds -= 1;
+            slot.readyAt = Date.now();
+            playNote(659.25, 0.2);
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
+          card.append(t, s, speedBtn);
         }
-        if (now >= slot.readyAt) {
-          const prod = GOODS[def.productGood];
+        grid.appendChild(card);
+      }
+      modalBody.appendChild(grid);
+      return;
+    }
+
+    if (openModal === 'orders') {
+      modalTitle.textContent = '📋 Kamyon Sipariş Panosu';
+      const list = document.createElement('div');
+      list.className = 'fh-modal-grid';
+
+      state.orders.forEach((order, idx) => {
+        const gm = GOODS[order.item];
+        const have = state.barn[order.item];
+        const canSend = have >= order.qty;
+
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${canSend ? ' ready' : ''}`;
+
+        const who = document.createElement('div');
+        who.className = 'fh-crate-title';
+        who.textContent = order.customer;
+
+        const req = document.createElement('div');
+        req.className = 'fh-crate-sub';
+        req.textContent = `Sipariş: ${order.qty}× ${gm.emoji} ${gm.name} (Sende: ${have})`;
+
+        const rew = document.createElement('div');
+        rew.className = 'fh-crate-sub';
+        rew.textContent = `Ödül: +${order.rewardCoins} 🪙 · +${order.rewardXp} ⭐`;
+
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '6px';
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'fh-btn-green';
+        sendBtn.style.flex = '1';
+        sendBtn.disabled = !canSend;
+        sendBtn.textContent = '🚚 Kamyonla Gönder!';
+        sendBtn.addEventListener('click', () => {
+          if (state.barn[order.item] < order.qty) return;
+          state.barn[order.item] -= order.qty;
+          state.coins += order.rewardCoins;
+          addXp(order.rewardXp);
+          state.orders[idx] = createOrder(state, idx + 1);
+          truckAnimActive = true;
+          truckAnimT = 0;
+          playNote(659.25, 0.24);
+          spawnBurst(RECT_TRUCK.x + 80, RECT_TRUCK.y + 20, '#facc15', 14, `+${order.rewardCoins}🪙`);
+          showToast(`🚚 Teslimat kamyonu yola çıktı! +${order.rewardCoins} 🪙 ve +${order.rewardXp} XP!`);
+          saveState(state);
+          syncHud();
+          showModal(null);
+        });
+
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.className = 'fh-btn-amber';
+        skipBtn.textContent = '🔄';
+        skipBtn.title = 'Siparişi Değiştir';
+        skipBtn.addEventListener('click', () => {
+          state.orders[idx] = createOrder(state, idx + 1);
+          saveState(state);
+          renderModalContent();
+        });
+
+        row.append(sendBtn, skipBtn);
+        card.append(who, req, rew, row);
+        list.appendChild(card);
+      });
+      modalBody.appendChild(list);
+      return;
+    }
+
+    if (openModal === 'shop') {
+      modalTitle.textContent = '🏪 Yol Kenarı Satış Tezgahı (+%15 Kâr!)';
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+      for (const id of ALL_GOOD_IDS) {
+        const gm = GOODS[id];
+        const count = state.barn[id];
+        const shopPrice = Math.max(gm.sellPrice + 1, Math.round(gm.sellPrice * 1.15));
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = `${gm.emoji} ${gm.name} (${count})`;
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+        s.textContent = `Tezgah Fiyatı: ${shopPrice} 🪙`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fh-btn-amber';
+        btn.disabled = count <= 0;
+        btn.textContent = `Tezgaha Koy (+${shopPrice}🪙)`;
+        btn.addEventListener('click', () => {
+          if (state.barn[id] <= 0) return;
+          state.barn[id] -= 1;
+          state.coins += shopPrice;
+          playNote(587.33, 0.16);
+          spawnBurst(RECT_SHOP.x + 95, RECT_SHOP.y + 40, '#facc15', 10, `+${shopPrice}🪙`);
+          showToast(`🏪 Tezgahından 1 ${gm.name} satıldı! +${shopPrice} 🪙`);
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        });
+        card.append(t, s, btn);
+        grid.appendChild(card);
+      }
+      modalBody.appendChild(grid);
+    }
+  };
+
+  const showModal = (kind: ModalKind) => {
+    openModal = kind;
+    modalBackdrop.classList.toggle('hidden', kind === null);
+    if (kind !== null) {
+      renderModalContent();
+    }
+  };
+
+  let pointerActive = false;
+  let pointerMoved = false;
+  let downX = 0;
+  let downY = 0;
+  const touchedPlotsInStroke = new Set<number>();
+
+  const swipePlotAt = (vx: number, vy: number) => {
+    for (let i = 0; i < PLOT_COUNT; i++) {
+      if (touchedPlotsInStroke.has(i)) continue;
+      if (!hitTest(getPlotRect(i), vx, vy)) continue;
+      touchedPlotsInStroke.add(i);
+      const plot = state.plots[i];
+      if (plot.crop !== null && Date.now() >= plot.readyAt) {
+        if (harvestPlot(i)) saveState(state);
+      } else if (state.activeTool === 'sickle') {
+        if (plot.crop !== null) {
+          const rem = Math.max(1, Math.ceil((plot.readyAt - Date.now()) / 1000));
+          showToast(`🌙 Biçmek için ${rem} sn daha bekle!`);
+        }
+      } else if (plot.crop === null) {
+        if (plantPlot(i, state.activeTool)) saveState(state);
+      }
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (openModal !== null) return;
+    pointerActive = true;
+    pointerMoved = false;
+    touchedPlotsInStroke.clear();
+    canvas.setPointerCapture(e.pointerId);
+    const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+    downX = vx;
+    downY = vy;
+    sickleTrail.push({ x: vx, y: vy, life: 0.35 });
+    swipePlotAt(vx, vy);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!pointerActive || openModal !== null) return;
+    const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+    if (Math.hypot(vx - downX, vy - downY) > 6) {
+      pointerMoved = true;
+    }
+    sickleTrail.push({ x: vx, y: vy, life: 0.35 });
+    swipePlotAt(vx, vy);
+  };
+
+  const onPointerUp = (e: PointerEvent) => {
+    if (!pointerActive) return;
+    pointerActive = false;
+    if (pointerMoved || openModal !== null) return;
+    const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+
+    if (hitTest(RECT_BARN, vx, vy)) {
+      playNote(440, 0.12);
+      showModal('barn');
+      return;
+    }
+    if (hitTest(RECT_HOUSE, vx, vy)) {
+      playNote(523.25, 0.15);
+      spawnBurst(RECT_HOUSE.x + 85, RECT_HOUSE.y + 40, '#fde047', 10, '🏡 Merhaba!');
+      showToast('🏡 Çiftlik Evine hoş geldin! Güneş parlıyor, bereketli hasatlar!');
+      return;
+    }
+    if (hitTest(RECT_BAKERY, vx, vy)) {
+      const now = Date.now();
+      let collected = false;
+      for (const def of BAKERY_ITEMS) {
+        const slot = state.bakery[def.id];
+        if (slot.readyAt > 0 && now >= slot.readyAt) {
           state.barn[def.productGood] += def.yieldCount;
           addXp(def.xp);
           slot.startedAt = 0;
           slot.readyAt = 0;
-          playNote(587.33, 0.22);
-          showToast(`${prod.emoji} Taze ${prod.name} fırından çıktı!`);
-          saveState(state);
-          renderAll();
+          collected = true;
+          spawnBurst(RECT_BAKERY.x + 80, RECT_BAKERY.y + 30, '#fde047', 10, `+1${def.emoji}`);
         }
-      });
+      }
+      if (collected) {
+        playNote(587.33, 0.22);
+        showToast('🍞 Fırından taze ürünler toplandı!');
+        saveState(state);
+        syncHud();
+      } else {
+        playNote(440, 0.12);
+        showModal('bakery');
+      }
+      return;
+    }
+    if (hitTest(RECT_ORDER_BOARD, vx, vy) || hitTest(RECT_TRUCK, vx, vy)) {
+      playNote(440, 0.12);
+      showModal('orders');
+      return;
+    }
+    if (hitTest(RECT_TRACTOR, vx, vy)) {
+      triggerTractorSweep();
+      return;
+    }
+    if (hitTest(RECT_SHOP, vx, vy)) {
+      playNote(493.88, 0.12);
+      showModal('shop');
+      return;
+    }
 
-      card.append(title, statusEl, bar, btn);
-      bakeryRow.appendChild(card);
-      bakeryTimerRefs.set(def.id, { btn, statusEl, fillEl, lastStage: '' });
+    for (const aId of ['chicken', 'cow', 'sheep'] as AnimalId[]) {
+      if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
+        handleAnimalTap(aId);
+        return;
+      }
+    }
+
+    for (let i = 0; i < PLOT_COUNT; i++) {
+      if (hitTest(getPlotRect(i), vx, vy)) {
+        const p = state.plots[i];
+        if (p.crop && Date.now() < p.readyAt) {
+          const def = getCropDef(p.crop);
+          const rem = Math.max(1, Math.ceil((p.readyAt - Date.now()) / 1000));
+          showToast(`${def.emoji} ${def.name} büyüyor... ${rem} sn kaldı!`);
+        }
+        return;
+      }
     }
   };
 
-  const renderOrders = () => {
-    ordersList.innerHTML = '';
-    state.orders.forEach((order, idx) => {
-      const gm = GOODS[order.item];
-      const have = state.barn[order.item];
-      const canSend = have >= order.qty;
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', () => {
+    pointerActive = false;
+  });
 
-      const card = document.createElement('div');
-      card.className = `fh-order-card${canSend ? ' ready' : ''}`;
+  const drawBackdropFull = (w: number, h: number) => {
+    const skyH = Math.max(h * 0.38, viewTy + 240 * viewScale);
+    const sky = ctx.createLinearGradient(0, 0, 0, skyH);
+    sky.addColorStop(0, '#38bdf8');
+    sky.addColorStop(0.65, '#bae6fd');
+    sky.addColorStop(1, '#fef9c3');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, skyH);
 
-      const info = document.createElement('div');
-      info.className = 'fh-order-info';
-      const who = document.createElement('div');
-      who.className = 'fh-order-who';
-      who.textContent = order.customer;
-      const req = document.createElement('div');
-      req.className = 'fh-order-req';
-      req.textContent = `İstiyor: ${order.qty}× ${gm.emoji} ${gm.name} (Sende: ${have})`;
-      const reward = document.createElement('div');
-      reward.className = 'fh-order-reward';
-      reward.textContent = `Ödül: +${order.rewardCoins} 🪙 · +${order.rewardXp} XP`;
-      info.append(who, req, reward);
+    const meadow = ctx.createLinearGradient(0, skyH - 20, 0, h);
+    meadow.addColorStop(0, '#84cc16');
+    meadow.addColorStop(0.45, '#65a30d');
+    meadow.addColorStop(1, '#4d7c0f');
+    ctx.fillStyle = meadow;
+    ctx.fillRect(0, skyH - 20, w, h - skyH + 20);
 
-      const actions = document.createElement('div');
-      actions.className = 'fh-order-actions';
-
-      const sendBtn = document.createElement('button');
-      sendBtn.type = 'button';
-      sendBtn.className = `mini-btn${canSend ? ' primary' : ''}`;
-      sendBtn.disabled = !canSend;
-      sendBtn.textContent = '🚚 Gönder';
-      sendBtn.addEventListener('click', () => {
-        if (state.barn[order.item] < order.qty) return;
-        state.barn[order.item] -= order.qty;
-        state.coins += order.rewardCoins;
-        addXp(order.rewardXp);
-        state.orders[idx] = createOrder(state, idx + 1);
-        playNote(659.25, 0.25);
-        showToast(`🚚 Sipariş teslim edildi! +${order.rewardCoins} 🪙 kazandın!`);
-        saveState(state);
-        renderAll();
-      });
-
-      const skipBtn = document.createElement('button');
-      skipBtn.type = 'button';
-      skipBtn.className = 'mini-btn';
-      skipBtn.textContent = '🔄';
-      skipBtn.title = 'Yeni Sipariş Getir';
-      skipBtn.addEventListener('click', () => {
-        state.orders[idx] = createOrder(state, idx + 1);
-        saveState(state);
-        renderOrders();
-      });
-
-      actions.append(sendBtn, skipBtn);
-      card.append(info, actions);
-      ordersList.appendChild(card);
-    });
+    ctx.fillStyle = '#a3e635';
+    ctx.beginPath();
+    ctx.moveTo(0, skyH);
+    ctx.quadraticCurveTo(w * 0.25, skyH - 42, w * 0.52, skyH - 6);
+    ctx.quadraticCurveTo(w * 0.8, skyH + 24, w, skyH - 28);
+    ctx.lineTo(w, skyH + 40);
+    ctx.lineTo(0, skyH + 40);
+    ctx.closePath();
+    ctx.fill();
   };
 
-  const renderBarn = () => {
-    barnGrid.innerHTML = '';
-    for (const id of ALL_GOOD_IDS) {
-      const gm = GOODS[id];
-      const count = state.barn[id];
-
-      const item = document.createElement('div');
-      item.className = 'fh-barn-item';
-
-      const label = document.createElement('div');
-      label.className = 'fh-barn-name';
-      label.textContent = `${gm.emoji} ${gm.name}: ${count}`;
-
-      const sellBtn = document.createElement('button');
-      sellBtn.type = 'button';
-      sellBtn.className = `mini-btn${count > 0 ? ' fh-gold-btn' : ''}`;
-      sellBtn.disabled = count <= 0;
-      sellBtn.textContent = `Sat +${gm.sellPrice}🪙`;
-      sellBtn.addEventListener('click', () => {
-        if (state.barn[id] <= 0) return;
-        state.barn[id] -= 1;
-        state.coins += gm.sellPrice;
-        playNote(587.33, 0.14);
-        showToast(`🏪 1 ${gm.name} satıldı! +${gm.sellPrice} 🪙`);
-        saveState(state);
-        renderAll();
-      });
-
-      item.append(label, sellBtn);
-      barnGrid.appendChild(item);
+  const drawScenery = (tSec: number) => {
+    ctx.save();
+    ctx.translate(1070, 74);
+    ctx.rotate(tSec * 0.18);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
+    for (let i = 0; i < 10; i++) {
+      ctx.rotate((Math.PI * 2) / 10);
+      ctx.beginPath();
+      ctx.moveTo(-6, -34);
+      ctx.lineTo(6, -34);
+      ctx.lineTo(0, -60);
+      ctx.closePath();
+      ctx.fill();
     }
+    ctx.restore();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(1070, 74, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawCloud = (cx: number, cy: number, sc: number) => {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 24 * sc, cy - 8 * sc, 28 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 50 * sc, cy, 22 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawCloud(((140 + tSec * 14) % 1340) - 90, 62, 1.0);
+    drawCloud(((560 + tSec * 10) % 1340) - 90, 48, 0.85);
+    drawCloud(((880 + tSec * 12) % 1340) - 90, 72, 0.92);
+
+    ctx.save();
+    ctx.fillStyle = '#0ea5e9';
+    ctx.strokeStyle = '#d9f99d';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(905, 202, 145, 48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
+    ctx.lineWidth = 2;
+    const rip = Math.sin(tSec * 2.5) * 6;
+    ctx.beginPath();
+    ctx.ellipse(885 + rip, 198, 36, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const duckX = 910 + Math.sin(tSec * 0.9) * 55;
+    const duckY = 200 + Math.cos(tSec * 1.6) * 5;
+    ctx.font = '26px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🦆', duckX, duckY);
+    ctx.restore();
+
+    ctx.fillStyle = '#d97706';
+    drawRoundedRect(ctx, 40, 562, 1120, 82, 28);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    drawRoundedRect(ctx, 50, 570, 1100, 66, 22);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([18, 16]);
+    ctx.beginPath();
+    ctx.moveTo(75, 603);
+    ctx.lineTo(1125, 603);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const drawTree = (tx: number, ty: number) => {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(tx - 8, ty, 16, 36);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 10, 30, 0, Math.PI * 2);
+      ctx.arc(tx - 18, ty + 2, 22, 0, Math.PI * 2);
+      ctx.arc(tx + 18, ty + 2, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(tx - 10, ty - 6, 4, 0, Math.PI * 2);
+      ctx.arc(tx + 12, ty + 4, 4, 0, Math.PI * 2);
+      ctx.arc(tx + 2, ty - 18, 4, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawTree(45, 225);
+    drawTree(710, 210);
+    drawTree(1152, 228);
   };
 
-  const updateTimersUI = () => {
-    const now = Date.now();
+  const drawBuildings = (tSec: number, now: number) => {
+    ctx.save();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 218, 128, 44, 130, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(240, 134, 22, Math.PI, 0);
+    ctx.fill();
 
-    // Update plots in place
-    for (let i = 0; i < state.plots.length; i++) {
-      const p = state.plots[i];
-      const node = plotNodes[i];
-      if (!p.crop) {
-        if (node.lastStage !== 'empty') {
-          node.lastStage = 'empty';
-          node.btn.className = 'fh-plot empty';
-          node.iconEl.textContent = '🟫';
-          node.labelEl.textContent = 'Boş Tarla';
-          node.fillEl.style.width = '0%';
-        }
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 82, 162, 144, 98, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.moveTo(72, 168);
+    ctx.lineTo(154, 114);
+    ctx.lineTo(236, 168);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#78350f';
+    ctx.strokeStyle = '#fffbeb';
+    ctx.lineWidth = 3;
+    ctx.fillRect(122, 198, 64, 62);
+    ctx.strokeRect(122, 198, 64, 62);
+    ctx.beginPath();
+    ctx.moveTo(122, 198);
+    ctx.lineTo(186, 260);
+    ctx.moveTo(186, 198);
+    ctx.lineTo(122, 260);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, 98, 252, 118, 22, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🧺 Ahır & Silo', 157, 267);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(410, 118, 20, 38);
+    for (let k = 0; k < 3; k++) {
+      const puff = (tSec * 0.6 + k * 0.33) % 1;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - puff) * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(420 + Math.sin(tSec * 2 + k) * 6, 112 - puff * 34, 6 + puff * 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 305, 166, 148, 90, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.moveTo(294, 170);
+    ctx.lineTo(379, 120);
+    ctx.lineTo(464, 170);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#92400e';
+    drawRoundedRect(ctx, 362, 204, 34, 52, 5);
+    ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(320, 190, 26, 26);
+    ctx.fillRect(412, 190, 26, 26);
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, 326, 250, 106, 22, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏡 Çiftlik Evi', 379, 265);
+    ctx.restore();
+
+    ctx.save();
+    let bakeryReadyCount = 0;
+    let bakeryBaking = false;
+    for (const def of BAKERY_ITEMS) {
+      const slot = state.bakery[def.id];
+      if (slot.readyAt > 0) {
+        if (now >= slot.readyAt) bakeryReadyCount++;
+        else bakeryBaking = true;
+      }
+    }
+
+    ctx.fillStyle = '#fed7aa';
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 518, 176, 138, 84, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.moveTo(506, 180);
+    ctx.lineTo(587, 136);
+    ctx.lineTo(668, 180);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = bakeryBaking || bakeryReadyCount > 0 ? '#f97316' : '#451a03';
+    ctx.beginPath();
+    ctx.arc(587, 232, 24, Math.PI, 0);
+    ctx.lineTo(611, 256);
+    ctx.lineTo(563, 256);
+    ctx.closePath();
+    ctx.fill();
+
+    if (bakeryReadyCount > 0) {
+      const bob = Math.sin(tSec * 5) * 4;
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 540, 108 + bob, 94, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('🍞 Fırın Hazır!', 587, 124 + bob);
+    }
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, 534, 250, 106, 22, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🍞 Köy Fırını', 587, 265);
+    ctx.restore();
+  };
+
+  const drawPlots = (tSec: number, now: number) => {
+    ctx.save();
+    ctx.fillStyle = 'rgba(120, 53, 15, 0.25)';
+    drawRoundedRect(ctx, 72, 288, 574, 226, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    for (let i = 0; i < PLOT_COUNT; i++) {
+      const r = getPlotRect(i);
+      const plot = state.plots[i];
+      const isReady = plot.crop !== null && now >= plot.readyAt;
+      const isGrowing = plot.crop !== null && now < plot.readyAt;
+
+      ctx.fillStyle = isReady ? '#854d0e' : isGrowing ? '#713f12' : '#92400e';
+      ctx.strokeStyle = isReady ? '#fde047' : '#451a03';
+      ctx.lineWidth = isReady ? 3 : 2;
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(69, 26, 3, 0.45)';
+      ctx.lineWidth = 2;
+      for (let fy = 18; fy <= 46; fy += 14) {
+        ctx.beginPath();
+        ctx.moveTo(r.x + 10, r.y + fy);
+        ctx.lineTo(r.x + r.w - 10, r.y + fy);
+        ctx.stroke();
+      }
+
+      if (!plot.crop) {
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
+        ctx.font = 'bold 11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌱 Ek', r.x + r.w / 2, r.y + r.h / 2 + 4);
         continue;
       }
 
-      const def = getCropDef(p.crop);
-      if (now >= p.readyAt) {
-        const key = `ready:${p.crop}`;
-        if (node.lastStage !== key) {
-          node.lastStage = key;
-          node.btn.className = 'fh-plot ready';
-          node.iconEl.textContent = def.emoji;
-          node.labelEl.textContent = '✨ Hazır!';
-          node.fillEl.style.width = '100%';
-        }
+      const def = getCropDef(plot.crop);
+      if (isReady) {
+        const sway = Math.sin(tSec * 4 + i * 0.7) * 3;
+        ctx.font = '28px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(def.emoji, r.x + r.w / 2 - 14 + sway, r.y + 24);
+        ctx.fillText(def.emoji, r.x + r.w / 2 + 14 + sway, r.y + 26);
+
+        const pulse = 0.65 + 0.35 * Math.sin(tSec * 6 + i);
+        ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
+        drawRoundedRect(ctx, r.x + 16, r.y + r.h - 20, r.w - 32, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.font = 'bold 10px system-ui';
+        ctx.fillText('✨ Biç!', r.x + r.w / 2, r.y + r.h - 11);
       } else {
-        const rem = Math.max(1, Math.ceil((p.readyAt - now) / 1000));
-        const pct = Math.max(5, Math.min(98, ((now - p.plantedAt) / Math.max(1, p.readyAt - p.plantedAt)) * 100));
-        node.lastStage = `grow:${p.crop}:${rem}`;
-        node.btn.className = 'fh-plot growing';
-        node.iconEl.textContent = '🌱';
-        node.labelEl.textContent = `${def.emoji} ${rem}sn`;
-        node.fillEl.style.width = `${pct.toFixed(0)}%`;
+        const pct = Math.max(0.05, Math.min(0.98, (now - plot.plantedAt) / Math.max(1, plot.readyAt - plot.plantedAt)));
+        const rem = Math.max(1, Math.ceil((plot.readyAt - now) / 1000));
+        ctx.font = '22px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🌱', r.x + r.w / 2, r.y + 22);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        drawRoundedRect(ctx, r.x + 10, r.y + r.h - 21, r.w - 20, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        drawRoundedRect(ctx, r.x + 10, r.y + r.h - 21, (r.w - 20) * pct, 14, 7);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px system-ui';
+        ctx.fillText(`${def.emoji} ${rem}s`, r.x + r.w / 2, r.y + r.h - 14);
       }
     }
+    ctx.restore();
+  };
 
-    // Update animals in place
+  const drawAnimalPens = (tSec: number, now: number) => {
     for (const def of ANIMALS) {
-      const ref = animalTimerRefs.get(def.id);
-      if (!ref) continue;
+      const r = ANIMAL_RECTS[def.id];
       const slot = state.animals[def.id];
+      const isReady = slot.unlocked && slot.readyAt > 0 && now >= slot.readyAt;
+      const isWorking = slot.unlocked && slot.readyAt > 0 && now < slot.readyAt;
+
+      ctx.save();
+      ctx.fillStyle = !slot.unlocked ? 'rgba(120, 113, 108, 0.5)' : isReady ? '#bef264' : '#a3e635';
+      ctx.strokeStyle = isReady ? '#fde047' : '#92400e';
+      ctx.lineWidth = isReady ? 4 : 3;
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b45309';
+      for (let fx = r.x + 16; fx < r.x + r.w - 16; fx += 44) {
+        ctx.fillRect(fx, r.y - 4, 6, 12);
+      }
+
+      for (let k = 0; k < 3; k++) {
+        const ax = r.x + 56 + k * 58 + Math.sin(tSec * (1.2 + k * 0.3) + k) * 14;
+        const ay = r.y + r.h / 2 + Math.cos(tSec * 2 + k) * 4;
+        ctx.font = '28px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = slot.unlocked ? 1 : 0.45;
+        ctx.fillText(def.emoji, ax, ay);
+      }
+      ctx.globalAlpha = 1;
+
+      const badgeX = r.x + 235;
+      const badgeW = r.w - 248;
+      ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.94)';
+      drawRoundedRect(ctx, badgeX, r.y + 12, badgeW, r.h - 24, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 13px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       const feedMeta = GOODS[def.feedGood];
       const prodMeta = GOODS[def.productGood];
       if (!slot.unlocked) {
-        if (ref.lastStage !== 'locked') {
-          ref.lastStage = 'locked';
-          ref.statusEl.textContent = `🔒 Kilidi aç: ${def.unlockCost} 🪙`;
-          ref.fillEl.style.width = '0%';
-          ref.btn.className = 'mini-btn fh-gold-btn fh-action-btn';
-          ref.btn.textContent = `🔓 Aç (${def.unlockCost}🪙)`;
-        }
-      } else if (slot.readyAt === 0) {
-        const key = `idle:${state.barn[def.feedGood]}`;
-        if (ref.lastStage !== key) {
-          ref.lastStage = key;
-          ref.statusEl.textContent = `Besle: ${def.feedCount} ${feedMeta.emoji} → ${def.yieldCount} ${prodMeta.emoji}`;
-          ref.fillEl.style.width = '0%';
-          ref.btn.className = 'mini-btn primary fh-action-btn';
-          ref.btn.textContent = `${feedMeta.emoji} Besle`;
-        }
-      } else if (now >= slot.readyAt) {
-        if (ref.lastStage !== 'ready') {
-          ref.lastStage = 'ready';
-          ref.statusEl.textContent = `✨ ${def.yieldCount} ${prodMeta.emoji} ${prodMeta.name} hazır!`;
-          ref.fillEl.style.width = '100%';
-          ref.btn.className = 'mini-btn fh-gold-btn fh-action-btn';
-          ref.btn.textContent = `${prodMeta.emoji} Topla`;
-        }
-      } else {
+        ctx.fillText(`🔒 ${def.title} · Aç: ${def.unlockCost}🪙`, badgeX + badgeW / 2, r.y + r.h / 2);
+      } else if (isReady) {
+        ctx.fillText(`✨ +${def.yieldCount} ${prodMeta.emoji} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
+      } else if (isWorking) {
         const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        const pct = Math.max(5, Math.min(98, ((now - slot.startedAt) / Math.max(1, slot.readyAt - slot.startedAt)) * 100));
-        ref.lastStage = `prod:${rem}`;
-        ref.statusEl.textContent = `Üretiliyor... ${rem} sn`;
-        ref.fillEl.style.width = `${pct.toFixed(0)}%`;
-        ref.btn.className = 'mini-btn fh-action-btn';
-        ref.btn.textContent = `⏳ ${rem}sn`;
-      }
-    }
-
-    // Update bakery in place
-    for (const def of BAKERY_ITEMS) {
-      const ref = bakeryTimerRefs.get(def.id);
-      if (!ref) continue;
-      const slot = state.bakery[def.id];
-      const ingText = (Object.entries(def.ingredients) as Array<[GoodId, number]>)
-        .map(([gId, req]) => `${req}${GOODS[gId].emoji}`)
-        .join(' + ');
-
-      if (slot.readyAt === 0) {
-        if (ref.lastStage !== 'idle') {
-          ref.lastStage = 'idle';
-          ref.statusEl.textContent = `Malzeme: ${ingText} (${Math.round(def.durationMs / 1000)}sn)`;
-          ref.fillEl.style.width = '0%';
-          ref.btn.className = 'mini-btn primary fh-action-btn';
-          ref.btn.textContent = `🔥 Pişir`;
-        }
-      } else if (now >= slot.readyAt) {
-        if (ref.lastStage !== 'ready') {
-          ref.lastStage = 'ready';
-          ref.statusEl.textContent = `✨ Sıcak ${def.emoji} hazır!`;
-          ref.fillEl.style.width = '100%';
-          ref.btn.className = 'mini-btn fh-gold-btn fh-action-btn';
-          ref.btn.textContent = `${def.emoji} Al`;
-        }
+        ctx.fillText(`⏳ ${prodMeta.emoji} Hazırlanıyor (${rem}sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else {
-        const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        const pct = Math.max(5, Math.min(98, ((now - slot.startedAt) / Math.max(1, slot.readyAt - slot.startedAt)) * 100));
-        ref.lastStage = `bake:${rem}`;
-        ref.statusEl.textContent = `Pişiyor... ${rem} sn`;
-        ref.fillEl.style.width = `${pct.toFixed(0)}%`;
-        ref.btn.className = 'mini-btn fh-action-btn';
-        ref.btn.textContent = `⏳ ${rem}sn`;
+        ctx.fillText(`${feedMeta.emoji} Besle → ${def.yieldCount} ${prodMeta.emoji}`, badgeX + badgeW / 2, r.y + r.h / 2);
       }
+      ctx.restore();
     }
   };
 
-  const renderAll = () => {
-    coinPill.textContent = `🪙 Altın: ${state.coins}`;
-    levelPill.textContent = `⭐ Seviye ${state.level} (${state.xp}/${xpNeedForLevel(state.level)} XP)`;
-    renderSeeds();
-    renderAnimals();
-    renderBakery();
-    renderOrders();
-    renderBarn();
-    updateTimersUI();
+  const drawVehiclesAndLandmarks = (tSec: number) => {
+    ctx.save();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(118, 558, 12, 34);
+    ctx.fillRect(172, 558, 12, 34);
+    ctx.fillStyle = '#b45309';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, 100, 510, 100, 56, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(112, 520, 22, 26);
+    ctx.fillRect(139, 518, 22, 28);
+    ctx.fillRect(166, 522, 22, 24);
+
+    const anyOrderReady = state.orders.some((o) => state.barn[o.item] >= o.qty);
+    if (anyOrderReady) {
+      const bob = Math.sin(tSec * 5) * 3;
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(194, 514 + bob, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('✓', 194, 518 + bob);
+    }
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, 98, 578, 104, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('📋 Siparişler', 150, 592);
+    ctx.restore();
+
+    ctx.save();
+    let truckOffsetX = 0;
+    if (truckAnimActive) {
+      truckOffsetX = truckAnimT < 0.5 ? truckAnimT * 2 * 960 : (1 - (truckAnimT - 0.5) * 2) * 960;
+    }
+    const tx = RECT_TRUCK.x + truckOffsetX;
+    const ty = RECT_TRUCK.y + Math.sin(tSec * (truckAnimActive ? 18 : 2.5)) * (truckAnimActive ? 2 : 0.6);
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, tx + 8, ty + 14, 92, 46, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.strokeStyle = '#7f1d1d';
+    drawRoundedRect(ctx, tx + 96, ty + 20, 52, 40, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    drawRoundedRect(ctx, tx + 114, ty + 26, 26, 16, 4);
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(tx + 38, ty + 62, 13, 0, Math.PI * 2);
+    ctx.arc(tx + 124, ty + 62, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(tx + 38, ty + 62, 6, 0, Math.PI * 2);
+    ctx.arc(tx + 124, ty + 62, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, tx + 18, ty - 8, 120, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🚚 Teslimat', tx + 78, ty + 6);
+    ctx.restore();
+
+    ctx.save();
+    let trOffsetX = 0;
+    if (tractorAnimActive) {
+      trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 430 : (1 - (tractorAnimT - 0.5) * 2) * 430;
+    }
+    const rx = RECT_TRACTOR.x + trOffsetX;
+    const ry = RECT_TRACTOR.y + Math.sin(tSec * (tractorAnimActive ? 22 : 8)) * (tractorAnimActive ? 2.5 : 0.8);
+
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(rx + 84, ry + 8, 7, 22);
+    const ex = (tSec * 1.4) % 1;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(1 - ex) * 0.7})`;
+    ctx.beginPath();
+    ctx.arc(rx + 87, ry + 5 - ex * 22, 4 + ex * 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, rx + 26, ry + 8, 42, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+    drawRoundedRect(ctx, rx + 58, ry + 24, 52, 28, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(rx + 32, ry + 14, 28, 16);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(rx + 42, ry + 56, 19, 0, Math.PI * 2);
+    ctx.arc(rx + 98, ry + 61, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(rx + 42, ry + 56, 10, 0, Math.PI * 2);
+    ctx.arc(rx + 98, ry + 61, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.94)';
+    drawRoundedRect(ctx, rx + 18, ry - 12, 98, 20, 10);
+    ctx.fill();
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🚜 Traktör!', rx + 67, ry + 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3;
+    ctx.fillRect(948, 530, 12, 82);
+    ctx.fillRect(1096, 530, 12, 82);
+    drawRoundedRect(ctx, 940, 566, 176, 46, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const stripes = 6;
+    const sw = 186 / stripes;
+    for (let s = 0; s < stripes; s++) {
+      ctx.fillStyle = s % 2 === 0 ? '#dc2626' : '#fffbeb';
+      ctx.fillRect(935 + s * sw, 514, sw, 26);
+    }
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(935, 514, 186, 26);
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
+    drawRoundedRect(ctx, 956, 580, 144, 22, 10);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏪 Satış Tezgahı', 1028, 595);
+    ctx.restore();
   };
 
-  renderAll();
-  const timer = window.setInterval(updateTimersUI, 250);
+  const drawEffects = () => {
+    if (sickleTrail.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let i = 1; i < sickleTrail.length; i++) {
+        const a = sickleTrail[i - 1];
+        const b = sickleTrail[i];
+        ctx.strokeStyle = `rgba(254, 240, 138, ${Math.max(0, b.life * 2.5)})`;
+        ctx.lineWidth = 10 * b.life * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      const head = sickleTrail[sickleTrail.length - 1];
+      ctx.font = '24px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(state.activeTool === 'sickle' ? '🌙' : getCropDef(state.activeTool).emoji, head.x, head.y);
+      ctx.restore();
+    }
+
+    for (const p of particles) {
+      const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (p.text) {
+        ctx.font = `900 ${p.size}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 4;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText(p.text, p.x, p.y);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  };
+
+  let rafId = 0;
+  let lastTs = performance.now();
+  let lastModalRefreshAt = 0;
+
+  const loop = (ts: number) => {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const tSec = ts / 1000;
+    const now = Date.now();
+
+    if (truckAnimActive) {
+      truckAnimT += dt * 0.48;
+      if (truckAnimT >= 1) {
+        truckAnimActive = false;
+        truckAnimT = 0;
+      }
+    }
+    if (tractorAnimActive) {
+      tractorAnimT += dt * 0.55;
+      tractorSparkleCooldown -= dt;
+      if (tractorSparkleCooldown <= 0) {
+        tractorSparkleCooldown = 0.08;
+        const trOffsetX = tractorAnimT < 0.5 ? tractorAnimT * 2 * 430 : (1 - (tractorAnimT - 0.5) * 2) * 430;
+        spawnBurst(RECT_TRACTOR.x + trOffsetX + 40, RECT_TRACTOR.y + 56, '#fde047', 2);
+      }
+      if (tractorAnimT >= 1) {
+        tractorAnimActive = false;
+        tractorAnimT = 0;
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (!p.text) p.vy += 120 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = sickleTrail.length - 1; i >= 0; i--) {
+      sickleTrail[i].life -= dt;
+      if (sickleTrail[i].life <= 0) sickleTrail.splice(i, 1);
+    }
+
+    if (openModal === 'bakery' && ts - lastModalRefreshAt > 450) {
+      lastModalRefreshAt = ts;
+      renderModalContent();
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+    drawBackdropFull(w, h);
+
+    ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, dpr * viewTx, dpr * viewTy);
+    drawScenery(tSec);
+    drawBuildings(tSec, now);
+    drawPlots(tSec, now);
+    drawAnimalPens(tSec, now);
+    drawVehiclesAndLandmarks(tSec);
+    drawEffects();
+
+    rafId = requestAnimationFrame(loop);
+  };
+
+  syncHud();
+  rafId = requestAnimationFrame(loop);
 
   return () => {
-    window.clearInterval(timer);
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resizeCanvas);
     saveState(state);
   };
 }
