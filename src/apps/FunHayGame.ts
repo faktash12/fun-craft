@@ -756,36 +756,33 @@ export function mountFunHayGame(
 
     if (openModal === 'barn') {
       modalTitle.textContent = '🏠 Kırmızı Ahır & Silo (Ambarım)';
-      const grid = document.createElement('div');
-      grid.className = 'fh-modal-grid';
-      for (const id of ALL_GOOD_IDS) {
-        const gm = GOODS[id];
-        const count = state.barn[id];
-        const card = document.createElement('div');
-        card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
-        const t = document.createElement('div');
-        t.className = 'fh-crate-title';
-        t.textContent = `${gm.emoji} ${gm.name}`;
-        const s = document.createElement('div');
-        s.className = 'fh-crate-sub';
-        s.textContent = `Ambar: ${count} adet · Değer: ${gm.sellPrice}🪙`;
-        const sellBtn = document.createElement('button');
-        sellBtn.type = 'button';
-        sellBtn.className = 'fh-btn-amber';
-        sellBtn.disabled = count <= 0;
-        sellBtn.textContent = `Sat (+${gm.sellPrice}🪙)`;
-        sellBtn.addEventListener('click', () => {
-          if (state.barn[id] <= 0) return;
-          state.barn[id] -= 1;
-          state.coins += gm.sellPrice;
-          playNote(587.33, 0.14);
-          showToast(`🧺 1 ${gm.name} satıldı! +${gm.sellPrice} 🪙`);
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        });
-        card.append(t, s, sellBtn);
-        grid.appendChild(card);
+      const ownedIds = ALL_GOOD_IDS.filter((id) => state.barn[id] > 0);
+      if (ownedIds.length === 0) {
+        const emptyMsg = document.createElement('div');
+        emptyMsg.className = 'fh-crate-card';
+        const et = document.createElement('div');
+        et.className = 'fh-crate-title';
+        et.textContent = '🧺 Ambarında henüz eşya yok — tarladan ürün topla!';
+        emptyMsg.appendChild(et);
+        modalBody.appendChild(emptyMsg);
+      } else {
+        const grid = document.createElement('div');
+        grid.className = 'fh-modal-grid';
+        for (const id of ownedIds) {
+          const gm = GOODS[id];
+          const count = state.barn[id];
+          const card = document.createElement('div');
+          card.className = 'fh-crate-card ready';
+          const t = document.createElement('div');
+          t.className = 'fh-crate-title';
+          t.textContent = `${gm.emoji} ${gm.name}`;
+          const s = document.createElement('div');
+          s.className = 'fh-crate-sub';
+          s.textContent = `Miktar: ${count} adet`;
+          card.append(t, s);
+          grid.appendChild(card);
+        }
+        modalBody.appendChild(grid);
       }
 
       const footer = document.createElement('div');
@@ -815,7 +812,7 @@ export function mountFunHayGame(
       });
 
       footer.append(tip, resetBtn);
-      modalBody.append(grid, footer);
+      modalBody.appendChild(footer);
       return;
     }
 
@@ -1461,10 +1458,6 @@ export function mountFunHayGame(
       }
 
       if (!plot.crop) {
-        ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
-        ctx.font = 'bold 11px system-ui';
-        ctx.textAlign = 'center';
-        ctx.fillText('🌱 Ek', r.x + r.w / 2, r.y + r.h / 2 + 4);
         continue;
       }
 
