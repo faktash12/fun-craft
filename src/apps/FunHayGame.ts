@@ -1,3 +1,13 @@
+import {
+  createFarmAnimalAgents,
+  drawCustomChicken,
+  drawCustomCow,
+  drawCustomPondDuck,
+  drawCustomSheep,
+  drawPenReadyProp,
+  updateFarmAnimalAgents,
+} from './FunHayAnimals';
+
 export type CropId = 'wheat' | 'corn' | 'carrot' | 'strawberry';
 export type GoodId = CropId | 'egg' | 'milk' | 'wool' | 'bread' | 'cornbread' | 'cake';
 export type AnimalId = 'chicken' | 'cow' | 'sheep';
@@ -225,9 +235,9 @@ const RECT_TRACTOR: HitRect = { x: 445, y: 545, w: 130, h: 83 };
 const RECT_SHOP: HitRect = { x: 930, y: 510, w: 195, h: 108 };
 
 const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
-  chicken: { x: 685, y: 300, w: 445, h: 72 },
-  cow: { x: 685, y: 380, w: 445, h: 72 },
-  sheep: { x: 685, y: 460, w: 445, h: 75 },
+  chicken: { x: 682, y: 270, w: 448, h: 74 },
+  cow: { x: 682, y: 352, w: 448, h: 76 },
+  sheep: { x: 682, y: 436, w: 448, h: 70 },
 };
 
 function xpNeedForLevel(level: number): number {
@@ -400,6 +410,7 @@ export function mountFunHayGame(
 
   const particles: Particle[] = [];
   const sickleTrail: TrailPoint[] = [];
+  const animalAgents = createFarmAnimalAgents(ANIMAL_RECTS);
 
   const stage = document.createElement('div');
   stage.className = 'fh-stage';
@@ -1228,10 +1239,8 @@ export function mountFunHayGame(
 
     const duckX = 910 + Math.sin(tSec * 0.9) * 55;
     const duckY = 200 + Math.cos(tSec * 1.6) * 5;
-    ctx.font = '26px system-ui';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🦆', duckX, duckY);
+    const duckFacing: 1 | -1 = Math.cos(tSec * 0.9) >= 0 ? 1 : -1;
+    drawCustomPondDuck(ctx, duckX, duckY, duckFacing, tSec);
     ctx.restore();
 
     ctx.fillStyle = '#d97706';
@@ -1512,43 +1521,60 @@ export function mountFunHayGame(
       ctx.fill();
       ctx.stroke();
 
+      // Grass tufts & wooden fence posts
+      ctx.fillStyle = '#65a30d';
+      for (let gx = r.x + 24; gx < r.x + 245; gx += 52) {
+        ctx.beginPath();
+        ctx.arc(gx, r.y + r.h - 14, 3, 0, Math.PI * 2);
+        ctx.arc(gx + 5, r.y + r.h - 16, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = '#b45309';
       for (let fx = r.x + 16; fx < r.x + r.w - 16; fx += 44) {
         ctx.fillRect(fx, r.y - 4, 6, 12);
       }
 
-      for (let k = 0; k < 3; k++) {
-        const ax = r.x + 56 + k * 58 + Math.sin(tSec * (1.2 + k * 0.3) + k) * 14;
-        const ay = r.y + r.h / 2 + Math.cos(tSec * 2 + k) * 4;
-        ctx.font = '28px system-ui';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.globalAlpha = slot.unlocked ? 1 : 0.45;
-        ctx.fillText(def.emoji, ax, ay);
+      // Autonomous custom-illustrated animals sorted by Y for natural 2.5D depth
+      const penAgents = animalAgents
+        .filter((a) => a.kind === def.id)
+        .sort((a, b) => a.y - b.y);
+      ctx.globalAlpha = slot.unlocked ? 1 : 0.48;
+      for (const agent of penAgents) {
+        if (def.id === 'chicken') {
+          drawCustomChicken(ctx, agent, isReady, now, tSec);
+        } else if (def.id === 'cow') {
+          drawCustomCow(ctx, agent, isReady, now, tSec);
+        } else {
+          drawCustomSheep(ctx, agent, isReady, now, tSec);
+        }
       }
       ctx.globalAlpha = 1;
 
-      const badgeX = r.x + 235;
-      const badgeW = r.w - 248;
+      if (isReady) {
+        drawPenReadyProp(ctx, def.id, r.x + 245, r.y + r.h - 20, tSec);
+      }
+
+      const badgeX = r.x + 265;
+      const badgeW = r.w - 275;
       ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.94)';
       drawRoundedRect(ctx, badgeX, r.y + 12, badgeW, r.h - 24, 12);
       ctx.fill();
 
       ctx.fillStyle = '#78350f';
-      ctx.font = 'bold 13px system-ui';
+      ctx.font = 'bold 12px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const feedMeta = GOODS[def.feedGood];
       const prodMeta = GOODS[def.productGood];
       if (!slot.unlocked) {
-        ctx.fillText(`🔒 ${def.title} · Aç: ${def.unlockCost}🪙`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`🔒 ${def.title} (${def.unlockCost}🪙)`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else if (isReady) {
-        ctx.fillText(`✨ +${def.yieldCount} ${prodMeta.emoji} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`✨ +${def.yieldCount} ${prodMeta.name} Topla!`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else if (isWorking) {
         const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
-        ctx.fillText(`⏳ ${prodMeta.emoji} Hazırlanıyor (${rem}sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`⏳ ${prodMeta.name} (${rem}sn)`, badgeX + badgeW / 2, r.y + r.h / 2);
       } else {
-        ctx.fillText(`${feedMeta.emoji} Besle → ${def.yieldCount} ${prodMeta.emoji}`, badgeX + badgeW / 2, r.y + r.h / 2);
+        ctx.fillText(`${feedMeta.emoji} Besle → +${def.yieldCount} ${prodMeta.name}`, badgeX + badgeW / 2, r.y + r.h / 2);
       }
       ctx.restore();
     }
@@ -1804,6 +1830,12 @@ export function mountFunHayGame(
       sickleTrail[i].life -= dt;
       if (sickleTrail[i].life <= 0) sickleTrail.splice(i, 1);
     }
+
+    updateFarmAnimalAgents(animalAgents, ANIMAL_RECTS, dt, now, {
+      chicken: state.animals.chicken.unlocked,
+      cow: state.animals.cow.unlocked,
+      sheep: state.animals.sheep.unlocked,
+    });
 
     if (openModal === 'bakery' && ts - lastModalRefreshAt > 450) {
       lastModalRefreshAt = ts;
