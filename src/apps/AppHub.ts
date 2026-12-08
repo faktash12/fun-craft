@@ -37,10 +37,10 @@ const APPS: AppDef[] = [
   },
   {
     id: 'jupiter2011',
-    title: 'Jupiter 2011',
-    desc: 'Uzay Gemisi & Jüpiter Macerası',
-    icon: '🪐',
-    iconImg: './jupiter-2011-icon.svg',
+    title: 'Rocket-Gun',
+    desc: 'Dünya, Ay & Jüpiter Roket Macerası',
+    icon: '🚀',
+    iconImg: './rocket-gun-icon.svg',
     accent: 'linear-gradient(135deg, #4f46e5, #c2410c)',
   },
   {
@@ -233,7 +233,7 @@ export class AppHub {
     if (appId === 'funhay') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
     } else if (appId === 'jupiter2011') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./jupiter-2011-icon.svg" alt="Jupiter 2011" /><span>Jupiter 2011 — Uzay Macerası</span>`;
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }

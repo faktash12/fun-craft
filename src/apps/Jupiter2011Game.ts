@@ -114,8 +114,8 @@ const SAVE_KEY = 'jupiter_2011_save_v1';
 const SHIPS: ShipDef[] = [
   {
     id: 'explorer',
-    name: 'Kaşif-2011',
-    desc: 'Hızlı ve dengeli başlangıç uzay gemisi.',
+    name: 'Kaşif Roket',
+    desc: 'Dünya, Ay ve Jüpiter arasında hızlı başlangıç roketi.',
     cost: 0,
     bodyColor: '#f8fafc',
     trimColor: '#38bdf8',
@@ -125,7 +125,7 @@ const SHIPS: ShipDef[] = [
   {
     id: 'stormX',
     name: 'Fırtına-X',
-    desc: 'Jüpiter fırtınasından doğan turbo lazer gemisi.',
+    desc: 'Uzay fırtınasından doğan turbo lazer roketi.',
     cost: 50,
     bodyColor: '#fed7aa',
     trimColor: '#f97316',
@@ -134,7 +134,7 @@ const SHIPS: ShipDef[] = [
   },
   {
     id: 'goldJupiter',
-    name: 'Altın Jüpiter',
+    name: 'Altın Roket',
     desc: 'Efsanevi altın zırh ve süper seri atış!',
     cost: 120,
     bodyColor: '#fef08a',
@@ -226,16 +226,16 @@ export function mountJupiter2011Game(
   const heroRow = document.createElement('div');
   heroRow.className = 'jp-title-row';
   const logoImg = document.createElement('img');
-  logoImg.src = './jupiter-2011-icon.svg';
-  logoImg.alt = 'Jupiter 2011';
+  logoImg.src = './rocket-gun-icon.svg';
+  logoImg.alt = 'Rocket-Gun';
   logoImg.className = 'jp-logo';
   const titleWrap = document.createElement('div');
   const titleH1 = document.createElement('h1');
   titleH1.className = 'jp-title';
-  titleH1.textContent = 'JUPITER 2011';
+  titleH1.textContent = 'ROCKET-GUN';
   const titleSub = document.createElement('div');
   titleSub.className = 'jp-subtitle';
-  titleSub.textContent = 'Jüpiter Yörüngesi · Uzay Gemisi Macerası';
+  titleSub.textContent = 'Dünya, Ay ve Jüpiter · Uzay Roketi Macerası';
   titleWrap.append(titleH1, titleSub);
   heroRow.append(logoImg, titleWrap);
 
@@ -573,7 +573,7 @@ export function mountJupiter2011Game(
       shootCd: 1.4,
       flashUntil: 0,
     };
-    spawnParticles(width / 2, 130, '#f97316', 16, `Dalga ${wave} Jüpiter Bossu!`);
+    spawnParticles(width / 2, 130, '#f97316', 16, `Dalga ${wave} Uzay Bossu!`);
     playNote(293.66, 0.24);
   };
 
@@ -668,10 +668,95 @@ export function mountJupiter2011Game(
     }
     ctx.globalAlpha = 1;
 
-    // Large luminous Jupiter planet orbiting in upper-right distance
-    const jx = width * 0.78;
-    const jy = height * 0.32;
-    const jr = Math.min(width, height) * 0.22;
+    // 1. Ay (Moon) in upper-left space
+    const moonBgX = width * 0.22;
+    const moonBgY = height * 0.24;
+    const moonBgR = Math.max(26, Math.min(width, height) * 0.068);
+    const moonGlow = ctx.createRadialGradient(moonBgX, moonBgY, moonBgR * 0.8, moonBgX, moonBgY, moonBgR * 1.65);
+    moonGlow.addColorStop(0, 'rgba(226, 232, 240, 0.28)');
+    moonGlow.addColorStop(1, 'rgba(226, 232, 240, 0)');
+    ctx.fillStyle = moonGlow;
+    ctx.beginPath();
+    ctx.arc(moonBgX, moonBgY, moonBgR * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    const moonGrad = ctx.createRadialGradient(
+      moonBgX - moonBgR * 0.3,
+      moonBgY - moonBgR * 0.3,
+      moonBgR * 0.15,
+      moonBgX,
+      moonBgY,
+      moonBgR,
+    );
+    moonGrad.addColorStop(0, '#f8fafc');
+    moonGrad.addColorStop(0.65, '#cbd5e1');
+    moonGrad.addColorStop(1, '#64748b');
+    ctx.fillStyle = moonGrad;
+    ctx.beginPath();
+    ctx.arc(moonBgX, moonBgY, moonBgR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+    for (const [cxOff, cyOff, cr] of [
+      [-0.28, -0.18, 0.22],
+      [0.32, 0.22, 0.18],
+      [-0.12, 0.35, 0.14],
+      [0.24, -0.28, 0.12],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(moonBgX + cxOff * moonBgR, moonBgY + cyOff * moonBgR, cr * moonBgR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Dünya (Earth) in lower-left space
+    const ex = width * 0.17;
+    const ey = height * 0.72;
+    const er = Math.min(width, height) * 0.16;
+    const earthGlow = ctx.createRadialGradient(ex, ey, er * 0.85, ex, ey, er * 1.48);
+    earthGlow.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+    earthGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = earthGlow;
+    ctx.beginPath();
+    ctx.arc(ex, ey, er * 1.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.clip();
+
+    const oceanGrad = ctx.createLinearGradient(ex - er, ey - er, ex + er, ey + er);
+    oceanGrad.addColorStop(0, '#38bdf8');
+    oceanGrad.addColorStop(0.55, '#0284c7');
+    oceanGrad.addColorStop(1, '#0c4a6e');
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+
+    const drift = Math.sin(tSec * 0.18) * (er * 0.18);
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.ellipse(ex - er * 0.28 + drift, ey - er * 0.22, er * 0.34, er * 0.42, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(ex + er * 0.32 + drift, ey + er * 0.15, er * 0.38, er * 0.28, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(ex - er * 0.1 + drift, ey + er * 0.48, er * 0.26, er * 0.16, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+    ctx.beginPath();
+    ctx.ellipse(ex - er * 0.15 - drift * 0.5, ey - er * 0.52, er * 0.48, er * 0.11, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(ex + er * 0.2 - drift * 0.5, ey + er * 0.05, er * 0.42, er * 0.09, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 3. Jüpiter (Jupiter) orbiting in upper-right distance
+    const jx = width * 0.80;
+    const jy = height * 0.30;
+    const jr = Math.min(width, height) * 0.20;
 
     const glow = ctx.createRadialGradient(jx, jy, jr * 0.85, jx, jy, jr * 1.45);
     glow.addColorStop(0, 'rgba(249, 115, 22, 0.24)');
