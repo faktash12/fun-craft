@@ -32,12 +32,24 @@ export type GoodId =
   | 'water'
   | 'bread'
   | 'cornbread'
-  | 'cake';
+  | 'cake'
+  | 'grilledLamb'
+  | 'crispyBacon'
+  | 'grilledFish'
+  | 'butter'
+  | 'cheese'
+  | 'iceCream'
+  | 'candy'
+  | 'pumpkinPie'
+  | 'creamCake'
+  | 'silverOre'
+  | 'goldOre';
+export type StationId = 'bbq' | 'dairy' | 'sweetShop' | 'pastryShop' | 'mine';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
-export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | 'ship' | null;
+export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | 'ship' | 'station' | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 
 interface GoodMeta {
@@ -129,6 +141,34 @@ interface FarmOrder {
   rewardXp: number;
 }
 
+interface StationRecipe {
+  productGood: GoodId;
+  ingredients: Partial<Record<GoodId, number>>;
+  yieldCount: number;
+  durationMs: number;
+  xp: number;
+}
+
+interface StationDef {
+  id: StationId;
+  titleTr: string;
+  titleEn: string;
+  titleAu: string;
+  descTr: string;
+  descEn: string;
+  unlockCost: number;
+  unlockXp: number;
+  rect: HitRect;
+  recipes: StationRecipe[];
+}
+
+interface StationSlotState {
+  unlocked: boolean;
+  activeGood: GoodId | null;
+  startedAt: number;
+  readyAt: number;
+}
+
 interface FunHaySaveState {
   farmName: string;
   lang: FarmLang;
@@ -144,6 +184,7 @@ interface FunHaySaveState {
   pets: Record<PetKind, number>;
   pond: { startedAt: number; readyAt: number };
   well: TimedSlotState;
+  stations: Record<StationId, StationSlotState>;
   tractorUsedAtLevel: number;
   decorations: DecoId[];
   restoredNormalV2?: boolean;
@@ -214,6 +255,17 @@ const GOODS: Record<GoodId, GoodMeta> = {
   bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', nameAu: 'Damper Bread', sellPrice: 24 },
   cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', nameAu: 'Bush Cornbread', sellPrice: 36 },
   cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', nameAu: 'Aussie Pavlova', sellPrice: 110 },
+  grilledLamb: { id: 'grilledLamb', nameTr: 'Izgara Kuzu', nameEn: 'Grilled Lamb', nameAu: 'Barbie Lamb', sellPrice: 96 },
+  crispyBacon: { id: 'crispyBacon', nameTr: 'Barbekü Pastırma', nameEn: 'BBQ Bacon', nameAu: 'Barbie Bacon', sellPrice: 78 },
+  grilledFish: { id: 'grilledFish', nameTr: 'Izgara Balık', nameEn: 'Grilled Fish', nameAu: 'Grilled Barra', sellPrice: 66 },
+  butter: { id: 'butter', nameTr: 'Tereyağı', nameEn: 'Butter', nameAu: 'Farm Butter', sellPrice: 72 },
+  cheese: { id: 'cheese', nameTr: 'Keçi Peyniri', nameEn: 'Cheese', nameAu: 'Bush Cheese', sellPrice: 118 },
+  iceCream: { id: 'iceCream', nameTr: 'Çilekli Dondurma', nameEn: 'Strawberry Ice Cream', nameAu: 'Gelato', sellPrice: 110 },
+  candy: { id: 'candy', nameTr: 'Meyveli Şeker', nameEn: 'Sweet Candy', nameAu: 'Lolly Pop', sellPrice: 54 },
+  pumpkinPie: { id: 'pumpkinPie', nameTr: 'Balkabağı Turtası', nameEn: 'Pumpkin Pie', nameAu: 'Pumpkin Tart', sellPrice: 92 },
+  creamCake: { id: 'creamCake', nameTr: 'Kremalı Pasta', nameEn: 'Cream Cake', nameAu: 'Lamington Cake', sellPrice: 105 },
+  silverOre: { id: 'silverOre', nameTr: 'Gümüş Madeni', nameEn: 'Silver Ore', nameAu: 'Silver Nugget', sellPrice: 75 },
+  goldOre: { id: 'goldOre', nameTr: 'Altın Madeni', nameEn: 'Gold Ore', nameAu: 'Gold Nugget', sellPrice: 140 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -236,6 +288,96 @@ const ALL_GOOD_IDS: GoodId[] = [
   'bread',
   'cornbread',
   'cake',
+  'grilledLamb',
+  'crispyBacon',
+  'grilledFish',
+  'butter',
+  'cheese',
+  'candy',
+  'iceCream',
+  'pumpkinPie',
+  'creamCake',
+  'silverOre',
+  'goldOre',
+];
+
+const STATIONS: StationDef[] = [
+  {
+    id: 'bbq',
+    titleTr: 'Barbekü (Izgara)',
+    titleEn: 'BBQ Grill',
+    titleAu: 'Aussie Barbie',
+    descTr: 'Kuzu eti, pastırma ve balık ızgara pişir.',
+    descEn: 'Sizzle grilled lamb, BBQ bacon & grilled fish.',
+    unlockCost: 70,
+    unlockXp: 20,
+    rect: { x: 1920, y: 225, w: 175, h: 155 },
+    recipes: [
+      { productGood: 'grilledLamb', ingredients: { lambMeat: 1, tomato: 1 }, yieldCount: 1, durationMs: 6000, xp: 30 },
+      { productGood: 'crispyBacon', ingredients: { bacon: 1, egg: 1 }, yieldCount: 1, durationMs: 5000, xp: 25 },
+      { productGood: 'grilledFish', ingredients: { fish: 1, corn: 1 }, yieldCount: 1, durationMs: 5000, xp: 20 },
+    ],
+  },
+  {
+    id: 'dairy',
+    titleTr: 'Mandıra (Süt Evi)',
+    titleEn: 'Dairy Barn',
+    titleAu: 'Creamery Shed',
+    descTr: 'Taze tereyağı ve keçi peyniri üret.',
+    descEn: 'Churn fresh butter and creamy goat cheese.',
+    unlockCost: 80,
+    unlockXp: 22,
+    rect: { x: 1830, y: 1092, w: 175, h: 112 },
+    recipes: [
+      { productGood: 'butter', ingredients: { milk: 2 }, yieldCount: 1, durationMs: 5000, xp: 22 },
+      { productGood: 'cheese', ingredients: { goatMilk: 2 }, yieldCount: 1, durationMs: 6000, xp: 34 },
+    ],
+  },
+  {
+    id: 'sweetShop',
+    titleTr: 'Tatlıcı',
+    titleEn: 'Candy & Ice Cream Shop',
+    titleAu: 'Lolly & Gelato Shop',
+    descTr: 'Meyveli şeker ve çilekli dondurma yap.',
+    descEn: 'Craft sweet lollies and fresh strawberry ice cream.',
+    unlockCost: 95,
+    unlockXp: 26,
+    rect: { x: 240, y: 1092, w: 175, h: 112 },
+    recipes: [
+      { productGood: 'candy', ingredients: { wheat: 2, milk: 1 }, yieldCount: 1, durationMs: 5000, xp: 20 },
+      { productGood: 'iceCream', ingredients: { milk: 1, strawberry: 1 }, yieldCount: 1, durationMs: 6000, xp: 34 },
+    ],
+  },
+  {
+    id: 'pastryShop',
+    titleTr: 'Pastane',
+    titleEn: 'Pastry Boutique',
+    titleAu: 'Outback Patisserie',
+    descTr: 'Balkabağı turtası ve kremalı pasta pişir.',
+    descEn: 'Bake pumpkin pies and rich cream cakes.',
+    unlockCost: 120,
+    unlockXp: 30,
+    rect: { x: 520, y: 1092, w: 185, h: 112 },
+    recipes: [
+      { productGood: 'pumpkinPie', ingredients: { pumpkin: 1, wheat: 1, egg: 1 }, yieldCount: 1, durationMs: 7000, xp: 32 },
+      { productGood: 'creamCake', ingredients: { milk: 2, wheat: 2, egg: 1 }, yieldCount: 1, durationMs: 7000, xp: 36 },
+    ],
+  },
+  {
+    id: 'mine',
+    titleTr: 'Maden',
+    titleEn: 'Farm Mine',
+    titleAu: 'Gold Mine',
+    descTr: 'Gümüş ve altın cevheri çıkar (şanslı elmas hediyeli!).',
+    descEn: 'Dig silver & gold ore with a bonus gem chance.',
+    unlockCost: 150,
+    unlockXp: 38,
+    rect: { x: 1550, y: 1092, w: 195, h: 112 },
+    recipes: [
+      { productGood: 'silverOre', ingredients: { water: 1 }, yieldCount: 1, durationMs: 5000, xp: 24 },
+      { productGood: 'goldOre', ingredients: { water: 1, bread: 1 }, yieldCount: 1, durationMs: 7000, xp: 38 },
+    ],
+  },
 ];
 
 const DECORATIONS: DecoDef[] = [
@@ -625,6 +767,22 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
   if (state.well.unlocked) {
     pool.push('water');
   }
+  if (state.stations.bbq.unlocked) {
+    pool.push('grilledFish', 'crispyBacon', 'grilledLamb');
+  }
+  if (state.stations.dairy.unlocked) {
+    pool.push('butter', 'cheese');
+  }
+  if (state.stations.sweetShop.unlocked) {
+    pool.push('candy', 'iceCream');
+  }
+  if (state.stations.pastryShop.unlocked) {
+    pool.push('creamCake');
+    if (state.level >= 5) pool.push('pumpkinPie');
+  }
+  if (state.stations.mine.unlocked) {
+    pool.push('silverOre', 'goldOre');
+  }
   const item = pool[Math.floor(Math.random() * pool.length)];
   const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
   const baseVal = GOODS[item].sellPrice * qty;
@@ -679,6 +837,17 @@ function createDefaultState(): FunHaySaveState {
       bread: 0,
       cornbread: 0,
       cake: 0,
+      grilledLamb: 0,
+      crispyBacon: 0,
+      grilledFish: 0,
+      butter: 0,
+      cheese: 0,
+      iceCream: 0,
+      candy: 0,
+      pumpkinPie: 0,
+      creamCake: 0,
+      silverOre: 0,
+      goldOre: 0,
     },
     plots: Array.from({ length: PLOT_COUNT }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
     animals: {
@@ -708,6 +877,13 @@ function createDefaultState(): FunHaySaveState {
     },
     pond: { startedAt: 0, readyAt: 0 },
     well: { unlocked: false, startedAt: 0, readyAt: 0 },
+    stations: {
+      bbq: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      dairy: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      sweetShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      pastryShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      mine: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+    },
     tractorUsedAtLevel: 0,
     decorations: [],
     restoredNormalV2: true,
@@ -832,6 +1008,21 @@ function loadState(): FunHaySaveState {
           }
         : def.well;
 
+    const stations: Record<StationId, StationSlotState> = { ...def.stations };
+    if (parsed.stations && typeof parsed.stations === 'object') {
+      for (const sDef of STATIONS) {
+        const s = (parsed.stations as Partial<Record<StationId, StationSlotState>>)[sDef.id];
+        if (s && typeof s === 'object') {
+          stations[sDef.id] = {
+            unlocked: Boolean(s.unlocked),
+            activeGood: s.activeGood && s.activeGood in GOODS ? s.activeGood : null,
+            startedAt: Number(s.startedAt) || 0,
+            readyAt: Number(s.readyAt) || 0,
+          };
+        }
+      }
+    }
+
     const tempState: FunHaySaveState = {
       farmName: cleanName,
       lang: parsed.lang === 'au' ? 'au' : parsed.lang === 'en' ? 'en' : 'tr',
@@ -847,6 +1038,7 @@ function loadState(): FunHaySaveState {
       pets,
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
       well,
+      stations,
       tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) >= 999 ? 0 : Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
       restoredNormalV2: true,
@@ -1138,6 +1330,7 @@ export function mountFunHayGame(
   let isPlaying = false;
   let openModal: ModalKind = null;
   let marketTab: 'animals' | 'farm' | 'deco' = 'animals';
+  let activeStationId: StationId = 'bbq';
   let selectedPlotIdx: number | null = null;
   let pendingEmptyPlotIdx: number | null = null;
   let lastTractorNoteLevel = 1;
@@ -1183,6 +1376,8 @@ export function mountFunHayGame(
   const animalTitle = (def: AnimalDef): string =>
     state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr;
   const bakeryTitle = (def: BakeryDef): string =>
+    state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr;
+  const stationTitle = (def: StationDef): string =>
     state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr;
 
   const stage = document.createElement('div');
@@ -2050,6 +2245,124 @@ export function mountFunHayGame(
       return;
     }
 
+    if (openModal === 'station') {
+      const def = STATIONS.find((s) => s.id === activeStationId) ?? STATIONS[0];
+      const slot = state.stations[def.id];
+      const now = Date.now();
+      modalTitle.textContent = stationTitle(def);
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+
+      if (slot.activeGood !== null) {
+        const activeRecipe = def.recipes.find((r) => r.productGood === slot.activeGood) ?? def.recipes[0];
+        const isReady = slot.readyAt > 0 && now >= slot.readyAt;
+        const prodName = goodName(activeRecipe.productGood);
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${isReady ? ' ready' : ''}`;
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = prodName;
+        const preview = createItemPreview(activeRecipe.productGood);
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+
+        if (isReady) {
+          s.textContent = tr(`${prodName} hazır! Almak için tıkla.`, `${prodName} is ready!`);
+          const collectBtn = document.createElement('button');
+          collectBtn.type = 'button';
+          collectBtn.className = 'fh-btn-amber';
+          collectBtn.textContent = tr(`Al (+${activeRecipe.yieldCount})`, `Collect (+${activeRecipe.yieldCount})`);
+          collectBtn.addEventListener('click', () => {
+            state.barn[activeRecipe.productGood] += activeRecipe.yieldCount;
+            addXp(activeRecipe.xp);
+            if (def.id === 'mine' && activeRecipe.productGood === 'goldOre' && Math.random() < 0.35) {
+              state.diamonds += 1;
+            }
+            slot.activeGood = null;
+            slot.startedAt = 0;
+            slot.readyAt = 0;
+            playNote(659.25, 0.24);
+            spawnBurst(def.rect.x + def.rect.w / 2, def.rect.y + 30, '#fde047', 12, `+${activeRecipe.yieldCount} ${prodName}`);
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
+          card.append(t, preview, s, collectBtn);
+        } else {
+          const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
+          s.textContent = tr(`Hazırlanıyor... ${rem} sn kaldı`, `Crafting... ${rem}s left`);
+          const speedBtn = document.createElement('button');
+          speedBtn.type = 'button';
+          speedBtn.className = 'fh-btn-blue';
+          speedBtn.disabled = state.diamonds < 1;
+          speedBtn.textContent = tr('1 Elmasla Hemen Bitir', 'Finish Now (1 Diamond)');
+          speedBtn.addEventListener('click', () => {
+            if (state.diamonds < 1) return;
+            state.diamonds -= 1;
+            slot.readyAt = Date.now();
+            playNote(659.25, 0.2);
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
+          card.append(t, preview, s, speedBtn);
+        }
+        grid.appendChild(card);
+        modalBody.appendChild(grid);
+        return;
+      }
+
+      for (const recipe of def.recipes) {
+        const prodName = goodName(recipe.productGood);
+        const ingText = (Object.entries(recipe.ingredients) as Array<[GoodId, number]>)
+          .map(([gId, req]) => `${req}x ${goodName(gId)} (${state.barn[gId]})`)
+          .join(', ');
+        const canCraft = (Object.entries(recipe.ingredients) as Array<[GoodId, number]>).every(
+          ([gId, req]) => state.barn[gId] >= req,
+        );
+
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${canCraft ? ' ready' : ''}`;
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = prodName;
+        const preview = createItemPreview(recipe.productGood);
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+        s.textContent = tr(
+          `Malzeme: ${ingText} · ${Math.round(recipe.durationMs / 1000)} sn · +${recipe.xp} XP`,
+          `Needs: ${ingText} · ${Math.round(recipe.durationMs / 1000)}s · +${recipe.xp} XP`,
+        );
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fh-btn-green';
+        btn.disabled = !canCraft;
+        btn.textContent = tr('Üret', 'Craft');
+        btn.addEventListener('click', () => {
+          for (const [gId, req] of Object.entries(recipe.ingredients) as Array<[GoodId, number]>) {
+            if (state.barn[gId] < req) return;
+          }
+          for (const [gId, req] of Object.entries(recipe.ingredients) as Array<[GoodId, number]>) {
+            state.barn[gId] -= req;
+          }
+          const tNow = Date.now();
+          slot.activeGood = recipe.productGood;
+          slot.startedAt = tNow;
+          slot.readyAt = tNow + recipe.durationMs;
+          playNote(392.0, 0.16);
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        });
+
+        card.append(t, preview, s, btn);
+        grid.appendChild(card);
+      }
+      modalBody.appendChild(grid);
+      return;
+    }
+
     if (openModal === 'market') {
       modalTitle.textContent = tr('Çiftlik Marketi', 'Farm Market');
 
@@ -2101,6 +2414,8 @@ export function mountFunHayGame(
           | 'well'
           | 'fertilizer'
           | 'feedPack'
+          | 'bakery'
+          | StationId
           | PetKind
           | DecoId,
         desc: string,
@@ -2256,6 +2571,49 @@ export function mountFunHayGame(
         modalBody.appendChild(grid);
         return;
       }
+
+      // 5 Production Buildings (Barbekü, Mandıra, Tatlıcı, Pastane, Maden) + Fırın
+      for (const sDef of STATIONS) {
+        const sSlot = state.stations[sDef.id];
+        const sTitle = stationTitle(sDef);
+        const sDesc = state.lang === 'en' || state.lang === 'au' ? sDef.descEn : sDef.descTr;
+        mkMarketCard(
+          sTitle,
+          sDef.id,
+          sSlot.unlocked ? sDesc : `${sDesc} (+${sDef.unlockXp} XP)`,
+          sSlot.unlocked
+            ? tr('Aç / Kullan', 'Open Building')
+            : tr(`Satın Al (${sDef.unlockCost} Altın)`, `Buy (${sDef.unlockCost} Coins)`, `Buy (${sDef.unlockCost} Gold)`),
+          sSlot.unlocked ? 0 : sDef.unlockCost,
+          false,
+          () => {
+            if (sSlot.unlocked) {
+              activeStationId = sDef.id;
+              showModal('station');
+              return;
+            }
+            if (state.coins < sDef.unlockCost) return;
+            state.coins -= sDef.unlockCost;
+            sSlot.unlocked = true;
+            addXp(sDef.unlockXp);
+            playNote(659.25, 0.24);
+            spawnBurst(sDef.rect.x + sDef.rect.w / 2, sDef.rect.y + 40, '#facc15', 16, sTitle);
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          },
+        );
+      }
+
+      mkMarketCard(
+        tr('Köy Fırını', 'Village Bakery', 'Outback Bakery'),
+        'bakery',
+        tr('Ekmek, Mısır Ekmeği ve Çilekli Pasta pişir.', 'Bake Bread, Cornbread & Strawberry Cake.'),
+        tr('Fırını Aç', 'Open Bakery'),
+        0,
+        false,
+        () => showModal('bakery'),
+      );
 
       const wellUnlocked = state.well.unlocked;
       mkMarketCard(
@@ -2915,6 +3273,35 @@ export function mountFunHayGame(
       return;
     }
 
+    for (const sDef of STATIONS) {
+      const sSlot = state.stations[sDef.id];
+      if (!sSlot.unlocked) continue;
+      if (hitTest(sDef.rect, vx, vy)) {
+        const now = Date.now();
+        if (sSlot.activeGood !== null && sSlot.readyAt > 0 && now >= sSlot.readyAt) {
+          const recipe = sDef.recipes.find((r) => r.productGood === sSlot.activeGood) ?? sDef.recipes[0];
+          const prodName = goodName(recipe.productGood);
+          state.barn[recipe.productGood] += recipe.yieldCount;
+          addXp(recipe.xp);
+          if (sDef.id === 'mine' && recipe.productGood === 'goldOre' && Math.random() < 0.35) {
+            state.diamonds += 1;
+          }
+          sSlot.activeGood = null;
+          sSlot.startedAt = 0;
+          sSlot.readyAt = 0;
+          playNote(659.25, 0.24);
+          spawnBurst(sDef.rect.x + sDef.rect.w / 2, sDef.rect.y + 30, '#fde047', 12, `+${recipe.yieldCount} ${prodName}`);
+          saveState(state);
+          syncHud();
+        } else {
+          activeStationId = sDef.id;
+          playNote(493.88, 0.12);
+          showModal('station');
+        }
+        return;
+      }
+    }
+
     for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
       if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
         handleAnimalTap(aId);
@@ -3246,7 +3633,7 @@ export function mountFunHayGame(
     drawTree(75, 510, 1.1);
     drawTree(85, 730, 1.15);
     drawTree(1300, 285, 1.05);
-    drawTree(1920, 290, 1.2);
+    drawTree(2135, 285, 1.1);
     drawTree(2130, 440, 1.15);
     drawTree(2130, 680, 1.2);
     drawTree(2090, 860, 1.1);
@@ -3269,10 +3656,10 @@ export function mountFunHayGame(
       ctx.stroke();
       ctx.restore();
     };
-    drawHayBale(615, 1140);
-    drawHayBale(280, 1138);
-    drawHayBale(1460, 1145);
-    drawHayBale(1980, 1140);
+    drawHayBale(110, 1142);
+    drawHayBale(765, 1145);
+    drawHayBale(1360, 1145);
+    drawHayBale(2060, 1145);
 
     // Full-width sunny beach + South Sea & Wooden Harbor Pier
     ctx.save();
@@ -4272,6 +4659,163 @@ export function mountFunHayGame(
     }
   };
 
+  const drawStations = (tSec: number, now: number) => {
+    for (const def of STATIONS) {
+      const slot = state.stations[def.id];
+      if (!slot.unlocked) continue;
+      const r = def.rect;
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2 - 4;
+      const isReady = slot.activeGood !== null && slot.readyAt > 0 && now >= slot.readyAt;
+      const isWorking = slot.activeGood !== null && now < slot.readyAt;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 83, 45, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(cx, r.y + r.h - 14, r.w * 0.42, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (def.id === 'bbq') {
+        // Outdoor BBQ Patio & Kettle Grill
+        ctx.fillStyle = '#d6d3d1';
+        ctx.strokeStyle = '#78716c';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 58, cy - 8, 116, 56, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(cx - 18, cy + 12, 6, 26);
+        ctx.fillRect(cx + 12, cy + 12, 6, 26);
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 8, 28, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(cx - 24, cy + 3, 48, 6);
+        const smk = (tSec * 0.9) % 1;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - smk) * 0.7})`;
+        ctx.beginPath();
+        ctx.arc(cx - 8, cy - 10 - smk * 28, 6 + smk * 7, 0, Math.PI * 2);
+        ctx.arc(cx + 10, cy - 18 - smk * 22, 5 + smk * 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (def.id === 'dairy') {
+        // Blue-and-white Dairy Shed
+        ctx.fillStyle = '#e0f2fe';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 12, 108, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, cy - 10);
+        ctx.lineTo(cx, cy - 46);
+        ctx.lineTo(cx + 64, cy - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        drawRoundedRect(ctx, cx - 18, cy + 4, 36, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 10, cy + 24, 20, 20);
+      } else if (def.id === 'sweetShop') {
+        // Pink Candy & Ice Cream Shop
+        ctx.fillStyle = '#fce7f3';
+        ctx.strokeStyle = '#be185d';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 12, 108, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#ffffff';
+          ctx.fillRect(cx - 60 + i * 20, cy - 28, 20, 16);
+        }
+        ctx.strokeRect(cx - 60, cy - 28, 120, 16);
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 42, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (def.id === 'pastryShop') {
+        // Golden Pastry Boutique
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 12, 112, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#f59e0b' : '#ffffff';
+          ctx.fillRect(cx - 62 + i * 20.6, cy - 28, 20.6, 16);
+        }
+        ctx.strokeRect(cx - 62, cy - 28, 124, 16);
+        ctx.fillStyle = '#fbcfe8';
+        drawRoundedRect(ctx, cx - 22, cy + 4, 44, 18, 5);
+        ctx.fill();
+      } else {
+        // Mine Cave & Rails
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 68, cy + 44);
+        ctx.lineTo(cx - 44, cy - 34);
+        ctx.lineTo(cx + 44, cy - 34);
+        ctx.lineTo(cx + 68, cy + 44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, cy + 44, 30, Math.PI, 0);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(cx - 28, cy - 12, 6, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isReady && slot.activeGood) {
+        const bob = Math.sin(tSec * 5) * 4;
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, cx - 44, r.y - 6 + bob, 88, 22, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#78350f';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tr('Hazır!', 'Ready!'), cx, r.y + 5 + bob);
+      }
+
+      ctx.fillStyle = isReady ? '#fef08a' : 'rgba(255, 251, 235, 0.96)';
+      drawRoundedRect(ctx, r.x + 8, r.y + r.h - 24, r.w - 16, 22, 11);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (isWorking && slot.activeGood) {
+        const rem = Math.max(1, Math.ceil((slot.readyAt - now) / 1000));
+        ctx.fillText(`${goodName(slot.activeGood)} (${rem} sn)`, cx, r.y + r.h - 13);
+      } else {
+        ctx.fillText(stationTitle(def), cx, r.y + r.h - 13);
+      }
+      ctx.restore();
+    }
+  };
+
   const drawEffects = () => {
     if (sickleTrail.length > 1) {
       ctx.save();
@@ -4386,7 +4930,7 @@ export function mountFunHayGame(
     });
     updatePetAgents(petAgents, dt, now);
 
-    if (openModal === 'bakery' && ts - lastModalRefreshAt > 450) {
+    if ((openModal === 'bakery' || openModal === 'station') && ts - lastModalRefreshAt > 450) {
       lastModalRefreshAt = ts;
       renderModalContent();
     }
@@ -4402,6 +4946,7 @@ export function mountFunHayGame(
     drawPlots(tSec, now);
     drawAnimalPens(tSec, now);
     drawDecorations(tSec);
+    drawStations(tSec, now);
     drawVehiclesAndLandmarks(tSec, now);
     for (const pet of petAgents) {
       drawCustomPet(ctx, pet, now, tSec);

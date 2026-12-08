@@ -33,7 +33,13 @@ export type PreviewKey =
   | 'windmillMini'
   | 'goldenStatue'
   | 'tractor'
-  | 'ship';
+  | 'ship'
+  | 'bakery'
+  | 'bbq'
+  | 'dairy'
+  | 'sweetShop'
+  | 'pastryShop'
+  | 'mine';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -1016,6 +1022,364 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.scale(sc, sc);
       drawCustomPet(ctx, dummyPet(key, 0, 0), 0, 0);
       ctx.restore();
+      break;
+    }
+
+    case 'grilledLamb': {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 5, 25, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const lx of [-10, 10]) {
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.ellipse(cx + lx, cy + 3, 9, 6.5, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + lx - 5, cy + 1);
+        ctx.lineTo(cx + lx + 5, cy + 5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 3, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'crispyBacon': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 5, 24, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const by of [-2, 6]) {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(cx - 16, cy + by, 32, 4.5);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(cx - 16, cy + by + 1.5, 32, 1.5);
+      }
+      break;
+    }
+
+    case 'grilledFish': {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 6, 26, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.ellipse(cx - 2, cy + 4, 15, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 12, cy + 4);
+      ctx.lineTo(cx + 21, cy - 2);
+      ctx.lineTo(cx + 21, cy + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx - 12, cy + 8, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'butter': {
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - 24, cy + 6, 48, 9, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.roundRect(cx - 16, cy - 8, 32, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'cheese': {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, cy + 13);
+      ctx.lineTo(cx + 22, cy + 13);
+      ctx.lineTo(cx + 14, cy - 12);
+      ctx.lineTo(cx - 18, cy + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ca8a04';
+      for (const [hx, hy, hr] of [
+        [cx - 4, cy + 5, 3],
+        [cx + 8, cy + 3, 2.5],
+        [cx + 3, cy - 3, 2],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'candy': {
+      for (const [lx, col] of [
+        [cx - 13, '#ec4899'],
+        [cx + 13, '#38bdf8'],
+      ] as Array<[number, string]>) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(lx - 1.5, cy + 2, 3, 18);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(lx, cy - 6, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'iceCream': {
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, cy - 1);
+      ctx.lineTo(cx + 11, cy - 1);
+      ctx.lineTo(cx, cy + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.strokeStyle = '#be185d';
+      ctx.beginPath();
+      ctx.arc(cx - 6, cy - 5, 8.5, 0, Math.PI * 2);
+      ctx.arc(cx + 6, cy - 5, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 13, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 22, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pumpkinPie': {
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 6, 24, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 19, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'creamCake': {
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 21, cy - 6, 42, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(cx - 21, cy - 8, 42, 6);
+      ctx.fillStyle = '#ffffff';
+      for (const sx of [-10, 0, 10]) {
+        ctx.beginPath();
+        ctx.arc(cx + sx, cy - 11, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'silverOre':
+    case 'goldOre': {
+      const isGold = key === 'goldOre';
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, cy + 14);
+      ctx.lineTo(cx - 14, cy - 10);
+      ctx.lineTo(cx + 4, cy - 16);
+      ctx.lineTo(cx + 22, cy + 4);
+      ctx.lineTo(cx + 16, cy + 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isGold ? '#facc15' : '#e2e8f0';
+      ctx.strokeStyle = isGold ? '#ca8a04' : '#94a3b8';
+      for (const [nx, ny, nr] of [
+        [cx - 5, cy, 5.5],
+        [cx + 8, cy + 4, 4.5],
+        [cx + 2, cy - 7, 4],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(nx, ny, nr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'bakery': {
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 2);
+      ctx.lineTo(cx, cy - 22);
+      ctx.lineTo(cx + 26, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 16, 8, Math.PI, 0);
+      ctx.fill();
+      break;
+    }
+
+    case 'bbq': {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx - 14, cy + 4, 4, 16);
+      ctx.fillRect(cx + 10, cy + 4, 4, 16);
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 18, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(cx - 14, cy - 2, 28, 4);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx - 4, cy - 12, 4, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy - 18, 5, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
+    case 'dairy': {
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(cx - 25, cy - 2);
+      ctx.lineTo(cx, cy - 22);
+      ctx.lineTo(cx + 25, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx - 8, cy + 3, 16, 10);
+      break;
+    }
+
+    case 'sweetShop': {
+      ctx.fillStyle = '#fce7f3';
+      ctx.strokeStyle = '#be185d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#ffffff';
+        ctx.fillRect(cx - 24 + i * 12, cy - 14, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 14, 48, 10);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 20, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pastryShop': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#f59e0b' : '#ffffff';
+        ctx.fillRect(cx - 24 + i * 12, cy - 14, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 14, 48, 10);
+      ctx.fillStyle = '#fbcfe8';
+      ctx.fillRect(cx - 8, cy + 4, 16, 9);
+      break;
+    }
+
+    case 'mine': {
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy + 18);
+      ctx.lineTo(cx - 18, cy - 18);
+      ctx.lineTo(cx + 18, cy - 18);
+      ctx.lineTo(cx + 28, cy + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 18, 14, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx - 10, cy - 8, 4.5, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
   }
