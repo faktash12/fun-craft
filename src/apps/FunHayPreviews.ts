@@ -10,7 +10,23 @@ import {
   type FarmAnimalAgent,
 } from './FunHayAnimals';
 
-export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'lambPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack';
+export type PreviewKey =
+  | GoodId
+  | 'cowPen'
+  | 'pigPen'
+  | 'sheepPen'
+  | 'lambPen'
+  | 'goatPen'
+  | 'well'
+  | 'fertilizer'
+  | 'feedPack'
+  | 'flowerArch'
+  | 'scarecrow'
+  | 'fountain'
+  | 'picnicTable'
+  | 'windmillMini'
+  | 'goldenStatue'
+  | 'tractor';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -136,6 +152,115 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+      }
+      break;
+    }
+
+    case 'tomato': {
+      for (const [tx, ty, tr] of [
+        [cx - 12, cy + 4, 13],
+        [cx + 12, cy + 2, 14],
+      ]) {
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(tx - 4, ty - 4, 3.2, 2, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - tr + 1);
+        ctx.lineTo(tx - 6, ty - tr - 5);
+        ctx.lineTo(tx, ty - tr - 2);
+        ctx.lineTo(tx + 6, ty - tr - 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'potato': {
+      for (const [px, py, rx, ry, rot] of [
+        [cx - 14, cy + 5, 13, 9, -0.2],
+        [cx + 13, cy + 6, 12, 9, 0.25],
+        [cx, cy - 5, 14, 10, 0.08],
+      ]) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(-4, -3, 3.5, 1.5, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(4, 2, 1.2, 0, Math.PI * 2);
+        ctx.arc(-5, 3, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'pumpkin': {
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(cx - 3, cy - 22, 6, 10, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      for (const [ox, rx, col] of [
+        [-11, 12, '#ea580c'],
+        [11, 12, '#ea580c'],
+        [0, 14, '#f97316'],
+      ] as Array<[number, number, string]>) {
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cx + ox, cy + 3, rx, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.ellipse(cx - 4, cy - 3, 3, 7, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pepper': {
+      for (const [px, col, dark] of [
+        [cx - 12, '#ef4444', '#991b1b'],
+        [cx + 12, '#facc15', '#a16207'],
+      ] as Array<[number, string, string]>) {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(px - 2, cy - 20, 4, 8);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(px - 10, cy - 13, 20, 26, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(px - 6, cy - 8, 3, 14);
       }
       break;
     }
@@ -437,23 +562,41 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
-    case 'softWool': {
-      // Soft cream rolled lamb fleece tied with a rosy pink bow
-      ctx.fillStyle = '#fffbeb';
-      ctx.strokeStyle = '#a8a29e';
-      ctx.lineWidth = 1.6;
-      for (const [lx, ly] of [
-        [cx - 12, cy + 5],
-        [cx + 12, cy + 5],
-        [cx, cy - 6],
-      ]) {
+    case 'lambMeat': {
+      // Wooden cutting board holding 2 seared lamb chops with bone handles
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 28, cy - 10, 56, 28, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      for (const lx of [-10, 10]) {
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+        ctx.roundRect(cx + lx - 3, cy - 17, 6, 12, 2.5);
         ctx.fill();
         ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.ellipse(cx + lx, cy + 4, 9.5, 7.5, 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.ellipse(cx + lx - 1, cy + 3, 4.5, 2.5, 0.18, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = '#f472b6';
-      ctx.fillRect(cx - 14, cy - 8, 28, 5);
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 4, 4, 2, -0.4, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
 
@@ -600,6 +743,163 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
         ctx.fill();
         ctx.stroke();
       }
+      break;
+    }
+
+    case 'flowerArch': {
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 16, 22, Math.PI, 0);
+      ctx.stroke();
+      const blooms: Array<[number, number, string]> = [
+        [cx - 20, cy + 2, '#f43f5e'],
+        [cx - 12, cy - 5, '#facc15'],
+        [cx, cy - 8, '#ec4899'],
+        [cx + 12, cy - 5, '#fb923c'],
+        [cx + 20, cy + 2, '#f43f5e'],
+      ];
+      for (const [bx, by, col] of blooms) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'scarecrow': {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 2.5, cy - 10, 5, 32);
+      ctx.fillRect(cx - 18, cy - 2, 36, 4);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(cx - 8, cy - 4, 16, 16);
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 13, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 18, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx - 6, cy - 26, 12, 8);
+      break;
+    }
+
+    case 'fountain': {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 12, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 11, 20, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(cx - 5, cy - 8, 10, 19);
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx - 8, cy - 6, 8, Math.PI, Math.PI * 1.85);
+      ctx.arc(cx + 8, cy - 6, 8, Math.PI * 1.15, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
+    case 'picnicTable': {
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 24, cy + 6, 48, 5);
+      ctx.fillRect(cx - 20, cy - 4, 40, 6);
+      ctx.strokeRect(cx - 20, cy - 4, 40, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx - 10, cy - 4, 20, 4);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 16, cy + 2, 5, 16);
+      ctx.fillRect(cx + 11, cy + 2, 5, 16);
+      break;
+    }
+
+    case 'windmillMini': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, cy + 18);
+      ctx.lineTo(cx - 6, cy - 10);
+      ctx.lineTo(cx + 6, cy - 10);
+      ctx.lineTo(cx + 11, cy + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, cy - 10);
+      ctx.lineTo(cx, cy - 22);
+      ctx.lineTo(cx + 9, cy - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy - 18);
+      ctx.lineTo(cx + 16, cy + 6);
+      ctx.moveTo(cx + 16, cy - 18);
+      ctx.lineTo(cx - 16, cy + 6);
+      ctx.stroke();
+      break;
+    }
+
+    case 'goldenStatue': {
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(cx - 14, cy + 6, 28, 12);
+      ctx.strokeRect(cx - 14, cy + 6, 28, 12);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 20);
+      ctx.lineTo(cx + 6, cy - 8);
+      ctx.lineTo(cx + 18, cy - 6);
+      ctx.lineTo(cx + 8, cy + 2);
+      ctx.lineTo(cx + 11, cy + 12);
+      ctx.lineTo(cx, cy + 6);
+      ctx.lineTo(cx - 11, cy + 12);
+      ctx.lineTo(cx - 8, cy + 2);
+      ctx.lineTo(cx - 18, cy - 6);
+      ctx.lineTo(cx - 6, cy - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'tractor': {
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 2, 36, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(cx - 18, cy - 16, 16, 14);
+      ctx.strokeRect(cx - 18, cy - 16, 16, 14);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx - 13, cy + 14, 10, 0, Math.PI * 2);
+      ctx.arc(cx + 12, cy + 16, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx - 13, cy + 14, 4, 0, Math.PI * 2);
+      ctx.arc(cx + 12, cy + 16, 3, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
   }

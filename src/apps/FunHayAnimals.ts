@@ -1072,18 +1072,36 @@ export function drawPenReadyProp(
     ctx.fill();
     ctx.stroke();
   } else if (kind === 'lamb') {
-    // Soft cream lamb fleece bundle tied with a rosy pink ribbon
-    ctx.fillStyle = '#fffbeb';
-    ctx.strokeStyle = '#a8a29e';
-    ctx.lineWidth = 1.4;
+    // Wooden platter holding 2 rosy seared lamb chops with bone handles
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.arc(-4, 0, 5.5, 0, Math.PI * 2);
-    ctx.arc(4, 0, 5.5, 0, Math.PI * 2);
-    ctx.arc(0, -3.5, 5.8, 0, Math.PI * 2);
+    ctx.roundRect(-11, -3, 22, 11, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#f472b6';
-    ctx.fillRect(-7, -1, 14, 3);
+
+    for (const lx of [-4, 4]) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(lx - 1.5, -7, 3, 6, 1.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.ellipse(lx, 2, 4.4, 3.6, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.ellipse(lx - 0.5, 1.4, 2, 1.2, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     ctx.fillStyle = '#b45309';
     ctx.strokeStyle = '#78350f';

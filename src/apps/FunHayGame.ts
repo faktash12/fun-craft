@@ -13,13 +13,13 @@ import {
 } from './FunHayAnimals';
 import { createItemPreview } from './FunHayPreviews';
 
-export type CropId = 'wheat' | 'corn' | 'carrot' | 'strawberry';
+export type CropId = 'wheat' | 'corn' | 'carrot' | 'tomato' | 'potato' | 'pumpkin' | 'pepper' | 'strawberry';
 export type GoodId =
   | CropId
   | 'egg'
   | 'milk'
   | 'wool'
-  | 'softWool'
+  | 'lambMeat'
   | 'bacon'
   | 'goatMilk'
   | 'fish'
@@ -27,10 +27,11 @@ export type GoodId =
   | 'bread'
   | 'cornbread'
   | 'cake';
+export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
-export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | null;
+export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 
 interface GoodMeta {
@@ -43,10 +44,24 @@ interface GoodMeta {
 
 interface CropDef extends GoodMeta {
   id: CropId;
+  unlockLevel: number;
   seedCost: number;
   growMs: number;
   yieldCount: number;
   xp: number;
+}
+
+interface DecoDef {
+  id: DecoId;
+  titleTr: string;
+  titleEn: string;
+  titleAu: string;
+  descTr: string;
+  descEn: string;
+  cost: number;
+  xp: number;
+  x: number;
+  y: number;
 }
 
 interface AnimalDef {
@@ -109,6 +124,8 @@ interface FunHaySaveState {
   animals: Record<AnimalId, TimedSlotState>;
   pond: { startedAt: number; readyAt: number };
   well: TimedSlotState;
+  tractorUsedAtLevel: number;
+  decorations: DecoId[];
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
 }
@@ -145,21 +162,29 @@ const VH = 1400;
 const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
-  { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
-  { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
-  { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
-  { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
+  { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', unlockLevel: 1, seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
+  { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', unlockLevel: 1, seedCost: 0, growMs: 6500, yieldCount: 2, sellPrice: 12, xp: 7 },
+  { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', unlockLevel: 2, seedCost: 0, growMs: 9000, yieldCount: 2, sellPrice: 20, xp: 11 },
+  { id: 'tomato', nameTr: 'Domates', nameEn: 'Tomato', nameAu: 'Vine Tomato', unlockLevel: 3, seedCost: 0, growMs: 11000, yieldCount: 2, sellPrice: 28, xp: 14 },
+  { id: 'potato', nameTr: 'Patates', nameEn: 'Potato', nameAu: 'Bush Spud', unlockLevel: 4, seedCost: 0, growMs: 13000, yieldCount: 2, sellPrice: 36, xp: 17 },
+  { id: 'pumpkin', nameTr: 'Balkabağı', nameEn: 'Pumpkin', nameAu: 'Outback Pumpkin', unlockLevel: 5, seedCost: 0, growMs: 15000, yieldCount: 2, sellPrice: 46, xp: 21 },
+  { id: 'pepper', nameTr: 'Biber', nameEn: 'Bell Pepper', nameAu: 'Capsicum', unlockLevel: 6, seedCost: 0, growMs: 16500, yieldCount: 2, sellPrice: 54, xp: 24 },
+  { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', unlockLevel: 7, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 66, xp: 28 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
   wheat: { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', sellPrice: 6 },
-  corn: { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', sellPrice: 14 },
-  carrot: { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', sellPrice: 26 },
-  strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', sellPrice: 45 },
+  corn: { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', sellPrice: 12 },
+  carrot: { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', sellPrice: 20 },
+  tomato: { id: 'tomato', nameTr: 'Domates', nameEn: 'Tomato', nameAu: 'Vine Tomato', sellPrice: 28 },
+  potato: { id: 'potato', nameTr: 'Patates', nameEn: 'Potato', nameAu: 'Bush Spud', sellPrice: 36 },
+  pumpkin: { id: 'pumpkin', nameTr: 'Balkabağı', nameEn: 'Pumpkin', nameAu: 'Outback Pumpkin', sellPrice: 46 },
+  pepper: { id: 'pepper', nameTr: 'Biber', nameEn: 'Bell Pepper', nameAu: 'Capsicum', sellPrice: 54 },
+  strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', sellPrice: 66 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
-  softWool: { id: 'softWool', nameTr: 'Kuzu Yünü', nameEn: 'Lamb Wool', nameAu: 'Aussie Fleece', sellPrice: 48 },
+  lambMeat: { id: 'lambMeat', nameTr: 'Kuzu Eti', nameEn: 'Lamb Chop', nameAu: 'Aussie Lamb Chop', sellPrice: 54 },
   bacon: { id: 'bacon', nameTr: 'Pastırma', nameEn: 'Bacon', nameAu: 'Aussie Bacon', sellPrice: 42 },
   goatMilk: { id: 'goatMilk', nameTr: 'Keçi Sütü', nameEn: 'Goat Milk', nameAu: 'Bush Goat Milk', sellPrice: 56 },
   fish: { id: 'fish', nameTr: 'Balık', nameEn: 'Fish', nameAu: 'Barramundi', sellPrice: 30 },
@@ -173,11 +198,15 @@ const ALL_GOOD_IDS: GoodId[] = [
   'wheat',
   'corn',
   'carrot',
+  'tomato',
+  'potato',
+  'pumpkin',
+  'pepper',
   'strawberry',
   'egg',
   'milk',
   'wool',
-  'softWool',
+  'lambMeat',
   'bacon',
   'goatMilk',
   'fish',
@@ -186,6 +215,89 @@ const ALL_GOOD_IDS: GoodId[] = [
   'cornbread',
   'cake',
 ];
+
+const DECORATIONS: DecoDef[] = [
+  {
+    id: 'flowerArch',
+    titleTr: 'Çiçekli Kemer',
+    titleEn: 'Flower Arch',
+    titleAu: 'Blossom Arch',
+    descTr: 'Çiftlik evinin önüne renkli çiçek kemeri ekler.',
+    descEn: 'Adds a blooming floral arch beside your farmhouse.',
+    cost: 40,
+    xp: 15,
+    x: 625,
+    y: 412,
+  },
+  {
+    id: 'scarecrow',
+    titleTr: 'Korkuluk',
+    titleEn: 'Scarecrow',
+    titleAu: 'Bush Scarecrow',
+    descTr: 'Tarlaların başında nöbet tutan sevimli korkuluk.',
+    descEn: 'A friendly scarecrow keeping watch beside your fields.',
+    cost: 55,
+    xp: 18,
+    x: 118,
+    y: 645,
+  },
+  {
+    id: 'windmillMini',
+    titleTr: 'Bahçe Rüzgar Gülü',
+    titleEn: 'Garden Pinwheel',
+    titleAu: 'Spinner Mill',
+    descTr: 'Göletin doğusunda rüzgarla dönen süs yel değirmeni.',
+    descEn: 'A spinning decorative mini windmill east of the pond.',
+    cost: 45,
+    xp: 16,
+    x: 1860,
+    y: 345,
+  },
+  {
+    id: 'picnicTable',
+    titleTr: 'Piknik Masası',
+    titleEn: 'Picnic Table',
+    titleAu: 'Tucker Bench',
+    descTr: 'Yol kenarında kırmızı örtülü keyifli piknik masası.',
+    descEn: 'Cozy picnic table by the roadside shop.',
+    cost: 65,
+    xp: 22,
+    x: 1505,
+    y: 895,
+  },
+  {
+    id: 'fountain',
+    titleTr: 'Taş Çeşme',
+    titleEn: 'Stone Fountain',
+    titleAu: 'Outback Fountain',
+    descTr: 'Fışkıran berrak sularla süslü taş bahçe çeşmesi.',
+    descEn: 'Tiered stone fountain with sparkling water arcs.',
+    cost: 80,
+    xp: 28,
+    x: 995,
+    y: 895,
+  },
+  {
+    id: 'goldenStatue',
+    titleTr: 'Altın Yıldız Heykeli',
+    titleEn: 'Golden Star Statue',
+    titleAu: 'Golden Roo Star',
+    descTr: 'Güney çayırda parlayan prestijli altın çiftlik anıtı.',
+    descEn: 'Gleaming golden star monument on the south meadow.',
+    cost: 150,
+    xp: 45,
+    x: 1080,
+    y: 1160,
+  },
+];
+
+function trLevelSuffix(lv: number): string {
+  const last = lv % 10;
+  if (last === 2 || last === 7) return "'ye";
+  if (last === 6) return "'ya";
+  if (last === 9 || last === 0) return "'a";
+  return "'e";
+}
 
 const ANIMALS: AnimalDef[] = [
   {
@@ -235,7 +347,7 @@ const ANIMALS: AnimalDef[] = [
     unlockCost: 95,
     feedGood: 'wheat',
     feedCount: 1,
-    productGood: 'softWool',
+    productGood: 'lambMeat',
     yieldCount: 2,
     durationMs: 9000,
     xp: 21,
@@ -358,15 +470,19 @@ function getPlotRect(idx: number): HitRect {
 }
 
 function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
-  const pool: GoodId[] = ['wheat', 'corn', 'egg', 'fish', 'bread', 'cornbread', 'carrot'];
+  const unlockedCrops = CROPS.filter((c) => state.level >= c.unlockLevel).map((c) => c.id);
+  const pool: GoodId[] = [...unlockedCrops, 'egg', 'fish', 'bread', 'cornbread'];
   if (state.animals.cow.unlocked) {
-    pool.push('milk', 'strawberry', 'cake');
+    pool.push('milk');
+    if (state.level >= 7) {
+      pool.push('cake');
+    }
   }
   if (state.animals.pig.unlocked) {
     pool.push('bacon');
   }
   if (state.animals.lamb.unlocked) {
-    pool.push('softWool');
+    pool.push('lambMeat');
   }
   if (state.animals.sheep.unlocked) {
     pool.push('wool');
@@ -403,11 +519,15 @@ function createDefaultState(): FunHaySaveState {
       wheat: 4,
       corn: 0,
       carrot: 0,
+      tomato: 0,
+      potato: 0,
+      pumpkin: 0,
+      pepper: 0,
       strawberry: 0,
       egg: 0,
       milk: 0,
       wool: 0,
-      softWool: 0,
+      lambMeat: 0,
       bacon: 0,
       goatMilk: 0,
       fish: 0,
@@ -427,6 +547,8 @@ function createDefaultState(): FunHaySaveState {
     },
     pond: { startedAt: 0, readyAt: 0 },
     well: { unlocked: false, startedAt: 0, readyAt: 0 },
+    tractorUsedAtLevel: 0,
+    decorations: [],
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
@@ -442,15 +564,22 @@ function loadState(): FunHaySaveState {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return createDefaultState();
-    const parsed = JSON.parse(raw) as Partial<FunHaySaveState>;
+    const parsed = JSON.parse(raw) as Partial<FunHaySaveState> & {
+      barn?: Record<string, number>;
+      orders?: Array<{ id: string; customer: string; item: string; qty: number; rewardCoins: number; rewardXp: number }>;
+    };
     const def = createDefaultState();
+
+    const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 ? parsed.level : def.level;
 
     const rawPlots = Array.isArray(parsed.plots) ? parsed.plots : [];
     const plots: PlotState[] = Array.from({ length: PLOT_COUNT }, (_, i) => {
       const p = rawPlots[i];
       if (p && typeof p === 'object') {
+        const cropCandidate = (p as PlotState).crop;
+        const validCrop = CROPS.some((c) => c.id === cropCandidate) ? cropCandidate : null;
         return {
-          crop: (p as PlotState).crop ?? null,
+          crop: validCrop,
           plantedAt: Number((p as PlotState).plantedAt) || 0,
           readyAt: Number((p as PlotState).readyAt) || 0,
         };
@@ -459,49 +588,89 @@ function loadState(): FunHaySaveState {
     });
 
     const parsedTool = (parsed as { selectedSeed?: CropId }).selectedSeed ?? parsed.activeTool;
+    const matchedCropTool = CROPS.find((c) => c.id === parsedTool);
     const validTool: FarmTool =
-      parsedTool === 'sickle' || parsedTool === 'wheat' || parsedTool === 'corn' || parsedTool === 'carrot' || parsedTool === 'strawberry'
-        ? parsedTool
-        : def.activeTool;
+      parsedTool === 'sickle'
+        ? 'sickle'
+        : matchedCropTool && parsedLevel >= matchedCropTool.unlockLevel
+          ? matchedCropTool.id
+          : def.activeTool;
 
     const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
       ? parsed.farmName.trim().slice(0, 28)
       : def.farmName;
 
-    return {
+    const mergedBarn: Record<GoodId, number> = { ...def.barn };
+    if (parsed.barn && typeof parsed.barn === 'object') {
+      for (const id of ALL_GOOD_IDS) {
+        if (typeof parsed.barn[id] === 'number' && parsed.barn[id] >= 0) {
+          mergedBarn[id] = parsed.barn[id];
+        }
+      }
+      if (typeof parsed.barn.softWool === 'number' && parsed.barn.softWool > 0) {
+        mergedBarn.lambMeat += parsed.barn.softWool;
+      }
+    }
+
+    const validDecoIds = new Set<DecoId>(DECORATIONS.map((d) => d.id));
+    const decorations: DecoId[] = Array.isArray(parsed.decorations)
+      ? parsed.decorations.filter((id): id is DecoId => validDecoIds.has(id as DecoId))
+      : [];
+
+    const animals = {
+      chicken: parsed.animals?.chicken ?? def.animals.chicken,
+      cow: parsed.animals?.cow ?? def.animals.cow,
+      pig: parsed.animals?.pig ?? def.animals.pig,
+      lamb: parsed.animals?.lamb ?? def.animals.lamb,
+      sheep: parsed.animals?.sheep ?? def.animals.sheep,
+      goat: parsed.animals?.goat ?? def.animals.goat,
+    };
+    const well =
+      parsed.well && typeof parsed.well === 'object'
+        ? {
+            unlocked: Boolean(parsed.well.unlocked),
+            startedAt: Number(parsed.well.startedAt) || 0,
+            readyAt: Number(parsed.well.readyAt) || 0,
+          }
+        : def.well;
+
+    const tempState: FunHaySaveState = {
       farmName: cleanName,
       lang: parsed.lang === 'au' ? 'au' : parsed.lang === 'en' ? 'en' : 'tr',
       coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
       diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
-      level: typeof parsed.level === 'number' ? parsed.level : def.level,
+      level: parsedLevel,
       activeTool: validTool,
-      barn: { ...def.barn, ...(parsed.barn ?? {}) },
+      barn: mergedBarn,
       plots,
-      animals: {
-        chicken: parsed.animals?.chicken ?? def.animals.chicken,
-        cow: parsed.animals?.cow ?? def.animals.cow,
-        pig: parsed.animals?.pig ?? def.animals.pig,
-        lamb: parsed.animals?.lamb ?? def.animals.lamb,
-        sheep: parsed.animals?.sheep ?? def.animals.sheep,
-        goat: parsed.animals?.goat ?? def.animals.goat,
-      },
+      animals,
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
-      well:
-        parsed.well && typeof parsed.well === 'object'
-          ? {
-              unlocked: Boolean(parsed.well.unlocked),
-              startedAt: Number(parsed.well.startedAt) || 0,
-              readyAt: Number(parsed.well.readyAt) || 0,
-            }
-          : def.well,
+      well,
+      tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) || 0,
+      decorations,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
         cake: parsed.bakery?.cake ?? def.bakery.cake,
       },
-      orders: Array.isArray(parsed.orders) && parsed.orders.length === 3 ? parsed.orders : def.orders,
+      orders: def.orders,
     };
+
+    if (Array.isArray(parsed.orders) && parsed.orders.length === 3) {
+      tempState.orders = parsed.orders.map((o, idx) => {
+        const rawItem = o?.item as string | undefined;
+        const mappedItem = rawItem === 'softWool' ? 'lambMeat' : rawItem;
+        if (mappedItem && mappedItem in GOODS) {
+          return { ...o, item: mappedItem as GoodId };
+        }
+        return createOrder(tempState, idx + 1);
+      });
+    } else {
+      tempState.orders = [createOrder(tempState, 1), createOrder(tempState, 2), createOrder(tempState, 3)];
+    }
+
+    return tempState;
   } catch {
     return createDefaultState();
   }
@@ -615,6 +784,84 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.fill();
       ctx.stroke();
     }
+  } else if (cropId === 'tomato') {
+    for (const ox of [-15, 0, 15]) {
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(ox, 9);
+      ctx.lineTo(ox + sway * 0.4, -10);
+      ctx.stroke();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(ox + sway * 0.4, -4, 7, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(ox - 3 + sway * 0.4, -2, 4.4, 0, Math.PI * 2);
+      ctx.arc(ox + 4 + sway * 0.4, 2, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'potato') {
+    ctx.fillStyle = '#15803d';
+    for (const [bx, by] of [
+      [-14, -5],
+      [0, -7],
+      [14, -5],
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(bx + sway * 0.5, by, 7, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const [px, py] of [
+      [-13, 4],
+      [1, 5],
+      [14, 3],
+    ]) {
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, 6.2, 4.2, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'pumpkin') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(-18 + sway * 0.4, 2, 6, 4, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(18 + sway * 0.4, 2, 6, 4, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    for (const px of [-10, 10]) {
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, 1, 9, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(px - 1.5, -9, 3, 4);
+    }
+  } else if (cropId === 'pepper') {
+    for (const [ox, col, dark] of [
+      [-14, '#ef4444', '#991b1b'],
+      [0, '#facc15', '#a16207'],
+      [14, '#ef4444', '#991b1b'],
+    ] as Array<[number, string, string]>) {
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(ox - 1.5 + sway * 0.4, -12, 3, 6);
+      ctx.fillStyle = col;
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(ox - 5 + sway * 0.4, -7, 10, 13, 3.5);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = '#15803d';
     for (const [bx, by, br] of [
@@ -677,6 +924,11 @@ export function mountFunHayGame(
   let state = loadState();
   let isPlaying = false;
   let openModal: ModalKind = null;
+  let marketTab: 'farm' | 'deco' = 'farm';
+  let selectedPlotIdx: number | null = null;
+  let pendingEmptyPlotIdx: number | null = null;
+  let lastTractorNoteLevel = 1;
+  let lastTractorHarvested = 0;
   let resetConfirmUntil = 0;
 
   let truckAnimT = 0;
@@ -1039,7 +1291,23 @@ export function mountFunHayGame(
       state.diamonds += 1;
       playNote(587.33, 0.35);
       spawnBurst(camX, camY - 120, '#facc15', 14, tr(`Seviye ${state.level}! +30 Altın`, `Level ${state.level}! +30 Coins`));
-      showToast(tr(`Tebrikler! Seviye ${state.level} oldun! +30 Altın ve +1 Elmas kazandın!`, `Congrats! You reached Level ${state.level}! +30 Coins & +1 Diamond!`));
+      const newlyUnlocked = CROPS.filter((c) => c.unlockLevel === state.level);
+      if (newlyUnlocked.length > 0) {
+        const names = newlyUnlocked.map((c) => goodName(c.id)).join(', ');
+        showToast(
+          tr(
+            `Seviye ${state.level}! +30 Altın, +1 Elmas! Yeni sebze açıldı: ${names} (Traktör de hazır!)`,
+            `Level ${state.level}! +30 Coins & +1 Diamond! Unlocked: ${names} (Tractor ready!)`,
+          ),
+        );
+      } else {
+        showToast(
+          tr(
+            `Tebrikler! Seviye ${state.level} oldun! +30 Altın, +1 Elmas kazandın! (Traktör hazır!)`,
+            `Congrats! Level ${state.level}! +30 Coins & +1 Diamond! (Tractor ready!)`,
+          ),
+        );
+      }
     }
   };
 
@@ -1091,12 +1359,17 @@ export function mountFunHayGame(
     for (const c of CROPS) {
       const btn = toolBtns.get(c.id);
       if (!btn) continue;
-      const costText = c.seedCost === 0 ? tr('Ücretsiz', 'Free', 'On the House') : tr(`${c.seedCost} Altın`, `${c.seedCost} Coins`, `${c.seedCost} Gold`);
-      btn.textContent = `${goodName(c.id)} (${costText})`;
-      btn.classList.toggle('active', state.activeTool === c.id);
+      const unlocked = state.level >= c.unlockLevel;
+      btn.classList.toggle('hidden', !unlocked);
+      btn.textContent = `${goodName(c.id)} (${tr('Ücretsiz', 'Free', 'On the House')})`;
+      btn.classList.toggle('active', unlocked && state.activeTool === c.id);
     }
 
-    tractorBtn.textContent = tr('Traktör', 'Tractor', 'Ute Tractor');
+    const tractorUsed = state.tractorUsedAtLevel >= state.level;
+    tractorBtn.classList.toggle('used', tractorUsed);
+    tractorBtn.textContent = tractorUsed
+      ? tr(`Traktör (Sv.${state.level + 1})`, `Tractor (Lv.${state.level + 1})`, `Ute (Lv.${state.level + 1})`)
+      : tr('Traktör', 'Tractor', 'Ute Tractor');
     zoomFitBtn.textContent = tr('Tam', 'Full', 'Wide View');
     zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm', 'See the Whole Station');
     zoomInBtn.title = tr('Yakınlaştır', 'Zoom In', 'Zoom In');
@@ -1136,11 +1409,17 @@ export function mountFunHayGame(
     const plot = state.plots[idx];
     if (plot.crop !== null) return false;
     const def = getCropDef(seedId);
-    if (state.coins < def.seedCost) {
-      if (!quiet) showToast(tr(`${def.nameTr} tohumu için ${def.seedCost} Altın gerekiyor!`, `Need ${def.seedCost} Coins for ${def.nameEn} seeds!`));
+    if (state.level < def.unlockLevel) {
+      if (!quiet) {
+        showToast(
+          tr(
+            `${goodName(def.id)} açmak için Seviye ${def.unlockLevel}${trLevelSuffix(def.unlockLevel)} geçmelisin!`,
+            `Reach Level ${def.unlockLevel} to unlock ${def.nameEn}!`,
+          ),
+        );
+      }
       return false;
     }
-    state.coins -= def.seedCost;
     const now = Date.now();
     plot.crop = def.id;
     plot.plantedAt = now;
@@ -1149,7 +1428,7 @@ export function mountFunHayGame(
     spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#4ade80', 6);
     if (!quiet) {
       playNote(392.0, 0.12);
-      showToast(tr(`${def.nameTr} ekildi!`, `${def.nameEn} planted!`));
+      showToast(tr(`${goodName(def.id)} ekildi!`, `${goodName(def.id)} planted!`));
     }
     syncHud();
     return true;
@@ -1176,6 +1455,18 @@ export function mountFunHayGame(
   };
 
   const triggerTractorSweep = () => {
+    if (state.tractorUsedAtLevel >= state.level) {
+      const nextLv = state.level + 1;
+      showToast(
+        tr(
+          `Traktör her seviyede 1 kez kullanılabilir! Seviye ${nextLv}${trLevelSuffix(nextLv)} geçince tekrar basabilirsin.`,
+          `Tractor can be used once per level! Reach Level ${nextLv} to use it again.`,
+        ),
+      );
+      return;
+    }
+    const usedLevel = state.level;
+    state.tractorUsedAtLevel = usedLevel;
     if (!tractorAnimActive) {
       tractorAnimActive = true;
       tractorAnimT = 0;
@@ -1186,12 +1477,11 @@ export function mountFunHayGame(
     }
     playNote(220.0, 0.14);
     window.setTimeout(() => playNote(329.63, 0.18), 90);
-    if (harvested > 0) {
-      saveState(state);
-      showToast(tr(`Traktör geçti ve ${harvested} tarlayı tek seferde biçti!`, `Tractor swept through and harvested ${harvested} plots!`));
-    } else {
-      showToast(tr('Düt düüt! Traktör gezintiye çıktı.', 'Honk honk! Tractor went for a ride.'));
-    }
+    saveState(state);
+    syncHud();
+    lastTractorNoteLevel = usedLevel;
+    lastTractorHarvested = harvested;
+    showModal('tractorHelp');
   };
 
   tractorBtn.addEventListener('click', triggerTractorSweep);
@@ -1400,14 +1690,160 @@ export function mountFunHayGame(
       return;
     }
 
+    if (openModal === 'tractorHelp') {
+      const lv = lastTractorNoteLevel;
+      modalTitle.textContent = tr(
+        `Seviye ${lv} Yardımcı Notu`,
+        `Level ${lv} Helper Note`,
+        `Level ${lv} Mate's Helper Note`,
+      );
+
+      const noteBox = document.createElement('div');
+      noteBox.className = 'fh-helper-note';
+
+      const preview = createItemPreview('tractor');
+
+      const nTitle = document.createElement('div');
+      nTitle.className = 'fh-helper-note-title';
+      nTitle.textContent =
+        lastTractorHarvested > 0
+          ? tr(
+              `Traktör ${lastTractorHarvested} tarlayı biçti! (Bu seviyedeki hakkını kullandın)`,
+              `Tractor harvested ${lastTractorHarvested} plots! (Used for Level ${lv})`,
+            )
+          : tr(
+              `Traktör tarlaları kontrol etti! (Seviye ${lv} hakkı kullanıldı)`,
+              `Tractor swept the fields! (Level ${lv} use complete)`,
+            );
+
+      const nextCrops = CROPS.filter((c) => c.unlockLevel > lv).sort((a, b) => a.unlockLevel - b.unlockLevel);
+      const nextCrop = nextCrops[0];
+      const nextHintTr = nextCrop
+        ? `Sonraki sebze olan ${goodName(nextCrop.id)} için Seviye ${nextCrop.unlockLevel}${trLevelSuffix(nextCrop.unlockLevel)} geçmelisin!`
+        : 'Tüm sebzelerin kilidini açtın, harikasın!';
+      const nextHintEn = nextCrop
+        ? `Reach Level ${nextCrop.unlockLevel} to unlock ${goodName(nextCrop.id)}!`
+        : 'All vegetables are unlocked!';
+
+      const nBody = document.createElement('div');
+      nBody.className = 'fh-helper-note-body';
+      nBody.textContent = tr(
+        `Yardımcı İpucu (Seviye ${lv}): Tarladan ekin biçerek, kamyon siparişlerini tamamlayarak ve su kuyusundan su çekerek hızlıca XP kazanabilirsin. ${nextHintTr} Ambarında biriken gereksiz ürünleri Yol Kenarı Satış Tezgahı'ndan tek tuşla satıp altın toplayabilir, Market'in Dekorasyon Bölümü'nden çiftliğini süsleyebilirsin!`,
+        `Helper Tip (Level ${lv}): Harvest crops, fulfill truck orders, and draw water from the well to earn XP quickly. ${nextHintEn} Sell unneeded surplus items from your Barn at the Roadside Shop, and visit the Market Decoration tab to spruce up your farm!`,
+      );
+
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'fh-btn-green';
+      okBtn.textContent = tr('Anladım, Devam Et!', 'Got it!', 'Cheers, Mate!');
+      okBtn.addEventListener('click', () => showModal(null));
+
+      noteBox.append(preview, nTitle, nBody, okBtn);
+      modalBody.appendChild(noteBox);
+      return;
+    }
+
+    if (openModal === 'cropPicker') {
+      modalTitle.textContent = tr('Tarlaya Ne Ekmek İstersin?', 'Choose a Vegetable to Plant');
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid';
+
+      for (const def of CROPS) {
+        const unlocked = state.level >= def.unlockLevel;
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${unlocked ? ' ready' : ' locked'}`;
+
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = goodName(def.id);
+
+        const preview = createItemPreview(def.id);
+
+        const s = document.createElement('div');
+        s.className = 'fh-crate-sub';
+        s.textContent = tr(
+          `Büyüme: ${Math.round(def.growMs / 1000)} sn · +${def.yieldCount} ürün · +${def.xp} XP`,
+          `Grow: ${Math.round(def.growMs / 1000)}s · +${def.yieldCount} yield · +${def.xp} XP`,
+        );
+
+        if (unlocked) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'fh-btn-green';
+          btn.textContent = tr('Tarlaya Ek (Ücretsiz)', 'Plant (Free)');
+          btn.addEventListener('click', () => {
+            if (selectedPlotIdx === null) return;
+            state.activeTool = def.id;
+            if (plantPlot(selectedPlotIdx, def.id)) {
+              saveState(state);
+            }
+            selectedPlotIdx = null;
+            showModal(null);
+          });
+          card.append(t, preview, s, btn);
+        } else {
+          const lockBanner = document.createElement('div');
+          lockBanner.className = 'fh-lock-banner';
+          lockBanner.textContent = tr(
+            `Açmak için Seviye ${def.unlockLevel}${trLevelSuffix(def.unlockLevel)} geçmelisin`,
+            `Reach Level ${def.unlockLevel} to unlock`,
+            `Hit Level ${def.unlockLevel} to unlock`,
+          );
+
+          const lockedBtn = document.createElement('button');
+          lockedBtn.type = 'button';
+          lockedBtn.className = 'fh-btn-green';
+          lockedBtn.disabled = true;
+          lockedBtn.textContent = tr(`Seviye ${def.unlockLevel} Gerekli`, `Level ${def.unlockLevel} Required`);
+
+          card.addEventListener('click', () => {
+            showToast(
+              tr(
+                `${goodName(def.id)} açmak için Seviye ${def.unlockLevel}${trLevelSuffix(def.unlockLevel)} geçmelisin!`,
+                `Reach Level ${def.unlockLevel} to unlock ${goodName(def.id)}!`,
+              ),
+            );
+          });
+          card.append(t, preview, lockBanner, s, lockedBtn);
+        }
+        grid.appendChild(card);
+      }
+      modalBody.appendChild(grid);
+      return;
+    }
+
     if (openModal === 'market') {
       modalTitle.textContent = tr('Çiftlik Marketi', 'Farm Market');
+
+      const tabRow = document.createElement('div');
+      tabRow.className = 'fh-market-tabs';
+      const farmTabBtn = document.createElement('button');
+      farmTabBtn.type = 'button';
+      farmTabBtn.className = `fh-market-tab${marketTab === 'farm' ? ' active' : ''}`;
+      farmTabBtn.textContent = tr('Çiftlik & Hayvanlar', 'Farm & Animals');
+      farmTabBtn.addEventListener('click', () => {
+        marketTab = 'farm';
+        renderModalContent();
+      });
+
+      const decoTabBtn = document.createElement('button');
+      decoTabBtn.type = 'button';
+      decoTabBtn.className = `fh-market-tab${marketTab === 'deco' ? ' active' : ''}`;
+      decoTabBtn.textContent = tr('Dekorasyon Bölümü', 'Decorations', 'Outback Decor');
+      decoTabBtn.addEventListener('click', () => {
+        marketTab = 'deco';
+        renderModalContent();
+      });
+
+      tabRow.append(farmTabBtn, decoTabBtn);
+      modalBody.appendChild(tabRow);
+
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
 
       const mkMarketCard = (
         title: string,
-        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack',
+        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack' | DecoId,
         desc: string,
         btnText: string,
         cost: number,
@@ -1432,6 +1868,36 @@ export function mountFunHayGame(
         card.append(t, preview, s, btn);
         grid.appendChild(card);
       };
+
+      if (marketTab === 'deco') {
+        for (const deco of DECORATIONS) {
+          const owned = state.decorations.includes(deco.id);
+          const dTitle = state.lang === 'au' ? deco.titleAu : state.lang === 'en' ? deco.titleEn : deco.titleTr;
+          const dDesc = state.lang === 'en' || state.lang === 'au' ? deco.descEn : deco.descTr;
+          mkMarketCard(
+            dTitle,
+            deco.id,
+            `${dDesc} (+${deco.xp} XP)`,
+            owned ? tr('Alındı', 'Owned') : tr(`Satın Al (${deco.cost} Altın)`, `Buy (${deco.cost} Coins)`, `Buy (${deco.cost} Gold)`),
+            deco.cost,
+            owned,
+            () => {
+              if (state.decorations.includes(deco.id) || state.coins < deco.cost) return;
+              state.coins -= deco.cost;
+              state.decorations.push(deco.id);
+              addXp(deco.xp);
+              playNote(659.25, 0.24);
+              spawnBurst(deco.x, deco.y, '#facc15', 14, dTitle);
+              showToast(tr(`${dTitle} çiftliğine yerleştirildi!`, `${dTitle} placed on your farm!`));
+              saveState(state);
+              syncHud();
+              renderModalContent();
+            },
+          );
+        }
+        modalBody.appendChild(grid);
+        return;
+      }
 
       const cowUnlocked = state.animals.cow.unlocked;
       mkMarketCard(
@@ -1477,7 +1943,7 @@ export function mountFunHayGame(
       mkMarketCard(
         tr('Kuzu Çayırı', 'Lamb Pasture', 'Lamb Paddock'),
         'lambPen',
-        tr('Buğday ile besle, 2 Kuzu Yünü topla.', 'Feed Wheat, collect 2 Lamb Wool.', 'Feed Aussie Wheat, grab 2 Aussie Fleece.'),
+        tr('Buğday ile besle, 2 Kuzu Eti topla.', 'Feed Wheat, collect 2 Lamb Chops.', 'Feed Aussie Wheat, grab 2 Lamb Chops.'),
         lambUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (95 Altın)', 'Buy (95 Coins)', 'Buy (95 Gold)'),
         95,
         lambUnlocked,
@@ -1486,7 +1952,7 @@ export function mountFunHayGame(
           state.coins -= 95;
           state.animals.lamb.unlocked = true;
           playNote(568.0, 0.24);
-          showToast(tr('Kuzu Çayırı açıldı! Kuzuları besleyebilirsin!', 'Lamb Pasture unlocked!', 'Lamb Paddock unlocked, mate!'));
+          showToast(tr('Kuzu Çayırı açıldı! Artık Kuzu Eti üretebilirsin!', 'Lamb Pasture unlocked!', 'Lamb Paddock unlocked, mate!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1841,26 +2307,121 @@ export function mountFunHayGame(
 
     if (openModal === 'shop') {
       modalTitle.textContent = tr('Yol Kenarı Satış Tezgahı (+%15 Kâr!)', 'Roadside Shop (+15% Bonus!)');
+
+      const neededByOrders = new Map<GoodId, number>();
+      for (const order of state.orders) {
+        neededByOrders.set(order.item, (neededByOrders.get(order.item) ?? 0) + order.qty);
+      }
+
+      const shopPriceOf = (id: GoodId): number =>
+        Math.max(GOODS[id].sellPrice + 1, Math.round(GOODS[id].sellPrice * 1.15));
+
+      let totalExtraItems = 0;
+      let totalExtraValue = 0;
+      for (const id of ALL_GOOD_IDS) {
+        const have = state.barn[id];
+        const needed = neededByOrders.get(id) ?? 0;
+        const extra = Math.max(0, have - needed);
+        if (extra > 0) {
+          totalExtraItems += extra;
+          totalExtraValue += extra * shopPriceOf(id);
+        }
+      }
+
+      const summary = document.createElement('div');
+      summary.className = 'fh-shop-summary';
+      const summaryText = document.createElement('span');
+      summaryText.textContent =
+        totalExtraItems > 0
+          ? tr(
+              `Siparişler dışındaki gereksiz/fazla eşya: ${totalExtraItems} adet (+${totalExtraValue} Altın)`,
+              `Unneeded surplus beyond orders: ${totalExtraItems} items (+${totalExtraValue} Coins)`,
+            )
+          : tr(
+              'Şu an siparişler dışında gereksiz eşya yok (yine de tek tek satabilirsin).',
+              'No unneeded surplus beyond active orders (can still sell individually).',
+            );
+
+      const sellAllExtrasBtn = document.createElement('button');
+      sellAllExtrasBtn.type = 'button';
+      sellAllExtrasBtn.className = 'fh-btn-amber';
+      sellAllExtrasBtn.disabled = totalExtraItems === 0;
+      sellAllExtrasBtn.textContent = tr(
+        `Gereksizleri Sat (+${totalExtraValue} Altın)`,
+        `Sell Extras (+${totalExtraValue} Coins)`,
+      );
+      sellAllExtrasBtn.addEventListener('click', () => {
+        if (totalExtraItems <= 0) return;
+        let soldCount = 0;
+        let earned = 0;
+        for (const id of ALL_GOOD_IDS) {
+          const needed = neededByOrders.get(id) ?? 0;
+          const extra = Math.max(0, state.barn[id] - needed);
+          if (extra > 0) {
+            state.barn[id] -= extra;
+            soldCount += extra;
+            earned += extra * shopPriceOf(id);
+          }
+        }
+        if (soldCount <= 0) return;
+        state.coins += earned;
+        playNote(659.25, 0.22);
+        spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 14, tr(`+${earned} Altın`, `+${earned} Coins`));
+        showToast(tr(`${soldCount} gereksiz eşya satıldı! +${earned} Altın!`, `Sold ${soldCount} surplus items! +${earned} Coins!`));
+        saveState(state);
+        syncHud();
+        renderModalContent();
+      });
+
+      summary.append(summaryText, sellAllExtrasBtn);
+      modalBody.appendChild(summary);
+
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
-      for (const id of ALL_GOOD_IDS) {
+      const sortedIds = [...ALL_GOOD_IDS].sort((a, b) => {
+        const extraA = Math.max(0, state.barn[a] - (neededByOrders.get(a) ?? 0));
+        const extraB = Math.max(0, state.barn[b] - (neededByOrders.get(b) ?? 0));
+        if ((extraB > 0 ? 1 : 0) !== (extraA > 0 ? 1 : 0)) {
+          return (extraB > 0 ? 1 : 0) - (extraA > 0 ? 1 : 0);
+        }
+        return state.barn[b] - state.barn[a];
+      });
+
+      for (const id of sortedIds) {
         const count = state.barn[id];
-        const shopPrice = Math.max(GOODS[id].sellPrice + 1, Math.round(GOODS[id].sellPrice * 1.15));
+        const needed = neededByOrders.get(id) ?? 0;
+        const extra = Math.max(0, count - needed);
+        const shopPrice = shopPriceOf(id);
         const card = document.createElement('div');
-        card.className = `fh-crate-card${count > 0 ? ' ready' : ''}`;
+        card.className = `fh-crate-card${extra > 0 || count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
         t.textContent = `${goodName(id)} (${count})`;
         const preview = createItemPreview(id);
+
+        const tag = document.createElement('span');
+        if (extra > 0) {
+          tag.className = 'fh-tag-extra';
+          tag.textContent = tr(`Gereksiz Fazla: ${extra} adet`, `Surplus Extra: ${extra}`);
+        } else if (needed > 0) {
+          tag.className = 'fh-tag-needed';
+          tag.textContent = tr(`Siparişte Gerekli: ${needed}`, `Order Needs: ${needed}`);
+        }
+
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
         s.textContent = tr(`Tezgah Fiyatı: ${shopPrice} Altın`, `Shop Price: ${shopPrice} Coins`);
 
+        const btnRow = document.createElement('div');
+        btnRow.style.display = 'flex';
+        btnRow.style.gap = '6px';
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fh-btn-amber';
+        btn.style.flex = '1';
         btn.disabled = count <= 0;
-        btn.textContent = tr(`Tezgaha Koy (+${shopPrice} Altın)`, `Sell (+${shopPrice} Coins)`);
+        btn.textContent = tr(`1 Sat (+${shopPrice})`, `Sell 1 (+${shopPrice})`);
         btn.addEventListener('click', () => {
           if (state.barn[id] <= 0) return;
           state.barn[id] -= 1;
@@ -1872,7 +2433,34 @@ export function mountFunHayGame(
           syncHud();
           renderModalContent();
         });
-        card.append(t, preview, s, btn);
+        btnRow.appendChild(btn);
+
+        if (extra > 1) {
+          const sellExtraBtn = document.createElement('button');
+          sellExtraBtn.type = 'button';
+          sellExtraBtn.className = 'fh-btn-green';
+          sellExtraBtn.textContent = tr(`Fazla (${extra})`, `Extra (${extra})`);
+          sellExtraBtn.addEventListener('click', () => {
+            const curExtra = Math.max(0, state.barn[id] - needed);
+            if (curExtra <= 0) return;
+            const earn = curExtra * shopPrice;
+            state.barn[id] -= curExtra;
+            state.coins += earn;
+            playNote(659.25, 0.2);
+            spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 12, tr(`+${earn} Altın`, `+${earn} Coins`));
+            showToast(tr(`${curExtra} fazla ${goodName(id)} satıldı! +${earn} Altın`, `Sold ${curExtra} extra ${goodName(id)}! +${earn} Coins`));
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
+          btnRow.appendChild(sellExtraBtn);
+        }
+
+        if (extra > 0 || needed > 0) {
+          card.append(t, preview, tag, s, btnRow);
+        } else {
+          card.append(t, preview, s, btnRow);
+        }
         grid.appendChild(card);
       }
       modalBody.appendChild(grid);
@@ -1895,11 +2483,11 @@ export function mountFunHayGame(
   let lastClientY = 0;
   const touchedPlotsInStroke = new Set<number>();
 
-  const isInsideAnyPlot = (vx: number, vy: number): boolean => {
+  const findPlotAt = (vx: number, vy: number): number | null => {
     for (let i = 0; i < PLOT_COUNT; i++) {
-      if (hitTest(getPlotRect(i), vx, vy)) return true;
+      if (hitTest(getPlotRect(i), vx, vy)) return i;
     }
-    return false;
+    return null;
   };
 
   const swipePlotAt = (vx: number, vy: number) => {
@@ -1924,6 +2512,7 @@ export function mountFunHayGame(
   const onPointerDown = (e: PointerEvent) => {
     if (!isPlaying || openModal !== null) return;
     pointerMoved = false;
+    pendingEmptyPlotIdx = null;
     downClientX = e.clientX;
     downClientY = e.clientY;
     lastClientX = e.clientX;
@@ -1932,10 +2521,17 @@ export function mountFunHayGame(
     canvas.setPointerCapture(e.pointerId);
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
-    if (isInsideAnyPlot(vx, vy)) {
+    const hitPlotIdx = findPlotAt(vx, vy);
+    if (hitPlotIdx !== null) {
       dragMode = 'plot';
       sickleTrail.push({ x: vx, y: vy, life: 0.35 });
-      swipePlotAt(vx, vy);
+      const plot = state.plots[hitPlotIdx];
+      if (plot.crop !== null) {
+        swipePlotAt(vx, vy);
+      } else {
+        // Defer empty plot action: tap opens vegetable picker, drag plants along swipe
+        pendingEmptyPlotIdx = hitPlotIdx;
+      }
     } else {
       dragMode = 'pan';
     }
@@ -1961,14 +2557,32 @@ export function mountFunHayGame(
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
     sickleTrail.push({ x: vx, y: vy, life: 0.35 });
+    if (pointerMoved && pendingEmptyPlotIdx !== null) {
+      const firstIdx = pendingEmptyPlotIdx;
+      pendingEmptyPlotIdx = null;
+      touchedPlotsInStroke.add(firstIdx);
+      if (state.activeTool !== 'sickle' && state.plots[firstIdx].crop === null) {
+        if (plantPlot(firstIdx, state.activeTool)) saveState(state);
+      }
+    }
     swipePlotAt(vx, vy);
   };
 
   const onPointerUp = (e: PointerEvent) => {
     if (dragMode === 'none') return;
     const prevMode = dragMode;
+    const clickedEmptyIdx = pendingEmptyPlotIdx;
     dragMode = 'none';
-    if (!isPlaying || pointerMoved || openModal !== null || prevMode === 'plot') return;
+    pendingEmptyPlotIdx = null;
+    if (!isPlaying || pointerMoved || openModal !== null) return;
+
+    if (prevMode === 'plot' && clickedEmptyIdx !== null && state.plots[clickedEmptyIdx].crop === null) {
+      selectedPlotIdx = clickedEmptyIdx;
+      playNote(440, 0.1);
+      showModal('cropPicker');
+      return;
+    }
+    if (prevMode === 'plot') return;
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
 
@@ -3036,6 +3650,138 @@ export function mountFunHayGame(
     ctx.restore();
   };
 
+  const drawDecorations = (tSec: number) => {
+    for (const id of state.decorations) {
+      const def = DECORATIONS.find((d) => d.id === id);
+      if (!def) continue;
+      ctx.save();
+      ctx.translate(def.x, def.y);
+
+      if (id === 'flowerArch') {
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(0, 10, 32, Math.PI, 0);
+        ctx.stroke();
+        for (const [bx, by, col] of [
+          [-30, 0, '#f43f5e'],
+          [-20, -14, '#facc15'],
+          [0, -22, '#ec4899'],
+          [20, -14, '#fb923c'],
+          [30, 0, '#f43f5e'],
+        ] as Array<[number, number, string]>) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(bx, by, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (id === 'scarecrow') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-3, -14, 6, 44);
+        ctx.fillRect(-24, -4, 48, 5);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(-10, -8, 20, 22);
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -18, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(0, -24, 15, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-8, -34, 16, 10);
+      } else if (id === 'fountain') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 34, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(0, 11, 26, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-6, -12, 12, 24);
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2.5;
+        const arcPulse = Math.sin(tSec * 4) * 2;
+        ctx.beginPath();
+        ctx.arc(-11, -10, 11 + arcPulse, Math.PI, Math.PI * 1.85);
+        ctx.arc(11, -10, 11 + arcPulse, Math.PI * 1.15, Math.PI * 2);
+        ctx.stroke();
+      } else if (id === 'picnicTable') {
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-32, 8, 64, 7);
+        ctx.fillRect(-26, -6, 52, 8);
+        ctx.strokeRect(-26, -6, 52, 8);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-14, -6, 28, 6);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-20, 2, 6, 20);
+        ctx.fillRect(14, 2, 6, 20);
+      } else if (id === 'windmillMini') {
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, 24);
+        ctx.lineTo(-8, -12);
+        ctx.lineTo(8, -12);
+        ctx.lineTo(14, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-11, -12);
+        ctx.lineTo(0, -28);
+        ctx.lineTo(11, -12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.save();
+        ctx.translate(0, -10);
+        ctx.rotate(tSec * 1.8);
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(18, 0);
+        ctx.moveTo(0, -18);
+        ctx.lineTo(0, 18);
+        ctx.stroke();
+        ctx.restore();
+      } else if (id === 'goldenStatue') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-18, 8, 36, 16);
+        ctx.strokeRect(-18, 8, 36, 16);
+        const glow = Math.sin(tSec * 3) * 0.15 + 0.85;
+        ctx.fillStyle = `rgba(250, 204, 21, ${glow})`;
+        ctx.strokeStyle = '#a16207';
+        ctx.beginPath();
+        ctx.moveTo(0, -26);
+        ctx.lineTo(7, -10);
+        ctx.lineTo(24, -8);
+        ctx.lineTo(11, 2);
+        ctx.lineTo(15, 16);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(-15, 16);
+        ctx.lineTo(-11, 2);
+        ctx.lineTo(-24, -8);
+        ctx.lineTo(-7, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  };
+
   const drawEffects = () => {
     if (sickleTrail.length > 1) {
       ctx.save();
@@ -3157,6 +3903,7 @@ export function mountFunHayGame(
     drawBuildings(tSec, now);
     drawPlots(tSec, now);
     drawAnimalPens(tSec, now);
+    drawDecorations(tSec);
     drawVehiclesAndLandmarks(tSec, now);
     drawEffects();
 
