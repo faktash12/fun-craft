@@ -589,7 +589,7 @@ function loadState(): FunHaySaveState {
     };
     const def = createDefaultState();
 
-    const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 ? parsed.level : def.level;
+    const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 && parsed.level < 999 ? parsed.level : def.level;
 
     const rawPlots = Array.isArray(parsed.plots) ? parsed.plots : [];
     const plots: PlotState[] = Array.from({ length: PLOT_COUNT }, (_, i) => {
@@ -606,18 +606,18 @@ function loadState(): FunHaySaveState {
       return { crop: null, plantedAt: 0, readyAt: 0 };
     });
 
+    const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
+      ? parsed.farmName.trim().slice(0, 28)
+      : def.farmName;
+
     const parsedTool = (parsed as { selectedSeed?: CropId }).selectedSeed ?? parsed.activeTool;
     const matchedCropTool = CROPS.find((c) => c.id === parsedTool);
     const validTool: FarmTool =
       parsedTool === 'sickle'
         ? 'sickle'
-        : matchedCropTool && parsedLevel >= matchedCropTool.unlockLevel
+        : matchedCropTool && (cleanName === '1223' || parsedLevel >= matchedCropTool.unlockLevel)
           ? matchedCropTool.id
           : def.activeTool;
-
-    const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
-      ? parsed.farmName.trim().slice(0, 28)
-      : def.farmName;
 
     const mergedBarn: Record<GoodId, number> = { ...def.barn };
     if (parsed.barn && typeof parsed.barn === 'object') {
@@ -666,7 +666,7 @@ function loadState(): FunHaySaveState {
       animals,
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
       well,
-      tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) || 0,
+      tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) >= 999 ? 0 : Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
@@ -954,7 +954,6 @@ export function mountFunHayGame(
   const isGodMode = (): boolean => state.farmName.trim() === '1223';
   const applySecret1223 = () => {
     if (!isGodMode()) return;
-    state.level = Math.max(state.level, 999);
     state.coins = 999999;
     state.diamonds = 999999;
     for (const id of ALL_GOOD_IDS) {
@@ -1328,10 +1327,10 @@ export function mountFunHayGame(
     startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
 
     starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
-    starCircle.textContent = god ? '∞' : String(state.level);
+    starCircle.textContent = String(state.level);
     farmNameEl.textContent = state.farmName;
-    xpLabel.textContent = god ? 'XP ∞' : `XP ${state.xp}/${need}`;
-    xpFill.style.width = god ? '100%' : `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
+    xpLabel.textContent = `XP ${state.xp}/${need}`;
+    xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
     coinPill.textContent = god ? tr('Altın: ∞', 'Coins: ∞', 'Gold: ∞') : tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
     diamondPill.textContent = god ? tr('Elmas: ∞', 'Diamonds: ∞', 'Gems: ∞') : tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
 
@@ -1383,7 +1382,7 @@ export function mountFunHayGame(
     const plot = state.plots[idx];
     if (plot.crop !== null) return false;
     const def = getCropDef(seedId);
-    if (state.level < def.unlockLevel) {
+    if (!isGodMode() && state.level < def.unlockLevel) {
       if (!quiet) {
         showToast(
           tr(
@@ -1625,8 +1624,8 @@ export function mountFunHayGame(
       const infoSub = document.createElement('div');
       infoSub.className = 'fh-crate-sub';
       infoSub.textContent = tr(
-        `Seviye ${god ? '∞' : state.level} · XP ${god ? '∞' : `${state.xp}/${xpNeedForLevel(state.level)}`} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`,
-        `Level ${god ? '∞' : state.level} · XP ${god ? '∞' : `${state.xp}/${xpNeedForLevel(state.level)}`} · Saved permanently, change anytime.`,
+        `Seviye ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`,
+        `Level ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Saved permanently, change anytime.`,
       );
       intro.append(infoTitle, infoSub);
 
@@ -1810,7 +1809,7 @@ export function mountFunHayGame(
       grid.className = 'fh-modal-grid';
 
       for (const def of CROPS) {
-        const unlocked = state.level >= def.unlockLevel;
+        const unlocked = god || state.level >= def.unlockLevel;
         const card = document.createElement('div');
         card.className = `fh-crate-card${unlocked ? ' ready' : ' locked'}`;
 
