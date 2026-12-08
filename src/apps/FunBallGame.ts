@@ -438,7 +438,7 @@ export function mountFunBallGame(
   const hudLevel = document.createElement('div');
   hudLevel.className = 'fb-pill';
   const hudHealthBox = document.createElement('div');
-  hudHealthBox.className = 'fb-health-bar-box';
+  hudHealthBox.className = 'fb-health-bar-box hidden';
   const hudHpTop = document.createElement('div');
   hudHpTop.className = 'fb-hp-top';
   const hudHeartsIcons = document.createElement('span');
@@ -471,7 +471,7 @@ export function mountFunBallGame(
   btnMenu.type = 'button';
   btnMenu.className = 'fb-hud-btn';
   btnMenu.textContent = 'Bölümler';
-  hud.append(hudLevel, hudHealthBox, hudStars, btnRestart, btnMenu);
+  hud.append(hudLevel, hudStars, btnRestart, btnMenu);
 
   // On-screen touch / mouse buttons for kids without keyboard
   const touchBar = document.createElement('div');
@@ -542,7 +542,7 @@ export function mountFunBallGame(
   endCard.append(endTitle, endSub, endBtnRow);
   endOverlay.appendChild(endCard);
 
-  stage.append(canvas, hud, touchBar, startOverlay, endOverlay);
+  stage.append(canvas, hud, hudHealthBox, touchBar, startOverlay, endOverlay);
   container.appendChild(stage);
 
   let screenW = 1000;
@@ -652,6 +652,7 @@ export function mountFunBallGame(
 
   const syncHud = () => {
     hud.classList.toggle('hidden', mode !== 'playing');
+    hudHealthBox.classList.toggle('hidden', mode !== 'playing');
     touchBar.classList.toggle('hidden', mode !== 'playing');
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'won' && mode !== 'lost');

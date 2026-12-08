@@ -2956,6 +2956,11 @@ body,
 }
 
 .fb-health-bar-box {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 7;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -3043,7 +3048,7 @@ body,
 
 .fb-touch-bar {
   position: absolute;
-  bottom: 16px;
+  bottom: 80px;
   left: 16px;
   right: 16px;
   z-index: 7;
