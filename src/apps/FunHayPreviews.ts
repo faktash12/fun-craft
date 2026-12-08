@@ -869,6 +869,250 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'apple': {
+      // Two glossy bright-red apples with brown stems & green leaves
+      for (const [ax, ay, rot] of [
+        [cx - 12, cy + 4, -0.1],
+        [cx + 12, cy + 4, 0.1],
+      ]) {
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 9.5, 0, Math.PI * 2);
+        ctx.arc(4, 0, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 12.5, 11.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-4, -4, 2.5, 4.5, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-1.5, -15, 3, 6);
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(5, -13, 5.5, 2.8, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'cucumber': {
+      // Crisp dark-green striped cucumbers + fresh pale slice
+      ctx.save();
+      ctx.translate(cx - 8, cy + 2);
+      ctx.rotate(-0.3);
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.roundRect(-22, -7, 44, 14, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-15, -2);
+      ctx.lineTo(15, -2);
+      ctx.moveTo(-14, 3);
+      ctx.lineTo(14, 3);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 9, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dcfce7';
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 9, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 9, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'zucchini': {
+      // Sleek light-green Turkish kabak with woody stem & creamy slice
+      ctx.save();
+      ctx.translate(cx - 5, cy + 2);
+      ctx.rotate(-0.2);
+      ctx.fillStyle = '#bef264';
+      ctx.strokeStyle = '#4d7c0f';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(19, -3, 6, 6);
+      ctx.restore();
+
+      ctx.fillStyle = '#a3e635';
+      ctx.strokeStyle = '#4d7c0f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 11, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 11, 7, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'cabbage': {
+      // Lush layered green cabbage head with curved outer leaves
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx - 12, cy + 4, 13, 0, Math.PI * 2);
+      ctx.arc(cx + 12, cy + 4, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#dcfce7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx - 4, cy + 2, 9, -0.5, Math.PI * 0.9);
+      ctx.arc(cx + 5, cy, 8, Math.PI * 0.7, Math.PI * 1.9);
+      ctx.stroke();
+      break;
+    }
+
+    case 'redCabbage': {
+      // Rich royal-purple & magenta layered red cabbage with crisp lavender veins
+      ctx.fillStyle = '#7e22ce';
+      ctx.strokeStyle = '#4c1d95';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx - 12, cy + 4, 13, 0, Math.PI * 2);
+      ctx.arc(cx + 12, cy + 4, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 2, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f3e8ff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx - 4, cy + 2, 9, -0.5, Math.PI * 0.9);
+      ctx.arc(cx + 5, cy, 8, Math.PI * 0.7, Math.PI * 1.9);
+      ctx.stroke();
+      break;
+    }
+
+    case 'quince': {
+      // Two golden-yellow pear-shaped quinces with fuzzy warm glow & green leaves
+      for (const [qx, qy, rot] of [
+        [cx - 12, cy + 4, -0.12],
+        [cx + 12, cy + 4, 0.12],
+      ]) {
+        ctx.save();
+        ctx.translate(qx, qy);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 4, 11.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -5, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(-4, -3, 2.5, 4.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-1.5, -16, 3, 5);
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(5, -13, 5, 2.6, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'dragonFruit': {
+      // Hot-pink scaly dragon fruit with lime tips + halved white flesh speckled with tiny black seeds
+      ctx.fillStyle = '#ec4899';
+      ctx.strokeStyle = '#9d174d';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.ellipse(cx - 14, cy + 2, 12.5, 16, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#84cc16';
+      for (const [fx, fy] of [
+        [cx - 24, cy - 5],
+        [cx - 19, cy + 9],
+        [cx - 5, cy - 8],
+        [cx - 14, cy - 16],
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx - 4, fy - 5);
+        ctx.lineTo(fx + 3, fy - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Halved white dragon fruit slice
+      ctx.fillStyle = '#db2777';
+      ctx.strokeStyle = '#9d174d';
+      ctx.beginPath();
+      ctx.arc(cx + 14, cy + 4, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx + 14, cy + 4, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      for (const [sx, sy] of [
+        [cx + 10, cy],
+        [cx + 17, cy + 1],
+        [cx + 14, cy + 4],
+        [cx + 11, cy + 8],
+        [cx + 18, cy + 7],
+        [cx + 14, cy - 2],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
     case 'egg': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#92400e';

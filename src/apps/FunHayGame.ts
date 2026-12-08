@@ -41,7 +41,14 @@ export type CropId =
   | 'passionFruit'
   | 'starFruit'
   | 'snakeArum'
-  | 'dragonArum';
+  | 'dragonArum'
+  | 'apple'
+  | 'cucumber'
+  | 'zucchini'
+  | 'cabbage'
+  | 'redCabbage'
+  | 'quince'
+  | 'dragonFruit';
 export type GoodId =
   | CropId
   | 'egg'
@@ -301,12 +308,19 @@ const CROPS: CropDef[] = [
   { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', unlockLevel: 1, seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
   { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', unlockLevel: 1, seedCost: 0, growMs: 6500, yieldCount: 2, sellPrice: 12, xp: 7 },
   { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', unlockLevel: 2, seedCost: 0, growMs: 9000, yieldCount: 2, sellPrice: 20, xp: 11 },
+  { id: 'apple', nameTr: 'Elma', nameEn: 'Apple', nameAu: 'Crisp Apple', unlockLevel: 2, seedCost: 0, growMs: 8500, yieldCount: 2, sellPrice: 22, xp: 12 },
   { id: 'tomato', nameTr: 'Domates', nameEn: 'Tomato', nameAu: 'Vine Tomato', unlockLevel: 3, seedCost: 0, growMs: 11000, yieldCount: 2, sellPrice: 28, xp: 14 },
+  { id: 'cucumber', nameTr: 'Salatalık', nameEn: 'Cucumber', nameAu: 'Green Cucumber', unlockLevel: 3, seedCost: 0, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 13 },
   { id: 'potato', nameTr: 'Patates', nameEn: 'Potato', nameAu: 'Bush Spud', unlockLevel: 4, seedCost: 0, growMs: 13000, yieldCount: 2, sellPrice: 36, xp: 17 },
+  { id: 'zucchini', nameTr: 'Kabak', nameEn: 'Zucchini', nameAu: 'Courgette', unlockLevel: 4, seedCost: 0, growMs: 12000, yieldCount: 2, sellPrice: 34, xp: 16 },
   { id: 'pumpkin', nameTr: 'Balkabağı', nameEn: 'Pumpkin', nameAu: 'Outback Pumpkin', unlockLevel: 5, seedCost: 0, growMs: 15000, yieldCount: 2, sellPrice: 46, xp: 21 },
+  { id: 'cabbage', nameTr: 'Lahana', nameEn: 'Cabbage', nameAu: 'Farm Cabbage', unlockLevel: 5, seedCost: 0, growMs: 14000, yieldCount: 2, sellPrice: 44, xp: 20 },
   { id: 'pepper', nameTr: 'Biber', nameEn: 'Bell Pepper', nameAu: 'Capsicum', unlockLevel: 6, seedCost: 0, growMs: 16500, yieldCount: 2, sellPrice: 54, xp: 24 },
+  { id: 'redCabbage', nameTr: 'Mor Lahana', nameEn: 'Purple Cabbage', nameAu: 'Red Cabbage', unlockLevel: 6, seedCost: 0, growMs: 15500, yieldCount: 2, sellPrice: 52, xp: 23 },
   { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', unlockLevel: 7, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 66, xp: 28 },
+  { id: 'quince', nameTr: 'Ayva', nameEn: 'Quince', nameAu: 'Golden Quince', unlockLevel: 7, seedCost: 0, growMs: 17000, yieldCount: 2, sellPrice: 64, xp: 27 },
   { id: 'kiwi', nameTr: 'Kivi', nameEn: 'Kiwi', nameAu: 'Aussie Kiwi', unlockLevel: 8, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 72, xp: 30 },
+  { id: 'dragonFruit', nameTr: 'Ejder Meyvesi', nameEn: 'Dragon Fruit', nameAu: 'Pitaya', unlockLevel: 8, seedCost: 0, growMs: 18500, yieldCount: 2, sellPrice: 78, xp: 31 },
   { id: 'watermelon', nameTr: 'Karpuz', nameEn: 'Watermelon', nameAu: 'Juicy Melon', unlockLevel: 9, seedCost: 0, growMs: 19000, yieldCount: 2, sellPrice: 80, xp: 32 },
   { id: 'papaya', nameTr: 'Papaya', nameEn: 'Papaya', nameAu: 'Bush Pawpaw', unlockLevel: 10, seedCost: 0, growMs: 20000, yieldCount: 2, sellPrice: 88, xp: 34 },
   { id: 'pineapple', nameTr: 'Ananas', nameEn: 'Pineapple', nameAu: 'Qld Pine', unlockLevel: 11, seedCost: 0, growMs: 21000, yieldCount: 2, sellPrice: 96, xp: 36 },
@@ -345,6 +359,13 @@ const GOODS: Record<GoodId, GoodMeta> = {
   starFruit: { id: 'starFruit', nameTr: 'Yıldız Meyvesi', nameEn: 'Star Fruit', nameAu: 'Carambola', sellPrice: 154 },
   snakeArum: { id: 'snakeArum', nameTr: 'Yılan Yastığı', nameEn: 'Cuckoo Pint', nameAu: 'Lords-and-Ladies', sellPrice: 168 },
   dragonArum: { id: 'dragonArum', nameTr: 'Yılan Bıçağı', nameEn: 'Dragon Arum', nameAu: 'Snake Lily', sellPrice: 184 },
+  apple: { id: 'apple', nameTr: 'Elma', nameEn: 'Apple', nameAu: 'Crisp Apple', sellPrice: 22 },
+  cucumber: { id: 'cucumber', nameTr: 'Salatalık', nameEn: 'Cucumber', nameAu: 'Green Cucumber', sellPrice: 26 },
+  zucchini: { id: 'zucchini', nameTr: 'Kabak', nameEn: 'Zucchini', nameAu: 'Courgette', sellPrice: 34 },
+  cabbage: { id: 'cabbage', nameTr: 'Lahana', nameEn: 'Cabbage', nameAu: 'Farm Cabbage', sellPrice: 44 },
+  redCabbage: { id: 'redCabbage', nameTr: 'Mor Lahana', nameEn: 'Purple Cabbage', nameAu: 'Red Cabbage', sellPrice: 52 },
+  quince: { id: 'quince', nameTr: 'Ayva', nameEn: 'Quince', nameAu: 'Golden Quince', sellPrice: 64 },
+  dragonFruit: { id: 'dragonFruit', nameTr: 'Ejder Meyvesi', nameEn: 'Dragon Fruit', nameAu: 'Pitaya', sellPrice: 78 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
@@ -414,6 +435,13 @@ const ALL_GOOD_IDS: GoodId[] = [
   'starFruit',
   'snakeArum',
   'dragonArum',
+  'apple',
+  'cucumber',
+  'zucchini',
+  'cabbage',
+  'redCabbage',
+  'quince',
+  'dragonFruit',
   'egg',
   'milk',
   'wool',
@@ -1171,6 +1199,13 @@ function createDefaultState(): FunHaySaveState {
       starFruit: 0,
       snakeArum: 0,
       dragonArum: 0,
+      apple: 0,
+      cucumber: 0,
+      zucchini: 0,
+      cabbage: 0,
+      redCabbage: 0,
+      quince: 0,
+      dragonFruit: 0,
       egg: 0,
       milk: 0,
       wool: 0,
@@ -1893,6 +1928,112 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.beginPath();
       ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
       ctx.fill();
+    }
+  } else if (cropId === 'apple') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [ax, ay] of [
+      [-11, 2],
+      [0, -1],
+      [11, 2],
+    ]) {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(ax + sway * 0.3, ay, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'cucumber') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [cxOff, rot] of [
+      [-10, -0.25],
+      [10, 0.25],
+    ]) {
+      ctx.save();
+      ctx.translate(cxOff + sway * 0.3, 3);
+      ctx.rotate(rot);
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(-8, -3, 16, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cropId === 'zucchini') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const zx of [-9, 9]) {
+      ctx.fillStyle = '#bef264';
+      ctx.strokeStyle = '#4d7c0f';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(zx + sway * 0.3, 3, 7.5, 4.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'cabbage' || cropId === 'redCabbage') {
+    const outerCol = cropId === 'redCabbage' ? '#7e22ce' : '#16a34a';
+    const innerCol = cropId === 'redCabbage' ? '#a855f7' : '#4ade80';
+    const strokeCol = cropId === 'redCabbage' ? '#4c1d95' : '#14532d';
+    for (const cxOff of [-10, 10]) {
+      ctx.fillStyle = outerCol;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cxOff + sway * 0.2, 2, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = innerCol;
+      ctx.beginPath();
+      ctx.arc(cxOff + sway * 0.2, 1, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (cropId === 'quince') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [qx, qy] of [
+      [-10, 2],
+      [10, 2],
+    ]) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(qx + sway * 0.3, qy, 5.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'dragonFruit') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [dx, dy] of [
+      [-10, 2],
+      [10, 2],
+    ]) {
+      ctx.fillStyle = '#ec4899';
+      ctx.strokeStyle = '#9d174d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(dx + sway * 0.3, dy, 5.2, 6.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(dx - 1 + sway * 0.3, dy - 8, 2, 3);
     }
   } else {
     ctx.fillStyle = '#15803d';
