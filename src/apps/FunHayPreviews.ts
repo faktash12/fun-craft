@@ -26,7 +26,8 @@ export type PreviewKey =
   | 'picnicTable'
   | 'windmillMini'
   | 'goldenStatue'
-  | 'tractor';
+  | 'tractor'
+  | 'ship';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -900,6 +901,67 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.arc(cx - 13, cy + 14, 4, 0, Math.PI * 2);
       ctx.arc(cx + 12, cy + 16, 3, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+
+    case 'ship': {
+      // Sea water waves underneath
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(cx - 38, cy + 14, 76, 12);
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx - 18, cy + 16, 8, Math.PI, Math.PI * 2);
+      ctx.arc(cx, cy + 16, 8, Math.PI, Math.PI * 2);
+      ctx.arc(cx + 18, cy + 16, 8, Math.PI, Math.PI * 2);
+      ctx.stroke();
+
+      // White cabin & red-striped funnel
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 10, 22, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(cx - 6, cy - 22, 7, 12);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(cx - 6, cy - 22, 7, 3);
+
+      // Mast & small white sail
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx + 10, cy - 24, 3, 28);
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(cx + 13, cy - 22);
+      ctx.lineTo(cx + 25, cy - 12);
+      ctx.lineTo(cx + 13, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Hull
+      ctx.fillStyle = '#1e3a8a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, cy + 3);
+      ctx.lineTo(cx + 28, cy + 3);
+      ctx.lineTo(cx + 20, cy + 15);
+      ctx.lineTo(cx - 22, cy + 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      for (const px of [-12, 0, 12]) {
+        ctx.beginPath();
+        ctx.arc(cx + px, cy + 8, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       break;
     }
   }

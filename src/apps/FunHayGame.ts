@@ -31,7 +31,7 @@ export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | '
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
-export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | null;
+export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | 'ship' | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 
 interface GoodMeta {
@@ -128,6 +128,7 @@ interface FunHaySaveState {
   decorations: DecoId[];
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
+  shipOrders: FarmOrder[];
 }
 
 interface Particle {
@@ -158,7 +159,7 @@ interface HitRect {
 const SAVE_KEY = 'funhay_save_v1';
 const DEFAULT_FARM_NAME = 'Benim Çiftliğim';
 const VW = 2200;
-const VH = 1400;
+const VH = 1560;
 const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
@@ -287,7 +288,7 @@ const DECORATIONS: DecoDef[] = [
     cost: 150,
     xp: 45,
     x: 1080,
-    y: 1160,
+    y: 1145,
   },
 ];
 
@@ -428,6 +429,9 @@ const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
 const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
 const RECT_WELL: HitRect = { x: 1180, y: 865, w: 180, h: 120 };
 const RECT_SHOP: HitRect = { x: 1700, y: 910, w: 260, h: 140 };
+const RECT_SHIP: HitRect = { x: 880, y: 1230, w: 440, h: 255 };
+
+const SHIP_UNLOCK_LEVEL = 18;
 
 const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
   chicken: { x: 1030, y: 445, w: 335, h: 185 },
@@ -506,6 +510,18 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
   };
 }
 
+function createShipOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
+  const order = createOrder(state, seedOffset + 100);
+  const qty = order.item === 'cake' ? 2 : order.qty + 2;
+  const baseVal = GOODS[order.item].sellPrice * qty;
+  return {
+    ...order,
+    qty,
+    rewardCoins: Math.round(baseVal * 1.8) + 20,
+    rewardXp: Math.max(18, Math.round(qty * 9 + GOODS[order.item].sellPrice * 0.45)),
+  };
+}
+
 function createDefaultState(): FunHaySaveState {
   const state: FunHaySaveState = {
     farmName: DEFAULT_FARM_NAME,
@@ -555,8 +571,10 @@ function createDefaultState(): FunHaySaveState {
       cake: { startedAt: 0, readyAt: 0 },
     },
     orders: [],
+    shipOrders: [],
   };
   state.orders = [createOrder(state, 1), createOrder(state, 2), createOrder(state, 3)];
+  state.shipOrders = [createShipOrder(state, 1), createShipOrder(state, 2), createShipOrder(state, 3)];
   return state;
 }
 
@@ -567,6 +585,7 @@ function loadState(): FunHaySaveState {
     const parsed = JSON.parse(raw) as Partial<FunHaySaveState> & {
       barn?: Record<string, number>;
       orders?: Array<{ id: string; customer: string; item: string; qty: number; rewardCoins: number; rewardXp: number }>;
+      shipOrders?: Array<{ id: string; customer: string; item: string; qty: number; rewardCoins: number; rewardXp: number }>;
     };
     const def = createDefaultState();
 
@@ -655,20 +674,30 @@ function loadState(): FunHaySaveState {
         cake: parsed.bakery?.cake ?? def.bakery.cake,
       },
       orders: def.orders,
+      shipOrders: def.shipOrders,
     };
 
-    if (Array.isArray(parsed.orders) && parsed.orders.length === 3) {
-      tempState.orders = parsed.orders.map((o, idx) => {
-        const rawItem = o?.item as string | undefined;
-        const mappedItem = rawItem === 'softWool' ? 'lambMeat' : rawItem;
-        if (mappedItem && mappedItem in GOODS) {
-          return { ...o, item: mappedItem as GoodId };
-        }
-        return createOrder(tempState, idx + 1);
-      });
-    } else {
-      tempState.orders = [createOrder(tempState, 1), createOrder(tempState, 2), createOrder(tempState, 3)];
-    }
+    const sanitizeOrders = (
+      rawList: Array<{ id: string; customer: string; item: string; qty: number; rewardCoins: number; rewardXp: number }> | undefined,
+      isShip: boolean,
+    ): FarmOrder[] => {
+      if (Array.isArray(rawList) && rawList.length === 3) {
+        return rawList.map((o, idx) => {
+          const rawItem = o?.item as string | undefined;
+          const mappedItem = rawItem === 'softWool' ? 'lambMeat' : rawItem;
+          if (mappedItem && mappedItem in GOODS) {
+            return { ...o, item: mappedItem as GoodId };
+          }
+          return isShip ? createShipOrder(tempState, idx + 1) : createOrder(tempState, idx + 1);
+        });
+      }
+      return isShip
+        ? [createShipOrder(tempState, 1), createShipOrder(tempState, 2), createShipOrder(tempState, 3)]
+        : [createOrder(tempState, 1), createOrder(tempState, 2), createOrder(tempState, 3)];
+    };
+
+    tempState.orders = sanitizeOrders(parsed.orders, false);
+    tempState.shipOrders = sanitizeOrders(parsed.shipOrders, true);
 
     return tempState;
   } catch {
@@ -922,6 +951,23 @@ export function mountFunHayGame(
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
   let state = loadState();
+  const isGodMode = (): boolean => state.farmName.trim() === '1223';
+  const applySecret1223 = () => {
+    if (!isGodMode()) return;
+    state.level = Math.max(state.level, 999);
+    state.coins = 999999;
+    state.diamonds = 999999;
+    for (const id of ALL_GOOD_IDS) {
+      state.barn[id] = Math.max(state.barn[id], 999);
+    }
+    for (const a of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
+      state.animals[a].unlocked = true;
+    }
+    state.well.unlocked = true;
+    state.decorations = DECORATIONS.map((d) => d.id);
+  };
+  applySecret1223();
+
   let isPlaying = false;
   let openModal: ModalKind = null;
   let marketTab: 'farm' | 'deco' = 'farm';
@@ -936,6 +982,8 @@ export function mountFunHayGame(
   let tractorAnimT = 0;
   let tractorAnimActive = false;
   let tractorSparkleCooldown = 0;
+  let shipAnimT = 0;
+  let shipAnimActive = false;
 
   const particles: Particle[] = [];
   const sickleTrail: TrailPoint[] = [];
@@ -989,6 +1037,7 @@ export function mountFunHayGame(
     const val = startNameInput.value.trim();
     if (val.length > 0) {
       state.farmName = val.slice(0, 28);
+      applySecret1223();
       saveState(state);
       syncHud();
     }
@@ -1058,29 +1107,6 @@ export function mountFunHayGame(
   const btnBakery = mkHudBtn('bakery');
   const btnShop = mkHudBtn('shop');
 
-  const hudLangGroup = document.createElement('div');
-  hudLangGroup.className = 'fh-hud-lang-group';
-
-  const hudBtnTr = document.createElement('button');
-  hudBtnTr.type = 'button';
-  hudBtnTr.className = 'fh-hud-lang-btn';
-  hudBtnTr.textContent = '🇹🇷 TR';
-  hudBtnTr.addEventListener('click', () => setLang('tr'));
-
-  const hudBtnEn = document.createElement('button');
-  hudBtnEn.type = 'button';
-  hudBtnEn.className = 'fh-hud-lang-btn';
-  hudBtnEn.textContent = '🇬🇧 EN';
-  hudBtnEn.addEventListener('click', () => setLang('en'));
-
-  const hudBtnAu = document.createElement('button');
-  hudBtnAu.type = 'button';
-  hudBtnAu.className = 'fh-hud-lang-btn';
-  hudBtnAu.textContent = '🇦🇺 AV';
-  hudBtnAu.addEventListener('click', () => setLang('au'));
-
-  hudLangGroup.append(hudBtnTr, hudBtnEn, hudBtnAu);
-
   const btnMenu = document.createElement('button');
   btnMenu.type = 'button';
   btnMenu.className = 'fh-wood-btn';
@@ -1090,38 +1116,7 @@ export function mountFunHayGame(
     syncHud();
   });
 
-  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, hudLangGroup, btnMenu);
-
-  const toastEl = document.createElement('div');
-  toastEl.className = 'fh-toast';
-
-  const dock = document.createElement('div');
-  dock.className = 'fh-dock';
-  const toolBtns = new Map<FarmTool, HTMLButtonElement>();
-
-  const mkToolBtn = (tool: FarmTool) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fh-tool-btn';
-    btn.addEventListener('click', () => {
-      state.activeTool = tool;
-      saveState(state);
-      syncHud();
-    });
-    toolBtns.set(tool, btn);
-    dock.appendChild(btn);
-  };
-
-  mkToolBtn('sickle');
-  for (const c of CROPS) {
-    mkToolBtn(c.id);
-  }
-
-  const tractorBtn = document.createElement('button');
-  tractorBtn.type = 'button';
-  tractorBtn.className = 'fh-tool-btn tractor-btn';
-
-  dock.append(tractorBtn);
+  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnMenu);
 
   // Camera zoom controls
   const zoomControls = document.createElement('div');
@@ -1167,7 +1162,7 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, startOverlay, topHud, toastEl, dock, zoomControls, marketBtn, modalBackdrop);
+  stage.append(canvas, startOverlay, topHud, zoomControls, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   // Pan & Zoom Camera state
@@ -1248,8 +1243,8 @@ export function mountFunHayGame(
   };
   canvas.addEventListener('wheel', onWheel, { passive: false });
 
-  const showToast = (msg: string) => {
-    toastEl.textContent = msg;
+  const showToast = (_msg: string) => {
+    // Top notes intentionally disabled per user preference
   };
 
   const spawnBurst = (x: number, y: number, color: string, count: number, floatText?: string) => {
@@ -1312,13 +1307,13 @@ export function mountFunHayGame(
   };
 
   const syncHud = () => {
+    applySecret1223();
+    const god = isGodMode();
     const need = xpNeedForLevel(state.level);
 
     // Visibility of start screen vs gameplay HUD
     startOverlay.classList.toggle('hidden', isPlaying);
     topHud.classList.toggle('hidden', !isPlaying);
-    toastEl.classList.toggle('hidden', !isPlaying);
-    dock.classList.toggle('hidden', !isPlaying);
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
 
@@ -1330,18 +1325,15 @@ export function mountFunHayGame(
     startBtnTr.classList.toggle('active', state.lang === 'tr');
     startBtnEn.classList.toggle('active', state.lang === 'en');
     startBtnAu.classList.toggle('active', state.lang === 'au');
-    hudBtnTr.classList.toggle('active', state.lang === 'tr');
-    hudBtnEn.classList.toggle('active', state.lang === 'en');
-    hudBtnAu.classList.toggle('active', state.lang === 'au');
     startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
 
     starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
-    starCircle.textContent = String(state.level);
+    starCircle.textContent = god ? '∞' : String(state.level);
     farmNameEl.textContent = state.farmName;
-    xpLabel.textContent = `XP ${state.xp}/${need}`;
-    xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
-    coinPill.textContent = tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
-    diamondPill.textContent = tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
+    xpLabel.textContent = god ? 'XP ∞' : `XP ${state.xp}/${need}`;
+    xpFill.style.width = god ? '100%' : `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
+    coinPill.textContent = god ? tr('Altın: ∞', 'Coins: ∞', 'Gold: ∞') : tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
+    diamondPill.textContent = god ? tr('Elmas: ∞', 'Diamonds: ∞', 'Gems: ∞') : tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
 
     btnBarn.textContent = tr('Ambar', 'Barn', 'Shed');
     btnOrders.textContent = tr('Siparişler', 'Orders', 'Trucking');
@@ -1351,25 +1343,6 @@ export function mountFunHayGame(
     modalClose.textContent = tr('Kapat', 'Close', 'Close');
     marketBtn.textContent = 'Market';
 
-    const sickleBtn = toolBtns.get('sickle');
-    if (sickleBtn) {
-      sickleBtn.textContent = tr('Orak (Biç)', 'Sickle (Harvest)', 'Reap the Crop');
-      sickleBtn.classList.toggle('active', state.activeTool === 'sickle');
-    }
-    for (const c of CROPS) {
-      const btn = toolBtns.get(c.id);
-      if (!btn) continue;
-      const unlocked = state.level >= c.unlockLevel;
-      btn.classList.toggle('hidden', !unlocked);
-      btn.textContent = `${goodName(c.id)} (${tr('Ücretsiz', 'Free', 'On the House')})`;
-      btn.classList.toggle('active', unlocked && state.activeTool === c.id);
-    }
-
-    const tractorUsed = state.tractorUsedAtLevel >= state.level;
-    tractorBtn.classList.toggle('used', tractorUsed);
-    tractorBtn.textContent = tractorUsed
-      ? tr(`Traktör (Sv.${state.level + 1})`, `Tractor (Lv.${state.level + 1})`, `Ute (Lv.${state.level + 1})`)
-      : tr('Traktör', 'Tractor', 'Ute Tractor');
     zoomFitBtn.textContent = tr('Tam', 'Full', 'Wide View');
     zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm', 'See the Whole Station');
     zoomInBtn.title = tr('Yakınlaştır', 'Zoom In', 'Zoom In');
@@ -1391,6 +1364,7 @@ export function mountFunHayGame(
     const typed = startNameInput.value.trim();
     if (typed.length > 0) {
       state.farmName = typed.slice(0, 28);
+      applySecret1223();
       saveState(state);
     }
     isPlaying = true;
@@ -1455,7 +1429,7 @@ export function mountFunHayGame(
   };
 
   const triggerTractorSweep = () => {
-    if (state.tractorUsedAtLevel >= state.level) {
+    if (!isGodMode() && state.tractorUsedAtLevel >= state.level) {
       const nextLv = state.level + 1;
       showToast(
         tr(
@@ -1466,7 +1440,9 @@ export function mountFunHayGame(
       return;
     }
     const usedLevel = state.level;
-    state.tractorUsedAtLevel = usedLevel;
+    if (!isGodMode()) {
+      state.tractorUsedAtLevel = usedLevel;
+    }
     if (!tractorAnimActive) {
       tractorAnimActive = true;
       tractorAnimT = 0;
@@ -1483,8 +1459,6 @@ export function mountFunHayGame(
     lastTractorHarvested = harvested;
     showModal('tractorHelp');
   };
-
-  tractorBtn.addEventListener('click', triggerTractorSweep);
 
   const handleAnimalTap = (id: AnimalId) => {
     const def = ANIMALS.find((a) => a.id === id)!;
@@ -1637,6 +1611,8 @@ export function mountFunHayGame(
 
   const renderModalContent = () => {
     if (!openModal) return;
+    applySecret1223();
+    const god = isGodMode();
     modalBody.innerHTML = '';
 
     if (openModal === 'farmName') {
@@ -1649,8 +1625,8 @@ export function mountFunHayGame(
       const infoSub = document.createElement('div');
       infoSub.className = 'fh-crate-sub';
       infoSub.textContent = tr(
-        `Seviye ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`,
-        `Level ${state.level} · XP ${state.xp}/${xpNeedForLevel(state.level)} · Saved permanently, change anytime.`,
+        `Seviye ${god ? '∞' : state.level} · XP ${god ? '∞' : `${state.xp}/${xpNeedForLevel(state.level)}`} · Kaydedilen isim hep kalır, istediğin zaman değiştirebilirsin.`,
+        `Level ${god ? '∞' : state.level} · XP ${god ? '∞' : `${state.xp}/${xpNeedForLevel(state.level)}`} · Saved permanently, change anytime.`,
       );
       intro.append(infoTitle, infoSub);
 
@@ -1674,6 +1650,7 @@ export function mountFunHayGame(
         const nextName = input.value.trim();
         if (!nextName) return;
         state.farmName = nextName.slice(0, 28);
+        applySecret1223();
         saveState(state);
         syncHud();
         playNote(659.25, 0.22);
@@ -1687,6 +1664,90 @@ export function mountFunHayGame(
         input.focus();
         input.select();
       }, 20);
+      return;
+    }
+
+    if (openModal === 'ship') {
+      modalTitle.textContent = tr('Deniz Limanı · Kargo Gemisi', 'Sea Harbor · Cargo Ship');
+      const shipUnlocked = god || state.level >= SHIP_UNLOCK_LEVEL;
+      if (!shipUnlocked) {
+        const lockCard = document.createElement('div');
+        lockCard.className = 'fh-crate-card locked';
+        const t = document.createElement('div');
+        t.className = 'fh-crate-title';
+        t.textContent = tr('Kargo Gemisi Kilitli', 'Cargo Ship Locked');
+        const preview = createItemPreview('ship');
+        const banner = document.createElement('div');
+        banner.className = 'fh-lock-banner';
+        banner.textContent = tr(
+          "Gemiyi açmak için Seviye 18'e geçmelisin!",
+          'Reach Level 18 to unlock the Cargo Ship!',
+        );
+        const sub = document.createElement('div');
+        sub.className = 'fh-crate-sub';
+        sub.textContent = tr(
+          `Şu anki seviyen: ${state.level} / 18 · Kamyon siparişleri, kuyu ve tarlalarla XP kasabilirsin.`,
+          `Current level: ${state.level} / 18`,
+        );
+        lockCard.append(t, preview, banner, sub);
+        modalBody.appendChild(lockCard);
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'fh-modal-grid';
+      state.shipOrders.forEach((order, idx) => {
+        const have = state.barn[order.item];
+        const canSend = have >= order.qty;
+        const card = document.createElement('div');
+        card.className = `fh-crate-card${canSend ? ' ready' : ''}`;
+
+        const who = document.createElement('div');
+        who.className = 'fh-crate-title';
+        who.textContent = tr(`Sandık #${idx + 1}`, `Cargo Crate #${idx + 1}`);
+
+        const preview = createItemPreview(order.item);
+
+        const req = document.createElement('div');
+        req.className = 'fh-crate-sub';
+        req.textContent = tr(
+          `Yükle: ${order.qty}x ${goodName(order.item)} (Sende: ${god ? '∞' : have})`,
+          `Load: ${order.qty}x ${goodName(order.item)} (Have: ${god ? '∞' : have})`,
+        );
+
+        const rew = document.createElement('div');
+        rew.className = 'fh-crate-sub';
+        rew.textContent = tr(
+          `Gemi Ödülü: +${order.rewardCoins} Altın · +${order.rewardXp} XP · +1 Elmas`,
+          `Ship Reward: +${order.rewardCoins} Coins · +${order.rewardXp} XP · +1 Diamond`,
+        );
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'fh-btn-blue';
+        sendBtn.disabled = !canSend;
+        sendBtn.textContent = tr('Gemiyle Gönder!', 'Ship Cargo!');
+        sendBtn.addEventListener('click', () => {
+          if (state.barn[order.item] < order.qty) return;
+          state.barn[order.item] -= order.qty;
+          state.coins += order.rewardCoins;
+          state.diamonds += 1;
+          addXp(order.rewardXp);
+          state.shipOrders[idx] = createShipOrder(state, idx + 1);
+          shipAnimActive = true;
+          shipAnimT = 0;
+          playNote(587.33, 0.25);
+          spawnBurst(RECT_SHIP.x + 220, RECT_SHIP.y + 80, '#38bdf8', 16, `+${order.rewardCoins}`);
+          applySecret1223();
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        });
+
+        card.append(who, preview, req, rew, sendBtn);
+        list.appendChild(card);
+      });
+      modalBody.appendChild(list);
       return;
     }
 
@@ -2095,7 +2156,7 @@ export function mountFunHayGame(
           const preview = createItemPreview(id);
           const s = document.createElement('div');
           s.className = 'fh-crate-sub';
-          s.textContent = tr(`Miktar: ${count} adet`, `Amount: ${count}`);
+          s.textContent = god ? tr('Miktar: ∞ adet', 'Amount: ∞') : tr(`Miktar: ${count} adet`, `Amount: ${count}`);
           card.append(t, preview, s);
           grid.appendChild(card);
         }
@@ -2396,7 +2457,7 @@ export function mountFunHayGame(
         card.className = `fh-crate-card${extra > 0 || count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = `${goodName(id)} (${count})`;
+        t.textContent = `${goodName(id)} (${god ? '∞' : count})`;
         const preview = createItemPreview(id);
 
         const tag = document.createElement('span');
@@ -2650,6 +2711,11 @@ export function mountFunHayGame(
       showModal('shop');
       return;
     }
+    if (hitTest(RECT_SHIP, vx, vy)) {
+      playNote(440, 0.14);
+      showModal('ship');
+      return;
+    }
 
     for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
       if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
@@ -2669,6 +2735,7 @@ export function mountFunHayGame(
   const drawBackdropFull = (w: number, h: number) => {
     const viewTy = h / 2 - camY * camZoom;
     const skyH = Math.max(h * 0.22, viewTy + 340 * camZoom);
+    const seaY = viewTy + 1250 * camZoom;
     const sky = ctx.createLinearGradient(0, 0, 0, Math.min(h, skyH));
     sky.addColorStop(0, '#38bdf8');
     sky.addColorStop(0.65, '#bae6fd');
@@ -2677,12 +2744,24 @@ export function mountFunHayGame(
     ctx.fillRect(0, 0, w, h);
 
     if (skyH < h) {
-      const meadow = ctx.createLinearGradient(0, Math.max(0, skyH - 20), 0, h);
-      meadow.addColorStop(0, '#84cc16');
-      meadow.addColorStop(0.45, '#65a30d');
-      meadow.addColorStop(1, '#4d7c0f');
-      ctx.fillStyle = meadow;
-      ctx.fillRect(0, Math.max(0, skyH - 20), w, h - Math.max(0, skyH - 20));
+      const meadowBottom = Math.min(h, Math.max(skyH, seaY + 12));
+      if (meadowBottom > skyH - 20) {
+        const meadow = ctx.createLinearGradient(0, Math.max(0, skyH - 20), 0, Math.max(h, seaY));
+        meadow.addColorStop(0, '#84cc16');
+        meadow.addColorStop(0.45, '#65a30d');
+        meadow.addColorStop(1, '#4d7c0f');
+        ctx.fillStyle = meadow;
+        ctx.fillRect(0, Math.max(0, skyH - 20), w, meadowBottom - Math.max(0, skyH - 20));
+      }
+    }
+
+    if (seaY < h) {
+      const seaGrad = ctx.createLinearGradient(0, Math.max(0, seaY), 0, Math.max(h, seaY + 340 * camZoom));
+      seaGrad.addColorStop(0, '#38bdf8');
+      seaGrad.addColorStop(0.35, '#0284c7');
+      seaGrad.addColorStop(1, '#0369a1');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, Math.max(0, seaY), w, h - Math.max(0, seaY));
     }
   };
 
@@ -2980,10 +3059,91 @@ export function mountFunHayGame(
       ctx.stroke();
       ctx.restore();
     };
-    drawHayBale(615, 1175);
-    drawHayBale(280, 1170);
-    drawHayBale(1460, 1180);
-    drawHayBale(1980, 1175);
+    drawHayBale(615, 1140);
+    drawHayBale(280, 1138);
+    drawHayBale(1460, 1145);
+    drawHayBale(1980, 1140);
+
+    // Full-width sunny beach + South Sea & Wooden Harbor Pier
+    ctx.save();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.moveTo(-400, 1214);
+    for (let sx = -400; sx <= 2600; sx += 160) {
+      ctx.quadraticCurveTo(sx + 80, 1200 + Math.sin(sx * 0.01) * 10, sx + 160, 1214);
+    }
+    ctx.lineTo(2600, 1266);
+    ctx.lineTo(-400, 1266);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animated white shore foam
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let sx = -400; sx <= 2600; sx += 120) {
+      const waveY = 1254 + Math.sin(tSec * 2.2 + sx * 0.02) * 4;
+      if (sx === -400) ctx.moveTo(sx, waveY);
+      else ctx.lineTo(sx, waveY);
+    }
+    ctx.stroke();
+
+    // Sea wave crests across south sea
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+    ctx.lineWidth = 3;
+    for (const wy of [1310, 1385, 1465, 1525]) {
+      for (let wx = -200; wx <= 2400; wx += 260) {
+        const shift = ((tSec * 24 + wy) % 260) - 130;
+        ctx.beginPath();
+        ctx.arc(wx + shift, wy, 28, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
+    }
+
+    // Swimming sea fish
+    const seaFishSpecs: Array<[number, number, number, string]> = [
+      [420, 1360, 0.8, '#38bdf8'],
+      [1520, 1390, 0.9, '#fb923c'],
+      [1820, 1455, 0.7, '#facc15'],
+    ];
+    for (let i = 0; i < seaFishSpecs.length; i++) {
+      const [bx, by, spd, col] = seaFishSpecs[i];
+      const fx = bx + Math.sin(tSec * spd + i) * 70;
+      const fy = by + Math.cos(tSec * 1.3 + i) * 8;
+      const dir: 1 | -1 = Math.cos(tSec * spd + i) >= 0 ? 1 : -1;
+      drawCustomPondFish(ctx, fx, fy, dir, col, tSec + i);
+    }
+
+    // Wooden Harbor Pier leading from beach to Cargo Ship
+    const jettyX = 1005;
+    const jettyW = 190;
+    const jettyY = 1218;
+    const jettyH = 74;
+    ctx.fillStyle = 'rgba(3, 105, 161, 0.35)';
+    ctx.fillRect(jettyX + 8, jettyY + 12, jettyW, jettyH);
+
+    for (const px of [1024, 1100, 1176]) {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(px - 6, jettyY + jettyH, 12, 18);
+      ctx.strokeRect(px - 6, jettyY + jettyH, 12, 18);
+    }
+
+    const plankRows = 6;
+    const pH = jettyH / plankRows;
+    for (let r = 0; r < plankRows; r++) {
+      const py = jettyY + r * pH;
+      ctx.fillStyle = r % 2 === 0 ? '#b45309' : '#d97706';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.fillRect(jettyX, py, jettyW, pH);
+      ctx.strokeRect(jettyX, py, jettyW, pH);
+    }
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(jettyX - 4, jettyY, 8, jettyH);
+    ctx.fillRect(jettyX + jettyW - 4, jettyY, 8, jettyH);
+    ctx.restore();
   };
 
   const drawBuildings = (tSec: number, now: number) => {
@@ -3482,7 +3642,12 @@ export function mountFunHayGame(
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText(tr('Traktör', 'Tractor'), rx + 90, ry + 3);
+    const tractorReadyLabel = isGodMode()
+      ? tr('Traktör (∞)', 'Tractor (∞)')
+      : state.tractorUsedAtLevel >= state.level
+        ? tr(`Traktör (Sv.${state.level + 1})`, `Tractor (Lv.${state.level + 1})`)
+        : tr('Traktör', 'Tractor');
+    ctx.fillText(tractorReadyLabel, rx + 90, ry + 3);
     ctx.restore();
 
     // 4. Roadside Shop
@@ -3647,6 +3812,122 @@ export function mountFunHayGame(
         RECT_WELL.y + RECT_WELL.h - 16,
       );
     }
+    ctx.restore();
+
+    // 6. Sea Harbor Cargo Ship (Unlocks at Level 18 or 1223)
+    ctx.save();
+    const shipUnlocked = isGodMode() || state.level >= SHIP_UNLOCK_LEVEL;
+    const shipOffsetX = shipAnimActive ? Math.sin(shipAnimT * Math.PI) * 560 : 0;
+    const sx = RECT_SHIP.x + RECT_SHIP.w / 2 + shipOffsetX;
+    const sy = RECT_SHIP.y + 130 + Math.sin(tSec * 2.2) * 4;
+
+    if (shipUnlocked) {
+      // Sea wake under hull
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 46, 138, 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // White cabin + red-striped funnel with steam puff
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      drawRoundedRect(ctx, sx - 62, sy - 42, 86, 46, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx - 36, sy - 78, 22, 36);
+      ctx.strokeRect(sx - 36, sy - 78, 22, 36);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx - 36, sy - 78, 22, 9);
+
+      const puff = (tSec * 0.9) % 1;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - puff) * 0.75})`;
+      ctx.beginPath();
+      ctx.arc(sx - 25 - puff * 18, sy - 86 - puff * 26, 8 + puff * 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wooden cargo crates on deck
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.2;
+      drawRoundedRect(ctx, sx + 34, sy - 22, 28, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+      drawRoundedRect(ctx, sx + 66, sy - 18, 24, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tall mast & billowing sail
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(sx + 48, sy - 86, 8, 86);
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(sx + 56, sy - 82);
+      ctx.quadraticCurveTo(sx + 108, sy - 54, sx + 56, sy - 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Curved navy ship hull + red trim + brass portholes
+      ctx.fillStyle = '#1e3a8a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 122, sy + 2);
+      ctx.lineTo(sx + 132, sy + 2);
+      ctx.quadraticCurveTo(sx + 114, sy + 42, sx + 82, sy + 44);
+      ctx.lineTo(sx - 92, sy + 44);
+      ctx.quadraticCurveTo(sx - 118, sy + 36, sx - 122, sy + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(sx - 102, sy + 32, 198, 8);
+
+      ctx.fillStyle = '#facc15';
+      for (const px of [-68, -32, 4, 40, 76]) {
+        ctx.beginPath();
+        ctx.arc(sx + px, sy + 18, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Wooden harbor lock sign waiting for Level 18
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(sx - 8, sy - 26, 16, 46);
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      drawRoundedRect(ctx, sx - 76, sy - 64, 152, 44, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tr('Seviye 18 Limanı', 'Level 18 Harbor'), sx, sy - 42);
+    }
+
+    // Ship status pill
+    ctx.fillStyle = shipUnlocked ? '#e0f2fe' : 'rgba(255, 251, 235, 0.96)';
+    drawRoundedRect(ctx, RECT_SHIP.x + 30, RECT_SHIP.y + RECT_SHIP.h - 32, RECT_SHIP.w - 60, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = shipUnlocked ? '#0369a1' : '#92400e';
+    ctx.font = 'bold 13px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      shipUnlocked
+        ? tr('Kargo Gemisi Hazır! Bas → Yükle', 'Cargo Ship Ready! Tap to Load')
+        : tr("Gemi: Açmak için Seviye 18'e geçmelisin", 'Ship: Reach Level 18 to unlock'),
+      RECT_SHIP.x + RECT_SHIP.w / 2,
+      RECT_SHIP.y + RECT_SHIP.h - 19,
+    );
     ctx.restore();
   };
 
@@ -3850,6 +4131,13 @@ export function mountFunHayGame(
       if (truckAnimT >= 1) {
         truckAnimActive = false;
         truckAnimT = 0;
+      }
+    }
+    if (shipAnimActive) {
+      shipAnimT += dt * 0.35;
+      if (shipAnimT >= 1) {
+        shipAnimActive = false;
+        shipAnimT = 0;
       }
     }
     if (tractorAnimActive) {
