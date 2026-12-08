@@ -42,7 +42,12 @@ export type PreviewKey =
   | 'mine'
   | 'sushiBar'
   | 'yogurtShop'
-  | 'fishery';
+  | 'fishery'
+  | 'kebabShop'
+  | 'juiceBar'
+  | 'iceCreamParlor'
+  | 'coffeeShop'
+  | 'pharmacy';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -2043,6 +2048,437 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'adanaKebab': {
+      // Oval white plate with 2 long spicy reddish-brown grilled skewers & lavash flatbread
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 5, 31, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(cx - 6, cy + 4, 14, 8, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const ky of [-3, 5]) {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, cy + ky);
+        ctx.lineTo(cx + 26, cy + ky);
+        ctx.stroke();
+
+        ctx.fillStyle = '#991b1b';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(cx - 19, cy + ky - 3, 38, 6, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx + 16, cy + 12, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx - 16, cy + 12, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'shishKebab': {
+      // Wooden platter with 2 metal skewers of seared lamb, pepper & tomato
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 30, cy - 8, 60, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      for (const sy of [-1, 10]) {
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 25, cy + sy);
+        ctx.lineTo(cx + 25, cy + sy);
+        ctx.stroke();
+
+        for (const [px, col] of [
+          [cx - 14, '#7c2d12'],
+          [cx - 4, '#22c55e'],
+          [cx + 5, '#7c2d12'],
+          [cx + 14, '#ef4444'],
+        ] as Array<[number, string]>) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.roundRect(px - 4, cy + sy - 4, 8, 8, 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'carrotJuice': {
+      // Tall glass filled with vibrant orange carrot juice, straw & mini carrot garnish
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, cy - 10);
+      ctx.lineTo(cx + 14, cy - 22);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy - 11);
+      ctx.lineTo(cx + 14, cy - 11);
+      ctx.lineTo(cx + 10, cy + 19);
+      ctx.lineTo(cx - 10, cy + 19);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 4);
+      ctx.lineTo(cx + 12, cy - 4);
+      ctx.lineTo(cx + 9, cy + 17);
+      ctx.lineTo(cx - 9, cy + 17);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx - 12, cy - 13, 4.5, 2.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'watermelonJuice': {
+      // Refreshing crimson-red watermelon glass with ice, mint & dark seeds
+      ctx.strokeStyle = '#16a34a';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, cy - 10);
+      ctx.lineTo(cx + 14, cy - 22);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 10, 28, 29, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(cx - 12, cy - 4, 24, 21);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.fillRect(cx - 8, cy - 1, 6, 6);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx + 4, cy + 4, 1.4, 0, Math.PI * 2);
+      ctx.arc(cx - 2, cy + 10, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx - 11, cy - 12, 5, 2.6, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'tropicalJuice': {
+      // Sunset-amber tropical goblet topped with mini golden star garnish & straw
+      ctx.strokeStyle = '#ec4899';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + 4, cy - 10);
+      ctx.lineTo(cx + 14, cy - 22);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy - 10);
+      ctx.lineTo(cx + 16, cy - 10);
+      ctx.quadraticCurveTo(cx + 12, cy + 12, cx, cy + 14);
+      ctx.quadraticCurveTo(cx - 12, cy + 12, cx - 16, cy - 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(cx - 2, cy + 14, 4, 6);
+      ctx.fillRect(cx - 10, cy + 19, 20, 3);
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#84cc16';
+      ctx.beginPath();
+      ctx.arc(cx - 13, cy - 11, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'vanillaIceCream': {
+      // Crispy waffle cone with 2 creamy vanilla scoops & caramel swirl
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, cy);
+      ctx.lineTo(cx + 11, cy);
+      ctx.lineTo(cx, cy + 21);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy - 4, 8, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy - 4, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy - 12, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#b45309';
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy - 14);
+      ctx.quadraticCurveTo(cx, cy - 8, cx + 5, cy - 14);
+      ctx.stroke();
+      break;
+    }
+
+    case 'kiwiSorbet': {
+      // Sundae dish with vibrant green kiwi scoops, black seeds & kiwi slice
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 5, 19, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#84cc16';
+      ctx.strokeStyle = '#4d7c0f';
+      ctx.beginPath();
+      ctx.arc(cx - 6, cy - 1, 8.5, 0, Math.PI * 2);
+      ctx.arc(cx + 6, cy - 1, 8.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 9, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      for (const [kx, ky] of [
+        [cx - 3, cy - 9],
+        [cx + 3, cy - 8],
+        [cx - 7, cy],
+        [cx + 7, cy],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(kx, ky, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'melonIceCream': {
+      // Golden melon ice cream scoops in bowl with wafer stick
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(cx + 7, cy - 16, 4, 18);
+
+      ctx.fillStyle = '#fbcfe8';
+      ctx.strokeStyle = '#be185d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 5, 19, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.arc(cx - 6, cy - 1, 8.5, 0, Math.PI * 2);
+      ctx.arc(cx + 6, cy - 1, 8.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 9, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
+    case 'turkishCoffee': {
+      // Ornate copper/porcelain fincan cup on saucer with dark frothy coffee & steam
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 13, 24, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(cx - 13, cy - 6, 26, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 14, cy + 4, 5.5, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 6, 12, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy - 12);
+      ctx.quadraticCurveTo(cx - 7, cy - 17, cx - 3, cy - 22);
+      ctx.moveTo(cx + 4, cy - 12);
+      ctx.quadraticCurveTo(cx + 7, cy - 17, cx + 3, cy - 22);
+      ctx.stroke();
+      break;
+    }
+
+    case 'milkLatte': {
+      // Warm mug with layered espresso & creamy milk foam heart
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 7, 28, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 15, cy + 4, 6, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 7, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(cx - 2.5, cy - 7, 2.5, 0, Math.PI * 2);
+      ctx.arc(cx + 2.5, cy - 7, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'hazelnutCoffee': {
+      // Brown café cup on saucer with 2 roasted hazelnuts beside it
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx - 2, cy + 13, 24, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(cx - 15, cy - 6, 26, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.ellipse(cx - 2, cy - 6, 12, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const hx of [cx + 16, cx + 22]) {
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.beginPath();
+        ctx.arc(hx, cy + 12, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'vitaminSyrup': {
+      // Amber apothecary bottle with white label & red medical cross
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(cx - 6, cy - 20, 12, 6);
+      ctx.strokeRect(cx - 6, cy - 20, 12, 6);
+
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 13, cy - 13, 26, 32, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - 10, cy - 4, 20, 16);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx - 2, cy - 1, 4, 10);
+      ctx.fillRect(cx - 5, cy + 2, 10, 4);
+      break;
+    }
+
+    case 'herbalTea': {
+      // Clear glass teacup with emerald nettle tea & green leaf
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.roundRect(cx - 15, cy - 6, 30, 22, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 16, cy + 4, 5.5, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(cx - 12, cy, 24, 13);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 1, 11, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'healingBalm': {
+      // Round apothecary green & cream salve jar with botanical leaf emblem
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 17, cy - 5, 34, 22, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(cx - 19, cy - 12, 38, 8, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(cx - 11, cy, 22, 12);
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 6, 5, 3, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
     case 'bakery': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#78350f';
@@ -2240,6 +2676,107 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.beginPath();
       ctx.ellipse(cx, cy + 7, 10, 5, 0, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+
+    case 'kebabShop': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 2);
+      ctx.lineTo(cx, cy - 22);
+      ctx.lineTo(cx + 26, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(cx - 10, cy + 5, 20, 10);
+      break;
+    }
+
+    case 'juiceBar': {
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 3, 44, 23, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#22c55e';
+        ctx.fillRect(cx - 24 + i * 12, cy - 13, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 13, 48, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 19, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'iceCreamParlor': {
+      ctx.fillStyle = '#fbcfe8';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 3, 44, 23, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#38bdf8';
+        ctx.fillRect(cx - 24 + i * 12, cy - 13, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 13, 48, 10);
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 19, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'coffeeShop': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 3, 44, 23, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#78350f' : '#fef3c7';
+        ctx.fillRect(cx - 24 + i * 12, cy - 13, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 13, 48, 10);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(cx - 6, cy - 22, 12, 7);
+      break;
+    }
+
+    case 'pharmacy': {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 2);
+      ctx.lineTo(cx, cy - 20);
+      ctx.lineTo(cx + 26, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(cx - 2.5, cy + 1, 5, 13);
+      ctx.fillRect(cx - 6.5, cy + 5, 13, 5);
       break;
     }
   }

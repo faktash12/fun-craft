@@ -73,8 +73,35 @@ export type GoodId =
   | 'tropicalYogurt'
   | 'friedFish'
   | 'bakedFish'
-  | 'fishStew';
-export type StationId = 'bbq' | 'dairy' | 'sweetShop' | 'pastryShop' | 'mine' | 'sushiBar' | 'yogurtShop' | 'fishery';
+  | 'fishStew'
+  | 'adanaKebab'
+  | 'shishKebab'
+  | 'carrotJuice'
+  | 'watermelonJuice'
+  | 'tropicalJuice'
+  | 'vanillaIceCream'
+  | 'kiwiSorbet'
+  | 'melonIceCream'
+  | 'turkishCoffee'
+  | 'milkLatte'
+  | 'hazelnutCoffee'
+  | 'vitaminSyrup'
+  | 'herbalTea'
+  | 'healingBalm';
+export type StationId =
+  | 'bbq'
+  | 'dairy'
+  | 'sweetShop'
+  | 'pastryShop'
+  | 'mine'
+  | 'sushiBar'
+  | 'yogurtShop'
+  | 'fishery'
+  | 'kebabShop'
+  | 'juiceBar'
+  | 'iceCreamParlor'
+  | 'coffeeShop'
+  | 'pharmacy';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
@@ -347,6 +374,20 @@ const GOODS: Record<GoodId, GoodMeta> = {
   friedFish: { id: 'friedFish', nameTr: 'Balık Tava', nameEn: 'Pan-Fried Fish', nameAu: 'Crispy Barra', sellPrice: 74 },
   bakedFish: { id: 'bakedFish', nameTr: 'Fırında Balık', nameEn: 'Baked Herb Fish', nameAu: 'Oven Fish', sellPrice: 112 },
   fishStew: { id: 'fishStew', nameTr: 'Balık Buğulama', nameEn: 'Fish Stew', nameAu: 'Seaside Fish Pot', sellPrice: 136 },
+  adanaKebab: { id: 'adanaKebab', nameTr: 'Adana Kebap', nameEn: 'Adana Kebab', nameAu: 'Spicy Kebab', sellPrice: 128 },
+  shishKebab: { id: 'shishKebab', nameTr: 'Şiş Kebap', nameEn: 'Shish Kebab', nameAu: 'Lamb Skewers', sellPrice: 110 },
+  carrotJuice: { id: 'carrotJuice', nameTr: 'Havuç Suyu', nameEn: 'Carrot Juice', nameAu: 'Fresh Carrot Juice', sellPrice: 68 },
+  watermelonJuice: { id: 'watermelonJuice', nameTr: 'Karpuz Suyu', nameEn: 'Watermelon Juice', nameAu: 'Melon Cooler', sellPrice: 138 },
+  tropicalJuice: { id: 'tropicalJuice', nameTr: 'Tropikal Meyve Suyu', nameEn: 'Tropical Juice', nameAu: 'Star-Passion Juice', sellPrice: 240 },
+  vanillaIceCream: { id: 'vanillaIceCream', nameTr: 'Vanilyalı Dondurma', nameEn: 'Vanilla Ice Cream', nameAu: 'Creamy Gelato', sellPrice: 86 },
+  kiwiSorbet: { id: 'kiwiSorbet', nameTr: 'Kivili Dondurma', nameEn: 'Kiwi Sorbet', nameAu: 'Kiwi Gelato', sellPrice: 132 },
+  melonIceCream: { id: 'melonIceCream', nameTr: 'Kavunlu Dondurma', nameEn: 'Melon Ice Cream', nameAu: 'Rockmelon Gelato', sellPrice: 165 },
+  turkishCoffee: { id: 'turkishCoffee', nameTr: 'Türk Kahvesi', nameEn: 'Turkish Coffee', nameAu: 'Short Black', sellPrice: 72 },
+  milkLatte: { id: 'milkLatte', nameTr: 'Sütlü Latte', nameEn: 'Creamy Latte', nameAu: 'Flat White', sellPrice: 98 },
+  hazelnutCoffee: { id: 'hazelnutCoffee', nameTr: 'Fındıklı Kahve', nameEn: 'Hazelnut Coffee', nameAu: 'Nutty Brew', sellPrice: 175 },
+  vitaminSyrup: { id: 'vitaminSyrup', nameTr: 'Vitamin Şurubu', nameEn: 'Vitamin Syrup', nameAu: 'Berry Tonic', sellPrice: 118 },
+  herbalTea: { id: 'herbalTea', nameTr: 'Isırgan Şifa Çayı', nameEn: 'Herbal Nettle Tea', nameAu: 'Bush Remedy Tea', sellPrice: 148 },
+  healingBalm: { id: 'healingBalm', nameTr: 'Bitkisel Merhem', nameEn: 'Healing Balm', nameAu: 'Herbal Ointment', sellPrice: 196 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -402,6 +443,20 @@ const ALL_GOOD_IDS: GoodId[] = [
   'friedFish',
   'bakedFish',
   'fishStew',
+  'adanaKebab',
+  'shishKebab',
+  'carrotJuice',
+  'watermelonJuice',
+  'tropicalJuice',
+  'vanillaIceCream',
+  'kiwiSorbet',
+  'melonIceCream',
+  'turkishCoffee',
+  'milkLatte',
+  'hazelnutCoffee',
+  'vitaminSyrup',
+  'herbalTea',
+  'healingBalm',
 ];
 
 const STATIONS: StationDef[] = [
@@ -526,6 +581,85 @@ const STATIONS: StationDef[] = [
       { productGood: 'friedFish', ingredients: { fish: 1, wheat: 1 }, yieldCount: 1, durationMs: 5000, xp: 24 },
       { productGood: 'bakedFish', ingredients: { fish: 2, tomato: 1 }, yieldCount: 1, durationMs: 6000, xp: 32 },
       { productGood: 'fishStew', ingredients: { fish: 2, potato: 1, water: 1 }, yieldCount: 1, durationMs: 7000, xp: 40 },
+    ],
+  },
+  {
+    id: 'kebabShop',
+    titleTr: 'Kebapçı',
+    titleEn: 'Kebab House',
+    titleAu: 'Kebab Joint',
+    descTr: 'Odun ateşinde nefis Adana kebap ve şiş kebap pişir.',
+    descEn: 'Grill Adana kebab and lamb shish skewers over charcoal.',
+    unlockCost: 115,
+    unlockXp: 28,
+    rect: { x: -410, y: 270, w: 195, h: 125 },
+    recipes: [
+      { productGood: 'adanaKebab', ingredients: { lambMeat: 1, pepper: 1, tomato: 1 }, yieldCount: 1, durationMs: 6000, xp: 34 },
+      { productGood: 'shishKebab', ingredients: { lambMeat: 1, bread: 1 }, yieldCount: 1, durationMs: 5500, xp: 28 },
+    ],
+  },
+  {
+    id: 'juiceBar',
+    titleTr: 'Meyve Suyucu',
+    titleEn: 'Juice Press',
+    titleAu: 'Juice Bar',
+    descTr: 'Taze havuç, karpuz ve tropikal meyve suları sık.',
+    descEn: 'Press fresh carrot, watermelon & tropical fruit juices.',
+    unlockCost: 95,
+    unlockXp: 24,
+    rect: { x: -145, y: 495, w: 185, h: 125 },
+    recipes: [
+      { productGood: 'carrotJuice', ingredients: { carrot: 2, water: 1 }, yieldCount: 1, durationMs: 4500, xp: 22 },
+      { productGood: 'watermelonJuice', ingredients: { watermelon: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 34 },
+      { productGood: 'tropicalJuice', ingredients: { passionFruit: 1, starFruit: 1 }, yieldCount: 1, durationMs: 6500, xp: 52 },
+    ],
+  },
+  {
+    id: 'iceCreamParlor',
+    titleTr: 'Dondurmacı',
+    titleEn: 'Ice Cream Parlor',
+    titleAu: 'Gelato Parlour',
+    descTr: 'Sütlü vanilya, kivili ve kavunlu dondurma hazırla.',
+    descEn: 'Scoop creamy vanilla, kiwi sorbet & sweet melon ice cream.',
+    unlockCost: 110,
+    unlockXp: 26,
+    rect: { x: 2280, y: 290, w: 200, h: 130 },
+    recipes: [
+      { productGood: 'vanillaIceCream', ingredients: { milk: 2, egg: 1 }, yieldCount: 1, durationMs: 5000, xp: 26 },
+      { productGood: 'kiwiSorbet', ingredients: { milk: 1, kiwi: 1 }, yieldCount: 1, durationMs: 5500, xp: 34 },
+      { productGood: 'melonIceCream', ingredients: { milk: 1, melon: 1 }, yieldCount: 1, durationMs: 6000, xp: 40 },
+    ],
+  },
+  {
+    id: 'coffeeShop',
+    titleTr: 'Kahveci',
+    titleEn: 'Coffee Kiosk',
+    titleAu: 'Aussie Cafe',
+    descTr: 'Köpüklü Türk kahvesi, sütlü latte ve fındıklı kahve demle.',
+    descEn: 'Brew rich Turkish coffee, creamy latte & hazelnut coffee.',
+    unlockCost: 105,
+    unlockXp: 26,
+    rect: { x: -145, y: 700, w: 185, h: 125 },
+    recipes: [
+      { productGood: 'turkishCoffee', ingredients: { wheat: 2, water: 1 }, yieldCount: 1, durationMs: 4500, xp: 22 },
+      { productGood: 'milkLatte', ingredients: { milk: 1, water: 1, wheat: 1 }, yieldCount: 1, durationMs: 5500, xp: 28 },
+      { productGood: 'hazelnutCoffee', ingredients: { hazelnut: 1, milk: 1, water: 1 }, yieldCount: 1, durationMs: 6500, xp: 44 },
+    ],
+  },
+  {
+    id: 'pharmacy',
+    titleTr: 'Eczane',
+    titleEn: 'Village Pharmacy',
+    titleAu: 'Bush Chemist',
+    descTr: 'Vitamin şurubu, ısırgan şifa çayı ve bitkisel merhem hazırla.',
+    descEn: 'Mix vitamin syrup, herbal nettle tea & natural healing balm.',
+    unlockCost: 125,
+    unlockXp: 30,
+    rect: { x: 2280, y: 730, w: 200, h: 130 },
+    recipes: [
+      { productGood: 'vitaminSyrup', ingredients: { carrot: 1, strawberry: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 30 },
+      { productGood: 'herbalTea', ingredients: { nettle: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 36 },
+      { productGood: 'healingBalm', ingredients: { mushroom: 1, walnut: 1 }, yieldCount: 1, durationMs: 7000, xp: 48 },
     ],
   },
 ];
@@ -839,7 +973,9 @@ const BAKERY_ITEMS: BakeryDef[] = [
   },
 ];
 
-const CUSTOMERS = ['Ayşe Teyze', 'Usta Mehmet', 'Ali', 'Zeynep Nine', 'Köylü Hasan', 'Pastacı Ece'];
+const NEW_CUSTOMERS = ['Okul', 'Kreş', 'Kilise', 'Franklin', 'Clara'];
+const CUSTOMERS = ['Ayşe Teyze', 'Usta Mehmet', 'Ali', 'Zeynep Nine', 'Köylü Hasan', 'Pastacı Ece', ...NEW_CUSTOMERS];
+const TRUCK_ORDER_COUNT = 5;
 
 const RECT_BARN: HitRect = { x: 170, y: 195, w: 265, h: 205 };
 const RECT_HOUSE: HitRect = { x: 500, y: 190, w: 250, h: 205 };
@@ -895,7 +1031,7 @@ function getPlotRect(idx: number): HitRect {
   };
 }
 
-function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
+function createOrder(state: FunHaySaveState, seedOffset = 0, preferredCustomers?: string[]): FarmOrder {
   const unlockedCrops = CROPS.filter((c) => state.level >= c.unlockLevel).map((c) => c.id);
   const pool: GoodId[] = [...unlockedCrops, 'egg', 'fish', 'bread', 'cornbread'];
   if (state.animals.cow.unlocked) {
@@ -949,12 +1085,40 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
     if (state.level >= 3) pool.push('bakedFish');
     if (state.level >= 4 && state.well.unlocked) pool.push('fishStew');
   }
+  if (state.stations.kebabShop.unlocked && state.animals.lamb.unlocked) {
+    pool.push('shishKebab');
+    if (state.level >= 6) pool.push('adanaKebab');
+  }
+  if (state.stations.juiceBar.unlocked && state.well.unlocked) {
+    if (state.level >= 2) pool.push('carrotJuice');
+    if (state.level >= 9) pool.push('watermelonJuice');
+    if (state.level >= 19) pool.push('tropicalJuice');
+  }
+  if (state.stations.iceCreamParlor.unlocked && state.animals.cow.unlocked) {
+    pool.push('vanillaIceCream');
+    if (state.level >= 8) pool.push('kiwiSorbet');
+    if (state.level >= 13) pool.push('melonIceCream');
+  }
+  if (state.stations.coffeeShop.unlocked && state.well.unlocked) {
+    pool.push('turkishCoffee');
+    if (state.animals.cow.unlocked) pool.push('milkLatte');
+    if (state.animals.cow.unlocked && state.level >= 15) pool.push('hazelnutCoffee');
+  }
+  if (state.stations.pharmacy.unlocked && state.well.unlocked) {
+    if (state.level >= 7) pool.push('vitaminSyrup');
+    if (state.level >= 12) pool.push('herbalTea');
+    if (state.level >= 17) pool.push('healingBalm');
+  }
+  const activeNames = new Set(state.orders.map((o) => o.customer));
+  const baseCandidates = preferredCustomers && preferredCustomers.length > 0 ? preferredCustomers : CUSTOMERS;
+  const freshCandidates = baseCandidates.filter((c) => !activeNames.has(c));
+  const customerPool = freshCandidates.length > 0 ? freshCandidates : CUSTOMERS;
   const item = pool[Math.floor(Math.random() * pool.length)];
   const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
   const baseVal = GOODS[item].sellPrice * qty;
   return {
     id: `${Date.now()}-${seedOffset}-${Math.floor(Math.random() * 9999)}`,
-    customer: CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)],
+    customer: customerPool[Math.floor(Math.random() * customerPool.length)],
     item,
     qty,
     rewardCoins: Math.round(baseVal * 1.35) + 8,
@@ -1036,6 +1200,20 @@ function createDefaultState(): FunHaySaveState {
       friedFish: 0,
       bakedFish: 0,
       fishStew: 0,
+      adanaKebab: 0,
+      shishKebab: 0,
+      carrotJuice: 0,
+      watermelonJuice: 0,
+      tropicalJuice: 0,
+      vanillaIceCream: 0,
+      kiwiSorbet: 0,
+      melonIceCream: 0,
+      turkishCoffee: 0,
+      milkLatte: 0,
+      hazelnutCoffee: 0,
+      vitaminSyrup: 0,
+      herbalTea: 0,
+      healingBalm: 0,
     },
     plots: Array.from({ length: PLOT_COUNT }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
     animals: {
@@ -1074,6 +1252,11 @@ function createDefaultState(): FunHaySaveState {
       sushiBar: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       yogurtShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       fishery: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      kebabShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      juiceBar: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      iceCreamParlor: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      coffeeShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      pharmacy: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
     },
     tractorUsedAtLevel: 0,
     decorations: [],
@@ -1086,7 +1269,10 @@ function createDefaultState(): FunHaySaveState {
     orders: [],
     shipOrders: [],
   };
-  state.orders = [createOrder(state, 1), createOrder(state, 2), createOrder(state, 3)];
+  for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
+    const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
+    state.orders.push(createOrder(state, i + 1, preferred));
+  }
   state.shipOrders = [createShipOrder(state, 1), createShipOrder(state, 2), createShipOrder(state, 3)];
   return state;
 }
@@ -1232,19 +1418,26 @@ function loadState(): FunHaySaveState {
       rawList: Array<{ id: string; customer: string; item: string; qty: number; rewardCoins: number; rewardXp: number }> | undefined,
       isShip: boolean,
     ): FarmOrder[] => {
-      if (Array.isArray(rawList) && rawList.length === 3) {
-        return rawList.map((o, idx) => {
+      const targetCount = isShip ? 3 : TRUCK_ORDER_COUNT;
+      const result: FarmOrder[] = [];
+      if (!isShip) tempState.orders = result;
+      if (Array.isArray(rawList)) {
+        for (let idx = 0; idx < Math.min(rawList.length, targetCount); idx++) {
+          const o = rawList[idx];
           const rawItem = o?.item as string | undefined;
           const mappedItem = rawItem === 'softWool' ? 'lambMeat' : rawItem;
           if (mappedItem && mappedItem in GOODS) {
-            return { ...o, item: mappedItem as GoodId };
+            result.push({ ...o, item: mappedItem as GoodId });
+          } else {
+            result.push(isShip ? createShipOrder(tempState, idx + 1) : createOrder(tempState, idx + 1, NEW_CUSTOMERS));
           }
-          return isShip ? createShipOrder(tempState, idx + 1) : createOrder(tempState, idx + 1);
-        });
+        }
       }
-      return isShip
-        ? [createShipOrder(tempState, 1), createShipOrder(tempState, 2), createShipOrder(tempState, 3)]
-        : [createOrder(tempState, 1), createOrder(tempState, 2), createOrder(tempState, 3)];
+      while (result.length < targetCount) {
+        const idx = result.length + 1;
+        result.push(isShip ? createShipOrder(tempState, idx) : createOrder(tempState, idx, NEW_CUSTOMERS));
+      }
+      return result;
     };
 
     tempState.orders = sanitizeOrders(parsed.orders, false);
@@ -5323,7 +5516,7 @@ export function mountFunHayGame(
         ctx.fillStyle = '#e0f2fe';
         drawRoundedRect(ctx, cx - 22, cy + 6, 44, 18, 5);
         ctx.fill();
-      } else {
+      } else if (def.id === 'fishery') {
         // Seaside Fish Grill House (Balıkçı) with Brick Stove Chimney, Cooking Smoke & Sizzling Skillet
         ctx.fillStyle = '#b45309';
         ctx.strokeStyle = '#78350f';
@@ -5360,6 +5553,124 @@ export function mountFunHayGame(
         ctx.lineTo(cx + 26, cy + 20);
         ctx.closePath();
         ctx.fill();
+      } else if (def.id === 'kebabShop') {
+        // Brick Kebab Grill (Kebapçı) with copper chimney, glowing embers & red roof
+        ctx.fillStyle = '#b45309';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(cx - 34, cy - 50, 18, 28);
+        ctx.strokeRect(cx - 34, cy - 50, 18, 28);
+        const kSmk = (tSec * 0.9) % 1;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - kSmk) * 0.7})`;
+        ctx.beginPath();
+        ctx.arc(cx - 25, cy - 56 - kSmk * 24, 6 + kSmk * 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, cy - 8);
+        ctx.lineTo(cx, cy - 44);
+        ctx.lineTo(cx + 64, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        drawRoundedRect(ctx, cx - 24, cy + 10, 48, 20, 5);
+        ctx.fill();
+      } else if (def.id === 'juiceBar') {
+        // Tropical Juice Bar (Meyve Suyucu) with orange-green striped awning & citrus roof sign
+        ctx.fillStyle = '#fffbeb';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 10, 108, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#22c55e';
+          ctx.fillRect(cx - 60 + i * 20, cy - 26, 20, 16);
+        }
+        ctx.strokeRect(cx - 60, cy - 26, 120, 16);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 40, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(cx - 20, cy + 8, 12, 16);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(cx + 8, cy + 8, 12, 16);
+      } else if (def.id === 'iceCreamParlor') {
+        // Pastel Pink & Sky-Blue Ice Cream Parlor (Dondurmacı)
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#38bdf8';
+          ctx.fillRect(cx - 62 + i * 20.6, cy - 26, 20.6, 16);
+        }
+        ctx.strokeRect(cx - 62, cy - 26, 124, 16);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy - 30);
+        ctx.lineTo(cx + 8, cy - 30);
+        ctx.lineTo(cx, cy - 48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 49, 10, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (def.id === 'coffeeShop') {
+        // Espresso Brown & Cream Café (Kahveci) with steaming coffee cup emblem
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 10, 108, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#78350f' : '#fef3c7';
+          ctx.fillRect(cx - 60 + i * 20, cy - 26, 20, 16);
+        }
+        ctx.strokeRect(cx - 60, cy - 26, 120, 16);
+        ctx.fillStyle = '#451a03';
+        drawRoundedRect(ctx, cx - 14, cy - 46, 28, 16, 4);
+        ctx.fill();
+        const cSmk = (tSec * 0.8) % 1;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - cSmk) * 0.8})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 54 - cSmk * 16, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Crisp White & Emerald-Green Village Pharmacy (Eczane)
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, cy - 8);
+        ctx.lineTo(cx, cy - 44);
+        ctx.lineTo(cx + 64, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(cx - 6, cy + 2, 12, 30);
+        ctx.fillRect(cx - 15, cy + 11, 30, 12);
       }
 
       if (isReady && slot.activeGood) {
