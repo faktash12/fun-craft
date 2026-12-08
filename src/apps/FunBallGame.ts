@@ -472,7 +472,7 @@ export function mountFunBallGame(
   titleH1.textContent = 'FUN-BALL';
   const titleSub = document.createElement('div');
   titleSub.className = 'fb-subtitle';
-  titleSub.textContent = 'Kırmızı Top · Zıpla, Yuvarlan ve Kara Kareleri Ez!';
+  titleSub.textContent = 'Mavi Kral Topu · Zıpla, Yuvarlan ve Kara Kareleri Ez!';
   titleWrap.append(titleH1, titleSub);
   heroRow.append(heroLogo, titleWrap);
 
@@ -1288,19 +1288,21 @@ export function mountFunBallGame(
       ctx.restore();
     }
 
-    // Glossy Red Ball Hero!
+    // Glossy Royal-Blue King Ball Hero!
     if (now >= invulnUntil || Math.floor(now / 90) % 2 === 0) {
       ctx.save();
       ctx.translate(ballX, ballY);
       ctx.scale(2 - squashY, squashY);
+
+      ctx.save();
       ctx.rotate(ballAngle);
 
       const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
-      bGrad.addColorStop(0, '#fca5a5');
-      bGrad.addColorStop(0.38, '#ef4444');
-      bGrad.addColorStop(1, '#991b1b');
+      bGrad.addColorStop(0, '#93c5fd');
+      bGrad.addColorStop(0.38, '#3b82f6');
+      bGrad.addColorStop(1, '#1d4ed8');
       ctx.fillStyle = bGrad;
-      ctx.strokeStyle = '#7f1d1d';
+      ctx.strokeStyle = '#1e3a8a';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
@@ -1326,12 +1328,64 @@ export function mountFunBallGame(
       ctx.arc(7.8 + lookDir * 1.4, -3, 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = '#450a0a';
+      ctx.strokeStyle = '#172554';
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(1 + lookDir * 0.5, 4, 6.5, 0.15, Math.PI - 0.15);
       ctx.stroke();
+      ctx.restore();
+
+      // Upright Golden Royal Crown perched on top of the ball
+      ctx.save();
+      ctx.rotate(Math.max(-0.22, Math.min(0.22, ballVx * 0.0006)));
+      const crownBaseY = -BALL_R + 3;
+      const crownGrad = ctx.createLinearGradient(0, crownBaseY - 17, 0, crownBaseY);
+      crownGrad.addColorStop(0, '#fef08a');
+      crownGrad.addColorStop(0.55, '#facc15');
+      crownGrad.addColorStop(1, '#eab308');
+      ctx.fillStyle = crownGrad;
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-13, crownBaseY);
+      ctx.lineTo(-15, crownBaseY - 13);
+      ctx.lineTo(-6, crownBaseY - 6);
+      ctx.lineTo(0, crownBaseY - 17);
+      ctx.lineTo(6, crownBaseY - 6);
+      ctx.lineTo(15, crownBaseY - 13);
+      ctx.lineTo(13, crownBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Crown peak pearls
+      const peaks: [number, number, number][] = [
+        [-15, crownBaseY - 13.5, 2],
+        [0, crownBaseY - 17.5, 2.4],
+        [15, crownBaseY - 13.5, 2],
+      ];
+      for (const [px, py, pr] of peaks) {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Crown jewels
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, crownBaseY - 4.2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.arc(-8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
 

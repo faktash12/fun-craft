@@ -47,10 +47,10 @@ const APPS: AppDef[] = [
   {
     id: 'funball',
     title: 'Fun-Ball',
-    desc: 'Kırmızı Top Zıplama & Macera',
-    icon: '🔴',
+    desc: 'Mavi Kral Topu · Zıplama & Macera',
+    icon: '👑',
     iconImg: './fun-ball-icon.svg',
-    accent: 'linear-gradient(135deg, #ef4444, #16a34a)',
+    accent: 'linear-gradient(135deg, #2563eb, #16a34a)',
   },
   {
     id: 'paint',
@@ -282,7 +282,7 @@ export class AppHub {
     } else if (appId === 'jupiter2011') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else if (appId === 'funball') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Kırmızı Top Macerası</span>`;
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Mavi Kral Topu Macerası</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
