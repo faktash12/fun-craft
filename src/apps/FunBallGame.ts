@@ -716,7 +716,7 @@ export function mountFunBallGame(
     hearts -= 1;
     invulnUntil = now + 1500;
     playNote(196, 0.2);
-    spawnBurst(ballX, ballY, '#ef4444', 14, '-1 ❤️');
+    spawnBurst(ballX, ballY, '#fef08a', 0, '-1 ❤️');
     syncHud();
     if (hearts <= 0) {
       loseLevel();
@@ -1254,7 +1254,7 @@ export function mountFunBallGame(
       if (!en.alive) continue;
       ctx.save();
       ctx.translate(en.x, en.y);
-      ctx.fillStyle = now < en.flashUntil ? '#ef4444' : '#1e293b';
+      ctx.fillStyle = now < en.flashUntil ? '#facc15' : '#1e293b';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
       ctx.beginPath();

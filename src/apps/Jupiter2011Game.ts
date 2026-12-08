@@ -596,7 +596,7 @@ export function mountJupiter2011Game(
     hp -= 1;
     invulnUntil = now + 1500;
     playNote(196, 0.22);
-    spawnParticles(playerX, playerY, '#ef4444', 16, '-1 ❤️');
+    spawnParticles(playerX, playerY, '#facc15', 0, '-1 ❤️');
     syncHud();
     if (hp <= 0) {
       endRun();

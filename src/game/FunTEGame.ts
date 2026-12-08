@@ -3836,7 +3836,6 @@ export class FunTEGame {
           };
           hitV.hp -= swordDmg[this.activeSword];
           playMobBonkSound();
-          this.spawnParticles(hitV.x, hitV.y + 1.0, hitV.z, 0xf87171, 6);
           if (this.golem) {
             this.golem.angryAtPlayerUntil = performance.now() + 20000;
           }
@@ -3869,7 +3868,6 @@ export class FunTEGame {
           hitAnimal.hp = Math.max(0, hitAnimal.hp - animalDmg);
           hitAnimal.vy = Math.min(0, hitAnimal.vy);
           playMobBonkSound();
-          this.spawnParticles(hitAnimal.x, hitAnimal.y + 0.7, hitAnimal.z, 0xf87171, 6);
           if (hitAnimal.hp <= 0) {
             const idx = this.animals.indexOf(hitAnimal);
             this.scene.remove(hitAnimal.mesh);
