@@ -2,6 +2,7 @@ import type { GoodId } from './FunHayGame';
 import {
   drawCustomCow,
   drawCustomGoat,
+  drawCustomLamb,
   drawCustomPig,
   drawCustomPondFish,
   drawCustomSheep,
@@ -9,7 +10,7 @@ import {
   type FarmAnimalAgent,
 } from './FunHayAnimals';
 
-export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack';
+export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'lambPen' | 'goatPen' | 'fertilizer' | 'feedPack';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -407,6 +408,26 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'softWool': {
+      // Soft cream rolled lamb fleece tied with a rosy pink bow
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#a8a29e';
+      ctx.lineWidth = 1.6;
+      for (const [lx, ly] of [
+        [cx - 12, cy + 5],
+        [cx + 12, cy + 5],
+        [cx, cy - 6],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f472b6';
+      ctx.fillRect(cx - 14, cy - 8, 28, 5);
+      break;
+    }
+
     case 'cowPen': {
       ctx.fillStyle = '#84cc16';
       ctx.fillRect(10, 18, w - 20, h - 24);
@@ -434,6 +455,16 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.lineWidth = 3;
       ctx.strokeRect(10, 18, w - 20, h - 24);
       drawCustomSheep(ctx, dummyAgent('sheep', cx, cy + 4), false, 0, 0);
+      break;
+    }
+
+    case 'lambPen': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(10, 18, w - 20, h - 24);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 18, w - 20, h - 24);
+      drawCustomLamb(ctx, dummyAgent('lamb', cx, cy + 4), false, 0, 0);
       break;
     }
 

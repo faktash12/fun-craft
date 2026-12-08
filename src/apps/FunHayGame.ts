@@ -3,6 +3,7 @@ import {
   drawCustomChicken,
   drawCustomCow,
   drawCustomGoat,
+  drawCustomLamb,
   drawCustomPig,
   drawCustomPondDuck,
   drawCustomPondFish,
@@ -18,22 +19,24 @@ export type GoodId =
   | 'egg'
   | 'milk'
   | 'wool'
+  | 'softWool'
   | 'bacon'
   | 'goatMilk'
   | 'fish'
   | 'bread'
   | 'cornbread'
   | 'cake';
-export type AnimalId = 'chicken' | 'cow' | 'pig' | 'sheep' | 'goat';
+export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
 export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | null;
-export type FarmLang = 'tr' | 'en';
+export type FarmLang = 'tr' | 'en' | 'au';
 
 interface GoodMeta {
   id: GoodId;
   nameTr: string;
   nameEn: string;
+  nameAu: string;
   sellPrice: number;
 }
 
@@ -49,6 +52,7 @@ interface AnimalDef {
   id: AnimalId;
   titleTr: string;
   titleEn: string;
+  titleAu: string;
   unlockCost: number;
   feedGood: CropId;
   feedCount: number;
@@ -62,6 +66,7 @@ interface BakeryDef {
   id: BakeryId;
   titleTr: string;
   titleEn: string;
+  titleAu: string;
   ingredients: Partial<Record<GoodId, number>>;
   productGood: GoodId;
   yieldCount: number;
@@ -138,26 +143,27 @@ const VH = 1400;
 const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
-  { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
-  { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
-  { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
-  { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
+  { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
+  { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', seedCost: 5, growMs: 7000, yieldCount: 2, sellPrice: 14, xp: 7 },
+  { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', seedCost: 10, growMs: 10000, yieldCount: 2, sellPrice: 26, xp: 11 },
+  { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', seedCost: 18, growMs: 14000, yieldCount: 2, sellPrice: 45, xp: 16 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
-  wheat: { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', sellPrice: 6 },
-  corn: { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', sellPrice: 14 },
-  carrot: { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', sellPrice: 26 },
-  strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', sellPrice: 45 },
-  egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', sellPrice: 18 },
-  milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', sellPrice: 32 },
-  wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', sellPrice: 50 },
-  bacon: { id: 'bacon', nameTr: 'Pastırma', nameEn: 'Bacon', sellPrice: 42 },
-  goatMilk: { id: 'goatMilk', nameTr: 'Keçi Sütü', nameEn: 'Goat Milk', sellPrice: 56 },
-  fish: { id: 'fish', nameTr: 'Balık', nameEn: 'Fish', sellPrice: 30 },
-  bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', sellPrice: 24 },
-  cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', sellPrice: 36 },
-  cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', sellPrice: 110 },
+  wheat: { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', sellPrice: 6 },
+  corn: { id: 'corn', nameTr: 'Mısır', nameEn: 'Corn', nameAu: 'Sweet Corn', sellPrice: 14 },
+  carrot: { id: 'carrot', nameTr: 'Havuç', nameEn: 'Carrot', nameAu: 'Outback Carrot', sellPrice: 26 },
+  strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', sellPrice: 45 },
+  egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
+  milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
+  wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
+  softWool: { id: 'softWool', nameTr: 'Kuzu Yünü', nameEn: 'Lamb Wool', nameAu: 'Aussie Fleece', sellPrice: 48 },
+  bacon: { id: 'bacon', nameTr: 'Pastırma', nameEn: 'Bacon', nameAu: 'Aussie Bacon', sellPrice: 42 },
+  goatMilk: { id: 'goatMilk', nameTr: 'Keçi Sütü', nameEn: 'Goat Milk', nameAu: 'Bush Goat Milk', sellPrice: 56 },
+  fish: { id: 'fish', nameTr: 'Balık', nameEn: 'Fish', nameAu: 'Barramundi', sellPrice: 30 },
+  bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', nameAu: 'Damper Bread', sellPrice: 24 },
+  cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', nameAu: 'Bush Cornbread', sellPrice: 36 },
+  cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', nameAu: 'Aussie Pavlova', sellPrice: 110 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -168,6 +174,7 @@ const ALL_GOOD_IDS: GoodId[] = [
   'egg',
   'milk',
   'wool',
+  'softWool',
   'bacon',
   'goatMilk',
   'fish',
@@ -181,6 +188,7 @@ const ANIMALS: AnimalDef[] = [
     id: 'chicken',
     titleTr: 'Tavuk Kümesi',
     titleEn: 'Chicken Coop',
+    titleAu: 'Chook Coop',
     unlockCost: 0,
     feedGood: 'wheat',
     feedCount: 1,
@@ -193,6 +201,7 @@ const ANIMALS: AnimalDef[] = [
     id: 'cow',
     titleTr: 'İnek Çayırı',
     titleEn: 'Cow Pasture',
+    titleAu: 'Cattle Paddock',
     unlockCost: 60,
     feedGood: 'corn',
     feedCount: 1,
@@ -205,6 +214,7 @@ const ANIMALS: AnimalDef[] = [
     id: 'pig',
     titleTr: 'Domuz Ağılı',
     titleEn: 'Pig Pen',
+    titleAu: 'Piggy Pen',
     unlockCost: 85,
     feedGood: 'carrot',
     feedCount: 1,
@@ -214,9 +224,23 @@ const ANIMALS: AnimalDef[] = [
     xp: 20,
   },
   {
+    id: 'lamb',
+    titleTr: 'Kuzu Çayırı',
+    titleEn: 'Lamb Pasture',
+    titleAu: 'Lamb Paddock',
+    unlockCost: 95,
+    feedGood: 'wheat',
+    feedCount: 1,
+    productGood: 'softWool',
+    yieldCount: 2,
+    durationMs: 9000,
+    xp: 21,
+  },
+  {
     id: 'sheep',
     titleTr: 'Koyun Çayırı',
     titleEn: 'Sheep Pasture',
+    titleAu: 'Merino Paddock',
     unlockCost: 110,
     feedGood: 'carrot',
     feedCount: 1,
@@ -229,6 +253,7 @@ const ANIMALS: AnimalDef[] = [
     id: 'goat',
     titleTr: 'Keçi Çayırı',
     titleEn: 'Goat Pasture',
+    titleAu: 'Billy Paddock',
     unlockCost: 140,
     feedGood: 'corn',
     feedCount: 1,
@@ -244,6 +269,7 @@ const BAKERY_ITEMS: BakeryDef[] = [
     id: 'bread',
     titleTr: 'Ekmek',
     titleEn: 'Bread',
+    titleAu: 'Damper Bread',
     ingredients: { wheat: 2 },
     productGood: 'bread',
     yieldCount: 1,
@@ -254,6 +280,7 @@ const BAKERY_ITEMS: BakeryDef[] = [
     id: 'cornbread',
     titleTr: 'Mısır Ekmeği',
     titleEn: 'Cornbread',
+    titleAu: 'Bush Cornbread',
     ingredients: { corn: 2 },
     productGood: 'cornbread',
     yieldCount: 1,
@@ -264,6 +291,7 @@ const BAKERY_ITEMS: BakeryDef[] = [
     id: 'cake',
     titleTr: 'Çilekli Pasta',
     titleEn: 'Strawberry Cake',
+    titleAu: 'Aussie Pavlova',
     ingredients: { strawberry: 1, egg: 1, milk: 1 },
     productGood: 'cake',
     yieldCount: 1,
@@ -288,8 +316,9 @@ const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
   chicken: { x: 1030, y: 445, w: 335, h: 185 },
   cow: { x: 1385, y: 445, w: 335, h: 185 },
   pig: { x: 1740, y: 445, w: 335, h: 185 },
-  sheep: { x: 1120, y: 660, w: 430, h: 185 },
-  goat: { x: 1580, y: 660, w: 430, h: 185 },
+  sheep: { x: 1030, y: 660, w: 335, h: 185 },
+  lamb: { x: 1385, y: 660, w: 335, h: 185 },
+  goat: { x: 1740, y: 660, w: 335, h: 185 },
 };
 
 const POND_DURATION_MS = 6000;
@@ -327,6 +356,9 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
   if (state.animals.pig.unlocked) {
     pool.push('bacon');
   }
+  if (state.animals.lamb.unlocked) {
+    pool.push('softWool');
+  }
   if (state.animals.sheep.unlocked) {
     pool.push('wool');
   }
@@ -363,6 +395,7 @@ function createDefaultState(): FunHaySaveState {
       egg: 0,
       milk: 0,
       wool: 0,
+      softWool: 0,
       bacon: 0,
       goatMilk: 0,
       fish: 0,
@@ -375,6 +408,7 @@ function createDefaultState(): FunHaySaveState {
       chicken: { unlocked: true, startedAt: 0, readyAt: 0 },
       cow: { unlocked: false, startedAt: 0, readyAt: 0 },
       pig: { unlocked: false, startedAt: 0, readyAt: 0 },
+      lamb: { unlocked: false, startedAt: 0, readyAt: 0 },
       sheep: { unlocked: false, startedAt: 0, readyAt: 0 },
       goat: { unlocked: false, startedAt: 0, readyAt: 0 },
     },
@@ -422,7 +456,7 @@ function loadState(): FunHaySaveState {
 
     return {
       farmName: cleanName,
-      lang: parsed.lang === 'en' ? 'en' : 'tr',
+      lang: parsed.lang === 'au' ? 'au' : parsed.lang === 'en' ? 'en' : 'tr',
       coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
       diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
@@ -434,6 +468,7 @@ function loadState(): FunHaySaveState {
         chicken: parsed.animals?.chicken ?? def.animals.chicken,
         cow: parsed.animals?.cow ?? def.animals.cow,
         pig: parsed.animals?.pig ?? def.animals.pig,
+        lamb: parsed.animals?.lamb ?? def.animals.lamb,
         sheep: parsed.animals?.sheep ?? def.animals.sheep,
         goat: parsed.animals?.goat ?? def.animals.goat,
       },
@@ -632,10 +667,14 @@ export function mountFunHayGame(
   const sickleTrail: TrailPoint[] = [];
   const animalAgents = createFarmAnimalAgents(ANIMAL_RECTS);
 
-  const tr = <T>(trVal: T, enVal: T): T => (state.lang === 'en' ? enVal : trVal);
-  const goodName = (id: GoodId): string => (state.lang === 'en' ? GOODS[id].nameEn : GOODS[id].nameTr);
-  const animalTitle = (def: AnimalDef): string => (state.lang === 'en' ? def.titleEn : def.titleTr);
-  const bakeryTitle = (def: BakeryDef): string => (state.lang === 'en' ? def.titleEn : def.titleTr);
+  const tr = <T>(trVal: T, enVal: T, auVal?: T): T =>
+    state.lang === 'au' ? (auVal ?? enVal) : state.lang === 'en' ? enVal : trVal;
+  const goodName = (id: GoodId): string =>
+    state.lang === 'au' ? GOODS[id].nameAu : state.lang === 'en' ? GOODS[id].nameEn : GOODS[id].nameTr;
+  const animalTitle = (def: AnimalDef): string =>
+    state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr;
+  const bakeryTitle = (def: BakeryDef): string =>
+    state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr;
 
   const stage = document.createElement('div');
   stage.className = 'fh-stage';
@@ -686,17 +725,21 @@ export function mountFunHayGame(
   const startBtnTr = document.createElement('button');
   startBtnTr.type = 'button';
   startBtnTr.className = 'fh-lang-btn';
-  startBtnTr.textContent = 'Türkçe (TR)';
+  startBtnTr.textContent = '🇹🇷 TR';
   const startBtnEn = document.createElement('button');
   startBtnEn.type = 'button';
   startBtnEn.className = 'fh-lang-btn';
-  startBtnEn.textContent = 'English (EN)';
+  startBtnEn.textContent = '🇬🇧 EN';
+  const startBtnAu = document.createElement('button');
+  startBtnAu.type = 'button';
+  startBtnAu.className = 'fh-lang-btn';
+  startBtnAu.textContent = '🇦🇺 AV';
 
   const startPlayBtn = document.createElement('button');
   startPlayBtn.type = 'button';
   startPlayBtn.className = 'fh-start-play-btn';
 
-  startLangRow.append(startBtnTr, startBtnEn);
+  startLangRow.append(startBtnTr, startBtnEn, startBtnAu);
   startDock.append(startNameInput, startLangRow, startPlayBtn);
   startOverlay.append(startTop, startDock);
 
@@ -741,10 +784,28 @@ export function mountFunHayGame(
   const btnBakery = mkHudBtn('bakery');
   const btnShop = mkHudBtn('shop');
 
-  const btnLang = document.createElement('button');
-  btnLang.type = 'button';
-  btnLang.className = 'fh-wood-btn';
-  btnLang.addEventListener('click', () => setLang(state.lang === 'tr' ? 'en' : 'tr'));
+  const hudLangGroup = document.createElement('div');
+  hudLangGroup.className = 'fh-hud-lang-group';
+
+  const hudBtnTr = document.createElement('button');
+  hudBtnTr.type = 'button';
+  hudBtnTr.className = 'fh-hud-lang-btn';
+  hudBtnTr.textContent = '🇹🇷 TR';
+  hudBtnTr.addEventListener('click', () => setLang('tr'));
+
+  const hudBtnEn = document.createElement('button');
+  hudBtnEn.type = 'button';
+  hudBtnEn.className = 'fh-hud-lang-btn';
+  hudBtnEn.textContent = '🇬🇧 EN';
+  hudBtnEn.addEventListener('click', () => setLang('en'));
+
+  const hudBtnAu = document.createElement('button');
+  hudBtnAu.type = 'button';
+  hudBtnAu.className = 'fh-hud-lang-btn';
+  hudBtnAu.textContent = '🇦🇺 AV';
+  hudBtnAu.addEventListener('click', () => setLang('au'));
+
+  hudLangGroup.append(hudBtnTr, hudBtnEn, hudBtnAu);
 
   const btnMenu = document.createElement('button');
   btnMenu.type = 'button';
@@ -755,7 +816,7 @@ export function mountFunHayGame(
     syncHud();
   });
 
-  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnLang, btnMenu);
+  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, hudLangGroup, btnMenu);
 
   const toastEl = document.createElement('div');
   toastEl.className = 'fh-toast';
@@ -976,50 +1037,53 @@ export function mountFunHayGame(
     marketBtn.classList.toggle('hidden', !isPlaying);
 
     startSub.textContent = state.farmName;
-    startNameInput.placeholder = tr('Çiftliğine isim ver...', 'Name your farm...');
+    startNameInput.placeholder = tr('Çiftliğine isim ver...', 'Name your farm...', 'Name your station, mate...');
     if (document.activeElement !== startNameInput) {
       startNameInput.value = state.farmName;
     }
     startBtnTr.classList.toggle('active', state.lang === 'tr');
     startBtnEn.classList.toggle('active', state.lang === 'en');
-    startPlayBtn.textContent = tr('OYNA', 'PLAY');
+    startBtnAu.classList.toggle('active', state.lang === 'au');
+    hudBtnTr.classList.toggle('active', state.lang === 'tr');
+    hudBtnEn.classList.toggle('active', state.lang === 'en');
+    hudBtnAu.classList.toggle('active', state.lang === 'au');
+    startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
 
-    starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm');
+    starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
     starCircle.textContent = String(state.level);
     farmNameEl.textContent = state.farmName;
     xpLabel.textContent = `XP ${state.xp}/${need}`;
     xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
-    coinPill.textContent = tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`);
-    diamondPill.textContent = tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`);
+    coinPill.textContent = tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
+    diamondPill.textContent = tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
 
-    btnBarn.textContent = tr('Ambar', 'Barn');
-    btnOrders.textContent = tr('Siparişler', 'Orders');
-    btnBakery.textContent = tr('Fırın', 'Bakery');
-    btnShop.textContent = tr('Tezgah', 'Shop');
-    btnLang.textContent = state.lang === 'tr' ? 'TR / EN' : 'EN / TR';
-    btnMenu.textContent = tr('Menü', 'Menu');
-    modalClose.textContent = tr('Kapat', 'Close');
+    btnBarn.textContent = tr('Ambar', 'Barn', 'Shed');
+    btnOrders.textContent = tr('Siparişler', 'Orders', 'Trucking');
+    btnBakery.textContent = tr('Fırın', 'Bakery', 'Outback Bakery');
+    btnShop.textContent = tr('Tezgah', 'Shop', 'Farm Shop');
+    btnMenu.textContent = tr('Menü', 'Menu', 'Menu');
+    modalClose.textContent = tr('Kapat', 'Close', 'Close');
     marketBtn.textContent = 'Market';
 
     const sickleBtn = toolBtns.get('sickle');
     if (sickleBtn) {
-      sickleBtn.textContent = tr('Orak (Biç)', 'Sickle (Harvest)');
+      sickleBtn.textContent = tr('Orak (Biç)', 'Sickle (Harvest)', 'Reap the Crop');
       sickleBtn.classList.toggle('active', state.activeTool === 'sickle');
     }
     for (const c of CROPS) {
       const btn = toolBtns.get(c.id);
       if (!btn) continue;
-      const costText = c.seedCost === 0 ? tr('Ücretsiz', 'Free') : tr(`${c.seedCost} Altın`, `${c.seedCost} Coins`);
+      const costText = c.seedCost === 0 ? tr('Ücretsiz', 'Free', 'On the House') : tr(`${c.seedCost} Altın`, `${c.seedCost} Coins`, `${c.seedCost} Gold`);
       btn.textContent = `${goodName(c.id)} (${costText})`;
       btn.classList.toggle('active', state.activeTool === c.id);
     }
 
-    plantAllBtn.textContent = tr('Hepsini Ek', 'Plant All');
-    tractorBtn.textContent = tr('Traktör', 'Tractor');
-    zoomFitBtn.textContent = tr('Tam', 'Full');
-    zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm');
-    zoomInBtn.title = tr('Yakınlaştır', 'Zoom In');
-    zoomOutBtn.title = tr('Uzaklaştır', 'Zoom Out');
+    plantAllBtn.textContent = tr('Hepsini Ek', 'Plant All', 'Sow the Lot');
+    tractorBtn.textContent = tr('Traktör', 'Tractor', 'Ute Tractor');
+    zoomFitBtn.textContent = tr('Tam', 'Full', 'Wide View');
+    zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm', 'See the Whole Station');
+    zoomInBtn.title = tr('Yakınlaştır', 'Zoom In', 'Zoom In');
+    zoomOutBtn.title = tr('Uzaklaştır', 'Zoom Out', 'Zoom Out');
   };
 
   const setLang = (next: FarmLang) => {
@@ -1027,11 +1091,12 @@ export function mountFunHayGame(
     saveState(state);
     syncHud();
     if (openModal !== null) renderModalContent();
-    showToast(tr('Dil Türkçe olarak ayarlandı!', 'Language switched to English!'));
+    showToast(tr('Dil Türkçe olarak ayarlandı!', 'Language switched to English!', "G'day mate! Aussie mode on!"));
   };
 
   startBtnTr.addEventListener('click', () => setLang('tr'));
   startBtnEn.addEventListener('click', () => setLang('en'));
+  startBtnAu.addEventListener('click', () => setLang('au'));
   startPlayBtn.addEventListener('click', () => {
     const typed = startNameInput.value.trim();
     if (typed.length > 0) {
@@ -1041,7 +1106,13 @@ export function mountFunHayGame(
     isPlaying = true;
     playNote(523.25, 0.22);
     syncHud();
-    showToast(tr('Büyük çiftliğine hoş geldin! Sürükleyerek gez, tarlaya ek, gölette balık tut!', 'Welcome to your big farm! Drag to explore, plant fields, and fish in the pond!'));
+    showToast(
+      tr(
+        'Büyük çiftliğine hoş geldin! Sürükleyerek gez, tarlaya ek, gölette balık tut!',
+        'Welcome to your big farm! Drag to explore, plant fields, and fish in the pond!',
+        "G'day mate! Welcome to your Aussie station! Drag to explore, sow crops, and catch barramundi!",
+      ),
+    );
   });
 
   const plantPlot = (idx: number, seedId: CropId, quiet = false): boolean => {
@@ -1284,7 +1355,7 @@ export function mountFunHayGame(
 
       const mkMarketCard = (
         title: string,
-        previewKey: 'cowPen' | 'pigPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack',
+        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack',
         desc: string,
         btnText: string,
         cost: number,
@@ -1344,6 +1415,26 @@ export function mountFunHayGame(
           state.animals.pig.unlocked = true;
           playNote(554.37, 0.24);
           showToast(tr('Domuz Ağılı açıldı! Artık Pastırma üretebilirsin!', 'Pig Pen unlocked! Produce Bacon now!'));
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const lambUnlocked = state.animals.lamb.unlocked;
+      mkMarketCard(
+        tr('Kuzu Çayırı', 'Lamb Pasture', 'Lamb Paddock'),
+        'lambPen',
+        tr('Buğday ile besle, 2 Kuzu Yünü topla.', 'Feed Wheat, collect 2 Lamb Wool.', 'Feed Aussie Wheat, grab 2 Aussie Fleece.'),
+        lambUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (95 Altın)', 'Buy (95 Coins)', 'Buy (95 Gold)'),
+        95,
+        lambUnlocked,
+        () => {
+          if (state.animals.lamb.unlocked || state.coins < 95) return;
+          state.coins -= 95;
+          state.animals.lamb.unlocked = true;
+          playNote(568.0, 0.24);
+          showToast(tr('Kuzu Çayırı açıldı! Kuzuları besleyebilirsin!', 'Lamb Pasture unlocked!', 'Lamb Paddock unlocked, mate!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1870,7 +1961,7 @@ export function mountFunHayGame(
       return;
     }
 
-    for (const aId of ['chicken', 'cow', 'pig', 'sheep', 'goat'] as AnimalId[]) {
+    for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
       if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
         handleAnimalTap(aId);
         return;
@@ -2084,27 +2175,27 @@ export function mountFunHayGame(
       ctx.stroke();
       ctx.restore();
     };
-    drawHayBale(1025, 755);
+    drawHayBale(615, 1175);
     drawHayBale(280, 1170);
     drawHayBale(1460, 1180);
     drawHayBale(1980, 1175);
 
-    // Stone water well west of sheep pasture
+    // Stone water well in south meadow
     ctx.save();
     ctx.fillStyle = '#94a3b8';
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 2.5;
-    drawRoundedRect(ctx, 1015, 815, 56, 42, 8);
+    drawRoundedRect(ctx, 690, 1150, 56, 42, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#78350f';
-    ctx.fillRect(1020, 773, 6, 44);
-    ctx.fillRect(1060, 773, 6, 44);
+    ctx.fillRect(695, 1108, 6, 44);
+    ctx.fillRect(735, 1108, 6, 44);
     ctx.fillStyle = '#b91c1c';
     ctx.beginPath();
-    ctx.moveTo(1008, 777);
-    ctx.lineTo(1043, 749);
-    ctx.lineTo(1078, 777);
+    ctx.moveTo(683, 1112);
+    ctx.lineTo(718, 1084);
+    ctx.lineTo(753, 1112);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -2430,6 +2521,8 @@ export function mountFunHayGame(
           drawCustomCow(ctx, agent, isReady, now, tSec);
         } else if (def.id === 'pig') {
           drawCustomPig(ctx, agent, isReady, now, tSec);
+        } else if (def.id === 'lamb') {
+          drawCustomLamb(ctx, agent, isReady, now, tSec);
         } else if (def.id === 'sheep') {
           drawCustomSheep(ctx, agent, isReady, now, tSec);
         } else {
@@ -2740,6 +2833,7 @@ export function mountFunHayGame(
       chicken: state.animals.chicken.unlocked,
       cow: state.animals.cow.unlocked,
       pig: state.animals.pig.unlocked,
+      lamb: state.animals.lamb.unlocked,
       sheep: state.animals.sheep.unlocked,
       goat: state.animals.goat.unlocked,
     });

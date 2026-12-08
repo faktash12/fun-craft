@@ -284,7 +284,7 @@ export class FunTEGame {
   private isPlaying = false;
   private modalOpen = false;
   private externalAppPaused = false;
-  private lang: 'tr' | 'en' = 'tr';
+  private lang: 'tr' | 'en' | 'au' = 'tr';
   private eggsCollected = 0;
   private applesCollected = 0;
   private omeletsCollected = 0;
@@ -388,6 +388,7 @@ export class FunTEGame {
   private readonly btnSettingsClose = document.getElementById('btn-settings-close')!;
   private readonly btnSetLangTr = document.getElementById('btn-set-lang-tr')!;
   private readonly btnSetLangEn = document.getElementById('btn-set-lang-en')!;
+  private readonly btnSetLangAu = document.getElementById('btn-set-lang-au')!;
   private readonly btnSetModeNormal = document.getElementById('btn-set-mode-normal')!;
   private readonly btnSetModeCreative = document.getElementById('btn-set-mode-creative')!;
   private readonly btnSetSound = document.getElementById('btn-set-sound')!;
@@ -404,6 +405,7 @@ export class FunTEGame {
   private readonly btnRespawn = document.getElementById('btn-respawn')!;
   private readonly btnLangTr = document.getElementById('btn-lang-tr')!;
   private readonly btnLangEn = document.getElementById('btn-lang-en')!;
+  private readonly btnLangAu = document.getElementById('btn-lang-au')!;
   private readonly btnModeNormal = document.getElementById('btn-mode-normal')!;
   private readonly btnModeHardcore = document.getElementById('btn-mode-hardcore')!;
   private readonly btnModeCreative = document.getElementById('btn-mode-creative')!;
@@ -1348,17 +1350,17 @@ export class FunTEGame {
     this.statDiamondsEl.textContent = `💎 ${this.inventory.get(BLOCK_ID.DIAMOND_ORE) ?? 0}`;
 
     this.btnMode.textContent = this.placeMode
-      ? this.lang === 'en'
-        ? '🧱 Place (F)'
-        : '🧱 Blok Koy (F)'
-      : this.lang === 'en'
-        ? '🔨 Break / Fight (F)'
-        : '🔨 Kır / Savaş (F)';
+      ? this.lang === 'tr'
+        ? '🧱 Blok Koy (F)'
+        : '🧱 Place (F)'
+      : this.lang === 'tr'
+        ? '🔨 Kır / Savaş (F)'
+        : '🔨 Break / Fight (F)';
 
     const camLabels: Record<CameraMode, string> = {
-      back: this.lang === 'en' ? '👁️ Back (V)' : '👁️ Arka Açı (V)',
-      side: this.lang === 'en' ? '👁️ Side (V)' : '👁️ Yan Açı (V)',
-      first: this.lang === 'en' ? '👁️ 1st Person (V)' : '👁️ 1. Şahıs (V)',
+      back: this.lang === 'tr' ? '👁️ Arka Açı (V)' : '👁️ Back (V)',
+      side: this.lang === 'tr' ? '👁️ Yan Açı (V)' : '👁️ Side (V)',
+      first: this.lang === 'tr' ? '👁️ 1. Şahıs (V)' : '👁️ 1st Person (V)',
     };
     this.btnCam.textContent = camLabels[this.camMode];
     this.btnMap.textContent = '🗺️ Harita (M)';
@@ -1403,8 +1405,19 @@ export class FunTEGame {
   private getCurrentBiomeName(): string {
     if (this.dimension === 'nether') return '🔥 Nether';
     if (this.dimension === 'end') return '🌌 End';
-    if (this.playerY < 10.5) return this.lang === 'en' ? '⛏️ Mine' : '⛏️ Maden';
+    if (this.playerY < 10.5) return this.lang === 'au' ? '⛏️ Outback Mine' : this.lang === 'en' ? '⛏️ Mine' : '⛏️ Maden';
     const biome = this.world.getBiomeAt(Math.floor(this.playerX), Math.floor(this.playerZ));
+    if (this.lang === 'au') {
+      const namesAu: Record<string, string> = {
+        sea: '🌊 Coral Sea',
+        desert: '🏜️ Outback Desert',
+        snow: '❄️ Snowy Peaks',
+        pine: '🌲 Bush Pine',
+        bamboo: '🎋 Bamboo Creek',
+        meadow: '🌿 Bush Meadow',
+      };
+      return namesAu[biome] ?? '🌿 Bush Meadow';
+    }
     if (this.lang === 'en') {
       const namesEn: Record<string, string> = {
         sea: '🌊 Sea',
@@ -3135,7 +3148,7 @@ export class FunTEGame {
     this.minimapCtx.fillText('D', size - 7, c);
 
     this.minimapLabel.textContent =
-      this.lang === 'en' ? `🗺️ Map · X:${px} Z:${pz}` : `🗺️ Harita · X:${px} Z:${pz}`;
+      this.lang === 'tr' ? `🗺️ Harita · X:${px} Z:${pz}` : `🗺️ Map · X:${px} Z:${pz}`;
   }
 
   private toggleMapExpand(): void {
@@ -3204,6 +3217,7 @@ export class FunTEGame {
     this.settingsModal.classList.remove('hidden');
     this.btnSetLangTr.classList.toggle('active', this.lang === 'tr');
     this.btnSetLangEn.classList.toggle('active', this.lang === 'en');
+    this.btnSetLangAu.classList.toggle('active', this.lang === 'au');
     this.btnSetModeNormal.classList.toggle('active', !this.isCreative && !this.isHardcore);
     this.btnSetModeCreative.classList.toggle('active', this.isCreative);
     this.adminRequestBox.classList.toggle('hidden', !showAdminBox);
@@ -3226,11 +3240,19 @@ export class FunTEGame {
     this.refreshHUD();
   }
 
-  private setLanguage(next: 'tr' | 'en'): void {
+  private setLanguage(next: 'tr' | 'en' | 'au'): void {
     this.lang = next;
     this.btnLangTr.classList.toggle('active', next === 'tr');
     this.btnLangEn.classList.toggle('active', next === 'en');
-    if (next === 'en') {
+    this.btnLangAu.classList.toggle('active', next === 'au');
+    if (next === 'au') {
+      this.btnPlay.textContent = '▶ PLAY, MATE!';
+      this.btnModeCreative.textContent = '✨ Outback Creative';
+      this.btnCraft.textContent = '⚒️ Craft (C)';
+      this.btnEat.textContent = '🍎 Tucker (G)';
+      this.btnChat.textContent = '💬 Yarn (T)';
+      this.btnSettings.textContent = '⚙️ Settings';
+    } else if (next === 'en') {
       this.btnPlay.textContent = '▶ PLAY';
       this.btnModeCreative.textContent = '✨ Creative';
       this.btnCraft.textContent = '⚒️ Craft (C)';
@@ -3352,6 +3374,10 @@ export class FunTEGame {
       this.setLanguage('en');
       this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
     });
+    this.btnSetLangAu.addEventListener('click', () => {
+      this.setLanguage('au');
+      this.openSettingsModal(!this.adminRequestBox.classList.contains('hidden'));
+    });
     this.btnSetModeNormal.addEventListener('click', () => {
       this.isCreative = false;
       this.isHardcore = false;
@@ -3440,6 +3466,7 @@ export class FunTEGame {
     });
     this.btnLangTr.addEventListener('click', () => this.setLanguage('tr'));
     this.btnLangEn.addEventListener('click', () => this.setLanguage('en'));
+    this.btnLangAu.addEventListener('click', () => this.setLanguage('au'));
 
     this.btnModeNormal.addEventListener('click', () => {
       this.isHardcore = false;

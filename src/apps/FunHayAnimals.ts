@@ -1,4 +1,4 @@
-export type AnimalKind = 'chicken' | 'cow' | 'pig' | 'sheep' | 'goat';
+export type AnimalKind = 'chicken' | 'cow' | 'pig' | 'sheep' | 'lamb' | 'goat';
 
 export interface PenBounds {
   x: number;
@@ -52,6 +52,7 @@ export function createFarmAnimalAgents(pens: Record<AnimalKind, PenBounds>): Far
     { kind: 'cow', count: 3, speed: 22 },
     { kind: 'pig', count: 3, speed: 28 },
     { kind: 'sheep', count: 4, speed: 26 },
+    { kind: 'lamb', count: 4, speed: 32 },
     { kind: 'goat', count: 3, speed: 30 },
   ];
 
@@ -876,7 +877,121 @@ export function drawCustomPondFish(
 }
 
 /**
- * Draws a harvestable farm prop (egg nest, milk bucket, wool basket, bacon board, or goat milk pitcher) when a pen is ready.
+ * Draws an illustrated playful baby lamb with fluffy cream fleece, rosy inner ears, and big bright eyes.
+ */
+export function drawCustomLamb(
+  ctx: CanvasRenderingContext2D,
+  agent: FarmAnimalAgent,
+  isReady: boolean,
+  now: number,
+  tSec: number,
+): void {
+  const isWalking = now >= agent.waitUntil;
+  const playfulHop = isReady
+    ? Math.abs(Math.sin(tSec * 6.0 + agent.seed)) * 4.5
+    : isWalking
+      ? Math.abs(Math.sin(agent.walkPhase)) * 2.2
+      : Math.max(0, Math.sin(tSec * 3.5 + agent.seed)) * 1.4;
+  const legSwing = isWalking ? Math.sin(agent.walkPhase) * 2.6 : 0;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y);
+
+  // Soft shadow
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 8.5, 11.5, 4.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+  ctx.translate(0, -playfulHop);
+
+  // 4 small dark-hoofed legs
+  const legXs = [-6, -2.5, 2.5, 6];
+  for (let i = 0; i < 4; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(legXs[i], 2);
+    ctx.lineTo(legXs[i] + dir * legSwing * 0.6, 7.8);
+    ctx.stroke();
+  }
+
+  // Soft cream fluffy lamb wool cloud
+  const puffs: Array<[number, number, number]> = [
+    [-7, -1.5, 5],
+    [-3, -5.5, 5.4],
+    [2.5, -5.5, 5.4],
+    [6.5, -1.5, 5],
+    [3, 2, 5],
+    [-3, 2, 5],
+    [0, -1.5, 6.2],
+  ];
+  ctx.fillStyle = isReady ? '#fffbeb' : '#fef9c3';
+  ctx.strokeStyle = isReady ? '#f472b6' : '#d6d3d1';
+  ctx.lineWidth = 1.4;
+  for (const [px, py, pr] of puffs) {
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = isReady ? '#fffbeb' : '#fef9c3';
+  for (const [px, py, pr] of puffs) {
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(1.8, pr - 1.1), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Adorable warm cream lamb face + rosy inner ears + tuft
+  ctx.save();
+  ctx.translate(9, -2.8);
+
+  // Ear + pink inner ear
+  ctx.fillStyle = '#fef3c7';
+  ctx.strokeStyle = '#a8a29e';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(-3.5, -2.5, 3.8, 1.9, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fda4af';
+  ctx.beginPath();
+  ctx.ellipse(-3.5, -2.5, 2.2, 0.9, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head circle
+  ctx.fillStyle = '#fef3c7';
+  ctx.strokeStyle = '#a8a29e';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(0.8, 0, 5.2, 4.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Woolly forehead tuft
+  ctx.fillStyle = '#fffbeb';
+  ctx.beginPath();
+  ctx.arc(0, -4.4, 3, 0, Math.PI * 2);
+  ctx.arc(2.2, -4, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rosy cheek + big sparkling eye
+  ctx.fillStyle = '#fda4af';
+  ctx.beginPath();
+  ctx.arc(2.6, 1.5, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawEye(ctx, 2.8, -0.8, 1.6, blinking);
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Draws a harvestable farm prop (egg nest, milk bucket, wool basket, fleece bundle, bacon board, or goat milk pitcher) when a pen is ready.
  */
 export function drawPenReadyProp(
   ctx: CanvasRenderingContext2D,
@@ -956,6 +1071,19 @@ export function drawPenReadyProp(
     ctx.ellipse(0, -6, 5.5, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (kind === 'lamb') {
+    // Soft cream lamb fleece bundle tied with a rosy pink ribbon
+    ctx.fillStyle = '#fffbeb';
+    ctx.strokeStyle = '#a8a29e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-4, 0, 5.5, 0, Math.PI * 2);
+    ctx.arc(4, 0, 5.5, 0, Math.PI * 2);
+    ctx.arc(0, -3.5, 5.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-7, -1, 14, 3);
   } else {
     ctx.fillStyle = '#b45309';
     ctx.strokeStyle = '#78350f';
