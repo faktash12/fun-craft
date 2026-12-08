@@ -47,7 +47,11 @@ export type PreviewKey =
   | 'juiceBar'
   | 'iceCreamParlor'
   | 'coffeeShop'
-  | 'pharmacy';
+  | 'pharmacy'
+  | 'cookieShop'
+  | 'pastaShop'
+  | 'greengrocer'
+  | 'flourMarket';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -2723,6 +2727,373 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'chocoCookie': {
+      // Warm golden plate with 2 chocolate-chip cookies
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 8, 28, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      for (const [kx, ky] of [
+        [cx - 10, cy + 3],
+        [cx + 10, cy + 1],
+      ]) {
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#451a03';
+        for (const [dx, dy] of [
+          [-4, -3],
+          [4, -2],
+          [0, 3],
+          [-4, 5],
+          [5, 4],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(kx + dx, ky + dy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'appleCookie': {
+      // Crispy golden apple-filled cookies with red apple glaze
+      for (const [kx, ky] of [
+        [cx - 12, cy + 4],
+        [cx + 12, cy + 2],
+      ]) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(kx, ky, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(kx + 4, ky - 4, 3, 1.6, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'hazelnutCookie': {
+      // Dark cocoa hazelnut cookies topped with roasted hazelnut halves
+      for (const [kx, ky] of [
+        [cx - 12, cy + 4],
+        [cx + 12, cy + 2],
+      ]) {
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(kx, ky, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(kx, ky, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'tomatoPasta': {
+      // Deep white bowl filled with golden spaghetti, red tomato sauce & green basil leaf
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 22, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 21, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 11, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx + 2, cy - 2, 4.5, 2.2, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'cheesePasta': {
+      // Warm ceramic pasta bowl with creamy cheddar cheese swirl & herbs
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 22, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 21, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx - 4, cy + 2, 1.6, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy + 4, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'mushroomPasta': {
+      // Creamy mushroom pasta bowl with sliced mushrooms
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 22, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 21, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const [mx, my] of [
+        [cx - 7, cy + 1],
+        [cx + 6, cy + 3],
+        [cx, cy + 5],
+      ]) {
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.arc(mx, my, 4, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'fruitBasket': {
+      // Woven basket brimming with red apples, strawberries & green leaves
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, cy);
+      ctx.lineTo(cx + 22, cy);
+      ctx.lineTo(cx + 16, cy + 18);
+      ctx.lineTo(cx - 16, cy + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx - 8, cy - 3, 7, 0, Math.PI * 2);
+      ctx.arc(cx + 8, cy - 3, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 8, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(cx - 13, cy - 9, 5, 2.5, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(cx + 13, cy - 9, 5, 2.5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'freshSalad': {
+      // Fresh green bowl of crisp cucumber, tomato & carrot slices
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 4, 21, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 20, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx - 7, cy + 1, 4, 0, Math.PI * 2);
+      ctx.arc(cx + 8, cy + 4, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(cx + 2, cy - 1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'veggieCrate': {
+      // Wooden harvest crate packed with cabbage, zucchini & potato
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 24, cy - 2, 48, 21, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(cx - 10, cy - 5, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#bef264';
+      ctx.beginPath();
+      ctx.ellipse(cx + 8, cy - 4, 9, 5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 8, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'toast': {
+      // Golden toasted sandwich triangles with melted cheese & red tomato
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, cy + 14);
+      ctx.lineTo(cx + 20, cy + 14);
+      ctx.lineTo(cx + 16, cy - 14);
+      ctx.lineTo(cx - 16, cy - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx - 14, cy + 2, 28, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx - 12, cy - 2, 24, 4);
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy - 10);
+      ctx.lineTo(cx + 8, cy - 4);
+      ctx.moveTo(cx - 8, cy - 4);
+      ctx.lineTo(cx + 8, cy - 10);
+      ctx.stroke();
+      break;
+    }
+
+    case 'pogaca': {
+      // Fluffy golden baked savory Turkish poğaça buns on plate
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 11, 28, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const [px, py] of [
+        [cx - 11, cy + 3],
+        [cx + 11, cy + 3],
+        [cx, cy - 4],
+      ]) {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(px, py, 11, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(px - 2, py - 2, 1, 0, Math.PI * 2);
+        ctx.arc(px + 2, py - 1, 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'jamBread': {
+      // Golden toast slice topped with glossy bright-red strawberry jam
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 18, cy - 13, 36, 30, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 9, 28, 22, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 11, 8.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx - 3, cy - 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'chocoBread': {
+      // Golden toast slice spread thick with rich hazelnut chocolate cream
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 18, cy - 13, 36, 30, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 9, 28, 22, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#5c2d16';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 2, 11, 8.5, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy - 1);
+      ctx.quadraticCurveTo(cx, cy + 5, cx + 6, cy);
+      ctx.stroke();
+      break;
+    }
+
     case 'bakery': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#78350f';
@@ -3021,6 +3392,101 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.fillStyle = '#22c55e';
       ctx.fillRect(cx - 2.5, cy + 1, 5, 13);
       ctx.fillRect(cx - 6.5, cy + 5, 13, 5);
+      break;
+    }
+
+    case 'cookieShop': {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 4, 44, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 2);
+      ctx.lineTo(cx, cy - 20);
+      ctx.lineTo(cx + 26, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 18, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.arc(cx - 2, cy - 19, 1.3, 0, Math.PI * 2);
+      ctx.arc(cx + 2, cy - 17, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pastaShop': {
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 3, 44, 23, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i === 0 ? '#16a34a' : i === 1 ? '#ffffff' : '#dc2626';
+        ctx.fillRect(cx - 24 + i * 16, cy - 13, 16, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 13, 48, 10);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 18, 6, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'greengrocer': {
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 3, 44, 23, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#facc15';
+        ctx.fillRect(cx - 24 + i * 12, cy - 13, 12, 10);
+      }
+      ctx.strokeRect(cx - 24, cy - 13, 48, 10);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx - 8, cy + 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx + 8, cy + 10, 4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'flourMarket': {
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(cx - 23, cy - 4, 46, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, cy - 2);
+      ctx.lineTo(cx, cy - 21);
+      ctx.lineTo(cx + 26, cy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(cx - 9, cy + 4, 18, 12, 3);
+      ctx.fill();
       break;
     }
   }

@@ -94,7 +94,20 @@ export type GoodId =
   | 'hazelnutCoffee'
   | 'vitaminSyrup'
   | 'herbalTea'
-  | 'healingBalm';
+  | 'healingBalm'
+  | 'chocoCookie'
+  | 'appleCookie'
+  | 'hazelnutCookie'
+  | 'tomatoPasta'
+  | 'cheesePasta'
+  | 'mushroomPasta'
+  | 'fruitBasket'
+  | 'freshSalad'
+  | 'veggieCrate'
+  | 'toast'
+  | 'pogaca'
+  | 'jamBread'
+  | 'chocoBread';
 export type StationId =
   | 'bbq'
   | 'dairy'
@@ -108,7 +121,11 @@ export type StationId =
   | 'juiceBar'
   | 'iceCreamParlor'
   | 'coffeeShop'
-  | 'pharmacy';
+  | 'pharmacy'
+  | 'cookieShop'
+  | 'pastaShop'
+  | 'greengrocer'
+  | 'flourMarket';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
@@ -410,6 +427,19 @@ const GOODS: Record<GoodId, GoodMeta> = {
   vitaminSyrup: { id: 'vitaminSyrup', nameTr: 'Vitamin Şurubu', nameEn: 'Vitamin Syrup', nameAu: 'Berry Tonic', sellPrice: 118 },
   herbalTea: { id: 'herbalTea', nameTr: 'Isırgan Şifa Çayı', nameEn: 'Herbal Nettle Tea', nameAu: 'Bush Remedy Tea', sellPrice: 148 },
   healingBalm: { id: 'healingBalm', nameTr: 'Bitkisel Merhem', nameEn: 'Healing Balm', nameAu: 'Herbal Ointment', sellPrice: 196 },
+  chocoCookie: { id: 'chocoCookie', nameTr: 'Çikolatalı Kurabiye', nameEn: 'Chocolate Cookie', nameAu: 'Choc Bikkie', sellPrice: 82 },
+  appleCookie: { id: 'appleCookie', nameTr: 'Elmalı Kurabiye', nameEn: 'Apple Cookie', nameAu: 'Apple Bikkie', sellPrice: 96 },
+  hazelnutCookie: { id: 'hazelnutCookie', nameTr: 'Fındıklı Kurabiye', nameEn: 'Hazelnut Cookie', nameAu: 'Nutty Bikkie', sellPrice: 176 },
+  tomatoPasta: { id: 'tomatoPasta', nameTr: 'Domatesli Makarna', nameEn: 'Tomato Pasta', nameAu: 'Red Sauce Pasta', sellPrice: 86 },
+  cheesePasta: { id: 'cheesePasta', nameTr: 'Peynirli Makarna', nameEn: 'Cheesy Pasta', nameAu: 'Mac & Cheese', sellPrice: 112 },
+  mushroomPasta: { id: 'mushroomPasta', nameTr: 'Mantarlı Makarna', nameEn: 'Mushroom Pasta', nameAu: 'Shroom Pasta', sellPrice: 162 },
+  fruitBasket: { id: 'fruitBasket', nameTr: 'Meyve Sepeti', nameEn: 'Fruit Basket', nameAu: 'Orchard Basket', sellPrice: 118 },
+  freshSalad: { id: 'freshSalad', nameTr: 'Taze Salata', nameEn: 'Fresh Salad', nameAu: 'Garden Salad', sellPrice: 92 },
+  veggieCrate: { id: 'veggieCrate', nameTr: 'Sebze Kasası', nameEn: 'Veggie Crate', nameAu: 'Harvest Box', sellPrice: 148 },
+  toast: { id: 'toast', nameTr: 'Tost', nameEn: 'Grilled Toast', nameAu: 'Cheese Toastie', sellPrice: 78 },
+  pogaca: { id: 'pogaca', nameTr: 'Poğaça', nameEn: 'Savory Pastry', nameAu: 'Warm Pogaca', sellPrice: 84 },
+  jamBread: { id: 'jamBread', nameTr: 'Reçelli Ekmek', nameEn: 'Jam Bread', nameAu: 'Berry Jam Toast', sellPrice: 124 },
+  chocoBread: { id: 'chocoBread', nameTr: 'Çikolatalı Ekmek', nameEn: 'Chocolate Bread', nameAu: 'Choc Hazelnut Toast', sellPrice: 110 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -486,6 +516,19 @@ const ALL_GOOD_IDS: GoodId[] = [
   'vitaminSyrup',
   'herbalTea',
   'healingBalm',
+  'chocoCookie',
+  'appleCookie',
+  'hazelnutCookie',
+  'tomatoPasta',
+  'cheesePasta',
+  'mushroomPasta',
+  'fruitBasket',
+  'freshSalad',
+  'veggieCrate',
+  'toast',
+  'pogaca',
+  'jamBread',
+  'chocoBread',
 ];
 
 const STATIONS: StationDef[] = [
@@ -689,6 +732,71 @@ const STATIONS: StationDef[] = [
       { productGood: 'vitaminSyrup', ingredients: { carrot: 1, strawberry: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 30 },
       { productGood: 'herbalTea', ingredients: { nettle: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 36 },
       { productGood: 'healingBalm', ingredients: { mushroom: 1, walnut: 1 }, yieldCount: 1, durationMs: 7000, xp: 48 },
+    ],
+  },
+  {
+    id: 'cookieShop',
+    titleTr: 'Kurabiyeci',
+    titleEn: 'Cookie Bakery',
+    titleAu: 'Bikkie Shop',
+    descTr: 'Çikolatalı, elmalı ve fındıklı nefis kurabiyeler pişir.',
+    descEn: 'Bake chocolate chip, apple & hazelnut cookies.',
+    unlockCost: 95,
+    unlockXp: 24,
+    rect: { x: -145, y: 1092, w: 185, h: 112 },
+    recipes: [
+      { productGood: 'chocoCookie', ingredients: { wheat: 2, milk: 1, egg: 1 }, yieldCount: 1, durationMs: 5000, xp: 24 },
+      { productGood: 'appleCookie', ingredients: { wheat: 1, apple: 1, egg: 1 }, yieldCount: 1, durationMs: 5500, xp: 28 },
+      { productGood: 'hazelnutCookie', ingredients: { wheat: 1, hazelnut: 1, egg: 1 }, yieldCount: 1, durationMs: 6000, xp: 42 },
+    ],
+  },
+  {
+    id: 'pastaShop',
+    titleTr: 'Makarnacı',
+    titleEn: 'Pasta Kitchen',
+    titleAu: 'Pasta House',
+    descTr: 'Domatesli, peynirli ve mantarlı sıcacık makarnalar yap.',
+    descEn: 'Cook tomato, cheesy & creamy mushroom pasta bowls.',
+    unlockCost: 105,
+    unlockXp: 26,
+    rect: { x: 2135, y: 1092, w: 195, h: 112 },
+    recipes: [
+      { productGood: 'tomatoPasta', ingredients: { wheat: 2, tomato: 1, water: 1 }, yieldCount: 1, durationMs: 5500, xp: 26 },
+      { productGood: 'cheesePasta', ingredients: { wheat: 2, milk: 1, egg: 1 }, yieldCount: 1, durationMs: 6000, xp: 32 },
+      { productGood: 'mushroomPasta', ingredients: { wheat: 2, mushroom: 1, milk: 1 }, yieldCount: 1, durationMs: 6500, xp: 42 },
+    ],
+  },
+  {
+    id: 'greengrocer',
+    titleTr: 'Manav',
+    titleEn: 'Greengrocer',
+    titleAu: 'Fruit & Veg Stall',
+    descTr: 'Taptaze meyve sepeti, salata ve sebze kasası hazırla.',
+    descEn: 'Pack crisp fruit baskets, fresh salads & veggie crates.',
+    unlockCost: 85,
+    unlockXp: 22,
+    rect: { x: 845, y: 1092, w: 185, h: 112 },
+    recipes: [
+      { productGood: 'fruitBasket', ingredients: { apple: 1, strawberry: 1 }, yieldCount: 1, durationMs: 5000, xp: 30 },
+      { productGood: 'freshSalad', ingredients: { cucumber: 1, tomato: 1, carrot: 1 }, yieldCount: 1, durationMs: 5000, xp: 26 },
+      { productGood: 'veggieCrate', ingredients: { cabbage: 1, zucchini: 1, potato: 1 }, yieldCount: 1, durationMs: 6000, xp: 36 },
+    ],
+  },
+  {
+    id: 'flourMarket',
+    titleTr: 'Un Market',
+    titleEn: 'Flour & Toast Market',
+    titleAu: 'Toast & Pastry Deli',
+    descTr: 'Tost, poğaça, reçelli ekmek ve çikolatalı ekmek hazırla.',
+    descEn: 'Serve grilled toast, warm poğaça, jam bread & chocolate bread.',
+    unlockCost: 90,
+    unlockXp: 24,
+    rect: { x: 1145, y: 1092, w: 190, h: 112 },
+    recipes: [
+      { productGood: 'toast', ingredients: { bread: 1, tomato: 1 }, yieldCount: 1, durationMs: 4500, xp: 24 },
+      { productGood: 'pogaca', ingredients: { wheat: 2, milk: 1, egg: 1 }, yieldCount: 1, durationMs: 5000, xp: 26 },
+      { productGood: 'jamBread', ingredients: { bread: 1, strawberry: 1 }, yieldCount: 1, durationMs: 5000, xp: 34 },
+      { productGood: 'chocoBread', ingredients: { bread: 1, milk: 1, egg: 1 }, yieldCount: 1, durationMs: 5500, xp: 32 },
     ],
   },
 ];
@@ -1138,6 +1246,28 @@ function createOrder(state: FunHaySaveState, seedOffset = 0, preferredCustomers?
     if (state.level >= 12) pool.push('herbalTea');
     if (state.level >= 17) pool.push('healingBalm');
   }
+  if (state.stations.cookieShop.unlocked) {
+    if (state.animals.cow.unlocked) pool.push('chocoCookie');
+    if (state.level >= 2) pool.push('appleCookie');
+    if (state.level >= 15) pool.push('hazelnutCookie');
+  }
+  if (state.stations.pastaShop.unlocked) {
+    if (state.level >= 3 && state.well.unlocked) pool.push('tomatoPasta');
+    if (state.animals.cow.unlocked) pool.push('cheesePasta');
+    if (state.animals.cow.unlocked && state.level >= 14) pool.push('mushroomPasta');
+  }
+  if (state.stations.greengrocer.unlocked) {
+    if (state.level >= 3) pool.push('freshSalad');
+    if (state.level >= 5) pool.push('veggieCrate');
+    if (state.level >= 7) pool.push('fruitBasket');
+  }
+  if (state.stations.flourMarket.unlocked) {
+    if (state.level >= 3) pool.push('toast');
+    if (state.animals.cow.unlocked) {
+      pool.push('pogaca', 'chocoBread');
+    }
+    if (state.level >= 7) pool.push('jamBread');
+  }
   const activeNames = new Set(state.orders.map((o) => o.customer));
   const baseCandidates = preferredCustomers && preferredCustomers.length > 0 ? preferredCustomers : CUSTOMERS;
   const freshCandidates = baseCandidates.filter((c) => !activeNames.has(c));
@@ -1250,6 +1380,19 @@ function createDefaultState(): FunHaySaveState {
       vitaminSyrup: 0,
       herbalTea: 0,
       healingBalm: 0,
+      chocoCookie: 0,
+      appleCookie: 0,
+      hazelnutCookie: 0,
+      tomatoPasta: 0,
+      cheesePasta: 0,
+      mushroomPasta: 0,
+      fruitBasket: 0,
+      freshSalad: 0,
+      veggieCrate: 0,
+      toast: 0,
+      pogaca: 0,
+      jamBread: 0,
+      chocoBread: 0,
     },
     plots: Array.from({ length: PLOT_COUNT }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
     animals: {
@@ -1293,6 +1436,10 @@ function createDefaultState(): FunHaySaveState {
       iceCreamParlor: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       coffeeShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       pharmacy: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      cookieShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      pastaShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      greengrocer: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      flourMarket: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
     },
     tractorUsedAtLevel: 0,
     decorations: [],
@@ -5894,7 +6041,7 @@ export function mountFunHayGame(
         ctx.beginPath();
         ctx.arc(cx, cy - 54 - cSmk * 16, 4, 0, Math.PI * 2);
         ctx.stroke();
-      } else {
+      } else if (def.id === 'pharmacy') {
         // Crisp White & Emerald-Green Village Pharmacy (Eczane)
         ctx.fillStyle = '#ffffff';
         ctx.strokeStyle = '#15803d';
@@ -5913,6 +6060,95 @@ export function mountFunHayGame(
         ctx.fillStyle = '#22c55e';
         ctx.fillRect(cx - 6, cy + 2, 12, 30);
         ctx.fillRect(cx - 15, cy + 11, 30, 12);
+      } else if (def.id === 'cookieShop') {
+        // Caramel Cookie House (Kurabiyeci) with giant chocolate-chip cookie roof sign
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 10, 108, 52, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(cx - 62, cy - 8);
+        ctx.lineTo(cx, cy - 42);
+        ctx.lineTo(cx + 62, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 40, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.arc(cx - 4, cy - 42, 2.2, 0, Math.PI * 2);
+        ctx.arc(cx + 4, cy - 38, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (def.id === 'pastaShop') {
+        // Italian Red-Green-White Striped Trattoria (Makarnacı)
+        ctx.fillStyle = '#fffbeb';
+        ctx.strokeStyle = '#b91c1c';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 52, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i === 0 ? '#16a34a' : i === 1 ? '#ffffff' : '#dc2626';
+          ctx.fillRect(cx - 60 + i * 40, cy - 26, 40, 16);
+        }
+        ctx.strokeRect(cx - 60, cy - 26, 120, 16);
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 38, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (def.id === 'greengrocer') {
+        // Lush Green & Yellow Striped Produce Market Stall (Manav)
+        ctx.fillStyle = '#fef9c3';
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 54, cy - 10, 108, 52, 8);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#22c55e' : '#facc15';
+          ctx.fillRect(cx - 60 + i * 20, cy - 26, 20, 16);
+        }
+        ctx.strokeRect(cx - 60, cy - 26, 120, 16);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx - 18, cy + 16, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(cx + 18, cy + 16, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Golden Wheat Flour Market (Un Market) with toast emblem & bakery window
+        ctx.fillStyle = '#fffbeb';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 52, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.moveTo(cx - 64, cy - 8);
+        ctx.lineTo(cx, cy - 44);
+        ctx.lineTo(cx + 64, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        drawRoundedRect(ctx, cx - 22, cy + 6, 44, 24, 5);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 25, 10, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (isReady && slot.activeGood) {
