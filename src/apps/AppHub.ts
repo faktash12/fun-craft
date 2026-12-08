@@ -1,6 +1,7 @@
 import { mountFunHayGame } from './FunHayGame';
+import { mountJupiter2011Game } from './Jupiter2011Game';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -33,6 +34,14 @@ const APPS: AppDef[] = [
     icon: '🌾',
     iconImg: './fun-hay-icon.svg',
     accent: 'linear-gradient(135deg, #d97706, #b91c1c)',
+  },
+  {
+    id: 'jupiter2011',
+    title: 'Jupiter 2011',
+    desc: 'Uzay Gemisi & Jüpiter Macerası',
+    icon: '🪐',
+    iconImg: './jupiter-2011-icon.svg',
+    accent: 'linear-gradient(135deg, #4f46e5, #c2410c)',
   },
   {
     id: 'paint',
@@ -91,6 +100,7 @@ export class AppHub {
   private readonly onPauseGame: (paused: boolean) => void;
   private readonly btnQuickFunCraft = document.getElementById('btn-quick-funcraft') as HTMLButtonElement;
   private readonly btnQuickFunHay = document.getElementById('btn-quick-funhay') as HTMLButtonElement;
+  private readonly btnQuickJupiter = document.getElementById('btn-quick-jupiter') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
   private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
   private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
@@ -125,6 +135,10 @@ export class AppHub {
       (e.currentTarget as HTMLButtonElement).blur();
       this.switchToApp('funhay');
     });
+    this.btnQuickJupiter.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.switchToApp('jupiter2011');
+    });
     this.hubOverlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.hubOverlay) {
         this.setHubOpen(false);
@@ -154,6 +168,7 @@ export class AppHub {
     this.onPauseGame(shouldPause);
     this.btnQuickFunCraft.classList.toggle('hidden', this.activeApp === 'funcraft');
     this.btnQuickFunHay.classList.toggle('hidden', this.activeApp === 'funhay');
+    this.btnQuickJupiter.classList.toggle('hidden', this.activeApp === 'jupiter2011');
   }
 
   private renderHubGrid(): void {
@@ -217,16 +232,21 @@ export class AppHub {
     const def = APPS.find((a) => a.id === appId)!;
     if (appId === 'funhay') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
+    } else if (appId === 'jupiter2011') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./jupiter-2011-icon.svg" alt="Jupiter 2011" /><span>Jupiter 2011 — Uzay Macerası</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
     this.miniBody.innerHTML = '';
-    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay');
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
       case 'funhay':
         this.miniCleanup = mountFunHayGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+        break;
+      case 'jupiter2011':
+        this.miniCleanup = mountJupiter2011Game(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
       case 'paint':
         this.mountPaint();

@@ -1285,7 +1285,8 @@ body,
 }
 
 .corner-fc-btn img,
-.corner-fh-btn img {
+.corner-fh-btn img,
+.corner-jp-btn img {
   width: 18px;
   height: 18px;
   border-radius: 4px;
@@ -1296,6 +1297,12 @@ body,
   border-color: rgba(251, 191, 36, 0.85);
   color: #fef3c7;
   background: linear-gradient(135deg, rgba(180, 83, 9, 0.94), rgba(127, 29, 29, 0.94));
+}
+
+.corner-jp-btn {
+  border-color: rgba(129, 140, 248, 0.9);
+  color: #e0f2fe;
+  background: linear-gradient(135deg, rgba(49, 46, 129, 0.96), rgba(194, 65, 12, 0.92));
 }
 
 .mini-header-icon {
@@ -2280,6 +2287,267 @@ body,
 
 .fh-price-input:focus {
   border-color: #16a34a;
+}
+
+/* ===== Jupiter 2011 Fullscreen Space Game ===== */
+.jp-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #090d1f;
+  user-select: none;
+}
+
+.jp-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.jp-hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100vw - 380px);
+}
+
+.jp-pill {
+  background: rgba(15, 23, 42, 0.84);
+  border: 2px solid rgba(125, 211, 252, 0.65);
+  border-radius: 11px;
+  color: #e0f2fe;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 5px 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.jp-hearts {
+  letter-spacing: 1px;
+}
+
+.jp-hud-btn {
+  border: 2px solid #f59e0b;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #b45309, #7c2d12);
+  color: #fef3c7;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.jp-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(15, 23, 42, 0.56), rgba(9, 13, 31, 0.86));
+  backdrop-filter: blur(4px);
+}
+
+.jp-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.jp-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  border: 2px solid rgba(56, 189, 248, 0.8);
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.32);
+}
+
+.jp-title {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, #fde047, #f97316, #38bdf8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7));
+}
+
+.jp-subtitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+.jp-stats-bar {
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(250, 204, 21, 0.65);
+  border-radius: 999px;
+  padding: 6px 18px;
+  color: #fef08a;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.jp-hangar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(165px, 210px));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .jp-hangar-grid {
+    grid-template-columns: 1fr;
+    width: 90%;
+  }
+}
+
+.jp-ship-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  color: #f8fafc;
+}
+
+.jp-ship-card.selected {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+}
+
+.jp-ship-swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid #ffffff;
+}
+
+.jp-ship-name {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.jp-ship-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+
+.jp-ship-btn {
+  width: 100%;
+  border: 2px solid #38bdf8;
+  border-radius: 10px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.jp-ship-btn.active {
+  background: #16a34a;
+  border-color: #4ade80;
+}
+
+.jp-ship-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.jp-play-btn {
+  border: 3px solid #fef08a;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  padding: 12px 36px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.45);
+}
+
+.jp-play-btn:hover {
+  filter: brightness(1.1);
+}
+
+.jp-sec-btn {
+  border: 2px solid #38bdf8;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #e0f2fe;
+  font-size: 16px;
+  font-weight: 900;
+  padding: 10px 22px;
+  cursor: pointer;
+}
+
+.jp-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #bae6fd;
+  text-align: center;
+}
+
+.jp-gameover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 28px;
+  border-radius: 22px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 3px solid #38bdf8;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  color: #f8fafc;
+  text-align: center;
+}
+
+.jp-go-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.jp-new-record {
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+  color: #451a03;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+.jp-go-stats {
+  font-size: 15px;
+  font-weight: 800;
+  color: #e0f2fe;
+}
+
+.jp-go-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
 .fh-preview-canvas {

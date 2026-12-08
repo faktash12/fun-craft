@@ -1,0 +1,1264 @@
+export type ShipId = 'explorer' | 'stormX' | 'goldJupiter';
+
+interface ShipDef {
+  id: ShipId;
+  name: string;
+  desc: string;
+  cost: number;
+  bodyColor: string;
+  trimColor: string;
+  speedBonus: number;
+  fireIntervalMs: number;
+}
+
+interface JupiterSaveState {
+  highScore: number;
+  stars: number;
+  ownedShips: ShipId[];
+  selectedShip: ShipId;
+}
+
+interface StarBg {
+  x: number;
+  y: number;
+  r: number;
+  spd: number;
+  alpha: number;
+  tint: string;
+}
+
+interface Bullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  dmg: number;
+}
+
+interface EnemyBullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+}
+
+interface Asteroid {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  rot: number;
+  vRot: number;
+  vertices: number[];
+  tint: string;
+}
+
+interface UfoScout {
+  x: number;
+  y: number;
+  baseX: number;
+  vy: number;
+  hp: number;
+  maxHp: number;
+  phase: number;
+  shootCd: number;
+}
+
+interface BossShip {
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  dir: number;
+  shootCd: number;
+  flashUntil: number;
+}
+
+interface StarPickup {
+  x: number;
+  y: number;
+  vy: number;
+  val: number;
+  rot: number;
+}
+
+type PowerKind = 'shield' | 'triple' | 'magnet' | 'heart';
+
+interface PowerOrb {
+  x: number;
+  y: number;
+  vy: number;
+  kind: PowerKind;
+  phase: number;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+  text?: string;
+}
+
+const SAVE_KEY = 'jupiter_2011_save_v1';
+
+const SHIPS: ShipDef[] = [
+  {
+    id: 'explorer',
+    name: 'Kaşif-2011',
+    desc: 'Hızlı ve dengeli başlangıç uzay gemisi.',
+    cost: 0,
+    bodyColor: '#f8fafc',
+    trimColor: '#38bdf8',
+    speedBonus: 1.0,
+    fireIntervalMs: 185,
+  },
+  {
+    id: 'stormX',
+    name: 'Fırtına-X',
+    desc: 'Jüpiter fırtınasından doğan turbo lazer gemisi.',
+    cost: 50,
+    bodyColor: '#fed7aa',
+    trimColor: '#f97316',
+    speedBonus: 1.15,
+    fireIntervalMs: 145,
+  },
+  {
+    id: 'goldJupiter',
+    name: 'Altın Jüpiter',
+    desc: 'Efsanevi altın zırh ve süper seri atış!',
+    cost: 120,
+    bodyColor: '#fef08a',
+    trimColor: '#eab308',
+    speedBonus: 1.25,
+    fireIntervalMs: 118,
+  },
+];
+
+function createDefaultSave(): JupiterSaveState {
+  return {
+    highScore: 0,
+    stars: 0,
+    ownedShips: ['explorer'],
+    selectedShip: 'explorer',
+  };
+}
+
+function loadSave(): JupiterSaveState {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return createDefaultSave();
+    const parsed = JSON.parse(raw) as Partial<JupiterSaveState>;
+    const validIds = new Set<ShipId>(SHIPS.map((s) => s.id));
+    const owned = Array.isArray(parsed.ownedShips)
+      ? parsed.ownedShips.filter((id): id is ShipId => validIds.has(id as ShipId))
+      : [];
+    if (!owned.includes('explorer')) owned.unshift('explorer');
+    const selected =
+      parsed.selectedShip && owned.includes(parsed.selectedShip) ? parsed.selectedShip : 'explorer';
+    return {
+      highScore: typeof parsed.highScore === 'number' && parsed.highScore >= 0 ? Math.floor(parsed.highScore) : 0,
+      stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
+      ownedShips: owned,
+      selectedShip: selected,
+    };
+  } catch {
+    return createDefaultSave();
+  }
+}
+
+function writeSave(save: JupiterSaveState): void {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+/**
+ * Mounts the fullscreen Jupiter 2011 space shooter adventure around Jupiter's orbit.
+ */
+export function mountJupiter2011Game(
+  container: HTMLElement,
+  playNote: (freq: number, dur?: number) => void,
+): () => void {
+  let save = loadSave();
+
+  const stage = document.createElement('div');
+  stage.className = 'jp-stage';
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'jp-canvas';
+  const ctx = canvas.getContext('2d')!;
+
+  // Top-left compact HUD (leaves top-right corner clear for app bar)
+  const hud = document.createElement('div');
+  hud.className = 'jp-hud hidden';
+  const hudScore = document.createElement('div');
+  hudScore.className = 'jp-pill';
+  const hudWave = document.createElement('div');
+  hudWave.className = 'jp-pill';
+  const hudHearts = document.createElement('div');
+  hudHearts.className = 'jp-pill jp-hearts';
+  const hudStars = document.createElement('div');
+  hudStars.className = 'jp-pill';
+  const hudHigh = document.createElement('div');
+  hudHigh.className = 'jp-pill';
+  const btnMenu = document.createElement('button');
+  btnMenu.type = 'button';
+  btnMenu.className = 'jp-hud-btn';
+  btnMenu.textContent = 'Menü';
+  hud.append(hudScore, hudWave, hudHearts, hudStars, hudHigh, btnMenu);
+
+  // Start / Hangar Overlay
+  const startOverlay = document.createElement('div');
+  startOverlay.className = 'jp-overlay';
+
+  const heroRow = document.createElement('div');
+  heroRow.className = 'jp-title-row';
+  const logoImg = document.createElement('img');
+  logoImg.src = './jupiter-2011-icon.svg';
+  logoImg.alt = 'Jupiter 2011';
+  logoImg.className = 'jp-logo';
+  const titleWrap = document.createElement('div');
+  const titleH1 = document.createElement('h1');
+  titleH1.className = 'jp-title';
+  titleH1.textContent = 'JUPITER 2011';
+  const titleSub = document.createElement('div');
+  titleSub.className = 'jp-subtitle';
+  titleSub.textContent = 'Jüpiter Yörüngesi · Uzay Gemisi Macerası';
+  titleWrap.append(titleH1, titleSub);
+  heroRow.append(logoImg, titleWrap);
+
+  const statsBar = document.createElement('div');
+  statsBar.className = 'jp-stats-bar';
+
+  const hangarGrid = document.createElement('div');
+  hangarGrid.className = 'jp-hangar-grid';
+
+  const startPlayBtn = document.createElement('button');
+  startPlayBtn.type = 'button';
+  startPlayBtn.className = 'jp-play-btn';
+  startPlayBtn.textContent = 'OYNA 🚀';
+
+  const hintP = document.createElement('div');
+  hintP.className = 'jp-hint';
+  hintP.textContent = 'Fare / Parmağınla veya Ok Tuşlarıyla Gemiyi Sür · Lazerler Otomatik Ateşler!';
+
+  startOverlay.append(heroRow, statsBar, hangarGrid, startPlayBtn, hintP);
+
+  // Game Over Overlay
+  const gameOverOverlay = document.createElement('div');
+  gameOverOverlay.className = 'jp-overlay hidden';
+  const goCard = document.createElement('div');
+  goCard.className = 'jp-gameover-card';
+  const goTitle = document.createElement('h2');
+  goTitle.className = 'jp-go-title';
+  goTitle.textContent = 'Görev Tamamlandı!';
+  const goBadge = document.createElement('div');
+  goBadge.className = 'jp-new-record hidden';
+  goBadge.textContent = '🏆 YENİ REKOR!';
+  const goStats = document.createElement('div');
+  goStats.className = 'jp-go-stats';
+  const goBtns = document.createElement('div');
+  goBtns.className = 'jp-go-btns';
+  const btnRetry = document.createElement('button');
+  btnRetry.type = 'button';
+  btnRetry.className = 'jp-play-btn';
+  btnRetry.textContent = 'Tekrar Oyna 🚀';
+  const btnBackHangar = document.createElement('button');
+  btnBackHangar.type = 'button';
+  btnBackHangar.className = 'jp-sec-btn';
+  btnBackHangar.textContent = 'Gemi Hangarı';
+  goBtns.append(btnRetry, btnBackHangar);
+  goCard.append(goTitle, goBadge, goStats, goBtns);
+  gameOverOverlay.appendChild(goCard);
+
+  stage.append(canvas, hud, startOverlay, gameOverOverlay);
+  container.appendChild(stage);
+
+  let width = 1000;
+  let height = 700;
+  let dpr = 1;
+
+  const starsBg: StarBg[] = [];
+  const initStars = () => {
+    starsBg.length = 0;
+    const tints = ['#ffffff', '#bae6fd', '#fde68a', '#fbcfe8'];
+    for (let i = 0; i < 110; i++) {
+      starsBg.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.8 + Math.random() * 2.1,
+        spd: 28 + Math.random() * 95,
+        alpha: 0.35 + Math.random() * 0.65,
+        tint: tints[i % tints.length],
+      });
+    }
+  };
+
+  const resize = () => {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    if (starsBg.length === 0) initStars();
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Active run state
+  let mode: 'menu' | 'playing' | 'gameover' = 'menu';
+  let score = 0;
+  let runStars = 0;
+  let wave = 1;
+  let waveKills = 0;
+  let hp = 5;
+  const maxHp = 5;
+  let playerX = width / 2;
+  let playerY = height - 95;
+  let targetX: number | null = null;
+  let targetY: number | null = null;
+  let invulnUntil = 0;
+  let tripleUntil = 0;
+  let shieldUntil = 0;
+  let magnetUntil = 0;
+  let lastShotAt = 0;
+  let asteroidSpawnTimer = 0;
+  let ufoSpawnTimer = 0;
+  let boss: BossShip | null = null;
+
+  const bullets: Bullet[] = [];
+  const enemyBullets: EnemyBullet[] = [];
+  const asteroids: Asteroid[] = [];
+  const ufos: UfoScout[] = [];
+  const starPickups: StarPickup[] = [];
+  const powerOrbs: PowerOrb[] = [];
+  const particles: Particle[] = [];
+  const keys = new Set<string>();
+
+  const currentShipDef = (): ShipDef =>
+    SHIPS.find((s) => s.id === save.selectedShip) ?? SHIPS[0];
+
+  const spawnParticles = (x: number, y: number, color: string, count: number, text?: string) => {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const spd = 60 + Math.random() * 145;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
+        size: 3 + Math.random() * 3.5,
+        color,
+      });
+    }
+    if (text) {
+      particles.push({
+        x,
+        y: y - 10,
+        vx: 0,
+        vy: -52,
+        life: 0.95,
+        maxLife: 0.95,
+        size: 16,
+        color,
+        text,
+      });
+    }
+  };
+
+  const renderHangar = () => {
+    statsBar.textContent = `🏆 En Yüksek Skor: ${save.highScore}   ·   ⭐ Toplam Yıldız: ${save.stars}`;
+    hangarGrid.innerHTML = '';
+    for (const ship of SHIPS) {
+      const owned = save.ownedShips.includes(ship.id);
+      const selected = save.selectedShip === ship.id;
+      const card = document.createElement('div');
+      card.className = `jp-ship-card${selected ? ' selected' : ''}`;
+
+      const badge = document.createElement('div');
+      badge.className = 'jp-ship-swatch';
+      badge.style.background = `linear-gradient(135deg, ${ship.bodyColor}, ${ship.trimColor})`;
+
+      const name = document.createElement('div');
+      name.className = 'jp-ship-name';
+      name.textContent = ship.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'jp-ship-desc';
+      desc.textContent = ship.desc;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'jp-ship-btn active' : 'jp-ship-btn';
+      if (selected) {
+        btn.textContent = 'Seçili ✓';
+      } else if (owned) {
+        btn.textContent = 'Seç';
+      } else {
+        btn.textContent = `Aç (${ship.cost} ⭐)`;
+        btn.disabled = save.stars < ship.cost;
+      }
+
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedShip = ship.id;
+          writeSave(save);
+          playNote(523.25, 0.14);
+          renderHangar();
+          return;
+        }
+        if (save.stars < ship.cost) return;
+        save.stars -= ship.cost;
+        save.ownedShips.push(ship.id);
+        save.selectedShip = ship.id;
+        writeSave(save);
+        playNote(659.25, 0.22);
+        renderHangar();
+      });
+
+      card.append(badge, name, desc, btn);
+      hangarGrid.appendChild(card);
+    }
+  };
+
+  const syncHud = () => {
+    hud.classList.toggle('hidden', mode !== 'playing');
+    startOverlay.classList.toggle('hidden', mode !== 'menu');
+    gameOverOverlay.classList.toggle('hidden', mode !== 'gameover');
+
+    hudScore.textContent = `Skor: ${score}`;
+    hudWave.textContent = `Dalga ${wave}`;
+    hudHearts.textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, maxHp - hp));
+    hudStars.textContent = `⭐ ${save.stars}`;
+    hudHigh.textContent = `Rekor: ${save.highScore}`;
+  };
+
+  const startRun = () => {
+    score = 0;
+    runStars = 0;
+    wave = 1;
+    waveKills = 0;
+    hp = 5;
+    playerX = width / 2;
+    playerY = height - 95;
+    targetX = null;
+    targetY = null;
+    invulnUntil = Date.now() + 1200;
+    tripleUntil = 0;
+    shieldUntil = 0;
+    magnetUntil = 0;
+    lastShotAt = 0;
+    asteroidSpawnTimer = 0.4;
+    ufoSpawnTimer = 2.6;
+    boss = null;
+    bullets.length = 0;
+    enemyBullets.length = 0;
+    asteroids.length = 0;
+    ufos.length = 0;
+    starPickups.length = 0;
+    powerOrbs.length = 0;
+    particles.length = 0;
+
+    mode = 'playing';
+    playNote(587.33, 0.18);
+    syncHud();
+  };
+
+  const endRun = () => {
+    const isNewRecord = score > save.highScore;
+    if (isNewRecord) {
+      save.highScore = score;
+    }
+    writeSave(save);
+    mode = 'gameover';
+    goBadge.classList.toggle('hidden', !isNewRecord);
+    goStats.textContent = `Skorun: ${score}  ·  Ulaştığın Dalga: ${wave}  ·  Topladığın Yıldız: +${runStars} ⭐`;
+    playNote(261.63, 0.28);
+    syncHud();
+  };
+
+  startPlayBtn.addEventListener('click', startRun);
+  btnRetry.addEventListener('click', startRun);
+  btnBackHangar.addEventListener('click', () => {
+    mode = 'menu';
+    renderHangar();
+    syncHud();
+  });
+  btnMenu.addEventListener('click', () => {
+    writeSave(save);
+    mode = 'menu';
+    renderHangar();
+    syncHud();
+  });
+
+  const fireLaser = (now: number, extraShot = false) => {
+    const ship = currentShipDef();
+    if (!extraShot && now - lastShotAt < ship.fireIntervalMs) return;
+    lastShotAt = now;
+    const isTriple = now < tripleUntil;
+    const col = ship.trimColor;
+    bullets.push({ x: playerX, y: playerY - 26, vx: 0, vy: -740, color: col, dmg: 1 });
+    if (isTriple) {
+      bullets.push({ x: playerX - 12, y: playerY - 18, vx: -135, vy: -710, color: '#fde047', dmg: 1 });
+      bullets.push({ x: playerX + 12, y: playerY - 18, vx: 135, vy: -710, color: '#fde047', dmg: 1 });
+    }
+    if (extraShot) {
+      playNote(783.99, 0.06);
+    }
+  };
+
+  const spawnAsteroid = () => {
+    const tier = Math.random();
+    const r = tier > 0.78 ? 34 : tier > 0.35 ? 23 : 15;
+    const hpVal = tier > 0.78 ? 3 : tier > 0.35 ? 2 : 1;
+    const verts: number[] = [];
+    const pts = 9;
+    for (let i = 0; i < pts; i++) {
+      verts.push(0.76 + Math.random() * 0.36);
+    }
+    const tints = ['#a8a29e', '#d97706', '#b45309', '#94a3b8'];
+    asteroids.push({
+      x: 40 + Math.random() * Math.max(80, width - 80),
+      y: -r - 12,
+      vx: (Math.random() - 0.5) * (60 + wave * 6),
+      vy: 115 + wave * 12 + Math.random() * 75,
+      r,
+      hp: hpVal,
+      maxHp: hpVal,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 2.5,
+      vertices: verts,
+      tint: tints[Math.floor(Math.random() * tints.length)],
+    });
+  };
+
+  const spawnUfo = () => {
+    const bx = 70 + Math.random() * Math.max(100, width - 140);
+    ufos.push({
+      x: bx,
+      baseX: bx,
+      y: -30,
+      vy: 75 + wave * 8,
+      hp: 2 + Math.floor(wave / 3),
+      maxHp: 2 + Math.floor(wave / 3),
+      phase: Math.random() * Math.PI * 2,
+      shootCd: 1.4 + Math.random() * 1.2,
+    });
+  };
+
+  const spawnBoss = () => {
+    const bossHp = 18 + wave * 6;
+    boss = {
+      x: width / 2,
+      y: -70,
+      hp: bossHp,
+      maxHp: bossHp,
+      dir: 1,
+      shootCd: 1.4,
+      flashUntil: 0,
+    };
+    spawnParticles(width / 2, 130, '#f97316', 16, `Dalga ${wave} Jüpiter Bossu!`);
+    playNote(293.66, 0.24);
+  };
+
+  const maybeDropPowerOrb = (x: number, y: number) => {
+    if (Math.random() > 0.16) return;
+    const kinds: PowerKind[] = ['shield', 'triple', 'magnet', 'heart'];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    powerOrbs.push({ x, y, vy: 110, kind, phase: Math.random() * Math.PI * 2 });
+  };
+
+  const damagePlayer = (now: number) => {
+    if (now < invulnUntil) return;
+    if (now < shieldUntil) {
+      shieldUntil = 0;
+      invulnUntil = now + 900;
+      playNote(440, 0.16);
+      spawnParticles(playerX, playerY, '#38bdf8', 14, 'Kalkan Korudu!');
+      return;
+    }
+    hp -= 1;
+    invulnUntil = now + 1500;
+    playNote(196, 0.22);
+    spawnParticles(playerX, playerY, '#ef4444', 16, '-1 ❤️');
+    syncHud();
+    if (hp <= 0) {
+      endRun();
+    }
+  };
+
+  const advanceKill = () => {
+    waveKills += 1;
+    const need = 9 + wave * 3;
+    if (waveKills >= need && !boss) {
+      wave += 1;
+      waveKills = 0;
+      playNote(659.25, 0.22);
+      spawnParticles(width / 2, 110, '#facc15', 14, `Dalga ${wave}!`);
+      if (wave % 3 === 0) {
+        spawnBoss();
+      }
+      syncHud();
+    }
+  };
+
+  // Input handlers
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (mode !== 'playing') return;
+    keys.add(e.code);
+    if (e.code === 'Space') {
+      e.preventDefault();
+      fireLaser(Date.now(), true);
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    keys.delete(e.code);
+  };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  const updatePointerPos = (clientX: number, clientY: number) => {
+    const rect = canvas.getBoundingClientRect();
+    targetX = Math.max(26, Math.min(width - 26, clientX - rect.left));
+    targetY = Math.max(70, Math.min(height - 34, clientY - rect.top));
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (mode !== 'playing') return;
+    updatePointerPos(e.clientX, e.clientY);
+  };
+  const onPointerDown = (e: PointerEvent) => {
+    if (mode !== 'playing') return;
+    updatePointerPos(e.clientX, e.clientY);
+    fireLaser(Date.now(), true);
+  };
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerdown', onPointerDown);
+
+  const drawBackdrop = (tSec: number) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#090d1f');
+    sky.addColorStop(0.6, '#17153b');
+    sky.addColorStop(1, '#2b1b3d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    for (const s of starsBg) {
+      ctx.globalAlpha = s.alpha * (0.7 + 0.3 * Math.sin(tSec * 3 + s.x));
+      ctx.fillStyle = s.tint;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Large luminous Jupiter planet orbiting in upper-right distance
+    const jx = width * 0.78;
+    const jy = height * 0.32;
+    const jr = Math.min(width, height) * 0.22;
+
+    const glow = ctx.createRadialGradient(jx, jy, jr * 0.85, jx, jy, jr * 1.45);
+    glow.addColorStop(0, 'rgba(249, 115, 22, 0.24)');
+    glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(jx, jy, jr * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(jx, jy, jr, 0, Math.PI * 2);
+    ctx.clip();
+
+    const jGrad = ctx.createLinearGradient(jx - jr, jy - jr, jx + jr, jy + jr);
+    jGrad.addColorStop(0, '#fde68a');
+    jGrad.addColorStop(0.35, '#f59e0b');
+    jGrad.addColorStop(0.7, '#c2410c');
+    jGrad.addColorStop(1, '#7c2d12');
+    ctx.fillStyle = jGrad;
+    ctx.fillRect(jx - jr, jy - jr, jr * 2, jr * 2);
+
+    const bandSpecs = [
+      [-0.55, 0.16, 'rgba(254, 243, 199, 0.6)'],
+      [-0.26, 0.12, 'rgba(154, 52, 18, 0.55)'],
+      [-0.04, 0.18, 'rgba(254, 215, 170, 0.65)'],
+      [0.24, 0.15, 'rgba(124, 45, 18, 0.6)'],
+      [0.52, 0.14, 'rgba(253, 230, 138, 0.5)'],
+    ];
+    for (const [ry, rh, col] of bandSpecs as Array<[number, number, string]>) {
+      ctx.fillStyle = col;
+      ctx.fillRect(jx - jr, jy + ry * jr, jr * 2, rh * jr);
+    }
+
+    // Great Red Spot swirling slowly
+    const spotX = jx + Math.sin(tSec * 0.22) * (jr * 0.22);
+    const spotY = jy + jr * 0.22;
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(spotX, spotY, jr * 0.24, jr * 0.13, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle icy orbital ring arc
+    ctx.save();
+    ctx.translate(jx, jy);
+    ctx.rotate(-0.26);
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, jr * 1.48, jr * 0.3, 0, -0.25, Math.PI + 0.25);
+    ctx.stroke();
+    ctx.restore();
+
+    // Orbiting moon (Io / Europa)
+    const moonX = jx + Math.cos(tSec * 0.45) * (jr * 1.55);
+    const moonY = jy + Math.sin(tSec * 0.45) * (jr * 0.38);
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 8, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  const drawPlayerShip = (tSec: number, now: number) => {
+    const ship = currentShipDef();
+    if (now < invulnUntil && Math.floor(now / 90) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    ctx.save();
+    ctx.translate(playerX, playerY);
+
+    // Thruster flame
+    const flameH = 14 + Math.sin(tSec * 36) * 5;
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(-7, 16);
+    ctx.lineTo(0, 16 + flameH);
+    ctx.lineTo(7, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(-4, 16);
+    ctx.lineTo(0, 14 + flameH * 0.65);
+    ctx.lineTo(4, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Swept wings
+    ctx.fillStyle = ship.trimColor;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(25, 16);
+    ctx.lineTo(8, 12);
+    ctx.lineTo(-8, 12);
+    ctx.lineTo(-25, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Main hull
+    ctx.fillStyle = ship.bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.quadraticCurveTo(13, -4, 10, 18);
+    ctx.lineTo(-10, 18);
+    ctx.quadraticCurveTo(-13, -4, 0, -28);
+    ctx.fill();
+    ctx.stroke();
+
+    // Canopy glass
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-1.5, -9, 1.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shield aura
+    if (now < shieldUntil) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -2, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  };
+
+  let rafId = 0;
+  let lastTs = performance.now();
+
+  const loop = (ts: number) => {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const tSec = ts / 1000;
+    const now = Date.now();
+
+    for (const s of starsBg) {
+      s.y += s.spd * dt * (mode === 'playing' ? 1.4 : 0.5);
+      if (s.y > height + 6) {
+        s.y = -6;
+        s.x = Math.random() * width;
+      }
+    }
+
+    if (mode === 'playing') {
+      const ship = currentShipDef();
+      const kbSpeed = 380 * ship.speedBonus;
+      let kbDx = 0;
+      let kbDy = 0;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) kbDx -= 1;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) kbDx += 1;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) kbDy -= 1;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) kbDy += 1;
+
+      if (kbDx !== 0 || kbDy !== 0) {
+        targetX = null;
+        targetY = null;
+        const mag = Math.hypot(kbDx, kbDy);
+        playerX += (kbDx / mag) * kbSpeed * dt;
+        playerY += (kbDy / mag) * kbSpeed * dt;
+      } else if (targetX !== null && targetY !== null) {
+        const lerp = Math.min(1, dt * 13 * ship.speedBonus);
+        playerX += (targetX - playerX) * lerp;
+        playerY += (targetY - playerY) * lerp;
+      }
+
+      playerX = Math.max(26, Math.min(width - 26, playerX));
+      playerY = Math.max(70, Math.min(height - 34, playerY));
+
+      fireLaser(now, false);
+
+      // Spawners
+      if (!boss) {
+        asteroidSpawnTimer -= dt;
+        if (asteroidSpawnTimer <= 0) {
+          spawnAsteroid();
+          asteroidSpawnTimer = Math.max(0.32, 0.92 - wave * 0.05);
+        }
+        ufoSpawnTimer -= dt;
+        if (ufoSpawnTimer <= 0) {
+          spawnUfo();
+          ufoSpawnTimer = Math.max(1.3, 3.2 - wave * 0.16);
+        }
+      }
+
+      // Update bullets
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.y < -20 || b.x < -20 || b.x > width + 20) {
+          bullets.splice(i, 1);
+        }
+      }
+
+      for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const eb = enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        if (eb.y > height + 30 || eb.x < -30 || eb.x > width + 30) {
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(eb.x - playerX, eb.y - playerY) < eb.r + 16) {
+          enemyBullets.splice(i, 1);
+          damagePlayer(now);
+        }
+      }
+
+      // Update asteroids
+      for (let i = asteroids.length - 1; i >= 0; i--) {
+        const a = asteroids[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.rot += a.vRot * dt;
+        if (a.y > height + a.r + 20) {
+          asteroids.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(a.x - playerX, a.y - playerY) < a.r + 17) {
+          asteroids.splice(i, 1);
+          damagePlayer(now);
+          continue;
+        }
+        let destroyed = false;
+        for (let bi = bullets.length - 1; bi >= 0; bi--) {
+          const b = bullets[bi];
+          if (Math.hypot(b.x - a.x, b.y - a.y) < a.r + 6) {
+            bullets.splice(bi, 1);
+            a.hp -= b.dmg;
+            spawnParticles(b.x, b.y, '#fde047', 4);
+            if (a.hp <= 0) {
+              destroyed = true;
+              const pts = a.maxHp * 15;
+              score += pts;
+              starPickups.push({ x: a.x, y: a.y, vy: 88, val: a.maxHp, rot: 0 });
+              maybeDropPowerOrb(a.x, a.y);
+              spawnParticles(a.x, a.y, '#f97316', 10, `+${pts}`);
+              playNote(392, 0.08);
+              asteroids.splice(i, 1);
+              advanceKill();
+              syncHud();
+              break;
+            }
+          }
+        }
+        if (destroyed) continue;
+      }
+
+      // Update UFO scouts
+      for (let i = ufos.length - 1; i >= 0; i--) {
+        const u = ufos[i];
+        u.y += u.vy * dt;
+        u.phase += dt * 3.1;
+        u.x = Math.max(34, Math.min(width - 34, u.baseX + Math.sin(u.phase) * 58));
+        u.shootCd -= dt;
+        if (u.shootCd <= 0 && u.y > 40 && u.y < height * 0.65) {
+          u.shootCd = Math.max(1.2, 2.3 - wave * 0.08);
+          enemyBullets.push({ x: u.x, y: u.y + 14, vx: 0, vy: 250 + wave * 12, r: 5 });
+        }
+        if (u.y > height + 36) {
+          ufos.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(u.x - playerX, u.y - playerY) < 34) {
+          ufos.splice(i, 1);
+          damagePlayer(now);
+          continue;
+        }
+        for (let bi = bullets.length - 1; bi >= 0; bi--) {
+          const b = bullets[bi];
+          if (Math.hypot(b.x - u.x, b.y - u.y) < 23) {
+            bullets.splice(bi, 1);
+            u.hp -= b.dmg;
+            spawnParticles(b.x, b.y, '#38bdf8', 5);
+            if (u.hp <= 0) {
+              score += 35;
+              starPickups.push({ x: u.x, y: u.y, vy: 85, val: 2, rot: 0 });
+              maybeDropPowerOrb(u.x, u.y);
+              spawnParticles(u.x, u.y, '#22d3ee', 12, '+35');
+              playNote(523.25, 0.1);
+              ufos.splice(i, 1);
+              advanceKill();
+              syncHud();
+              break;
+            }
+          }
+        }
+      }
+
+      // Update Jupiter Boss
+      if (boss) {
+        if (boss.y < 120) {
+          boss.y += 80 * dt;
+        } else {
+          boss.x += boss.dir * (125 + wave * 6) * dt;
+          if (boss.x < 95) {
+            boss.x = 95;
+            boss.dir = 1;
+          } else if (boss.x > width - 95) {
+            boss.x = width - 95;
+            boss.dir = -1;
+          }
+          boss.shootCd -= dt;
+          if (boss.shootCd <= 0) {
+            boss.shootCd = 1.05;
+            for (const vx of [-110, 0, 110]) {
+              enemyBullets.push({ x: boss.x, y: boss.y + 32, vx, vy: 245, r: 6.5 });
+            }
+          }
+        }
+        if (Math.hypot(boss.x - playerX, boss.y - playerY) < 62) {
+          damagePlayer(now);
+        }
+        for (let bi = bullets.length - 1; bi >= 0; bi--) {
+          const b = bullets[bi];
+          if (boss && Math.hypot(b.x - boss.x, b.y - boss.y) < 54) {
+            bullets.splice(bi, 1);
+            boss.hp -= b.dmg;
+            boss.flashUntil = now + 80;
+            spawnParticles(b.x, b.y, '#facc15', 4);
+            if (boss.hp <= 0) {
+              const bx = boss.x;
+              const by = boss.y;
+              boss = null;
+              score += 250;
+              hp = Math.min(maxHp, hp + 1);
+              for (let k = -2; k <= 2; k++) {
+                starPickups.push({ x: bx + k * 24, y: by, vy: 82 + Math.abs(k) * 8, val: 4, rot: 0 });
+              }
+              spawnParticles(bx, by, '#facc15', 26, 'BOSS YOK EDİLDİ! +250');
+              playNote(783.99, 0.3);
+              syncHud();
+              break;
+            }
+          }
+        }
+      }
+
+      // Star pickups
+      for (let i = starPickups.length - 1; i >= 0; i--) {
+        const st = starPickups[i];
+        st.rot += dt * 4;
+        const dist = Math.hypot(playerX - st.x, playerY - st.y);
+        if (now < magnetUntil || dist < 95) {
+          const pull = now < magnetUntil ? 420 : 210;
+          st.x += ((playerX - st.x) / Math.max(1, dist)) * pull * dt;
+          st.y += ((playerY - st.y) / Math.max(1, dist)) * pull * dt;
+        } else {
+          st.y += st.vy * dt;
+        }
+        if (dist < 28) {
+          save.stars += st.val;
+          runStars += st.val;
+          score += st.val * 5;
+          writeSave(save);
+          playNote(880, 0.08);
+          spawnParticles(st.x, st.y, '#facc15', 6, `+${st.val} ⭐`);
+          starPickups.splice(i, 1);
+          syncHud();
+          continue;
+        }
+        if (st.y > height + 25) starPickups.splice(i, 1);
+      }
+
+      // Power orbs
+      for (let i = powerOrbs.length - 1; i >= 0; i--) {
+        const p = powerOrbs[i];
+        p.y += p.vy * dt;
+        p.phase += dt * 5;
+        if (Math.hypot(p.x - playerX, p.y - playerY) < 30) {
+          if (p.kind === 'shield') {
+            shieldUntil = now + 7000;
+            spawnParticles(playerX, playerY, '#38bdf8', 12, 'KALKAN!');
+          } else if (p.kind === 'triple') {
+            tripleUntil = now + 8000;
+            spawnParticles(playerX, playerY, '#facc15', 12, 'ÜÇLÜ LAZER!');
+          } else if (p.kind === 'magnet') {
+            magnetUntil = now + 8000;
+            spawnParticles(playerX, playerY, '#c084fc', 12, 'MIKNATIS!');
+          } else {
+            hp = Math.min(maxHp, hp + 1);
+            spawnParticles(playerX, playerY, '#22c55e', 12, '+1 ❤️');
+          }
+          playNote(698.46, 0.16);
+          powerOrbs.splice(i, 1);
+          syncHud();
+          continue;
+        }
+        if (p.y > height + 25) powerOrbs.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Render frame
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBackdrop(tSec);
+
+    if (mode === 'playing') {
+      // Draw bullets
+      for (const b of bullets) {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(b.x - 2.5, b.y - 10, 5, 18, 2.5);
+        ctx.fill();
+      }
+      for (const eb of enemyBullets) {
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Draw asteroids
+      for (const a of asteroids) {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+        ctx.fillStyle = a.tint;
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let k = 0; k < a.vertices.length; k++) {
+          const ang = (k * Math.PI * 2) / a.vertices.length;
+          const rr = a.r * a.vertices[k];
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw UFO scouts
+      for (const u of ufos) {
+        ctx.save();
+        ctx.translate(u.x, u.y);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, -4, 11, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 22, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        for (const ox of [-10, 0, 10]) {
+          ctx.beginPath();
+          ctx.arc(ox, 2, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Draw Boss
+      if (boss) {
+        ctx.save();
+        ctx.translate(boss.x, boss.y);
+        ctx.fillStyle = now < boss.flashUntil ? '#ffffff' : '#991b1b';
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 56, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(0, -10, 22, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        // Boss HP bar
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(-48, -44, 96, 9);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-47, -43, Math.max(0, (boss.hp / boss.maxHp) * 94), 7);
+        ctx.restore();
+      }
+
+      // Draw Stars & Power Orbs
+      for (const st of starPickups) {
+        ctx.save();
+        ctx.translate(st.x, st.y);
+        ctx.rotate(st.rot);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const ang = (k * Math.PI) / 5 - Math.PI / 2;
+          const r = k % 2 === 0 ? 10 : 4.5;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const orbColors: Record<PowerKind, [string, string]> = {
+        shield: ['#38bdf8', '🛡️'],
+        triple: ['#facc15', '⚡'],
+        magnet: ['#c084fc', '🧲'],
+        heart: ['#22c55e', '❤️'],
+      };
+      for (const p of powerOrbs) {
+        const [col, icon] = orbColors[p.kind];
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14 + Math.sin(p.phase) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(icon, 0, 1);
+        ctx.restore();
+      }
+
+      drawPlayerShip(tSec, now);
+    }
+
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      if (p.text) {
+        ctx.font = `900 ${p.size}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    rafId = requestAnimationFrame(loop);
+  };
+
+  renderHangar();
+  syncHud();
+  rafId = requestAnimationFrame(loop);
+
+  return () => {
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    canvas.removeEventListener('pointermove', onPointerMove);
+    canvas.removeEventListener('pointerdown', onPointerDown);
+    writeSave(save);
+  };
+}
