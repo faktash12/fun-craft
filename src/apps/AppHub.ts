@@ -98,6 +98,9 @@ export interface AppHubOptions {
  */
 export class AppHub {
   private readonly onPauseGame: (paused: boolean) => void;
+  private readonly btnHomeScreen = document.getElementById('btn-home-screen') as HTMLButtonElement;
+  private readonly homeOverlay = document.getElementById('home-funday-overlay') as HTMLDivElement;
+  private readonly btnOpenFunDayApp = document.getElementById('btn-open-funday-app') as HTMLButtonElement;
   private readonly btnQuickFunCraft = document.getElementById('btn-quick-funcraft') as HTMLButtonElement;
   private readonly btnQuickFunHay = document.getElementById('btn-quick-funhay') as HTMLButtonElement;
   private readonly btnQuickJupiter = document.getElementById('btn-quick-jupiter') as HTMLButtonElement;
@@ -110,6 +113,7 @@ export class AppHub {
   private readonly miniBody = document.getElementById('mini-app-body') as HTMLDivElement;
 
   private activeApp: MiniAppId = 'funcraft';
+  private homeOpen = true;
   private hubOpen = false;
   private audioCtx: AudioContext | null = null;
   private miniCleanup: (() => void) | null = null;
@@ -122,6 +126,17 @@ export class AppHub {
   }
 
   private bindGlobalEvents(): void {
+    this.btnHomeScreen.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.playSimpleChime(523.25, 0.14);
+      this.setHomeOpen(true);
+    });
+    this.btnOpenFunDayApp.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.playSimpleChime(659.25, 0.18);
+      this.setHomeOpen(false);
+      this.setHubOpen(true);
+    });
     this.btnOpenHub.addEventListener('click', (e) => {
       (e.currentTarget as HTMLButtonElement).blur();
       this.setHubOpen(!this.hubOpen);
@@ -154,7 +169,21 @@ export class AppHub {
     }
   };
 
+  private setHomeOpen(open: boolean): void {
+    this.homeOpen = open;
+    this.homeOverlay.classList.toggle('hidden', !open);
+    if (open) {
+      this.hubOpen = false;
+      this.hubOverlay.classList.add('hidden');
+    }
+    this.syncPauseState();
+  }
+
   private setHubOpen(open: boolean): void {
+    if (open) {
+      this.homeOpen = false;
+      this.homeOverlay.classList.add('hidden');
+    }
     this.hubOpen = open;
     this.hubOverlay.classList.toggle('hidden', !open);
     if (open) {
@@ -164,8 +193,9 @@ export class AppHub {
   }
 
   private syncPauseState(): void {
-    const shouldPause = this.hubOpen || this.activeApp !== 'funcraft';
+    const shouldPause = this.homeOpen || this.hubOpen || this.activeApp !== 'funcraft';
     this.onPauseGame(shouldPause);
+    this.btnHomeScreen.classList.toggle('hidden', this.homeOpen);
     this.btnQuickFunCraft.classList.toggle('hidden', this.activeApp === 'funcraft');
     this.btnQuickFunHay.classList.toggle('hidden', this.activeApp === 'funhay');
     this.btnQuickJupiter.classList.toggle('hidden', this.activeApp === 'jupiter2011');
@@ -218,6 +248,8 @@ export class AppHub {
     }
 
     this.activeApp = appId;
+    this.homeOpen = false;
+    this.homeOverlay.classList.add('hidden');
     this.hubOpen = false;
     this.hubOverlay.classList.add('hidden');
 
