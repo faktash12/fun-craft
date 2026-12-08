@@ -1,4 +1,5 @@
 export type AnimalKind = 'chicken' | 'cow' | 'pig' | 'sheep' | 'lamb' | 'goat';
+export type PetKind = 'cat' | 'tabbyCat' | 'dog' | 'chick' | 'horse' | 'bayHorse' | 'rabbit';
 
 export interface PenBounds {
   x: number;
@@ -21,6 +22,23 @@ export interface FarmAnimalAgent {
   blinkUntil: number;
   nextBlinkAt: number;
   seed: number;
+}
+
+export interface PetAgent {
+  kind: PetKind;
+  bounds: PenBounds;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  facing: 1 | -1;
+  speed: number;
+  waitUntil: number;
+  walkPhase: number;
+  blinkUntil: number;
+  nextBlinkAt: number;
+  seed: number;
+  jumpUntil: number;
 }
 
 function pastureBox(pen: PenBounds): { minX: number; maxX: number; minY: number; maxY: number } {
@@ -83,6 +101,38 @@ export function createFarmAnimalAgents(pens: Record<AnimalKind, PenBounds>): Far
     }
   }
   return agents;
+}
+
+/**
+ * Adds one extra roaming farm animal to an existing pasture pen.
+ */
+export function addFarmAnimalAgent(agents: FarmAnimalAgent[], kind: AnimalKind, pen: PenBounds): void {
+  const now = Date.now();
+  const pt = randomPointInPen(pen);
+  const nextPt = randomPointInPen(pen);
+  const speedMap: Record<AnimalKind, number> = {
+    chicken: 34,
+    cow: 22,
+    pig: 28,
+    sheep: 26,
+    lamb: 32,
+    goat: 30,
+  };
+  agents.push({
+    kind,
+    x: pt.x,
+    y: pt.y,
+    targetX: nextPt.x,
+    targetY: nextPt.y,
+    facing: Math.random() > 0.5 ? 1 : -1,
+    speed: speedMap[kind],
+    waitUntil: now + 400,
+    walkPhase: Math.random() * 6,
+    actionPhase: Math.random() * 6,
+    blinkUntil: 0,
+    nextBlinkAt: now + 1500,
+    seed: agents.length + 1,
+  });
 }
 
 /**
@@ -1125,4 +1175,627 @@ export function drawPenReadyProp(
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/**
+ * Creates a free-roaming farm pet or horse agent inside the given meadow bounds.
+ */
+export function createPetAgent(kind: PetKind, bounds: PenBounds, seed: number): PetAgent {
+  const now = Date.now();
+  const padX = Math.min(40, bounds.w * 0.2);
+  const padY = Math.min(20, bounds.h * 0.2);
+  const rx = bounds.x + padX + Math.random() * Math.max(10, bounds.w - padX * 2);
+  const ry = bounds.y + padY + Math.random() * Math.max(10, bounds.h - padY * 2);
+  const speedMap: Record<PetKind, number> = {
+    chick: 36,
+    rabbit: 42,
+    cat: 38,
+    tabbyCat: 40,
+    dog: 48,
+    horse: 52,
+    bayHorse: 56,
+  };
+  return {
+    kind,
+    bounds,
+    x: rx,
+    y: ry,
+    targetX: rx,
+    targetY: ry,
+    facing: seed % 2 === 0 ? 1 : -1,
+    speed: speedMap[kind],
+    waitUntil: now + 500 + (seed % 5) * 300,
+    walkPhase: seed * 1.1,
+    blinkUntil: 0,
+    nextBlinkAt: now + 1800 + (seed % 4) * 500,
+    seed,
+    jumpUntil: 0,
+  };
+}
+
+/**
+ * Updates wandering, pausing, and blinking for free-roaming farm pets & horses.
+ */
+export function updatePetAgents(pets: PetAgent[], dt: number, now: number): void {
+  for (const p of pets) {
+    if (now >= p.nextBlinkAt) {
+      p.blinkUntil = now + 140;
+      p.nextBlinkAt = now + 2600 + ((p.seed * 613) % 2400);
+    }
+    if (now < p.waitUntil) continue;
+
+    const dx = p.targetX - p.x;
+    const dy = p.targetY - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) {
+      p.waitUntil = now + 900 + Math.random() * 1900;
+      const padX = Math.min(40, p.bounds.w * 0.2);
+      const padY = Math.min(20, p.bounds.h * 0.2);
+      p.targetX = p.bounds.x + padX + Math.random() * Math.max(10, p.bounds.w - padX * 2);
+      p.targetY = p.bounds.y + padY + Math.random() * Math.max(10, p.bounds.h - padY * 2);
+      continue;
+    }
+
+    const step = Math.min(dist, p.speed * dt);
+    p.x += (dx / dist) * step;
+    p.y += (dy / dist) * step;
+    if (Math.abs(dx) > 1.5) {
+      p.facing = dx >= 0 ? 1 : -1;
+    }
+    p.walkPhase += dt * (p.speed * 0.24);
+  }
+}
+
+function drawCustomCatVariant(
+  ctx: CanvasRenderingContext2D,
+  agent: PetAgent,
+  isTabby: boolean,
+  now: number,
+  tSec: number,
+): void {
+  const walking = now >= agent.waitUntil;
+  const stride = walking ? Math.sin(agent.walkPhase) * 4.5 : 0;
+  const hop = agent.jumpUntil > now ? Math.sin(((agent.jumpUntil - now) / 450) * Math.PI) * 14 : 0;
+  const bob = (walking ? Math.abs(Math.sin(agent.walkPhase)) * 1.8 : Math.sin(tSec * 2 + agent.seed) * 0.7) + hop;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y - bob);
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12 + bob * 0.6, 15, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+
+  const fur = isTabby ? '#a8a29e' : '#fed7aa';
+  const dark = isTabby ? '#44403c' : '#c2410c';
+  const belly = isTabby ? '#f5f5f4' : '#fffbeb';
+
+  // Curling tail
+  const wag = Math.sin(tSec * 3.5 + agent.seed) * 4;
+  ctx.strokeStyle = fur;
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-11, 2);
+  ctx.quadraticCurveTo(-20, -6 + wag, -16, -15 + wag * 0.5);
+  ctx.stroke();
+  if (isTabby) {
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-16, -4 + wag * 0.5);
+    ctx.lineTo(-14, -7 + wag * 0.5);
+    ctx.stroke();
+  }
+
+  // Paws
+  ctx.fillStyle = belly;
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 1.4;
+  for (const [lx, off] of [
+    [-8, stride * 0.7],
+    [-2, -stride * 0.7],
+    [4, stride * 0.7],
+    [9, -stride * 0.7],
+  ]) {
+    ctx.beginPath();
+    ctx.roundRect(lx - 2.2, 5 + off * 0.4, 4.4, 8, 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Body
+  ctx.fillStyle = fur;
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 13, 8.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (isTabby) {
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 1.7;
+    for (const sx of [-5, 0, 5]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -6);
+      ctx.lineTo(sx - 1.5, 1);
+      ctx.stroke();
+    }
+  }
+
+  // Head + pointed ears
+  ctx.save();
+  ctx.translate(10, -7);
+  ctx.fillStyle = fur;
+  ctx.strokeStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(-6, -4);
+  ctx.lineTo(-4, -14);
+  ctx.lineTo(1, -7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(1, -7);
+  ctx.lineTo(6, -14);
+  ctx.lineTo(7, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Muzzle
+  ctx.fillStyle = belly;
+  ctx.beginPath();
+  ctx.ellipse(3.5, 2.5, 4, 2.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes & pink nose
+  if (blinking) {
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -1.5);
+    ctx.lineTo(4.5, -1.5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.arc(3, -1.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(3.3, -1.5, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.arc(6.5, 1.5, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Whiskers
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(6, 2);
+  ctx.lineTo(12, 0.5);
+  ctx.moveTo(6, 3.2);
+  ctx.lineTo(12, 4);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawCustomDog(ctx: CanvasRenderingContext2D, agent: PetAgent, now: number, tSec: number): void {
+  const walking = now >= agent.waitUntil;
+  const stride = walking ? Math.sin(agent.walkPhase) * 5.5 : 0;
+  const hop = agent.jumpUntil > now ? Math.sin(((agent.jumpUntil - now) / 450) * Math.PI) * 15 : 0;
+  const bob = (walking ? Math.abs(Math.sin(agent.walkPhase)) * 2 : Math.sin(tSec * 2.5 + agent.seed) * 0.8) + hop;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y - bob);
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14 + bob * 0.6, 18, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+
+  // Wagging tail
+  const wag = Math.sin(tSec * 8 + agent.seed) * 5;
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-13, 0);
+  ctx.quadraticCurveTo(-22, -8 + wag, -19, -15 + wag * 0.6);
+  ctx.stroke();
+
+  // Legs
+  ctx.fillStyle = '#d97706';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.6;
+  for (const [lx, off] of [
+    [-9, stride],
+    [-2, -stride],
+    [5, stride],
+    [10, -stride],
+  ]) {
+    ctx.beginPath();
+    ctx.roundRect(lx - 2.5, 5 + off * 0.4, 5, 10, 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Body
+  ctx.fillStyle = '#f59e0b';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 15, 9.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Red collar
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(8, -5);
+  ctx.lineTo(13, 4);
+  ctx.stroke();
+
+  // Head & floppy ear
+  ctx.save();
+  ctx.translate(12, -8);
+  ctx.fillStyle = '#f59e0b';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.beginPath();
+  ctx.ellipse(5, 2.5, 5, 3.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Floppy ear
+  ctx.fillStyle = '#92400e';
+  ctx.beginPath();
+  ctx.ellipse(-3.5, 1, 3.8, 7.5, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nose + tongue
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(9.5, 1, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.ellipse(7, 5.5, 2, 2.8, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (blinking) {
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(1.5, -2.5);
+    ctx.lineTo(4.5, -2.5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(3, -2.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawCustomChick(ctx: CanvasRenderingContext2D, agent: PetAgent, now: number, tSec: number): void {
+  const walking = now >= agent.waitUntil;
+  const hop = agent.jumpUntil > now ? Math.sin(((agent.jumpUntil - now) / 450) * Math.PI) * 14 : 0;
+  const bob = (walking ? Math.abs(Math.sin(agent.walkPhase * 1.4)) * 3.5 : Math.sin(tSec * 3.2 + agent.seed) * 1) + hop;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y - bob);
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(0, 10 + bob * 0.6, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+
+  // Tiny orange feet
+  ctx.strokeStyle = '#ea580c';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-2, 6);
+  ctx.lineTo(-2, 10);
+  ctx.moveTo(3, 6);
+  ctx.lineTo(3, 10);
+  ctx.stroke();
+
+  // Fluffy yellow body & head
+  ctx.fillStyle = '#fde047';
+  ctx.strokeStyle = '#ca8a04';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(-1, 1, 8.5, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(4.5, -6, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tuft + wing + beak + eye
+  ctx.beginPath();
+  ctx.moveTo(3, -12);
+  ctx.lineTo(5, -16);
+  ctx.lineTo(6.5, -12);
+  ctx.fill();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.ellipse(-2, 1, 5, 3.2, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f97316';
+  ctx.beginPath();
+  ctx.moveTo(10, -6.5);
+  ctx.lineTo(14.5, -5);
+  ctx.lineTo(10, -3.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(6.5, -7, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCustomRabbit(ctx: CanvasRenderingContext2D, agent: PetAgent, now: number, tSec: number): void {
+  const walking = now >= agent.waitUntil;
+  const hop = agent.jumpUntil > now ? Math.sin(((agent.jumpUntil - now) / 450) * Math.PI) * 16 : 0;
+  const bob = (walking ? Math.abs(Math.sin(agent.walkPhase * 1.2)) * 5 : Math.sin(tSec * 2 + agent.seed) * 0.8) + hop;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y - bob);
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12 + bob * 0.6, 13, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+
+  // Cotton tail
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(-11, 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Body
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.ellipse(-1, 2, 11, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Long ears + head
+  ctx.save();
+  ctx.translate(7, -6);
+  for (const [ex, rot] of [
+    [-2.5, -0.25],
+    [1.5, 0.12],
+  ]) {
+    ctx.save();
+    ctx.translate(ex, -6);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 3, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbcfe8';
+    ctx.beginPath();
+    ctx.ellipse(0, -5.5, 1.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!blinking) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(2.8, -1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#fb7185';
+  ctx.beginPath();
+  ctx.arc(6.2, 1, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawCustomHorseVariant(
+  ctx: CanvasRenderingContext2D,
+  agent: PetAgent,
+  isBay: boolean,
+  now: number,
+  tSec: number,
+): void {
+  const walking = now >= agent.waitUntil;
+  const stride = walking ? Math.sin(agent.walkPhase) * 8 : 0;
+  const hop = agent.jumpUntil > now ? Math.sin(((agent.jumpUntil - now) / 450) * Math.PI) * 16 : 0;
+  const bob = (walking ? Math.abs(Math.sin(agent.walkPhase)) * 2.5 : Math.sin(tSec * 2 + agent.seed) * 0.8) + hop;
+  const blinking = now < agent.blinkUntil;
+
+  ctx.save();
+  ctx.translate(agent.x, agent.y - bob);
+  ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 22 + bob * 0.6, 26, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.scale(agent.facing, 1);
+
+  const coat = isBay ? '#92400e' : '#f8fafc';
+  const outline = isBay ? '#451a03' : '#64748b';
+  const mane = isBay ? '#1e293b' : '#cbd5e1';
+
+  // Flowing tail
+  ctx.fillStyle = mane;
+  ctx.beginPath();
+  ctx.moveTo(-21, -4);
+  ctx.quadraticCurveTo(-32, 2 + Math.sin(tSec * 3) * 3, -28, 16);
+  ctx.quadraticCurveTo(-22, 10, -19, 1);
+  ctx.closePath();
+  ctx.fill();
+
+  // Legs with hooves
+  for (const [lx, off] of [
+    [-14, stride],
+    [-5, -stride],
+    [8, stride],
+    [16, -stride],
+  ]) {
+    ctx.fillStyle = isBay ? '#1e293b' : coat;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(lx - 3, 5 + off * 0.35, 6, 16, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(lx - 3, 18 + off * 0.35, 6, 3.5);
+  }
+
+  // Barrel body
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 22, 12.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Neck + mane + horse head
+  ctx.save();
+  ctx.translate(16, -12);
+  ctx.fillStyle = coat;
+  ctx.strokeStyle = outline;
+  ctx.beginPath();
+  ctx.moveTo(-6, 8);
+  ctx.lineTo(1, -10);
+  ctx.lineTo(9, -6);
+  ctx.lineTo(4, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Mane crest
+  ctx.fillStyle = mane;
+  ctx.beginPath();
+  ctx.moveTo(-4, 6);
+  ctx.lineTo(1, -11);
+  ctx.lineTo(-2, -13);
+  ctx.lineTo(-8, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Muzzle/head
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.ellipse(9, -8, 11, 6.2, 0.38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Forehead star on bay horse
+  if (isBay) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(6, -11, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ear
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(2, -13);
+  ctx.lineTo(4, -21);
+  ctx.lineTo(8, -13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Eye & nostril
+  if (!blinking) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(7.5, -10, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = outline;
+  ctx.beginPath();
+  ctx.arc(16.5, -4.5, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Dispatches drawing for any free-roaming farm pet or horse.
+ */
+export function drawCustomPet(ctx: CanvasRenderingContext2D, agent: PetAgent, now: number, tSec: number): void {
+  switch (agent.kind) {
+    case 'cat':
+      drawCustomCatVariant(ctx, agent, false, now, tSec);
+      break;
+    case 'tabbyCat':
+      drawCustomCatVariant(ctx, agent, true, now, tSec);
+      break;
+    case 'dog':
+      drawCustomDog(ctx, agent, now, tSec);
+      break;
+    case 'chick':
+      drawCustomChick(ctx, agent, now, tSec);
+      break;
+    case 'rabbit':
+      drawCustomRabbit(ctx, agent, now, tSec);
+      break;
+    case 'horse':
+      drawCustomHorseVariant(ctx, agent, false, now, tSec);
+      break;
+    case 'bayHorse':
+      drawCustomHorseVariant(ctx, agent, true, now, tSec);
+      break;
+  }
 }

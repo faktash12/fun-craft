@@ -1,22 +1,28 @@
 import type { GoodId } from './FunHayGame';
 import {
+  drawCustomChicken,
   drawCustomCow,
   drawCustomGoat,
   drawCustomLamb,
+  drawCustomPet,
   drawCustomPig,
   drawCustomPondFish,
   drawCustomSheep,
   type AnimalKind,
   type FarmAnimalAgent,
+  type PetAgent,
+  type PetKind,
 } from './FunHayAnimals';
 
 export type PreviewKey =
   | GoodId
+  | 'chickenPen'
   | 'cowPen'
   | 'pigPen'
   | 'sheepPen'
   | 'lambPen'
   | 'goatPen'
+  | PetKind
   | 'well'
   | 'fertilizer'
   | 'feedPack'
@@ -44,6 +50,25 @@ function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
     blinkUntil: 0,
     nextBlinkAt: Number.MAX_SAFE_INTEGER,
     seed: 1,
+  };
+}
+
+function dummyPet(kind: PetKind, x: number, y: number): PetAgent {
+  return {
+    kind,
+    bounds: { x: 0, y: 0, w: 150, h: 68 },
+    x,
+    y,
+    targetX: x,
+    targetY: y,
+    facing: 1,
+    speed: 0,
+    waitUntil: Number.MAX_SAFE_INTEGER,
+    walkPhase: 0,
+    blinkUntil: 0,
+    nextBlinkAt: Number.MAX_SAFE_INTEGER,
+    seed: 1,
+    jumpUntil: 0,
   };
 }
 
@@ -601,6 +626,16 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'chickenPen': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(10, 18, w - 20, h - 24);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 18, w - 20, h - 24);
+      drawCustomChicken(ctx, dummyAgent('chicken', cx, cy + 8), false, 0, 0);
+      break;
+    }
+
     case 'cowPen': {
       ctx.fillStyle = '#84cc16';
       ctx.fillRect(10, 18, w - 20, h - 24);
@@ -962,6 +997,25 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
         ctx.arc(cx + px, cy + 8, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
+      break;
+    }
+
+    case 'cat':
+    case 'tabbyCat':
+    case 'dog':
+    case 'chick':
+    case 'rabbit':
+    case 'horse':
+    case 'bayHorse': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(0, cy + 8, w, h);
+      const yOffset = key === 'horse' || key === 'bayHorse' ? 3 : key === 'chick' ? 8 : 5;
+      const sc = key === 'chick' ? 1.35 : key === 'rabbit' || key === 'cat' || key === 'tabbyCat' ? 1.15 : 1;
+      ctx.save();
+      ctx.translate(cx, cy + yOffset);
+      ctx.scale(sc, sc);
+      drawCustomPet(ctx, dummyPet(key, 0, 0), 0, 0);
+      ctx.restore();
       break;
     }
   }

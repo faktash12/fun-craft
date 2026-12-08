@@ -1,15 +1,21 @@
 import {
+  addFarmAnimalAgent,
   createFarmAnimalAgents,
+  createPetAgent,
   drawCustomChicken,
   drawCustomCow,
   drawCustomGoat,
   drawCustomLamb,
+  drawCustomPet,
   drawCustomPig,
   drawCustomPondDuck,
   drawCustomPondFish,
   drawCustomSheep,
   drawPenReadyProp,
   updateFarmAnimalAgents,
+  updatePetAgents,
+  type PetAgent,
+  type PetKind,
 } from './FunHayAnimals';
 import { createItemPreview } from './FunHayPreviews';
 
@@ -62,6 +68,18 @@ interface DecoDef {
   xp: number;
   x: number;
   y: number;
+}
+
+interface PetDef {
+  id: PetKind;
+  titleTr: string;
+  titleEn: string;
+  titleAu: string;
+  descTr: string;
+  descEn: string;
+  cost: number;
+  xp: number;
+  bounds: { x: number; y: number; w: number; h: number };
 }
 
 interface AnimalDef {
@@ -122,10 +140,13 @@ interface FunHaySaveState {
   barn: Record<GoodId, number>;
   plots: PlotState[];
   animals: Record<AnimalId, TimedSlotState>;
+  animalExtras: Record<AnimalId, number>;
+  pets: Record<PetKind, number>;
   pond: { startedAt: number; readyAt: number };
   well: TimedSlotState;
   tractorUsedAtLevel: number;
   decorations: DecoId[];
+  restoredNormalV2?: boolean;
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
   shipOrders: FarmOrder[];
@@ -291,6 +312,113 @@ const DECORATIONS: DecoDef[] = [
     y: 1145,
   },
 ];
+
+const PET_DEFS: PetDef[] = [
+  {
+    id: 'cat',
+    titleTr: 'Kedi',
+    titleEn: 'Cat',
+    titleAu: 'Farm Moggy',
+    descTr: 'Avluda gezen tatlı sarı-beyaz kedi.',
+    descEn: 'Cute ginger-and-cream cat roaming the yard.',
+    cost: 35,
+    xp: 12,
+    bounds: { x: 420, y: 385, w: 430, h: 85 },
+  },
+  {
+    id: 'tabbyCat',
+    titleTr: 'Tekir Kedi',
+    titleEn: 'Tabby Cat',
+    titleAu: 'Bush Tabby',
+    descTr: 'Çizgili sevimli tekir kedi fırın yanında gezer.',
+    descEn: 'Striped tabby cat prowling beside the bakery.',
+    cost: 40,
+    xp: 14,
+    bounds: { x: 560, y: 385, w: 460, h: 85 },
+  },
+  {
+    id: 'dog',
+    titleTr: 'Köpek',
+    titleEn: 'Dog',
+    titleAu: 'Kelpie Dog',
+    descTr: 'Çiftliği koruyan neşeli sadık köpek.',
+    descEn: 'Friendly farm dog keeping watch over the lawn.',
+    cost: 45,
+    xp: 16,
+    bounds: { x: 960, y: 865, w: 700, h: 95 },
+  },
+  {
+    id: 'chick',
+    titleTr: 'Civciv',
+    titleEn: 'Chick',
+    titleAu: 'Fluffy Chick',
+    descTr: 'Avluda zıplayıp duran minik sarı civciv.',
+    descEn: 'Tiny fluffy yellow chick hopping around the yard.',
+    cost: 20,
+    xp: 8,
+    bounds: { x: 520, y: 390, w: 460, h: 110 },
+  },
+  {
+    id: 'rabbit',
+    titleTr: 'Tavşan',
+    titleEn: 'Rabbit',
+    titleAu: 'Bush Bunny',
+    descTr: 'Çayırda hoplayan uzun kulaklı beyaz tavşan.',
+    descEn: 'Long-eared white rabbit hopping across the meadow.',
+    cost: 30,
+    xp: 11,
+    bounds: { x: 160, y: 1105, w: 560, h: 90 },
+  },
+  {
+    id: 'horse',
+    titleTr: 'At',
+    titleEn: 'Horse',
+    titleAu: 'White Brumby',
+    descTr: 'Güney çayırda özgürce koşan beyaz at.',
+    descEn: 'Noble white horse trotting freely in the south meadow.',
+    cost: 75,
+    xp: 24,
+    bounds: { x: 340, y: 1105, w: 920, h: 90 },
+  },
+  {
+    id: 'bayHorse',
+    titleTr: 'Doru At',
+    titleEn: 'Bay Horse',
+    titleAu: 'Chestnut Brumby',
+    descTr: 'Siyah yeleli güçlü kızıl-kahve doru at.',
+    descEn: 'Handsome chestnut bay horse with black mane.',
+    cost: 85,
+    xp: 28,
+    bounds: { x: 1180, y: 1105, w: 860, h: 90 },
+  },
+];
+
+const FARM_PEN_EXTRA_COST: Record<AnimalId, number> = {
+  chicken: 25,
+  cow: 35,
+  pig: 40,
+  lamb: 40,
+  sheep: 45,
+  goat: 50,
+};
+
+const FARM_ANIMAL_SHORT_TR: Record<AnimalId, string> = {
+  chicken: 'Tavuk',
+  cow: 'İnek',
+  pig: 'Domuz',
+  lamb: 'Kuzu',
+  sheep: 'Koyun',
+  goat: 'Keçi',
+};
+
+const FARM_ANIMAL_SHORT_EN: Record<AnimalId, string> = {
+  chicken: 'Chicken',
+  cow: 'Cow',
+  pig: 'Pig',
+  lamb: 'Lamb',
+  sheep: 'Sheep',
+  goat: 'Goat',
+};
 
 function trLevelSuffix(lv: number): string {
   const last = lv % 10;
@@ -561,10 +689,28 @@ function createDefaultState(): FunHaySaveState {
       sheep: { unlocked: false, startedAt: 0, readyAt: 0 },
       goat: { unlocked: false, startedAt: 0, readyAt: 0 },
     },
+    animalExtras: {
+      chicken: 0,
+      cow: 0,
+      pig: 0,
+      lamb: 0,
+      sheep: 0,
+      goat: 0,
+    },
+    pets: {
+      cat: 0,
+      tabbyCat: 0,
+      dog: 0,
+      chick: 0,
+      rabbit: 0,
+      horse: 0,
+      bayHorse: 0,
+    },
     pond: { startedAt: 0, readyAt: 0 },
     well: { unlocked: false, startedAt: 0, readyAt: 0 },
     tractorUsedAtLevel: 0,
     decorations: [],
+    restoredNormalV2: true,
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
@@ -606,6 +752,8 @@ function loadState(): FunHaySaveState {
       return { crop: null, plantedAt: 0, readyAt: 0 };
     });
 
+    const needsRestoreV2 = !parsed.restoredNormalV2;
+
     const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
       ? parsed.farmName.trim().slice(0, 28)
       : def.farmName;
@@ -615,7 +763,7 @@ function loadState(): FunHaySaveState {
     const validTool: FarmTool =
       parsedTool === 'sickle'
         ? 'sickle'
-        : matchedCropTool && (cleanName === '1223' || parsedLevel >= matchedCropTool.unlockLevel)
+        : matchedCropTool && parsedLevel >= matchedCropTool.unlockLevel
           ? matchedCropTool.id
           : def.activeTool;
 
@@ -623,18 +771,49 @@ function loadState(): FunHaySaveState {
     if (parsed.barn && typeof parsed.barn === 'object') {
       for (const id of ALL_GOOD_IDS) {
         if (typeof parsed.barn[id] === 'number' && parsed.barn[id] >= 0) {
-          mergedBarn[id] = parsed.barn[id];
+          mergedBarn[id] = needsRestoreV2 && parsed.barn[id] >= 999 ? (id === 'wheat' ? 4 : 0) : parsed.barn[id];
         }
       }
-      if (typeof parsed.barn.softWool === 'number' && parsed.barn.softWool > 0) {
+      if (typeof parsed.barn.softWool === 'number' && parsed.barn.softWool > 0 && !needsRestoreV2) {
         mergedBarn.lambMeat += parsed.barn.softWool;
       }
     }
 
     const validDecoIds = new Set<DecoId>(DECORATIONS.map((d) => d.id));
-    const decorations: DecoId[] = Array.isArray(parsed.decorations)
-      ? parsed.decorations.filter((id): id is DecoId => validDecoIds.has(id as DecoId))
-      : [];
+    const decorations: DecoId[] = needsRestoreV2
+      ? []
+      : Array.isArray(parsed.decorations)
+        ? parsed.decorations.filter((id): id is DecoId => validDecoIds.has(id as DecoId))
+        : [];
+
+    const restoredCoins =
+      typeof parsed.coins === 'number'
+        ? needsRestoreV2 && parsed.coins >= 900000
+          ? def.coins
+          : parsed.coins
+        : def.coins;
+    const restoredDiamonds =
+      typeof parsed.diamonds === 'number'
+        ? needsRestoreV2 && parsed.diamonds >= 900000
+          ? def.diamonds
+          : parsed.diamonds
+        : def.diamonds;
+
+    const animalExtras: Record<AnimalId, number> = { ...def.animalExtras };
+    if (parsed.animalExtras && typeof parsed.animalExtras === 'object') {
+      for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
+        const val = Number(parsed.animalExtras[aId]);
+        if (Number.isFinite(val) && val > 0) animalExtras[aId] = Math.min(4, Math.floor(val));
+      }
+    }
+
+    const pets: Record<PetKind, number> = { ...def.pets };
+    if (parsed.pets && typeof parsed.pets === 'object') {
+      for (const pDef of PET_DEFS) {
+        const val = Number(parsed.pets[pDef.id]);
+        if (Number.isFinite(val) && val > 0) pets[pDef.id] = Math.min(5, Math.floor(val));
+      }
+    }
 
     const animals = {
       chicken: parsed.animals?.chicken ?? def.animals.chicken,
@@ -656,18 +835,21 @@ function loadState(): FunHaySaveState {
     const tempState: FunHaySaveState = {
       farmName: cleanName,
       lang: parsed.lang === 'au' ? 'au' : parsed.lang === 'en' ? 'en' : 'tr',
-      coins: typeof parsed.coins === 'number' ? parsed.coins : def.coins,
-      diamonds: typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds,
+      coins: restoredCoins,
+      diamonds: restoredDiamonds,
       xp: typeof parsed.xp === 'number' ? parsed.xp : def.xp,
       level: parsedLevel,
       activeTool: validTool,
       barn: mergedBarn,
       plots,
       animals,
+      animalExtras,
+      pets,
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
       well,
       tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) >= 999 ? 0 : Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
+      restoredNormalV2: true,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -951,25 +1133,11 @@ export function mountFunHayGame(
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
   let state = loadState();
-  const isGodMode = (): boolean => state.farmName.trim() === '1223';
-  const applySecret1223 = () => {
-    if (!isGodMode()) return;
-    state.coins = 999999;
-    state.diamonds = 999999;
-    for (const id of ALL_GOOD_IDS) {
-      state.barn[id] = Math.max(state.barn[id], 999);
-    }
-    for (const a of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
-      state.animals[a].unlocked = true;
-    }
-    state.well.unlocked = true;
-    state.decorations = DECORATIONS.map((d) => d.id);
-  };
-  applySecret1223();
+  saveState(state);
 
   let isPlaying = false;
   let openModal: ModalKind = null;
-  let marketTab: 'farm' | 'deco' = 'farm';
+  let marketTab: 'animals' | 'farm' | 'deco' = 'animals';
   let selectedPlotIdx: number | null = null;
   let pendingEmptyPlotIdx: number | null = null;
   let lastTractorNoteLevel = 1;
@@ -987,6 +1155,26 @@ export function mountFunHayGame(
   const particles: Particle[] = [];
   const sickleTrail: TrailPoint[] = [];
   const animalAgents = createFarmAnimalAgents(ANIMAL_RECTS);
+  const petAgents: PetAgent[] = [];
+
+  const syncSpawnedCompanions = () => {
+    animalAgents.splice(0, animalAgents.length, ...createFarmAnimalAgents(ANIMAL_RECTS));
+    for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
+      const extra = state.animalExtras[aId] ?? 0;
+      for (let i = 0; i < extra; i++) {
+        addFarmAnimalAgent(animalAgents, aId, ANIMAL_RECTS[aId]);
+      }
+    }
+    petAgents.length = 0;
+    let seed = 1;
+    for (const def of PET_DEFS) {
+      const cnt = state.pets[def.id] ?? 0;
+      for (let i = 0; i < cnt; i++) {
+        petAgents.push(createPetAgent(def.id, def.bounds, seed++));
+      }
+    }
+  };
+  syncSpawnedCompanions();
 
   const tr = <T>(trVal: T, enVal: T, auVal?: T): T =>
     state.lang === 'au' ? (auVal ?? enVal) : state.lang === 'en' ? enVal : trVal;
@@ -1036,7 +1224,6 @@ export function mountFunHayGame(
     const val = startNameInput.value.trim();
     if (val.length > 0) {
       state.farmName = val.slice(0, 28);
-      applySecret1223();
       saveState(state);
       syncHud();
     }
@@ -1306,8 +1493,6 @@ export function mountFunHayGame(
   };
 
   const syncHud = () => {
-    applySecret1223();
-    const god = isGodMode();
     const need = xpNeedForLevel(state.level);
 
     // Visibility of start screen vs gameplay HUD
@@ -1331,8 +1516,8 @@ export function mountFunHayGame(
     farmNameEl.textContent = state.farmName;
     xpLabel.textContent = `XP ${state.xp}/${need}`;
     xpFill.style.width = `${Math.min(100, Math.round((state.xp / need) * 100))}%`;
-    coinPill.textContent = god ? tr('Altın: ∞', 'Coins: ∞', 'Gold: ∞') : tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
-    diamondPill.textContent = god ? tr('Elmas: ∞', 'Diamonds: ∞', 'Gems: ∞') : tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
+    coinPill.textContent = tr(`Altın: ${state.coins}`, `Coins: ${state.coins}`, `Gold: ${state.coins}`);
+    diamondPill.textContent = tr(`Elmas: ${state.diamonds}`, `Diamonds: ${state.diamonds}`, `Gems: ${state.diamonds}`);
 
     btnBarn.textContent = tr('Ambar', 'Barn', 'Shed');
     btnOrders.textContent = tr('Siparişler', 'Orders', 'Trucking');
@@ -1363,7 +1548,6 @@ export function mountFunHayGame(
     const typed = startNameInput.value.trim();
     if (typed.length > 0) {
       state.farmName = typed.slice(0, 28);
-      applySecret1223();
       saveState(state);
     }
     isPlaying = true;
@@ -1382,7 +1566,7 @@ export function mountFunHayGame(
     const plot = state.plots[idx];
     if (plot.crop !== null) return false;
     const def = getCropDef(seedId);
-    if (!isGodMode() && state.level < def.unlockLevel) {
+    if (state.level < def.unlockLevel) {
       if (!quiet) {
         showToast(
           tr(
@@ -1428,7 +1612,7 @@ export function mountFunHayGame(
   };
 
   const triggerTractorSweep = () => {
-    if (!isGodMode() && state.tractorUsedAtLevel >= state.level) {
+    if (state.tractorUsedAtLevel >= state.level) {
       const nextLv = state.level + 1;
       showToast(
         tr(
@@ -1439,9 +1623,7 @@ export function mountFunHayGame(
       return;
     }
     const usedLevel = state.level;
-    if (!isGodMode()) {
-      state.tractorUsedAtLevel = usedLevel;
-    }
+    state.tractorUsedAtLevel = usedLevel;
     if (!tractorAnimActive) {
       tractorAnimActive = true;
       tractorAnimT = 0;
@@ -1610,8 +1792,6 @@ export function mountFunHayGame(
 
   const renderModalContent = () => {
     if (!openModal) return;
-    applySecret1223();
-    const god = isGodMode();
     modalBody.innerHTML = '';
 
     if (openModal === 'farmName') {
@@ -1649,7 +1829,6 @@ export function mountFunHayGame(
         const nextName = input.value.trim();
         if (!nextName) return;
         state.farmName = nextName.slice(0, 28);
-        applySecret1223();
         saveState(state);
         syncHud();
         playNote(659.25, 0.22);
@@ -1668,7 +1847,7 @@ export function mountFunHayGame(
 
     if (openModal === 'ship') {
       modalTitle.textContent = tr('Deniz Limanı · Kargo Gemisi', 'Sea Harbor · Cargo Ship');
-      const shipUnlocked = god || state.level >= SHIP_UNLOCK_LEVEL;
+      const shipUnlocked = state.level >= SHIP_UNLOCK_LEVEL;
       if (!shipUnlocked) {
         const lockCard = document.createElement('div');
         lockCard.className = 'fh-crate-card locked';
@@ -1710,8 +1889,8 @@ export function mountFunHayGame(
         const req = document.createElement('div');
         req.className = 'fh-crate-sub';
         req.textContent = tr(
-          `Yükle: ${order.qty}x ${goodName(order.item)} (Sende: ${god ? '∞' : have})`,
-          `Load: ${order.qty}x ${goodName(order.item)} (Have: ${god ? '∞' : have})`,
+          `Yükle: ${order.qty}x ${goodName(order.item)} (Sende: ${have})`,
+          `Load: ${order.qty}x ${goodName(order.item)} (Have: ${have})`,
         );
 
         const rew = document.createElement('div');
@@ -1737,7 +1916,6 @@ export function mountFunHayGame(
           shipAnimT = 0;
           playNote(587.33, 0.25);
           spawnBurst(RECT_SHIP.x + 220, RECT_SHIP.y + 80, '#38bdf8', 16, `+${order.rewardCoins}`);
-          applySecret1223();
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1809,7 +1987,7 @@ export function mountFunHayGame(
       grid.className = 'fh-modal-grid';
 
       for (const def of CROPS) {
-        const unlocked = god || state.level >= def.unlockLevel;
+        const unlocked = state.level >= def.unlockLevel;
         const card = document.createElement('div');
         card.className = `fh-crate-card${unlocked ? ' ready' : ' locked'}`;
 
@@ -1877,10 +2055,20 @@ export function mountFunHayGame(
 
       const tabRow = document.createElement('div');
       tabRow.className = 'fh-market-tabs';
+
+      const animalsTabBtn = document.createElement('button');
+      animalsTabBtn.type = 'button';
+      animalsTabBtn.className = `fh-market-tab${marketTab === 'animals' ? ' active' : ''}`;
+      animalsTabBtn.textContent = tr('Hayvanlar', 'Animals', 'Animals');
+      animalsTabBtn.addEventListener('click', () => {
+        marketTab = 'animals';
+        renderModalContent();
+      });
+
       const farmTabBtn = document.createElement('button');
       farmTabBtn.type = 'button';
       farmTabBtn.className = `fh-market-tab${marketTab === 'farm' ? ' active' : ''}`;
-      farmTabBtn.textContent = tr('Çiftlik & Hayvanlar', 'Farm & Animals');
+      farmTabBtn.textContent = tr('Çiftlik & Eşya', 'Farm & Gear');
       farmTabBtn.addEventListener('click', () => {
         marketTab = 'farm';
         renderModalContent();
@@ -1895,7 +2083,7 @@ export function mountFunHayGame(
         renderModalContent();
       });
 
-      tabRow.append(farmTabBtn, decoTabBtn);
+      tabRow.append(animalsTabBtn, farmTabBtn, decoTabBtn);
       modalBody.appendChild(tabRow);
 
       const grid = document.createElement('div');
@@ -1903,7 +2091,18 @@ export function mountFunHayGame(
 
       const mkMarketCard = (
         title: string,
-        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack' | DecoId,
+        previewKey:
+          | 'chickenPen'
+          | 'cowPen'
+          | 'pigPen'
+          | 'lambPen'
+          | 'sheepPen'
+          | 'goatPen'
+          | 'well'
+          | 'fertilizer'
+          | 'feedPack'
+          | PetKind
+          | DecoId,
         desc: string,
         btnText: string,
         cost: number,
@@ -1928,6 +2127,105 @@ export function mountFunHayGame(
         card.append(t, preview, s, btn);
         grid.appendChild(card);
       };
+
+      if (marketTab === 'animals') {
+        for (const pDef of PET_DEFS) {
+          const ownedCount = state.pets[pDef.id] ?? 0;
+          const maxReached = ownedCount >= 5;
+          const pTitle = state.lang === 'au' ? pDef.titleAu : state.lang === 'en' ? pDef.titleEn : pDef.titleTr;
+          const pDesc = state.lang === 'en' || state.lang === 'au' ? pDef.descEn : pDef.descTr;
+          mkMarketCard(
+            `${pTitle} (${ownedCount}/5)`,
+            pDef.id,
+            `${pDesc} (+${pDef.xp} XP)`,
+            maxReached
+              ? tr('Tamamlandı (5/5)', 'Maxed (5/5)')
+              : tr(`Satın Al (${pDef.cost} Altın)`, `Buy (${pDef.cost} Coins)`, `Buy (${pDef.cost} Gold)`),
+            pDef.cost,
+            maxReached,
+            () => {
+              if ((state.pets[pDef.id] ?? 0) >= 5 || state.coins < pDef.cost) return;
+              state.coins -= pDef.cost;
+              state.pets[pDef.id] = (state.pets[pDef.id] ?? 0) + 1;
+              addXp(pDef.xp);
+              const newPet = createPetAgent(pDef.id, pDef.bounds, petAgents.length + 1);
+              petAgents.push(newPet);
+              playNote(659.25, 0.22);
+              spawnBurst(newPet.x, newPet.y, '#fde047', 12, pTitle);
+              saveState(state);
+              syncHud();
+              renderModalContent();
+            },
+          );
+        }
+
+        const penKeyMap: Record<AnimalId, 'chickenPen' | 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen'> = {
+          chicken: 'chickenPen',
+          cow: 'cowPen',
+          pig: 'pigPen',
+          lamb: 'lambPen',
+          sheep: 'sheepPen',
+          goat: 'goatPen',
+        };
+        for (const def of ANIMALS) {
+          const unlocked = state.animals[def.id].unlocked;
+          const extras = state.animalExtras[def.id] ?? 0;
+          const shortName = state.lang === 'tr' ? FARM_ANIMAL_SHORT_TR[def.id] : FARM_ANIMAL_SHORT_EN[def.id];
+          const prodName = goodName(def.productGood);
+          const feedName = goodName(def.feedGood);
+          if (!unlocked) {
+            mkMarketCard(
+              `${shortName} · ${animalTitle(def)}`,
+              penKeyMap[def.id],
+              tr(
+                `${feedName} ile besle, ${def.yieldCount} ${prodName} topla.`,
+                `Feed ${feedName}, collect ${def.yieldCount} ${prodName}.`,
+              ),
+              tr(`Çayırı Aç (${def.unlockCost} Altın)`, `Unlock (${def.unlockCost} Coins)`, `Unlock (${def.unlockCost} Gold)`),
+              def.unlockCost,
+              false,
+              () => {
+                if (state.animals[def.id].unlocked || state.coins < def.unlockCost) return;
+                state.coins -= def.unlockCost;
+                state.animals[def.id].unlocked = true;
+                playNote(587.33, 0.24);
+                saveState(state);
+                syncHud();
+                renderModalContent();
+              },
+            );
+          } else {
+            const extraCost = FARM_PEN_EXTRA_COST[def.id];
+            const maxed = extras >= 4;
+            mkMarketCard(
+              `${shortName} (+1) · ${extras}/4`,
+              penKeyMap[def.id],
+              tr(
+                `${animalTitle(def)} içine 1 yeni ${shortName} daha ekler (+10 XP).`,
+                `Add 1 more ${shortName} to your ${animalTitle(def)} (+10 XP).`,
+              ),
+              maxed
+                ? tr('Dolu (4/4)', 'Full (4/4)')
+                : tr(`Satın Al (${extraCost} Altın)`, `Buy (${extraCost} Coins)`, `Buy (${extraCost} Gold)`),
+              extraCost,
+              maxed,
+              () => {
+                if ((state.animalExtras[def.id] ?? 0) >= 4 || state.coins < extraCost) return;
+                state.coins -= extraCost;
+                state.animalExtras[def.id] = (state.animalExtras[def.id] ?? 0) + 1;
+                addXp(10);
+                addFarmAnimalAgent(animalAgents, def.id, ANIMAL_RECTS[def.id]);
+                playNote(622.25, 0.22);
+                saveState(state);
+                syncHud();
+                renderModalContent();
+              },
+            );
+          }
+        }
+        modalBody.appendChild(grid);
+        return;
+      }
 
       if (marketTab === 'deco') {
         for (const deco of DECORATIONS) {
@@ -1958,106 +2256,6 @@ export function mountFunHayGame(
         modalBody.appendChild(grid);
         return;
       }
-
-      const cowUnlocked = state.animals.cow.unlocked;
-      mkMarketCard(
-        tr('İnek Çayırı', 'Cow Pasture'),
-        'cowPen',
-        tr('Mısır ile besle, 2 Süt topla.', 'Feed Corn, collect 2 Milk.'),
-        cowUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (60 Altın)', 'Buy (60 Coins)'),
-        60,
-        cowUnlocked,
-        () => {
-          if (state.animals.cow.unlocked || state.coins < 60) return;
-          state.coins -= 60;
-          state.animals.cow.unlocked = true;
-          playNote(523.25, 0.24);
-          showToast(tr('İnek Çayırı açıldı!', 'Cow Pasture unlocked!'));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
-
-      const pigUnlocked = state.animals.pig.unlocked;
-      mkMarketCard(
-        tr('Domuz Ağılı', 'Pig Pen'),
-        'pigPen',
-        tr('Havuç ile besle, 2 Pastırma çıkar.', 'Feed Carrot, collect 2 Bacon.'),
-        pigUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (85 Altın)', 'Buy (85 Coins)'),
-        85,
-        pigUnlocked,
-        () => {
-          if (state.animals.pig.unlocked || state.coins < 85) return;
-          state.coins -= 85;
-          state.animals.pig.unlocked = true;
-          playNote(554.37, 0.24);
-          showToast(tr('Domuz Ağılı açıldı! Artık Pastırma üretebilirsin!', 'Pig Pen unlocked! Produce Bacon now!'));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
-
-      const lambUnlocked = state.animals.lamb.unlocked;
-      mkMarketCard(
-        tr('Kuzu Çayırı', 'Lamb Pasture', 'Lamb Paddock'),
-        'lambPen',
-        tr('Buğday ile besle, 2 Kuzu Eti topla.', 'Feed Wheat, collect 2 Lamb Chops.', 'Feed Aussie Wheat, grab 2 Lamb Chops.'),
-        lambUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (95 Altın)', 'Buy (95 Coins)', 'Buy (95 Gold)'),
-        95,
-        lambUnlocked,
-        () => {
-          if (state.animals.lamb.unlocked || state.coins < 95) return;
-          state.coins -= 95;
-          state.animals.lamb.unlocked = true;
-          playNote(568.0, 0.24);
-          showToast(tr('Kuzu Çayırı açıldı! Artık Kuzu Eti üretebilirsin!', 'Lamb Pasture unlocked!', 'Lamb Paddock unlocked, mate!'));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
-
-      const sheepUnlocked = state.animals.sheep.unlocked;
-      mkMarketCard(
-        tr('Koyun Çayırı', 'Sheep Pasture'),
-        'sheepPen',
-        tr('Havuç ile besle, 2 Yün topla.', 'Feed Carrot, collect 2 Wool.'),
-        sheepUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (110 Altın)', 'Buy (110 Coins)'),
-        110,
-        sheepUnlocked,
-        () => {
-          if (state.animals.sheep.unlocked || state.coins < 110) return;
-          state.coins -= 110;
-          state.animals.sheep.unlocked = true;
-          playNote(587.33, 0.24);
-          showToast(tr('Koyun Çayırı açıldı!', 'Sheep Pasture unlocked!'));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
-
-      const goatUnlocked = state.animals.goat.unlocked;
-      mkMarketCard(
-        tr('Keçi Çayırı', 'Goat Pasture'),
-        'goatPen',
-        tr('Mısır ile besle, 2 Keçi Sütü topla.', 'Feed Corn, collect 2 Goat Milk.'),
-        goatUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (140 Altın)', 'Buy (140 Coins)'),
-        140,
-        goatUnlocked,
-        () => {
-          if (state.animals.goat.unlocked || state.coins < 140) return;
-          state.coins -= 140;
-          state.animals.goat.unlocked = true;
-          playNote(622.25, 0.24);
-          showToast(tr('Keçi Çayırı açıldı!', 'Goat Pasture unlocked!'));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        },
-      );
 
       const wellUnlocked = state.well.unlocked;
       mkMarketCard(
@@ -2155,7 +2353,7 @@ export function mountFunHayGame(
           const preview = createItemPreview(id);
           const s = document.createElement('div');
           s.className = 'fh-crate-sub';
-          s.textContent = god ? tr('Miktar: ∞ adet', 'Amount: ∞') : tr(`Miktar: ${count} adet`, `Amount: ${count}`);
+          s.textContent = tr(`Miktar: ${count} adet`, `Amount: ${count}`);
           card.append(t, preview, s);
           grid.appendChild(card);
         }
@@ -2185,6 +2383,7 @@ export function mountFunHayGame(
         const keepLang = state.lang;
         state = createDefaultState();
         state.lang = keepLang;
+        syncSpawnedCompanions();
         saveState(state);
         syncHud();
         playNote(392.0, 0.2);
@@ -2456,7 +2655,7 @@ export function mountFunHayGame(
         card.className = `fh-crate-card${extra > 0 || count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = `${goodName(id)} (${god ? '∞' : count})`;
+        t.textContent = `${goodName(id)} (${count})`;
         const preview = createItemPreview(id);
 
         const tag = document.createElement('span');
@@ -2719,6 +2918,18 @@ export function mountFunHayGame(
     for (const aId of ['chicken', 'cow', 'pig', 'lamb', 'sheep', 'goat'] as AnimalId[]) {
       if (hitTest(ANIMAL_RECTS[aId], vx, vy)) {
         handleAnimalTap(aId);
+        return;
+      }
+    }
+
+    for (const pet of petAgents) {
+      if (Math.hypot(vx - pet.x, vy - pet.y) <= 28) {
+        pet.jumpUntil = Date.now() + 450;
+        addXp(2);
+        playNote(698.46, 0.14);
+        spawnBurst(pet.x, pet.y - 10, '#fde047', 6, '+2 XP');
+        saveState(state);
+        syncHud();
         return;
       }
     }
@@ -3641,9 +3852,8 @@ export function mountFunHayGame(
     ctx.fillStyle = '#b91c1c';
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
-    const tractorReadyLabel = isGodMode()
-      ? tr('Traktör (∞)', 'Tractor (∞)')
-      : state.tractorUsedAtLevel >= state.level
+    const tractorReadyLabel =
+      state.tractorUsedAtLevel >= state.level
         ? tr(`Traktör (Sv.${state.level + 1})`, `Tractor (Lv.${state.level + 1})`)
         : tr('Traktör', 'Tractor');
     ctx.fillText(tractorReadyLabel, rx + 90, ry + 3);
@@ -3815,7 +4025,7 @@ export function mountFunHayGame(
 
     // 6. Sea Harbor Cargo Ship (Unlocks at Level 18 or 1223)
     ctx.save();
-    const shipUnlocked = isGodMode() || state.level >= SHIP_UNLOCK_LEVEL;
+    const shipUnlocked = state.level >= SHIP_UNLOCK_LEVEL;
     const shipOffsetX = shipAnimActive ? Math.sin(shipAnimT * Math.PI) * 560 : 0;
     const sx = RECT_SHIP.x + RECT_SHIP.w / 2 + shipOffsetX;
     const sy = RECT_SHIP.y + 130 + Math.sin(tSec * 2.2) * 4;
@@ -4174,6 +4384,7 @@ export function mountFunHayGame(
       sheep: state.animals.sheep.unlocked,
       goat: state.animals.goat.unlocked,
     });
+    updatePetAgents(petAgents, dt, now);
 
     if (openModal === 'bakery' && ts - lastModalRefreshAt > 450) {
       lastModalRefreshAt = ts;
@@ -4192,6 +4403,9 @@ export function mountFunHayGame(
     drawAnimalPens(tSec, now);
     drawDecorations(tSec);
     drawVehiclesAndLandmarks(tSec, now);
+    for (const pet of petAgents) {
+      drawCustomPet(ctx, pet, now, tSec);
+    }
     drawEffects();
 
     rafId = requestAnimationFrame(loop);
