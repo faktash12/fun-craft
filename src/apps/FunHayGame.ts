@@ -2877,7 +2877,7 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'cropPicker') {
-      modalTitle.textContent = tr('Tarlaya Ne Ekmek İstersin?', 'Choose a Vegetable to Plant');
+      modalTitle.textContent = tr('Tarlaya Ne Ekelim? (Meyve & Sebze Seç)', 'Choose a Fruit or Crop to Plant');
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
 
@@ -3904,12 +3904,12 @@ export function mountFunHayGame(
     const hitPlotIdx = findPlotAt(vx, vy);
     if (hitPlotIdx !== null) {
       dragMode = 'plot';
-      sickleTrail.push({ x: vx, y: vy, life: 0.35 });
       const plot = state.plots[hitPlotIdx];
       if (plot.crop !== null) {
+        sickleTrail.push({ x: vx, y: vy, life: 0.35 });
         swipePlotAt(vx, vy);
       } else {
-        // Defer empty plot action: tap opens vegetable picker, drag plants along swipe
+        // Defer empty plot action: tap opens fruit/crop picker, drag across plots plants along swipe
         pendingEmptyPlotIdx = hitPlotIdx;
       }
     } else {
@@ -3924,7 +3924,8 @@ export function mountFunHayGame(
     lastClientX = e.clientX;
     lastClientY = e.clientY;
 
-    if (Math.hypot(e.clientX - downClientX, e.clientY - downClientY) > 8) {
+    const dist = Math.hypot(e.clientX - downClientX, e.clientY - downClientY);
+    if (dist > 8) {
       pointerMoved = true;
     }
 
@@ -3936,8 +3937,12 @@ export function mountFunHayGame(
     }
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
-    sickleTrail.push({ x: vx, y: vy, life: 0.35 });
-    if (pointerMoved && pendingEmptyPlotIdx !== null) {
+    if (pendingEmptyPlotIdx !== null) {
+      const overPlot = findPlotAt(vx, vy);
+      if ((overPlot === null || overPlot === pendingEmptyPlotIdx) && dist <= 28) {
+        return;
+      }
+      pointerMoved = true;
       const firstIdx = pendingEmptyPlotIdx;
       pendingEmptyPlotIdx = null;
       touchedPlotsInStroke.add(firstIdx);
@@ -3945,6 +3950,7 @@ export function mountFunHayGame(
         if (plantPlot(firstIdx, state.activeTool)) saveState(state);
       }
     }
+    sickleTrail.push({ x: vx, y: vy, life: 0.35 });
     swipePlotAt(vx, vy);
   };
 
@@ -3954,7 +3960,7 @@ export function mountFunHayGame(
     const clickedEmptyIdx = pendingEmptyPlotIdx;
     dragMode = 'none';
     pendingEmptyPlotIdx = null;
-    if (!isPlaying || pointerMoved || openModal !== null) return;
+    if (!isPlaying || openModal !== null) return;
 
     if (prevMode === 'plot' && clickedEmptyIdx !== null && state.plots[clickedEmptyIdx].crop === null) {
       selectedPlotIdx = clickedEmptyIdx;
@@ -3962,7 +3968,7 @@ export function mountFunHayGame(
       showModal('cropPicker');
       return;
     }
-    if (prevMode === 'plot') return;
+    if (pointerMoved || prevMode === 'plot') return;
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
 
