@@ -843,15 +843,11 @@ export function mountFunHayGame(
     mkToolBtn(c.id);
   }
 
-  const plantAllBtn = document.createElement('button');
-  plantAllBtn.type = 'button';
-  plantAllBtn.className = 'fh-tool-btn plant-all-btn';
-
   const tractorBtn = document.createElement('button');
   tractorBtn.type = 'button';
   tractorBtn.className = 'fh-tool-btn tractor-btn';
 
-  dock.append(plantAllBtn, tractorBtn);
+  dock.append(tractorBtn);
 
   // Camera zoom controls
   const zoomControls = document.createElement('div');
@@ -1078,7 +1074,6 @@ export function mountFunHayGame(
       btn.classList.toggle('active', state.activeTool === c.id);
     }
 
-    plantAllBtn.textContent = tr('Hepsini Ek', 'Plant All', 'Sow the Lot');
     tractorBtn.textContent = tr('Traktör', 'Tractor', 'Ute Tractor');
     zoomFitBtn.textContent = tr('Tam', 'Full', 'Wide View');
     zoomFitBtn.title = tr('Tüm Çiftliği Gör', 'View Whole Farm', 'See the Whole Station');
@@ -1176,21 +1171,6 @@ export function mountFunHayGame(
       showToast(tr('Düt düüt! Traktör gezintiye çıktı.', 'Honk honk! Tractor went for a ride.'));
     }
   };
-
-  plantAllBtn.addEventListener('click', () => {
-    const seedId: CropId = state.activeTool === 'sickle' ? 'wheat' : state.activeTool;
-    let planted = 0;
-    for (let i = 0; i < state.plots.length; i++) {
-      if (plantPlot(i, seedId, true)) planted++;
-    }
-    if (planted > 0) {
-      playNote(440.0, 0.18);
-      saveState(state);
-      showToast(tr(`${planted} tarlaya ${goodName(seedId)} ekildi!`, `Planted ${goodName(seedId)} on ${planted} plots!`));
-    } else {
-      showToast(tr('Boş tarla yok veya yeterli altın yok!', 'No empty plots or not enough coins!'));
-    }
-  });
 
   tractorBtn.addEventListener('click', triggerTractorSweep);
 
@@ -1486,11 +1466,11 @@ export function mountFunHayGame(
         tr('Süper Gübre', 'Super Fertilizer'),
         'fertilizer',
         tr('Büyüyen tüm tarlaları hemen olgunlaştırır.', 'Instantly ripens all growing crops.'),
-        tr('Satın Al (25 Altın)', 'Buy (25 Coins)'),
-        25,
+        tr('Satın Al (1 Altın)', 'Buy (1 Coin)', 'Buy (1 Gold)'),
+        1,
         growingCount === 0,
         () => {
-          if (state.coins < 25) return;
+          if (state.coins < 1) return;
           const now = Date.now();
           let boosted = 0;
           for (const p of state.plots) {
@@ -1500,7 +1480,7 @@ export function mountFunHayGame(
             }
           }
           if (boosted === 0) return;
-          state.coins -= 25;
+          state.coins -= 1;
           playNote(659.25, 0.22);
           showToast(tr(`Süper Gübre kullanıldı! ${boosted} tarla hemen büyüdü!`, `Used Super Fertilizer! ${boosted} crops ripened!`));
           saveState(state);
