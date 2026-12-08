@@ -260,6 +260,7 @@ interface FunHaySaveState {
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
   shipOrders: FarmOrder[];
+  customPrices: Partial<Record<GoodId, number>>;
 }
 
 interface Particle {
@@ -1268,6 +1269,7 @@ function createDefaultState(): FunHaySaveState {
     },
     orders: [],
     shipOrders: [],
+    customPrices: {},
   };
   for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
     const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
@@ -1386,6 +1388,16 @@ function loadState(): FunHaySaveState {
       }
     }
 
+    const customPrices: Partial<Record<GoodId, number>> = {};
+    if (parsed.customPrices && typeof parsed.customPrices === 'object') {
+      for (const id of ALL_GOOD_IDS) {
+        const rawPrice = Number((parsed.customPrices as Record<string, unknown>)[id]);
+        if (Number.isFinite(rawPrice) && rawPrice >= 1) {
+          customPrices[id] = Math.min(9999, Math.round(rawPrice));
+        }
+      }
+    }
+
     const tempState: FunHaySaveState = {
       farmName: cleanName,
       lang: parsed.lang === 'au' ? 'au' : parsed.lang === 'en' ? 'en' : 'tr',
@@ -1412,6 +1424,7 @@ function loadState(): FunHaySaveState {
       },
       orders: def.orders,
       shipOrders: def.shipOrders,
+      customPrices,
     };
 
     const sanitizeOrders = (
@@ -3591,52 +3604,62 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'shop') {
-      modalTitle.textContent = tr('Yol Kenarı Satış Tezgahı (+%15 Kâr!)', 'Roadside Shop (+15% Bonus!)');
+      modalTitle.textContent = tr('Satış Tezgahı (Fiyatı Kendin Seç!)', 'Roadside Shop (Set Your Own Price!)');
 
       const neededByOrders = new Map<GoodId, number>();
       for (const order of state.orders) {
         neededByOrders.set(order.item, (neededByOrders.get(order.item) ?? 0) + order.qty);
       }
 
-      const shopPriceOf = (id: GoodId): number =>
+      const defaultShopPrice = (id: GoodId): number =>
         Math.max(GOODS[id].sellPrice + 1, Math.round(GOODS[id].sellPrice * 1.15));
 
-      let totalExtraItems = 0;
-      let totalExtraValue = 0;
-      for (const id of ALL_GOOD_IDS) {
-        const have = state.barn[id];
-        const needed = neededByOrders.get(id) ?? 0;
-        const extra = Math.max(0, have - needed);
-        if (extra > 0) {
-          totalExtraItems += extra;
-          totalExtraValue += extra * shopPriceOf(id);
-        }
-      }
+      const shopPriceOf = (id: GoodId): number => {
+        const p = state.customPrices[id];
+        return typeof p === 'number' && Number.isFinite(p) && p >= 1
+          ? Math.min(9999, Math.round(p))
+          : defaultShopPrice(id);
+      };
 
       const summary = document.createElement('div');
       summary.className = 'fh-shop-summary';
       const summaryText = document.createElement('span');
-      summaryText.textContent =
-        totalExtraItems > 0
-          ? tr(
-              `Siparişler dışındaki gereksiz/fazla eşya: ${totalExtraItems} adet (+${totalExtraValue} Altın)`,
-              `Unneeded surplus beyond orders: ${totalExtraItems} items (+${totalExtraValue} Coins)`,
-            )
-          : tr(
-              'Şu an siparişler dışında gereksiz eşya yok (yine de tek tek satabilirsin).',
-              'No unneeded surplus beyond active orders (can still sell individually).',
-            );
 
       const sellAllExtrasBtn = document.createElement('button');
       sellAllExtrasBtn.type = 'button';
       sellAllExtrasBtn.className = 'fh-btn-amber';
-      sellAllExtrasBtn.disabled = totalExtraItems === 0;
-      sellAllExtrasBtn.textContent = tr(
-        `Gereksizleri Sat (+${totalExtraValue} Altın)`,
-        `Sell Extras (+${totalExtraValue} Coins)`,
-      );
+
+      const refreshShopSummary = () => {
+        let totalExtraItems = 0;
+        let totalExtraValue = 0;
+        for (const id of ALL_GOOD_IDS) {
+          const have = state.barn[id];
+          const needed = neededByOrders.get(id) ?? 0;
+          const extra = Math.max(0, have - needed);
+          if (extra > 0) {
+            totalExtraItems += extra;
+            totalExtraValue += extra * shopPriceOf(id);
+          }
+        }
+        summaryText.textContent =
+          totalExtraItems > 0
+            ? tr(
+                `Siparişler dışındaki fazla eşya: ${totalExtraItems} adet (+${totalExtraValue} Altın)`,
+                `Surplus items beyond orders: ${totalExtraItems} (+${totalExtraValue} Coins)`,
+              )
+            : tr(
+                'İstediğin eşyanın fiyatını ayarla ve satarak altın kazan!',
+                'Set any price you want and sell items to earn gold!',
+              );
+        sellAllExtrasBtn.disabled = totalExtraItems === 0;
+        sellAllExtrasBtn.textContent = tr(
+          `Gereksizleri Sat (+${totalExtraValue} Altın)`,
+          `Sell Extras (+${totalExtraValue} Coins)`,
+        );
+      };
+      refreshShopSummary();
+
       sellAllExtrasBtn.addEventListener('click', () => {
-        if (totalExtraItems <= 0) return;
         let soldCount = 0;
         let earned = 0;
         for (const id of ALL_GOOD_IDS) {
@@ -3652,7 +3675,6 @@ export function mountFunHayGame(
         state.coins += earned;
         playNote(659.25, 0.22);
         spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 14, tr(`+${earned} Altın`, `+${earned} Coins`));
-        showToast(tr(`${soldCount} gereksiz eşya satıldı! +${earned} Altın!`, `Sold ${soldCount} surplus items! +${earned} Coins!`));
         saveState(state);
         syncHud();
         renderModalContent();
@@ -3676,7 +3698,6 @@ export function mountFunHayGame(
         const count = state.barn[id];
         const needed = neededByOrders.get(id) ?? 0;
         const extra = Math.max(0, count - needed);
-        const shopPrice = shopPriceOf(id);
         const card = document.createElement('div');
         card.className = `fh-crate-card${extra > 0 || count > 0 ? ' ready' : ''}`;
         const t = document.createElement('div');
@@ -3687,7 +3708,7 @@ export function mountFunHayGame(
         const tag = document.createElement('span');
         if (extra > 0) {
           tag.className = 'fh-tag-extra';
-          tag.textContent = tr(`Gereksiz Fazla: ${extra} adet`, `Surplus Extra: ${extra}`);
+          tag.textContent = tr(`Fazla Eşya: ${extra} adet`, `Surplus Extra: ${extra}`);
         } else if (needed > 0) {
           tag.className = 'fh-tag-needed';
           tag.textContent = tr(`Siparişte Gerekli: ${needed}`, `Order Needs: ${needed}`);
@@ -3695,7 +3716,29 @@ export function mountFunHayGame(
 
         const s = document.createElement('div');
         s.className = 'fh-crate-sub';
-        s.textContent = tr(`Tezgah Fiyatı: ${shopPrice} Altın`, `Shop Price: ${shopPrice} Coins`);
+        s.textContent = tr('Fiyatını Ayarla (Altın):', 'Set Price (Coins):');
+
+        const priceRow = document.createElement('div');
+        priceRow.className = 'fh-price-row';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'fh-price-step';
+        minusBtn.textContent = '-';
+
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.min = '1';
+        priceInput.max = '9999';
+        priceInput.className = 'fh-price-input';
+        priceInput.value = String(shopPriceOf(id));
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'fh-price-step';
+        plusBtn.textContent = '+';
+
+        priceRow.append(minusBtn, priceInput, plusBtn);
 
         const btnRow = document.createElement('div');
         btnRow.style.display = 'flex';
@@ -3706,45 +3749,97 @@ export function mountFunHayGame(
         btn.className = 'fh-btn-amber';
         btn.style.flex = '1';
         btn.disabled = count <= 0;
-        btn.textContent = tr(`1 Sat (+${shopPrice})`, `Sell 1 (+${shopPrice})`);
-        btn.addEventListener('click', () => {
-          if (state.barn[id] <= 0) return;
-          state.barn[id] -= 1;
-          state.coins += shopPrice;
-          playNote(587.33, 0.16);
-          spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 10, tr(`+${shopPrice} Altın`, `+${shopPrice} Coins`));
-          showToast(tr(`Tezgahından 1 ${goodName(id)} satıldı! +${shopPrice} Altın`, `Sold 1 ${goodName(id)}! +${shopPrice} Coins`));
-          saveState(state);
-          syncHud();
-          renderModalContent();
-        });
-        btnRow.appendChild(btn);
 
+        let bulkBtn: HTMLButtonElement | null = null;
         if (extra > 1) {
-          const sellExtraBtn = document.createElement('button');
-          sellExtraBtn.type = 'button';
-          sellExtraBtn.className = 'fh-btn-green';
-          sellExtraBtn.textContent = tr(`Fazla (${extra})`, `Extra (${extra})`);
-          sellExtraBtn.addEventListener('click', () => {
+          bulkBtn = document.createElement('button');
+          bulkBtn.type = 'button';
+          bulkBtn.className = 'fh-btn-green';
+          bulkBtn.addEventListener('click', () => {
             const curExtra = Math.max(0, state.barn[id] - needed);
             if (curExtra <= 0) return;
-            const earn = curExtra * shopPrice;
+            const earn = curExtra * shopPriceOf(id);
             state.barn[id] -= curExtra;
             state.coins += earn;
             playNote(659.25, 0.2);
             spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 12, tr(`+${earn} Altın`, `+${earn} Coins`));
-            showToast(tr(`${curExtra} fazla ${goodName(id)} satıldı! +${earn} Altın`, `Sold ${curExtra} extra ${goodName(id)}! +${earn} Coins`));
             saveState(state);
             syncHud();
             renderModalContent();
           });
-          btnRow.appendChild(sellExtraBtn);
+        } else if (count > 1) {
+          bulkBtn = document.createElement('button');
+          bulkBtn.type = 'button';
+          bulkBtn.className = 'fh-btn-green';
+          bulkBtn.addEventListener('click', () => {
+            const curCount = state.barn[id];
+            if (curCount <= 0) return;
+            const earn = curCount * shopPriceOf(id);
+            state.barn[id] = 0;
+            state.coins += earn;
+            playNote(659.25, 0.2);
+            spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 12, tr(`+${earn} Altın`, `+${earn} Coins`));
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          });
         }
 
+        const updateCardButtons = () => {
+          const curPrice = shopPriceOf(id);
+          btn.textContent = tr(`1 Sat (+${curPrice} Altın)`, `Sell 1 (+${curPrice})`);
+          if (bulkBtn) {
+            if (extra > 1) {
+              bulkBtn.textContent = tr(`Fazla (${extra}) (+${extra * curPrice})`, `Extra (${extra}) (+${extra * curPrice})`);
+            } else {
+              bulkBtn.textContent = tr(`Hepsi (${count}) (+${count * curPrice})`, `All (${count}) (+${count * curPrice})`);
+            }
+          }
+        };
+        updateCardButtons();
+
+        const applyPrice = (nextVal: number, syncInputValue: boolean) => {
+          const clamped = Math.max(1, Math.min(9999, Math.round(nextVal)));
+          state.customPrices[id] = clamped;
+          if (syncInputValue) {
+            priceInput.value = String(clamped);
+          }
+          updateCardButtons();
+          refreshShopSummary();
+          saveState(state);
+        };
+
+        minusBtn.addEventListener('click', () => applyPrice(shopPriceOf(id) - 1, true));
+        plusBtn.addEventListener('click', () => applyPrice(shopPriceOf(id) + 1, true));
+        priceInput.addEventListener('input', () => {
+          const parsedVal = Number(priceInput.value);
+          if (Number.isFinite(parsedVal) && parsedVal >= 1) {
+            applyPrice(parsedVal, false);
+          }
+        });
+        priceInput.addEventListener('blur', () => {
+          priceInput.value = String(shopPriceOf(id));
+        });
+
+        btn.addEventListener('click', () => {
+          if (state.barn[id] <= 0) return;
+          const unitPrice = shopPriceOf(id);
+          state.barn[id] -= 1;
+          state.coins += unitPrice;
+          playNote(587.33, 0.16);
+          spawnBurst(RECT_SHOP.x + 120, RECT_SHOP.y + 45, '#facc15', 10, tr(`+${unitPrice} Altın`, `+${unitPrice} Coins`));
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        });
+
+        btnRow.appendChild(btn);
+        if (bulkBtn) btnRow.appendChild(bulkBtn);
+
         if (extra > 0 || needed > 0) {
-          card.append(t, preview, tag, s, btnRow);
+          card.append(t, preview, tag, s, priceRow, btnRow);
         } else {
-          card.append(t, preview, s, btnRow);
+          card.append(t, preview, s, priceRow, btnRow);
         }
         grid.appendChild(card);
       }
