@@ -114,6 +114,9 @@ interface ActiveEnemy {
   alive: boolean;
   hopTimer: number;
   flashUntil: number;
+  rollPhase: number;
+  baseAngle: number;
+  thudSquash: number;
 }
 
 interface ActiveStar {
@@ -401,6 +404,18 @@ function writeSave(save: FunBallSave): void {
   }
 }
 
+const MAX_HEARTS = 5;
+
+function computeSquareTilt(p: number): number {
+  const clamped = Math.max(0, Math.min(1, p));
+  if (clamped < 0.62) {
+    const u = clamped / 0.62;
+    return Math.pow(u, 1.85) * 0.52;
+  }
+  const v = (clamped - 0.62) / 0.38;
+  return 0.52 + (1 - Math.pow(1 - v, 2.2)) * 0.48;
+}
+
 /**
  * Mounts the fullscreen Red Ball-inspired Fun-Ball rolling & jumping platformer.
  */
@@ -422,8 +437,30 @@ export function mountFunBallGame(
   hud.className = 'fb-hud hidden';
   const hudLevel = document.createElement('div');
   hudLevel.className = 'fb-pill';
-  const hudHearts = document.createElement('div');
-  hudHearts.className = 'fb-pill fb-hearts';
+  const hudHealthBox = document.createElement('div');
+  hudHealthBox.className = 'fb-health-bar-box';
+  const hudHpTop = document.createElement('div');
+  hudHpTop.className = 'fb-hp-top';
+  const hudHeartsIcons = document.createElement('span');
+  hudHeartsIcons.className = 'fb-hp-hearts';
+  const hudHeartsNum = document.createElement('span');
+  hudHeartsNum.className = 'fb-hp-num';
+  hudHpTop.append(hudHeartsIcons, hudHeartsNum);
+
+  const hudHpTrack = document.createElement('div');
+  hudHpTrack.className = 'fb-hp-track';
+  const hudHpFill = document.createElement('div');
+  hudHpFill.className = 'fb-hp-fill';
+  const hudHpTicks = document.createElement('div');
+  hudHpTicks.className = 'fb-hp-ticks';
+  for (let i = 0; i < MAX_HEARTS; i++) {
+    const seg = document.createElement('span');
+    seg.className = 'fb-hp-seg';
+    hudHpTicks.appendChild(seg);
+  }
+  hudHpTrack.append(hudHpFill, hudHpTicks);
+  hudHealthBox.append(hudHpTop, hudHpTrack);
+
   const hudStars = document.createElement('div');
   hudStars.className = 'fb-pill';
   const btnRestart = document.createElement('button');
@@ -434,7 +471,7 @@ export function mountFunBallGame(
   btnMenu.type = 'button';
   btnMenu.className = 'fb-hud-btn';
   btnMenu.textContent = 'Bölümler';
-  hud.append(hudLevel, hudHearts, hudStars, btnRestart, btnMenu);
+  hud.append(hudLevel, hudHealthBox, hudStars, btnRestart, btnMenu);
 
   // On-screen touch / mouse buttons for kids without keyboard
   const touchBar = document.createElement('div');
@@ -620,7 +657,11 @@ export function mountFunBallGame(
     endOverlay.classList.toggle('hidden', mode !== 'won' && mode !== 'lost');
 
     hudLevel.textContent = currentLevel.name;
-    hudHearts.textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 5 - hearts));
+    const clampedHearts = Math.max(0, Math.min(MAX_HEARTS, hearts));
+    hudHeartsIcons.textContent = '❤️'.repeat(clampedHearts) + '🤍'.repeat(MAX_HEARTS - clampedHearts);
+    hudHeartsNum.textContent = `Can: ${clampedHearts}/${MAX_HEARTS}`;
+    hudHpFill.style.width = `${(clampedHearts / MAX_HEARTS) * 100}%`;
+    hudHpFill.dataset.level = clampedHearts >= 4 ? 'high' : clampedHearts >= 2 ? 'mid' : 'low';
     hudStars.textContent = `⭐ ${collectedStars}/3`;
   };
 
@@ -632,7 +673,7 @@ export function mountFunBallGame(
     ballVy = 0;
     ballAngle = 0;
     squashY = 1;
-    hearts = 5;
+    hearts = MAX_HEARTS;
     invulnUntil = Date.now() + 800;
     coyoteTimer = 0;
     jumpBuffer = 0;
@@ -654,7 +695,7 @@ export function mountFunBallGame(
     }));
     crates = currentLevel.crates.map((c) => ({ ...c, vx: 0, vy: 0 }));
     springs = currentLevel.springs.map((s) => ({ ...s, animT: 0 }));
-    enemies = currentLevel.enemies.map((e) => ({
+    enemies = currentLevel.enemies.map((e, idx) => ({
       x: e.x,
       y: e.y,
       vy: 0,
@@ -669,6 +710,9 @@ export function mountFunBallGame(
       alive: true,
       hopTimer: 1.5,
       flashUntil: 0,
+      rollPhase: (idx * 0.37) % 1,
+      baseAngle: 0,
+      thudSquash: 1,
     }));
     stars = currentLevel.stars.map((s, idx) => ({
       x: s.x,
@@ -986,13 +1030,31 @@ export function mountFunBallGame(
       // Black Square Enemies & Boss
       for (const en of enemies) {
         if (!en.alive) continue;
-        en.x += en.dir * en.speed * dt;
+        en.thudSquash += (1 - en.thudSquash) * Math.min(1, dt * 14);
+        const stepRate = (en.speed * 0.85) / Math.max(24, en.size);
+        const prevTilt = computeSquareTilt(en.rollPhase);
+        const nextPhase = en.rollPhase + stepRate * dt;
+        if (nextPhase >= 1) {
+          en.x += (1 - prevTilt) * en.size * en.dir;
+          en.rollPhase = nextPhase % 1;
+          en.baseAngle += en.dir * (Math.PI / 2);
+          en.thudSquash = 0.82;
+          en.x += computeSquareTilt(en.rollPhase) * en.size * en.dir;
+        } else {
+          en.rollPhase = nextPhase;
+          const newTilt = computeSquareTilt(en.rollPhase);
+          en.x += (newTilt - prevTilt) * en.size * en.dir;
+        }
         if (en.x <= en.minX) {
           en.x = en.minX;
           en.dir = 1;
+          en.rollPhase = 0;
+          en.baseAngle = Math.round(en.baseAngle / (Math.PI / 2)) * (Math.PI / 2);
         } else if (en.x + en.size >= en.maxX) {
           en.x = en.maxX - en.size;
           en.dir = -1;
+          en.rollPhase = 0;
+          en.baseAngle = Math.round(en.baseAngle / (Math.PI / 2)) * (Math.PI / 2);
         }
         if (en.isBoss) {
           en.hopTimer -= dt;
@@ -1009,8 +1071,10 @@ export function mountFunBallGame(
           }
         }
 
+        const curTheta = computeSquareTilt(en.rollPhase) * (Math.PI / 2);
+        const curLift = (en.size / 2) * (Math.cos(curTheta) + Math.sin(curTheta) - 1);
         const cx = en.x + en.size / 2;
-        const cy = en.y + en.size / 2;
+        const cy = en.y + en.size / 2 - curLift;
         const hitX = Math.abs(ballX - cx) < en.size / 2 + BALL_R - 4;
         const hitY = Math.abs(ballY - cy) < en.size / 2 + BALL_R - 3;
         if (hitX && hitY) {
@@ -1249,43 +1313,83 @@ export function mountFunBallGame(
       ctx.restore();
     }
 
-    // Black Square Villains
+    // Black Square Villains (clumsily straining to roll corner-to-corner)
     for (const en of enemies) {
       if (!en.alive) continue;
+      const s = en.size;
+      const tilt = computeSquareTilt(en.rollPhase);
+      const theta = tilt * (Math.PI / 2);
+      const lift = (s / 2) * (Math.cos(theta) + Math.sin(theta) - 1);
+      const isStraining = en.rollPhase > 0.08 && en.rollPhase < 0.62;
+      const strainWobble = isStraining ? Math.sin(en.rollPhase * Math.PI * 10) * 0.06 : 0;
+
       ctx.save();
-      ctx.translate(en.x, en.y);
+      ctx.translate(en.x + s / 2, en.y + s / 2 - lift);
+      ctx.scale(2 - en.thudSquash, en.thudSquash);
+      ctx.rotate(en.baseAngle + en.dir * theta + strainWobble);
+
       ctx.fillStyle = now < en.flashUntil ? '#facc15' : '#1e293b';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(0, 0, en.size, en.size, 6);
+      ctx.roundRect(-s / 2, -s / 2, s, s, 6);
       ctx.fill();
       ctx.stroke();
 
       // Angry white eyebrows + glowing red pupils
-      const s = en.size;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = en.isBoss ? 5 : 2.8;
       ctx.beginPath();
-      ctx.moveTo(s * 0.18, s * 0.28);
-      ctx.lineTo(s * 0.44, s * 0.38);
-      ctx.moveTo(s * 0.82, s * 0.28);
-      ctx.lineTo(s * 0.56, s * 0.38);
+      ctx.moveTo(-s * 0.32, -s * 0.22);
+      ctx.lineTo(-s * 0.06, -s * 0.12);
+      ctx.moveTo(s * 0.32, -s * 0.22);
+      ctx.lineTo(s * 0.06, -s * 0.12);
       ctx.stroke();
 
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
-      ctx.arc(s * 0.32, s * 0.48, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
-      ctx.arc(s * 0.68, s * 0.48, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
+      ctx.arc(-s * 0.18, -s * 0.02, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
+      ctx.arc(s * 0.18, -s * 0.02, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Straining clenched teeth/mouth while pushing over the corner
+      if (isStraining) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = en.isBoss ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.2, s * 0.2);
+        ctx.lineTo(-s * 0.07, s * 0.15);
+        ctx.lineTo(s * 0.07, s * 0.22);
+        ctx.lineTo(s * 0.2, s * 0.16);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Cartoon sweat drops popping off when straining hard
+      if (en.rollPhase > 0.16 && en.rollPhase < 0.6) {
+        const sx = en.x + s / 2 - en.dir * s * 0.42;
+        const sy = en.y - lift - 4;
+        const drops: [number, number, number][] = [
+          [sx, sy - 4, 3.2],
+          [sx - en.dir * 8, sy + 2, 2.3],
+        ];
+        for (const [dx, dy, dr] of drops) {
+          ctx.fillStyle = '#7dd3fc';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
 
       if (en.isBoss) {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-        ctx.fillRect(0, -18, s, 10);
+        ctx.fillRect(en.x, en.y - lift - 20, s, 10);
         ctx.fillStyle = '#ef4444';
-        ctx.fillRect(2, -16, ((s - 4) * en.hp) / en.maxHp, 6);
+        ctx.fillRect(en.x + 2, en.y - lift - 18, ((s - 4) * en.hp) / en.maxHp, 6);
       }
-      ctx.restore();
     }
 
     // Glossy Royal-Blue King Ball Hero!
