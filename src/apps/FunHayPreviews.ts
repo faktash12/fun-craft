@@ -341,6 +341,302 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'kiwi': {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx - 12, cy + 4, 13, 10, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.ellipse(cx + 12, cy + 3, 14, 12, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(cx + 12, cy + 3, 11, 9, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ecfccb';
+      ctx.beginPath();
+      ctx.ellipse(cx + 12, cy + 3, 4, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        ctx.beginPath();
+        ctx.arc(cx + 12 + Math.cos(a) * 6.5, cy + 3 + Math.sin(a) * 5, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'watermelon': {
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx - 11, cy + 3, 16, 13, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#14532d';
+      ctx.beginPath();
+      ctx.moveTo(cx - 19, cy - 5);
+      ctx.quadraticCurveTo(cx - 11, cy + 3, cx - 19, cy + 12);
+      ctx.moveTo(cx - 9, cy - 9);
+      ctx.quadraticCurveTo(cx - 2, cy + 3, cx - 9, cy + 15);
+      ctx.stroke();
+
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx + 12, cy + 2, 15, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx + 12, cy + 2, 12.2, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      for (const sx of [7, 12, 17]) {
+        ctx.beginPath();
+        ctx.arc(cx + sx, cy + 7, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'papaya': {
+      ctx.fillStyle = '#65a30d';
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx - 11, cy + 2, 11, 16, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = '#c2410c';
+      ctx.beginPath();
+      ctx.ellipse(cx + 11, cy + 2, 11, 16, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      for (const [sx, sy] of [
+        [9, -3],
+        [13, -1],
+        [10, 3],
+        [14, 5],
+        [11, 8],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(cx + sx, cy + sy, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'pineapple': {
+      ctx.fillStyle = '#16a34a';
+      for (const [ang, len] of [
+        [-0.45, 16],
+        [0, 20],
+        [0.45, 16],
+      ]) {
+        ctx.save();
+        ctx.translate(cx, cy - 10);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-4, 2);
+        ctx.lineTo(0, -len);
+        ctx.lineTo(4, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 5, 13, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, cy - 3);
+      ctx.lineTo(cx + 9, cy + 13);
+      ctx.moveTo(cx + 9, cy - 3);
+      ctx.lineTo(cx - 9, cy + 13);
+      ctx.stroke();
+      break;
+    }
+
+    case 'nettle': {
+      for (const [lx, ly, ang] of [
+        [cx - 12, cy + 2, -0.35],
+        [cx + 12, cy + 2, 0.35],
+        [cx, cy - 2, 0],
+      ]) {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#16a34a';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -16);
+        ctx.lineTo(8, -5);
+        ctx.lineTo(6, 0);
+        ctx.lineTo(9, 6);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-9, 6);
+        ctx.lineTo(-6, 0);
+        ctx.lineTo(-8, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'melon': {
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(cx - 2, cy - 21, 4, 8);
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 21, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 12, 14.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + 3, 5, 14.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
+    case 'mushroom': {
+      for (const [mx, my, sc, capCol] of [
+        [cx - 13, cy + 6, 0.9, '#ef4444'],
+        [cx + 12, cy + 4, 1.05, '#b45309'],
+      ] as Array<[number, number, number, string]>) {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-5, -4, 10, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = capCol;
+        ctx.beginPath();
+        ctx.arc(0, -4, 13, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-5, -10, 2.2, 0, Math.PI * 2);
+        ctx.arc(4, -9, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'hazelnut': {
+      for (const [nx, ny, rot] of [
+        [cx - 13, cy + 5, -0.25],
+        [cx + 13, cy + 5, 0.25],
+        [cx, cy - 3, 0],
+      ]) {
+        ctx.save();
+        ctx.translate(nx, ny);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 7.5, 4, 0, 0, Math.PI);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(0, -11);
+        ctx.lineTo(8, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'peanut': {
+      for (const [px, py, rot] of [
+        [cx - 10, cy + 4, -0.3],
+        [cx + 11, cy + 2, 0.25],
+      ]) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#eab308';
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-6, 0, 7.5, 0, Math.PI * 2);
+        ctx.arc(6, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(-5, -1, 1.1, 0, Math.PI * 2);
+        ctx.arc(5, 1, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'walnut': {
+      for (const [wx, wy] of [
+        [cx - 12, cy + 3],
+        [cx + 12, cy + 3],
+      ]) {
+        ctx.fillStyle = '#a16207';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 11.5, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy - 12);
+        ctx.lineTo(wx, wy + 12);
+        ctx.moveTo(wx - 7, wy - 3);
+        ctx.lineTo(wx - 2, wy);
+        ctx.moveTo(wx + 7, wy + 2);
+        ctx.lineTo(wx + 2, wy - 1);
+        ctx.stroke();
+      }
+      break;
+    }
+
     case 'egg': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#92400e';

@@ -19,7 +19,25 @@ import {
 } from './FunHayAnimals';
 import { createItemPreview } from './FunHayPreviews';
 
-export type CropId = 'wheat' | 'corn' | 'carrot' | 'tomato' | 'potato' | 'pumpkin' | 'pepper' | 'strawberry';
+export type CropId =
+  | 'wheat'
+  | 'corn'
+  | 'carrot'
+  | 'tomato'
+  | 'potato'
+  | 'pumpkin'
+  | 'pepper'
+  | 'strawberry'
+  | 'kiwi'
+  | 'watermelon'
+  | 'papaya'
+  | 'pineapple'
+  | 'nettle'
+  | 'melon'
+  | 'mushroom'
+  | 'hazelnut'
+  | 'peanut'
+  | 'walnut';
 export type GoodId =
   | CropId
   | 'egg'
@@ -49,7 +67,19 @@ export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | '
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
 export type FarmTool = 'sickle' | CropId;
-export type ModalKind = 'barn' | 'bakery' | 'orders' | 'shop' | 'market' | 'farmName' | 'cropPicker' | 'tractorHelp' | 'ship' | 'station' | null;
+export type ModalKind =
+  | 'barn'
+  | 'bakery'
+  | 'orders'
+  | 'shop'
+  | 'market'
+  | 'farmName'
+  | 'cropPicker'
+  | 'tractorHelp'
+  | 'ship'
+  | 'station'
+  | 'resetConfirm'
+  | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 
 interface GoodMeta {
@@ -220,9 +250,12 @@ interface HitRect {
 
 const SAVE_KEY = 'funhay_save_v1';
 const DEFAULT_FARM_NAME = 'Benim Çiftliğim';
-const VW = 2200;
+const WORLD_MIN_X = -650;
+const WORLD_MAX_X = 2850;
+const WORLD_W = WORLD_MAX_X - WORLD_MIN_X;
+const WORLD_CENTER_X = (WORLD_MIN_X + WORLD_MAX_X) / 2;
 const VH = 1560;
-const PLOT_COUNT = 24;
+const PLOT_COUNT = 36;
 
 const CROPS: CropDef[] = [
   { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', unlockLevel: 1, seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
@@ -233,6 +266,16 @@ const CROPS: CropDef[] = [
   { id: 'pumpkin', nameTr: 'Balkabağı', nameEn: 'Pumpkin', nameAu: 'Outback Pumpkin', unlockLevel: 5, seedCost: 0, growMs: 15000, yieldCount: 2, sellPrice: 46, xp: 21 },
   { id: 'pepper', nameTr: 'Biber', nameEn: 'Bell Pepper', nameAu: 'Capsicum', unlockLevel: 6, seedCost: 0, growMs: 16500, yieldCount: 2, sellPrice: 54, xp: 24 },
   { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', unlockLevel: 7, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 66, xp: 28 },
+  { id: 'kiwi', nameTr: 'Kivi', nameEn: 'Kiwi', nameAu: 'Aussie Kiwi', unlockLevel: 8, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 72, xp: 30 },
+  { id: 'watermelon', nameTr: 'Karpuz', nameEn: 'Watermelon', nameAu: 'Juicy Melon', unlockLevel: 9, seedCost: 0, growMs: 19000, yieldCount: 2, sellPrice: 80, xp: 32 },
+  { id: 'papaya', nameTr: 'Papaya', nameEn: 'Papaya', nameAu: 'Bush Pawpaw', unlockLevel: 10, seedCost: 0, growMs: 20000, yieldCount: 2, sellPrice: 88, xp: 34 },
+  { id: 'pineapple', nameTr: 'Ananas', nameEn: 'Pineapple', nameAu: 'Qld Pine', unlockLevel: 11, seedCost: 0, growMs: 21000, yieldCount: 2, sellPrice: 96, xp: 36 },
+  { id: 'nettle', nameTr: 'Isırgan Otu', nameEn: 'Nettle', nameAu: 'Bush Nettle', unlockLevel: 12, seedCost: 0, growMs: 16000, yieldCount: 2, sellPrice: 84, xp: 32 },
+  { id: 'melon', nameTr: 'Kavun', nameEn: 'Melon', nameAu: 'Rockmelon', unlockLevel: 13, seedCost: 0, growMs: 20000, yieldCount: 2, sellPrice: 102, xp: 38 },
+  { id: 'mushroom', nameTr: 'Mantar', nameEn: 'Mushroom', nameAu: 'Bush Shroom', unlockLevel: 14, seedCost: 0, growMs: 17000, yieldCount: 2, sellPrice: 94, xp: 36 },
+  { id: 'hazelnut', nameTr: 'Fındık', nameEn: 'Hazelnut', nameAu: 'Bush Nut', unlockLevel: 15, seedCost: 0, growMs: 22000, yieldCount: 2, sellPrice: 112, xp: 40 },
+  { id: 'peanut', nameTr: 'Fıstık', nameEn: 'Peanut', nameAu: 'Aussie Peanut', unlockLevel: 16, seedCost: 0, growMs: 22000, yieldCount: 2, sellPrice: 118, xp: 42 },
+  { id: 'walnut', nameTr: 'Ceviz', nameEn: 'Walnut', nameAu: 'Farm Walnut', unlockLevel: 17, seedCost: 0, growMs: 24000, yieldCount: 2, sellPrice: 128, xp: 46 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
@@ -244,6 +287,16 @@ const GOODS: Record<GoodId, GoodMeta> = {
   pumpkin: { id: 'pumpkin', nameTr: 'Balkabağı', nameEn: 'Pumpkin', nameAu: 'Outback Pumpkin', sellPrice: 46 },
   pepper: { id: 'pepper', nameTr: 'Biber', nameEn: 'Bell Pepper', nameAu: 'Capsicum', sellPrice: 54 },
   strawberry: { id: 'strawberry', nameTr: 'Çilek', nameEn: 'Strawberry', nameAu: 'Bush Berry', sellPrice: 66 },
+  kiwi: { id: 'kiwi', nameTr: 'Kivi', nameEn: 'Kiwi', nameAu: 'Aussie Kiwi', sellPrice: 72 },
+  watermelon: { id: 'watermelon', nameTr: 'Karpuz', nameEn: 'Watermelon', nameAu: 'Juicy Melon', sellPrice: 80 },
+  papaya: { id: 'papaya', nameTr: 'Papaya', nameEn: 'Papaya', nameAu: 'Bush Pawpaw', sellPrice: 88 },
+  pineapple: { id: 'pineapple', nameTr: 'Ananas', nameEn: 'Pineapple', nameAu: 'Qld Pine', sellPrice: 96 },
+  nettle: { id: 'nettle', nameTr: 'Isırgan Otu', nameEn: 'Nettle', nameAu: 'Bush Nettle', sellPrice: 84 },
+  melon: { id: 'melon', nameTr: 'Kavun', nameEn: 'Melon', nameAu: 'Rockmelon', sellPrice: 102 },
+  mushroom: { id: 'mushroom', nameTr: 'Mantar', nameEn: 'Mushroom', nameAu: 'Bush Shroom', sellPrice: 94 },
+  hazelnut: { id: 'hazelnut', nameTr: 'Fındık', nameEn: 'Hazelnut', nameAu: 'Bush Nut', sellPrice: 112 },
+  peanut: { id: 'peanut', nameTr: 'Fıstık', nameEn: 'Peanut', nameAu: 'Aussie Peanut', sellPrice: 118 },
+  walnut: { id: 'walnut', nameTr: 'Ceviz', nameEn: 'Walnut', nameAu: 'Farm Walnut', sellPrice: 128 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
@@ -277,6 +330,16 @@ const ALL_GOOD_IDS: GoodId[] = [
   'pumpkin',
   'pepper',
   'strawberry',
+  'kiwi',
+  'watermelon',
+  'papaya',
+  'pineapple',
+  'nettle',
+  'melon',
+  'mushroom',
+  'hazelnut',
+  'peanut',
+  'walnut',
   'egg',
   'milk',
   'wool',
@@ -733,6 +796,28 @@ function hitTest(r: HitRect, x: number, y: number): boolean {
 }
 
 function getPlotRect(idx: number): HitRect {
+  if (idx >= 24 && idx < 30) {
+    const sub = idx - 24;
+    const col = sub % 2;
+    const row = Math.floor(sub / 2);
+    return {
+      x: -460 + col * 134,
+      y: 458 + row * 102,
+      w: 120,
+      h: 88,
+    };
+  }
+  if (idx >= 30) {
+    const sub = idx - 30;
+    const col = sub % 2;
+    const row = Math.floor(sub / 2);
+    return {
+      x: 2270 + col * 134,
+      y: 458 + row * 102,
+      w: 120,
+      h: 88,
+    };
+  }
   const col = idx % 6;
   const row = Math.floor(idx / 6);
   return {
@@ -826,6 +911,16 @@ function createDefaultState(): FunHaySaveState {
       pumpkin: 0,
       pepper: 0,
       strawberry: 0,
+      kiwi: 0,
+      watermelon: 0,
+      papaya: 0,
+      pineapple: 0,
+      nettle: 0,
+      melon: 0,
+      mushroom: 0,
+      hazelnut: 0,
+      peanut: 0,
+      walnut: 0,
       egg: 0,
       milk: 0,
       wool: 0,
@@ -911,7 +1006,7 @@ function loadState(): FunHaySaveState {
     };
     const def = createDefaultState();
 
-    const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 && parsed.level < 999 ? parsed.level : def.level;
+    const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 ? parsed.level : def.level;
 
     const rawPlots = Array.isArray(parsed.plots) ? parsed.plots : [];
     const plots: PlotState[] = Array.from({ length: PLOT_COUNT }, (_, i) => {
@@ -927,8 +1022,6 @@ function loadState(): FunHaySaveState {
       }
       return { crop: null, plantedAt: 0, readyAt: 0 };
     });
-
-    const needsRestoreV2 = !parsed.restoredNormalV2;
 
     const cleanName = typeof parsed.farmName === 'string' && parsed.farmName.trim().length > 0
       ? parsed.farmName.trim().slice(0, 28)
@@ -947,33 +1040,21 @@ function loadState(): FunHaySaveState {
     if (parsed.barn && typeof parsed.barn === 'object') {
       for (const id of ALL_GOOD_IDS) {
         if (typeof parsed.barn[id] === 'number' && parsed.barn[id] >= 0) {
-          mergedBarn[id] = needsRestoreV2 && parsed.barn[id] >= 999 ? (id === 'wheat' ? 4 : 0) : parsed.barn[id];
+          mergedBarn[id] = parsed.barn[id];
         }
       }
-      if (typeof parsed.barn.softWool === 'number' && parsed.barn.softWool > 0 && !needsRestoreV2) {
+      if (typeof parsed.barn.softWool === 'number' && parsed.barn.softWool > 0) {
         mergedBarn.lambMeat += parsed.barn.softWool;
       }
     }
 
     const validDecoIds = new Set<DecoId>(DECORATIONS.map((d) => d.id));
-    const decorations: DecoId[] = needsRestoreV2
-      ? []
-      : Array.isArray(parsed.decorations)
-        ? parsed.decorations.filter((id): id is DecoId => validDecoIds.has(id as DecoId))
-        : [];
+    const decorations: DecoId[] = Array.isArray(parsed.decorations)
+      ? parsed.decorations.filter((id): id is DecoId => validDecoIds.has(id as DecoId))
+      : [];
 
-    const restoredCoins =
-      typeof parsed.coins === 'number'
-        ? needsRestoreV2 && parsed.coins >= 900000
-          ? def.coins
-          : parsed.coins
-        : def.coins;
-    const restoredDiamonds =
-      typeof parsed.diamonds === 'number'
-        ? needsRestoreV2 && parsed.diamonds >= 900000
-          ? def.diamonds
-          : parsed.diamonds
-        : def.diamonds;
+    const restoredCoins = typeof parsed.coins === 'number' ? parsed.coins : def.coins;
+    const restoredDiamonds = typeof parsed.diamonds === 'number' ? parsed.diamonds : def.diamonds;
 
     const animalExtras: Record<AnimalId, number> = { ...def.animalExtras };
     if (parsed.animalExtras && typeof parsed.animalExtras === 'object') {
@@ -1039,7 +1120,7 @@ function loadState(): FunHaySaveState {
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
       well,
       stations,
-      tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) >= 999 ? 0 : Number(parsed.tractorUsedAtLevel) || 0,
+      tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
       restoredNormalV2: true,
       bakery: {
@@ -1265,6 +1346,142 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.fill();
       ctx.stroke();
     }
+  } else if (cropId === 'kiwi') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 18, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [kx, ky] of [
+      [-12, 3],
+      [0, -2],
+      [12, 3],
+    ]) {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(kx, ky, 5.5, 4.2, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'watermelon') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(-18 + sway * 0.4, 2, 6, 4, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(18 + sway * 0.4, 2, 6, 4, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    for (const wx of [-9, 9]) {
+      ctx.fillStyle = '#15803d';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(wx, 1, 8.5, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'papaya') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 16, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [px, col] of [
+      [-9, '#65a30d'],
+      [9, '#fb923c'],
+    ] as Array<[number, string]>) {
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(px, 2, 5.5, 8, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'pineapple') {
+    for (const px of [-11, 11]) {
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(px - 5, -5);
+      ctx.lineTo(px, -13);
+      ctx.lineTo(px + 5, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px, 2, 6.2, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'nettle') {
+    for (const [ox, ang] of [
+      [-13, -0.25],
+      [0, 0],
+      [13, 0.25],
+    ]) {
+      ctx.save();
+      ctx.translate(ox + sway * 0.4, 1);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cropId === 'melon') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(-18 + sway * 0.4, 2, 6, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(18 + sway * 0.4, 2, 6, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const mx of [-9, 9]) {
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(mx, 2, 8.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'mushroom') {
+    for (const [mx, col] of [
+      [-11, '#ef4444'],
+      [0, '#b45309'],
+      [11, '#ef4444'],
+    ] as Array<[number, string]>) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(mx - 2.2, 1, 4.4, 7);
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(mx, 1, 6.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'hazelnut' || cropId === 'peanut' || cropId === 'walnut') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 18, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const nutCol = cropId === 'peanut' ? '#eab308' : cropId === 'walnut' ? '#a16207' : '#92400e';
+    for (const nx of [-11, 0, 11]) {
+      ctx.fillStyle = nutCol;
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(nx, 3, cropId === 'peanut' ? 5.5 : 4.5, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = '#15803d';
     for (const [bx, by, br] of [
@@ -1335,7 +1552,6 @@ export function mountFunHayGame(
   let pendingEmptyPlotIdx: number | null = null;
   let lastTractorNoteLevel = 1;
   let lastTractorHarvested = 0;
-  let resetConfirmUntil = 0;
 
   let truckAnimT = 0;
   let truckAnimActive = false;
@@ -1443,8 +1659,17 @@ export function mountFunHayGame(
   startPlayBtn.type = 'button';
   startPlayBtn.className = 'fh-start-play-btn';
 
+  const startResetBtn = document.createElement('button');
+  startResetBtn.type = 'button';
+  startResetBtn.className = 'fh-btn-red';
+  startResetBtn.addEventListener('click', () => {
+    openModal = 'resetConfirm';
+    modalBackdrop.classList.remove('hidden');
+    renderModalContent();
+  });
+
   startLangRow.append(startBtnTr, startBtnEn, startBtnAu);
-  startDock.append(startNameInput, startLangRow, startPlayBtn);
+  startDock.append(startNameInput, startLangRow, startPlayBtn, startResetBtn);
   startOverlay.append(startTop, startDock);
 
   // Gameplay Top HUD
@@ -1497,7 +1722,12 @@ export function mountFunHayGame(
     syncHud();
   });
 
-  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnMenu);
+  const btnReset = document.createElement('button');
+  btnReset.type = 'button';
+  btnReset.className = 'fh-btn-red';
+  btnReset.addEventListener('click', () => showModal('resetConfirm'));
+
+  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnMenu, btnReset);
 
   // Camera zoom controls
   const zoomControls = document.createElement('div');
@@ -1560,10 +1790,10 @@ export function mountFunHayGame(
   const clampCamera = () => {
     const halfW = screenW / (2 * camZoom);
     const halfH = screenH / (2 * camZoom);
-    if (halfW * 2 >= VW) {
-      camX = VW / 2;
+    if (halfW * 2 >= WORLD_W) {
+      camX = WORLD_CENTER_X;
     } else {
-      camX = Math.max(halfW, Math.min(VW - halfW, camX));
+      camX = Math.max(WORLD_MIN_X + halfW, Math.min(WORLD_MAX_X - halfW, camX));
     }
     if (halfH * 2 >= VH) {
       camY = VH / 2;
@@ -1581,8 +1811,8 @@ export function mountFunHayGame(
     canvas.width = Math.round(screenW * dpr);
     canvas.height = Math.round(screenH * dpr);
 
-    const fitZoom = Math.min(screenW / VW, screenH / VH);
-    minZoom = Math.max(0.32, fitZoom * 0.94);
+    const fitZoom = Math.min(screenW / WORLD_W, screenH / VH);
+    minZoom = Math.max(0.24, fitZoom * 0.94);
     if (!initializedView) {
       initializedView = true;
       camZoom = Math.max(minZoom, Math.min(1.05, fitZoom * 1.45));
@@ -1593,6 +1823,8 @@ export function mountFunHayGame(
   };
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
+  const handleBeforeUnload = () => saveState(state);
+  window.addEventListener('beforeunload', handleBeforeUnload);
 
   const clientToVirtual = (clientX: number, clientY: number): [number, number] => {
     const rect = canvas.getBoundingClientRect();
@@ -1610,8 +1842,8 @@ export function mountFunHayGame(
   zoomInBtn.addEventListener('click', () => setZoom(camZoom * 1.2));
   zoomOutBtn.addEventListener('click', () => setZoom(camZoom / 1.2));
   zoomFitBtn.addEventListener('click', () => {
-    camZoom = Math.min(screenW / VW, screenH / VH);
-    camX = VW / 2;
+    camZoom = Math.min(screenW / WORLD_W, screenH / VH);
+    camX = WORLD_CENTER_X;
     camY = VH / 2;
     clampCamera();
   });
@@ -1705,6 +1937,7 @@ export function mountFunHayGame(
     startBtnEn.classList.toggle('active', state.lang === 'en');
     startBtnAu.classList.toggle('active', state.lang === 'au');
     startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
+    startResetBtn.textContent = tr('Sıfırla (Hesabı Sil)', 'Reset (Delete Account)', 'Reset Account');
 
     starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
     starCircle.textContent = String(state.level);
@@ -1719,6 +1952,7 @@ export function mountFunHayGame(
     btnBakery.textContent = tr('Fırın', 'Bakery', 'Outback Bakery');
     btnShop.textContent = tr('Tezgah', 'Shop', 'Farm Shop');
     btnMenu.textContent = tr('Menü', 'Menu', 'Menu');
+    btnReset.textContent = tr('Sıfırla', 'Reset', 'Reset');
     modalClose.textContent = tr('Kapat', 'Close', 'Close');
     marketBtn.textContent = 'Market';
 
@@ -1988,6 +2222,60 @@ export function mountFunHayGame(
   const renderModalContent = () => {
     if (!openModal) return;
     modalBody.innerHTML = '';
+
+    if (openModal === 'resetConfirm') {
+      modalTitle.textContent = tr('Hesabı Sil / Sıfırla', 'Delete Account / Reset');
+      const box = document.createElement('div');
+      box.className = 'fh-helper-note';
+
+      const wTitle = document.createElement('div');
+      wTitle.className = 'fh-helper-note-title';
+      wTitle.textContent = tr('Hesabın ve Tüm Verilerin Silinecek!', 'Your Account Will Be Permanently Deleted!');
+
+      const wBody = document.createElement('div');
+      wBody.className = 'fh-helper-note-body';
+      wBody.textContent = tr(
+        `"${state.farmName}" çiftliğindeki altın, elmas, seviye, hayvanlar, binalar ve tüm ürünlerin silinip sıfırdan başlanacak. Emin misin?`,
+        `All coins, diamonds, level, animals, buildings and goods for "${state.farmName}" will be permanently deleted. Are you sure?`,
+      );
+
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.gap = '10px';
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'button';
+      confirmBtn.className = 'fh-btn-red';
+      confirmBtn.style.flex = '1';
+      confirmBtn.textContent = tr('Evet, Hesabımı Sil', 'Yes, Delete Account');
+      confirmBtn.addEventListener('click', () => {
+        const keepLang = state.lang;
+        try {
+          localStorage.removeItem(SAVE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        state = createDefaultState();
+        state.lang = keepLang;
+        syncSpawnedCompanions();
+        saveState(state);
+        isPlaying = false;
+        showModal(null);
+        syncHud();
+        playNote(329.63, 0.22);
+      });
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'fh-btn-green';
+      cancelBtn.textContent = tr('Vazgeç', 'Cancel');
+      cancelBtn.addEventListener('click', () => showModal(null));
+
+      row.append(cancelBtn, confirmBtn);
+      box.append(wTitle, wBody, row);
+      modalBody.appendChild(box);
+      return;
+    }
 
     if (openModal === 'farmName') {
       modalTitle.textContent = tr('Çiftliğine İsim Ver', 'Name Your Farm');
@@ -2727,27 +3015,8 @@ export function mountFunHayGame(
       const resetBtn = document.createElement('button');
       resetBtn.type = 'button';
       resetBtn.className = 'fh-btn-red';
-      resetBtn.textContent = Date.now() <= resetConfirmUntil
-        ? tr('Emin misin? Tekrar Tıkla', 'Are you sure? Click Again')
-        : tr('Çiftliği Sıfırla', 'Reset Farm');
-      resetBtn.addEventListener('click', () => {
-        const now = Date.now();
-        if (now > resetConfirmUntil) {
-          resetConfirmUntil = now + 4000;
-          resetBtn.textContent = tr('Emin misin? Tekrar Tıkla', 'Are you sure? Click Again');
-          return;
-        }
-        resetConfirmUntil = 0;
-        const keepLang = state.lang;
-        state = createDefaultState();
-        state.lang = keepLang;
-        syncSpawnedCompanions();
-        saveState(state);
-        syncHud();
-        playNote(392.0, 0.2);
-        showToast(tr('Yepyeni bir çiftlik kuruldu!', 'Started a brand new farm!'));
-        renderModalContent();
-      });
+      resetBtn.textContent = tr('Sıfırla (Hesabı Sil)', 'Reset Account');
+      resetBtn.addEventListener('click', () => showModal('resetConfirm'));
 
       footer.append(tip, resetBtn);
       modalBody.appendChild(footer);
@@ -3384,11 +3653,11 @@ export function mountFunHayGame(
 
     ctx.fillStyle = '#a3e635';
     ctx.beginPath();
-    ctx.moveTo(0, 355);
-    ctx.quadraticCurveTo(450, 270, 950, 340);
-    ctx.quadraticCurveTo(1550, 260, 2200, 345);
-    ctx.lineTo(2200, 420);
-    ctx.lineTo(0, 420);
+    ctx.moveTo(-800, 355);
+    ctx.quadraticCurveTo(100, 270, 950, 340);
+    ctx.quadraticCurveTo(1950, 260, 3000, 345);
+    ctx.lineTo(3000, 420);
+    ctx.lineTo(-800, 420);
     ctx.closePath();
     ctx.fill();
 
@@ -3400,10 +3669,10 @@ export function mountFunHayGame(
       ctx.arc(cx + 64 * sc, cy, 28 * sc, 0, Math.PI * 2);
       ctx.fill();
     };
-    drawCloud(((160 + tSec * 16) % 2400) - 120, 88, 1.15);
-    drawCloud(((760 + tSec * 11) % 2400) - 120, 68, 0.95);
-    drawCloud(((1380 + tSec * 14) % 2400) - 120, 98, 1.05);
-    drawCloud(((1880 + tSec * 12) % 2400) - 120, 74, 0.9);
+    drawCloud(((160 + tSec * 16) % 3800) - 750, 88, 1.15);
+    drawCloud(((960 + tSec * 11) % 3800) - 750, 68, 0.95);
+    drawCloud(((1780 + tSec * 14) % 3800) - 750, 98, 1.05);
+    drawCloud(((2680 + tSec * 12) % 3800) - 750, 74, 0.9);
 
     // Wide clickable Fish & Duck Pond
     ctx.save();
@@ -3589,19 +3858,19 @@ export function mountFunHayGame(
     }
     ctx.restore();
 
-    // Long foreground dirt farm road
+    // Long foreground dirt farm road across left, center, and right wings
     ctx.fillStyle = '#d97706';
-    drawRoundedRect(ctx, 50, 972, 2100, 114, 34);
+    drawRoundedRect(ctx, -580, 972, 3360, 114, 34);
     ctx.fill();
     ctx.fillStyle = '#f59e0b';
-    drawRoundedRect(ctx, 64, 984, 2072, 90, 28);
+    drawRoundedRect(ctx, -566, 984, 3332, 90, 28);
     ctx.fill();
     ctx.strokeStyle = 'rgba(120, 53, 15, 0.28)';
     ctx.lineWidth = 3;
     ctx.setLineDash([24, 20]);
     ctx.beginPath();
-    ctx.moveTo(95, 1029);
-    ctx.lineTo(2105, 1029);
+    ctx.moveTo(-540, 1029);
+    ctx.lineTo(2740, 1029);
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -3629,6 +3898,12 @@ export function mountFunHayGame(
       }
       ctx.restore();
     };
+    // Left Wing trees
+    drawTree(-560, 340, 1.25);
+    drawTree(-545, 580, 1.15);
+    drawTree(-530, 820, 1.2);
+    drawTree(-120, 310, 1.15);
+    // Center trees
     drawTree(78, 320, 1.2);
     drawTree(75, 510, 1.1);
     drawTree(85, 730, 1.15);
@@ -3637,6 +3912,10 @@ export function mountFunHayGame(
     drawTree(2130, 440, 1.15);
     drawTree(2130, 680, 1.2);
     drawTree(2090, 860, 1.1);
+    // Right Wing trees
+    drawTree(2690, 340, 1.2);
+    drawTree(2710, 585, 1.15);
+    drawTree(2680, 825, 1.2);
 
     // Golden hay bales in clear meadow spots
     const drawHayBale = (hx: number, hy: number) => {
@@ -3656,21 +3935,25 @@ export function mountFunHayGame(
       ctx.stroke();
       ctx.restore();
     };
+    drawHayBale(-440, 1142);
+    drawHayBale(-210, 1140);
     drawHayBale(110, 1142);
     drawHayBale(765, 1145);
     drawHayBale(1360, 1145);
     drawHayBale(2060, 1145);
+    drawHayBale(2350, 1142);
+    drawHayBale(2580, 1140);
 
     // Full-width sunny beach + South Sea & Wooden Harbor Pier
     ctx.save();
     ctx.fillStyle = '#fde68a';
     ctx.beginPath();
-    ctx.moveTo(-400, 1214);
-    for (let sx = -400; sx <= 2600; sx += 160) {
+    ctx.moveTo(-900, 1214);
+    for (let sx = -900; sx <= 3100; sx += 160) {
       ctx.quadraticCurveTo(sx + 80, 1200 + Math.sin(sx * 0.01) * 10, sx + 160, 1214);
     }
-    ctx.lineTo(2600, 1266);
-    ctx.lineTo(-400, 1266);
+    ctx.lineTo(3100, 1266);
+    ctx.lineTo(-900, 1266);
     ctx.closePath();
     ctx.fill();
 
@@ -3678,9 +3961,9 @@ export function mountFunHayGame(
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 5;
     ctx.beginPath();
-    for (let sx = -400; sx <= 2600; sx += 120) {
+    for (let sx = -900; sx <= 3100; sx += 120) {
       const waveY = 1254 + Math.sin(tSec * 2.2 + sx * 0.02) * 4;
-      if (sx === -400) ctx.moveTo(sx, waveY);
+      if (sx === -900) ctx.moveTo(sx, waveY);
       else ctx.lineTo(sx, waveY);
     }
     ctx.stroke();
@@ -3689,7 +3972,7 @@ export function mountFunHayGame(
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
     ctx.lineWidth = 3;
     for (const wy of [1310, 1385, 1465, 1525]) {
-      for (let wx = -200; wx <= 2400; wx += 260) {
+      for (let wx = -780; wx <= 2980; wx += 260) {
         const shift = ((tSec * 24 + wy) % 260) - 130;
         ctx.beginPath();
         ctx.arc(wx + shift, wy, 28, Math.PI * 1.15, Math.PI * 1.85);
@@ -4962,6 +5245,7 @@ export function mountFunHayGame(
   return () => {
     cancelAnimationFrame(rafId);
     window.removeEventListener('resize', resizeCanvas);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
     saveState(state);
   };
 }
