@@ -10,7 +10,7 @@ import {
   type FarmAnimalAgent,
 } from './FunHayAnimals';
 
-export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'lambPen' | 'goatPen' | 'fertilizer' | 'feedPack';
+export type PreviewKey = GoodId | 'cowPen' | 'pigPen' | 'sheepPen' | 'lambPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack';
 
 function dummyAgent(kind: AnimalKind, x: number, y: number): FarmAnimalAgent {
   return {
@@ -408,6 +408,35 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'water': {
+      // Crystal-clear water droplet + rippling pool ring
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 16, 20, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const grad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy + 2, 18);
+      grad.addColorStop(0, '#e0f2fe');
+      grad.addColorStop(0.45, '#38bdf8');
+      grad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 20);
+      ctx.bezierCurveTo(cx + 16, cy - 2, cx + 16, cy + 14, cx, cy + 14);
+      ctx.bezierCurveTo(cx - 16, cy + 14, cx - 16, cy - 2, cx, cy - 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 5, cy + 1, 2.5, 5.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
     case 'softWool': {
       // Soft cream rolled lamb fleece tied with a rosy pink bow
       ctx.fillStyle = '#fffbeb';
@@ -475,6 +504,56 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       ctx.lineWidth = 3;
       ctx.strokeRect(10, 18, w - 20, h - 24);
       drawCustomGoat(ctx, dummyAgent('goat', cx, cy + 4), false, 0, 0);
+      break;
+    }
+
+    case 'well': {
+      ctx.fillStyle = '#84cc16';
+      ctx.fillRect(10, 18, w - 20, h - 24);
+      ctx.strokeStyle = '#65a30d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 18, w - 20, h - 24);
+
+      // Stone well base
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 18, cy + 2, 36, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blue water inside well
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Posts & bucket
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 15, cy - 16, 4, 20);
+      ctx.fillRect(cx + 11, cy - 16, 4, 20);
+      ctx.fillRect(cx - 15, cy - 14, 30, 3);
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 11);
+      ctx.lineTo(cx, cy - 3);
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(cx - 4, cy - 3, 8, 6);
+
+      // Red-brown roof
+      ctx.fillStyle = '#b91c1c';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, cy - 13);
+      ctx.lineTo(cx, cy - 28);
+      ctx.lineTo(cx + 22, cy - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       break;
     }
 

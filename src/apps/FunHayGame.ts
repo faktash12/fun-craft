@@ -23,6 +23,7 @@ export type GoodId =
   | 'bacon'
   | 'goatMilk'
   | 'fish'
+  | 'water'
   | 'bread'
   | 'cornbread'
   | 'cake';
@@ -107,6 +108,7 @@ interface FunHaySaveState {
   plots: PlotState[];
   animals: Record<AnimalId, TimedSlotState>;
   pond: { startedAt: number; readyAt: number };
+  well: TimedSlotState;
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
 }
@@ -161,6 +163,7 @@ const GOODS: Record<GoodId, GoodMeta> = {
   bacon: { id: 'bacon', nameTr: 'Pastırma', nameEn: 'Bacon', nameAu: 'Aussie Bacon', sellPrice: 42 },
   goatMilk: { id: 'goatMilk', nameTr: 'Keçi Sütü', nameEn: 'Goat Milk', nameAu: 'Bush Goat Milk', sellPrice: 56 },
   fish: { id: 'fish', nameTr: 'Balık', nameEn: 'Fish', nameAu: 'Barramundi', sellPrice: 30 },
+  water: { id: 'water', nameTr: 'Su', nameEn: 'Water', nameAu: 'Spring Water', sellPrice: 16 },
   bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', nameAu: 'Damper Bread', sellPrice: 24 },
   cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', nameAu: 'Bush Cornbread', sellPrice: 36 },
   cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', nameAu: 'Aussie Pavlova', sellPrice: 110 },
@@ -178,6 +181,7 @@ const ALL_GOOD_IDS: GoodId[] = [
   'bacon',
   'goatMilk',
   'fish',
+  'water',
   'bread',
   'cornbread',
   'cake',
@@ -310,6 +314,7 @@ const RECT_POND: HitRect = { x: 1375, y: 205, w: 440, h: 170 };
 const RECT_ORDER_BOARD: HitRect = { x: 180, y: 905, w: 155, h: 115 };
 const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
 const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
+const RECT_WELL: HitRect = { x: 1180, y: 865, w: 180, h: 120 };
 const RECT_SHOP: HitRect = { x: 1700, y: 910, w: 260, h: 140 };
 
 const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
@@ -324,6 +329,10 @@ const ANIMAL_RECTS: Record<AnimalId, HitRect> = {
 const POND_DURATION_MS = 6000;
 const POND_YIELD_COUNT = 2;
 const POND_XP = 14;
+const WELL_UNLOCK_COST = 100;
+const WELL_COOLDOWN_MS = 3000;
+const WELL_YIELD_COUNT = 2;
+const WELL_XP = 8;
 
 function xpNeedForLevel(level: number): number {
   return level * 40;
@@ -365,6 +374,9 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
   if (state.animals.goat.unlocked) {
     pool.push('goatMilk');
   }
+  if (state.well.unlocked) {
+    pool.push('water');
+  }
   const item = pool[Math.floor(Math.random() * pool.length)];
   const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
   const baseVal = GOODS[item].sellPrice * qty;
@@ -399,6 +411,7 @@ function createDefaultState(): FunHaySaveState {
       bacon: 0,
       goatMilk: 0,
       fish: 0,
+      water: 0,
       bread: 0,
       cornbread: 0,
       cake: 0,
@@ -413,6 +426,7 @@ function createDefaultState(): FunHaySaveState {
       goat: { unlocked: false, startedAt: 0, readyAt: 0 },
     },
     pond: { startedAt: 0, readyAt: 0 },
+    well: { unlocked: false, startedAt: 0, readyAt: 0 },
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
@@ -473,6 +487,14 @@ function loadState(): FunHaySaveState {
         goat: parsed.animals?.goat ?? def.animals.goat,
       },
       pond: parsed.pond && typeof parsed.pond === 'object' ? parsed.pond : def.pond,
+      well:
+        parsed.well && typeof parsed.well === 'object'
+          ? {
+              unlocked: Boolean(parsed.well.unlocked),
+              startedAt: Number(parsed.well.startedAt) || 0,
+              readyAt: Number(parsed.well.readyAt) || 0,
+            }
+          : def.well,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -1273,6 +1295,56 @@ export function mountFunHayGame(
     showToast(tr(`Balıklar oltaya geliyor... ${rem} sn kaldı!`, `Reeling in fish... ${rem}s left!`));
   };
 
+  const handleWellTap = () => {
+    const now = Date.now();
+    const cx = RECT_WELL.x + RECT_WELL.w / 2;
+    const cy = RECT_WELL.y + RECT_WELL.h / 2;
+
+    if (!state.well.unlocked) {
+      if (state.coins < WELL_UNLOCK_COST) {
+        showToast(tr('Su Kuyusu açmak için 100 Altın biriktir!', 'Save 100 Coins to unlock Water Well!', 'Save 100 Gold to unlock Bush Well!'));
+        return;
+      }
+      state.coins -= WELL_UNLOCK_COST;
+      state.well.unlocked = true;
+      playNote(587.33, 0.24);
+      spawnBurst(cx, cy, '#38bdf8', 14, tr('Su Kuyusu Açıldı!', 'Water Well Unlocked!', 'Bush Well Unlocked!'));
+      showToast(
+        tr(
+          'Su Kuyusu açıldı! Kuyuya basarak taze su çekebilirsin!',
+          'Water Well unlocked! Tap the well to draw fresh water!',
+          'Bush Well unlocked! Tap it to draw spring water!',
+        ),
+      );
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    if (now >= state.well.readyAt) {
+      const waterName = goodName('water');
+      state.barn.water += WELL_YIELD_COUNT;
+      addXp(WELL_XP);
+      state.well.startedAt = now;
+      state.well.readyAt = now + WELL_COOLDOWN_MS;
+      playNote(698.46, 0.2);
+      spawnBurst(cx, cy - 12, '#38bdf8', 14, `+${WELL_YIELD_COUNT} ${waterName}`);
+      showToast(
+        tr(
+          `+${WELL_YIELD_COUNT} ${waterName} çekildi! Satış tezgahında satabilirsin!`,
+          `Drew +${WELL_YIELD_COUNT} ${waterName}! Sell it at the Shop!`,
+          `Grabbed +${WELL_YIELD_COUNT} ${waterName}, mate!`,
+        ),
+      );
+      saveState(state);
+      syncHud();
+      return;
+    }
+
+    const rem = Math.max(1, Math.ceil((state.well.readyAt - now) / 1000));
+    showToast(tr(`Kuyu doluyor... ${rem} sn kaldı!`, `Well refilling... ${rem}s left!`, `Well refilling... ${rem}s left, mate!`));
+  };
+
   const renderModalContent = () => {
     if (!openModal) return;
     modalBody.innerHTML = '';
@@ -1335,7 +1407,7 @@ export function mountFunHayGame(
 
       const mkMarketCard = (
         title: string,
-        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'fertilizer' | 'feedPack',
+        previewKey: 'cowPen' | 'pigPen' | 'lambPen' | 'sheepPen' | 'goatPen' | 'well' | 'fertilizer' | 'feedPack',
         desc: string,
         btnText: string,
         cost: number,
@@ -1455,6 +1527,26 @@ export function mountFunHayGame(
           state.animals.goat.unlocked = true;
           playNote(622.25, 0.24);
           showToast(tr('Keçi Çayırı açıldı!', 'Goat Pasture unlocked!'));
+          saveState(state);
+          syncHud();
+          renderModalContent();
+        },
+      );
+
+      const wellUnlocked = state.well.unlocked;
+      mkMarketCard(
+        tr('Su Kuyusu', 'Water Well', 'Bush Well'),
+        'well',
+        tr('Kuyuya basarak 2 Su çek, Tezgah ve siparişlerde sat.', 'Tap the well for 2 Water to sell at the Shop or orders.', 'Tap for 2 Spring Water to flog at the Farm Shop.'),
+        wellUnlocked ? tr('Alındı', 'Owned') : tr('Satın Al (100 Altın)', 'Buy (100 Coins)', 'Buy (100 Gold)'),
+        WELL_UNLOCK_COST,
+        wellUnlocked,
+        () => {
+          if (state.well.unlocked || state.coins < WELL_UNLOCK_COST) return;
+          state.coins -= WELL_UNLOCK_COST;
+          state.well.unlocked = true;
+          playNote(587.33, 0.24);
+          showToast(tr('Su Kuyusu açıldı! Kuyuya basarak taze su çekebilirsin!', 'Water Well unlocked! Tap the well to draw fresh water!', 'Bush Well unlocked! Tap it to draw spring water!'));
           saveState(state);
           syncHud();
           renderModalContent();
@@ -1935,6 +2027,10 @@ export function mountFunHayGame(
       triggerTractorSweep();
       return;
     }
+    if (hitTest(RECT_WELL, vx, vy)) {
+      handleWellTap();
+      return;
+    }
     if (hitTest(RECT_SHOP, vx, vy)) {
       playNote(493.88, 0.12);
       showModal('shop');
@@ -2159,27 +2255,6 @@ export function mountFunHayGame(
     drawHayBale(280, 1170);
     drawHayBale(1460, 1180);
     drawHayBale(1980, 1175);
-
-    // Stone water well in south meadow
-    ctx.save();
-    ctx.fillStyle = '#94a3b8';
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2.5;
-    drawRoundedRect(ctx, 690, 1150, 56, 42, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(695, 1108, 6, 44);
-    ctx.fillRect(735, 1108, 6, 44);
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.moveTo(683, 1112);
-    ctx.lineTo(718, 1084);
-    ctx.lineTo(753, 1112);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
   };
 
   const drawBuildings = (tSec: number, now: number) => {
@@ -2543,7 +2618,7 @@ export function mountFunHayGame(
     }
   };
 
-  const drawVehiclesAndLandmarks = (tSec: number) => {
+  const drawVehiclesAndLandmarks = (tSec: number, now: number) => {
     // 1. Order Board
     ctx.save();
     ctx.fillStyle = '#78350f';
@@ -2710,6 +2785,140 @@ export function mountFunHayGame(
     ctx.textAlign = 'center';
     ctx.fillText(tr('Satış Tezgahı', 'Roadside Shop'), 1829, 1020);
     ctx.restore();
+
+    // 5. Interactive Water Well (100 Coins unlock -> tap for sellable Water)
+    ctx.save();
+    const wx = RECT_WELL.x + RECT_WELL.w / 2;
+    const wy = RECT_WELL.y + RECT_WELL.h / 2 - 4;
+    const wellUnlocked = state.well.unlocked;
+    const wellReady = wellUnlocked && now >= state.well.readyAt;
+    const wellRefilling = wellUnlocked && now < state.well.readyAt;
+
+    ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(wx, wy + 28, 44, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stone masonry base
+    ctx.fillStyle = wellUnlocked ? '#94a3b8' : '#a8a29e';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    drawRoundedRect(ctx, wx - 34, wy - 6, 68, 36, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(wx - 32, wy + 8);
+    ctx.lineTo(wx + 32, wy + 8);
+    ctx.moveTo(wx - 30, wy + 20);
+    ctx.lineTo(wx + 30, wy + 20);
+    ctx.stroke();
+
+    // Rim + water or locked planks
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(wx, wy - 6, 33, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (wellUnlocked) {
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.ellipse(wx, wy - 6, 25, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 1.6;
+      const ripple = 7 + Math.sin(tSec * 3.5) * 3.5;
+      ctx.beginPath();
+      ctx.ellipse(wx, wy - 6, ripple, ripple * 0.28, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(wx - 24, wy - 10, 48, 8);
+    }
+
+    // Timber posts + crossbeam + hanging bucket
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(wx - 27, wy - 44, 7, 38);
+    ctx.fillRect(wx + 20, wy - 44, 7, 38);
+    ctx.fillRect(wx - 27, wy - 40, 54, 5);
+
+    const bucketDrop = wellRefilling ? 18 : wellReady ? 8 + Math.sin(tSec * 3) * 2.5 : 10;
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy - 36);
+    ctx.lineTo(wx, wy - 36 + bucketDrop);
+    ctx.stroke();
+    ctx.fillStyle = '#b45309';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(ctx, wx - 7, wy - 36 + bucketDrop, 14, 11, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red shingled roof
+    ctx.fillStyle = '#b91c1c';
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx - 42, wy - 38);
+    ctx.lineTo(wx, wy - 66);
+    ctx.lineTo(wx + 42, wy - 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Floating water droplet indicator when ready
+    if (wellReady) {
+      const dropY = wy - 76 + Math.sin(tSec * 4) * 3.5;
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(wx, dropY - 12);
+      ctx.bezierCurveTo(wx + 9, dropY - 1, wx + 9, dropY + 8, wx, dropY + 8);
+      ctx.bezierCurveTo(wx - 9, dropY + 8, wx - 9, dropY - 1, wx, dropY - 12);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Well status pill
+    ctx.fillStyle = wellReady ? '#e0f2fe' : 'rgba(255, 251, 235, 0.96)';
+    drawRoundedRect(ctx, RECT_WELL.x + 2, RECT_WELL.y + RECT_WELL.h - 28, RECT_WELL.w - 4, 24, 12);
+    ctx.fill();
+    ctx.fillStyle = wellUnlocked ? '#0369a1' : '#78350f';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (!wellUnlocked) {
+      ctx.fillText(
+        tr(`Su Kuyusu · ${WELL_UNLOCK_COST} Altın`, `Water Well · ${WELL_UNLOCK_COST} Coins`, `Bush Well · ${WELL_UNLOCK_COST} Gold`),
+        wx,
+        RECT_WELL.y + RECT_WELL.h - 16,
+      );
+    } else if (wellReady) {
+      ctx.fillText(
+        tr(
+          `Su Kuyusu: Bas → +${WELL_YIELD_COUNT} ${goodName('water')}`,
+          `Water Well: Tap → +${WELL_YIELD_COUNT} ${goodName('water')}`,
+          `Bush Well: Tap → +${WELL_YIELD_COUNT} ${goodName('water')}`,
+        ),
+        wx,
+        RECT_WELL.y + RECT_WELL.h - 16,
+      );
+    } else {
+      const rem = Math.max(1, Math.ceil((state.well.readyAt - now) / 1000));
+      ctx.fillText(
+        tr(`Su Kuyusu: Doluyor (${rem} sn)`, `Water Well: Refilling (${rem}s)`, `Bush Well: Refilling (${rem}s)`),
+        wx,
+        RECT_WELL.y + RECT_WELL.h - 16,
+      );
+    }
+    ctx.restore();
   };
 
   const drawEffects = () => {
@@ -2833,7 +3042,7 @@ export function mountFunHayGame(
     drawBuildings(tSec, now);
     drawPlots(tSec, now);
     drawAnimalPens(tSec, now);
-    drawVehiclesAndLandmarks(tSec);
+    drawVehiclesAndLandmarks(tSec, now);
     drawEffects();
 
     rafId = requestAnimationFrame(loop);
