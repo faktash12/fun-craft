@@ -310,7 +310,7 @@ const RECT_BARN: HitRect = { x: 170, y: 195, w: 265, h: 205 };
 const RECT_HOUSE: HitRect = { x: 500, y: 190, w: 250, h: 205 };
 const RECT_BAKERY: HitRect = { x: 810, y: 215, w: 230, h: 185 };
 const RECT_WINDMILL: HitRect = { x: 1100, y: 145, w: 175, h: 235 };
-const RECT_POND: HitRect = { x: 1375, y: 205, w: 440, h: 170 };
+const RECT_POND: HitRect = { x: 1360, y: 205, w: 455, h: 170 };
 const RECT_ORDER_BOARD: HitRect = { x: 180, y: 905, w: 155, h: 115 };
 const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
 const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
@@ -2125,48 +2125,163 @@ export function mountFunHayGame(
     ctx.fill();
     ctx.stroke();
 
-    // Small wooden fishing pier on west shore of pond
-    ctx.fillStyle = '#92400e';
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 2.5;
-    ctx.fillRect(1375, 276, 52, 24);
-    ctx.strokeRect(1375, 276, 52, 24);
-
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
     ctx.lineWidth = 2.5;
     const rip = Math.sin(tSec * 2.5) * 8;
     ctx.beginPath();
-    ctx.ellipse(1545 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(1565 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 5 colorful swimming pond fish
+    // 5 colorful swimming pond fish (kept east of pier)
     const fishSpecs: Array<[number, number, number, string]> = [
-      [1485, 260, 0.95, '#f97316'],
-      [1575, 315, 1.15, '#38bdf8'],
+      [1520, 260, 0.95, '#f97316'],
+      [1585, 315, 1.15, '#38bdf8'],
       [1680, 268, 0.85, '#facc15'],
       [1725, 306, 1.05, '#fb7185'],
-      [1520, 326, 0.75, '#f59e0b'],
+      [1540, 326, 0.75, '#f59e0b'],
     ];
     for (let f = 0; f < fishSpecs.length; f++) {
       const [bx, by, spd, col] = fishSpecs[f];
-      const fx = bx + Math.sin(tSec * spd + f * 1.4) * 42;
+      const fx = bx + Math.sin(tSec * spd + f * 1.4) * 38;
       const fy = by + Math.cos(tSec * 1.3 + f) * 7;
       const dir: 1 | -1 = Math.cos(tSec * spd + f * 1.4) >= 0 ? 1 : -1;
       drawCustomPondFish(ctx, fx, fy, dir, col, tSec + f);
     }
 
-    // Two swimming ducks
-    const duck1X = 1540 + Math.sin(tSec * 0.8) * 80;
+    // Two swimming ducks (kept in open water east of pier)
+    const duck1X = 1585 + Math.sin(tSec * 0.8) * 65;
     const duck1Y = 274 + Math.cos(tSec * 1.4) * 6;
     drawCustomPondDuck(ctx, duck1X, duck1Y, Math.cos(tSec * 0.8) >= 0 ? 1 : -1, tSec);
 
-    const duck2X = 1650 + Math.sin(tSec * 0.65 + 2.2) * 65;
+    const duck2X = 1665 + Math.sin(tSec * 0.65 + 2.2) * 58;
     const duck2Y = 304 + Math.cos(tSec * 1.2 + 1.5) * 5;
     drawCustomPondDuck(ctx, duck2X, duck2Y, Math.cos(tSec * 0.65 + 2.2) >= 0 ? 1 : -1, tSec + 1.2);
 
-    // Fishing pond status pill
     const pondReady = state.pond.readyAt > 0 && now >= state.pond.readyAt;
     const pondWorking = state.pond.readyAt > 0 && now < state.pond.readyAt;
+
+    // Crisp wooden fishing pier / bridge on west shore (drawn cleanly above water & fish)
+    const pierX = 1364;
+    const pierW = 104;
+    const deckY = 272;
+    const deckH = 36;
+    const plankCount = 10;
+    const plankW = pierW / plankCount;
+
+    // Water shadow under pier
+    ctx.fillStyle = 'rgba(3, 105, 161, 0.4)';
+    drawRoundedRect(ctx, pierX + 8, deckY + 12, pierW, deckH + 6, 6);
+    ctx.fill();
+
+    // Wooden pilings anchored into the pond with water-line ripples
+    const pilingXs = [1392, 1426, 1460];
+    for (const px of pilingXs) {
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.fillRect(px - 4, deckY + deckH, 8, 16);
+      ctx.strokeRect(px - 4, deckY + deckH, 8, 16);
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(px, deckY + deckH + 15, 8 + Math.sin(tSec * 3 + px) * 1.5, 2.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 3D front fascia beam under the planks
+    ctx.fillStyle = '#78350f';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2;
+    drawRoundedRect(ctx, pierX, deckY + deckH - 2, pierW, 8, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Alternating warm cedar deck planks with highlights & nail heads
+    for (let i = 0; i < plankCount; i++) {
+      const px = pierX + i * plankW;
+      ctx.fillStyle = i % 2 === 0 ? '#d97706' : '#b45309';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.fillRect(px, deckY, plankW, deckH);
+      ctx.strokeRect(px, deckY, plankW, deckH);
+
+      ctx.fillStyle = 'rgba(254, 243, 199, 0.35)';
+      ctx.fillRect(px + 2, deckY + 2, plankW - 4, 4);
+
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.arc(px + plankW * 0.5, deckY + 8, 1.3, 0, Math.PI * 2);
+      ctx.arc(px + plankW * 0.5, deckY + deckH - 6, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // North & south handrail beams + 3 pairs of capped posts
+    const drawRailRow = (railY: number, postTopY: number) => {
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, pierX + 2, railY, pierW - 6, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const rx of [1372, 1414, 1456]) {
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(rx - 4, postTopY, 8, 12);
+        ctx.strokeRect(rx - 4, postTopY, 8, 12);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(rx - 5, postTopY - 2, 10, 4);
+        ctx.strokeRect(rx - 5, postTopY - 2, 10, 4);
+      }
+    };
+    drawRailRow(deckY - 6, deckY - 10);
+    drawRailRow(deckY + deckH - 2, deckY + deckH - 8);
+
+    // Fishing rod at pier tip & animated bobber in water
+    const rodBaseX = pierX + pierW - 4;
+    const rodBaseY = deckY + 4;
+    const rodTipX = 1504;
+    const rodTipY = 248;
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(rodBaseX, rodBaseY);
+    ctx.lineTo(rodTipX, rodTipY);
+    ctx.stroke();
+
+    const bobStrength = pondWorking || pondReady ? 3.5 : 1.5;
+    const bobSpeed = pondWorking || pondReady ? 6.5 : 2.8;
+    const bobY = 286 + Math.sin(tSec * bobSpeed) * bobStrength;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(rodTipX, rodTipY);
+    ctx.lineTo(rodTipX, bobY);
+    ctx.stroke();
+
+    // Ripple around bobber
+    const bobRippleR = 8 + Math.sin(tSec * bobSpeed + 0.8) * (pondWorking || pondReady ? 4.5 : 2);
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(rodTipX, bobY + 3, bobRippleR, bobRippleR * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Red-and-white bobber float
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(rodTipX, bobY, 4.5, 0, Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(rodTipX, bobY, 4.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fishing pond status pill
     ctx.fillStyle = pondReady ? '#fef08a' : 'rgba(255, 251, 235, 0.95)';
     drawRoundedRect(ctx, 1460, 355, 270, 26, 12);
     ctx.fill();
@@ -2227,7 +2342,7 @@ export function mountFunHayGame(
     drawTree(78, 320, 1.2);
     drawTree(75, 510, 1.1);
     drawTree(85, 730, 1.15);
-    drawTree(1320, 295, 1.1);
+    drawTree(1300, 285, 1.05);
     drawTree(1920, 290, 1.2);
     drawTree(2130, 440, 1.15);
     drawTree(2130, 680, 1.2);
