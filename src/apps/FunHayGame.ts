@@ -37,7 +37,11 @@ export type CropId =
   | 'mushroom'
   | 'hazelnut'
   | 'peanut'
-  | 'walnut';
+  | 'walnut'
+  | 'passionFruit'
+  | 'starFruit'
+  | 'snakeArum'
+  | 'dragonArum';
 export type GoodId =
   | CropId
   | 'egg'
@@ -61,8 +65,16 @@ export type GoodId =
   | 'pumpkinPie'
   | 'creamCake'
   | 'silverOre'
-  | 'goldOre';
-export type StationId = 'bbq' | 'dairy' | 'sweetShop' | 'pastryShop' | 'mine';
+  | 'goldOre'
+  | 'sushiRoll'
+  | 'salmonSushi'
+  | 'plainYogurt'
+  | 'fruitYogurt'
+  | 'tropicalYogurt'
+  | 'friedFish'
+  | 'bakedFish'
+  | 'fishStew';
+export type StationId = 'bbq' | 'dairy' | 'sweetShop' | 'pastryShop' | 'mine' | 'sushiBar' | 'yogurtShop' | 'fishery';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
 export type BakeryId = 'bread' | 'cornbread' | 'cake';
@@ -255,7 +267,7 @@ const WORLD_MAX_X = 2850;
 const WORLD_W = WORLD_MAX_X - WORLD_MIN_X;
 const WORLD_CENTER_X = (WORLD_MIN_X + WORLD_MAX_X) / 2;
 const VH = 1560;
-const PLOT_COUNT = 36;
+const PLOT_COUNT = 24;
 
 const CROPS: CropDef[] = [
   { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', unlockLevel: 1, seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
@@ -276,6 +288,10 @@ const CROPS: CropDef[] = [
   { id: 'hazelnut', nameTr: 'Fındık', nameEn: 'Hazelnut', nameAu: 'Bush Nut', unlockLevel: 15, seedCost: 0, growMs: 22000, yieldCount: 2, sellPrice: 112, xp: 40 },
   { id: 'peanut', nameTr: 'Fıstık', nameEn: 'Peanut', nameAu: 'Aussie Peanut', unlockLevel: 16, seedCost: 0, growMs: 22000, yieldCount: 2, sellPrice: 118, xp: 42 },
   { id: 'walnut', nameTr: 'Ceviz', nameEn: 'Walnut', nameAu: 'Farm Walnut', unlockLevel: 17, seedCost: 0, growMs: 24000, yieldCount: 2, sellPrice: 128, xp: 46 },
+  { id: 'passionFruit', nameTr: 'Çarkıfelek Meyvesi', nameEn: 'Passion Fruit', nameAu: 'Aussie Passionfruit', unlockLevel: 18, seedCost: 0, growMs: 24000, yieldCount: 2, sellPrice: 140, xp: 50 },
+  { id: 'starFruit', nameTr: 'Yıldız Meyvesi', nameEn: 'Star Fruit', nameAu: 'Carambola', unlockLevel: 19, seedCost: 0, growMs: 25000, yieldCount: 2, sellPrice: 154, xp: 54 },
+  { id: 'snakeArum', nameTr: 'Yılan Yastığı', nameEn: 'Cuckoo Pint', nameAu: 'Lords-and-Ladies', unlockLevel: 20, seedCost: 0, growMs: 26000, yieldCount: 2, sellPrice: 168, xp: 58 },
+  { id: 'dragonArum', nameTr: 'Yılan Bıçağı', nameEn: 'Dragon Arum', nameAu: 'Snake Lily', unlockLevel: 21, seedCost: 0, growMs: 28000, yieldCount: 2, sellPrice: 184, xp: 64 },
 ];
 
 const GOODS: Record<GoodId, GoodMeta> = {
@@ -297,6 +313,10 @@ const GOODS: Record<GoodId, GoodMeta> = {
   hazelnut: { id: 'hazelnut', nameTr: 'Fındık', nameEn: 'Hazelnut', nameAu: 'Bush Nut', sellPrice: 112 },
   peanut: { id: 'peanut', nameTr: 'Fıstık', nameEn: 'Peanut', nameAu: 'Aussie Peanut', sellPrice: 118 },
   walnut: { id: 'walnut', nameTr: 'Ceviz', nameEn: 'Walnut', nameAu: 'Farm Walnut', sellPrice: 128 },
+  passionFruit: { id: 'passionFruit', nameTr: 'Çarkıfelek Meyvesi', nameEn: 'Passion Fruit', nameAu: 'Aussie Passionfruit', sellPrice: 140 },
+  starFruit: { id: 'starFruit', nameTr: 'Yıldız Meyvesi', nameEn: 'Star Fruit', nameAu: 'Carambola', sellPrice: 154 },
+  snakeArum: { id: 'snakeArum', nameTr: 'Yılan Yastığı', nameEn: 'Cuckoo Pint', nameAu: 'Lords-and-Ladies', sellPrice: 168 },
+  dragonArum: { id: 'dragonArum', nameTr: 'Yılan Bıçağı', nameEn: 'Dragon Arum', nameAu: 'Snake Lily', sellPrice: 184 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
@@ -319,6 +339,14 @@ const GOODS: Record<GoodId, GoodMeta> = {
   creamCake: { id: 'creamCake', nameTr: 'Kremalı Pasta', nameEn: 'Cream Cake', nameAu: 'Lamington Cake', sellPrice: 105 },
   silverOre: { id: 'silverOre', nameTr: 'Gümüş Madeni', nameEn: 'Silver Ore', nameAu: 'Silver Nugget', sellPrice: 75 },
   goldOre: { id: 'goldOre', nameTr: 'Altın Madeni', nameEn: 'Gold Ore', nameAu: 'Gold Nugget', sellPrice: 140 },
+  sushiRoll: { id: 'sushiRoll', nameTr: 'Suşi Rulo', nameEn: 'Sushi Roll', nameAu: 'Aussie Sushi Roll', sellPrice: 88 },
+  salmonSushi: { id: 'salmonSushi', nameTr: 'Özel Balıklı Suşi', nameEn: 'Deluxe Fish Sushi', nameAu: 'Kingfish Sushi', sellPrice: 135 },
+  plainYogurt: { id: 'plainYogurt', nameTr: 'Köy Yoğurdu', nameEn: 'Farm Yogurt', nameAu: 'Creamy Yoghurt', sellPrice: 76 },
+  fruitYogurt: { id: 'fruitYogurt', nameTr: 'Meyveli Yoğurt', nameEn: 'Fruit Yogurt', nameAu: 'Berry Yoghurt', sellPrice: 142 },
+  tropicalYogurt: { id: 'tropicalYogurt', nameTr: 'Tropikal Yoğurt', nameEn: 'Tropical Yogurt', nameAu: 'Passionfruit Yoghurt', sellPrice: 210 },
+  friedFish: { id: 'friedFish', nameTr: 'Balık Tava', nameEn: 'Pan-Fried Fish', nameAu: 'Crispy Barra', sellPrice: 74 },
+  bakedFish: { id: 'bakedFish', nameTr: 'Fırında Balık', nameEn: 'Baked Herb Fish', nameAu: 'Oven Fish', sellPrice: 112 },
+  fishStew: { id: 'fishStew', nameTr: 'Balık Buğulama', nameEn: 'Fish Stew', nameAu: 'Seaside Fish Pot', sellPrice: 136 },
 };
 
 const ALL_GOOD_IDS: GoodId[] = [
@@ -340,6 +368,10 @@ const ALL_GOOD_IDS: GoodId[] = [
   'hazelnut',
   'peanut',
   'walnut',
+  'passionFruit',
+  'starFruit',
+  'snakeArum',
+  'dragonArum',
   'egg',
   'milk',
   'wool',
@@ -362,6 +394,14 @@ const ALL_GOOD_IDS: GoodId[] = [
   'creamCake',
   'silverOre',
   'goldOre',
+  'sushiRoll',
+  'salmonSushi',
+  'plainYogurt',
+  'fruitYogurt',
+  'tropicalYogurt',
+  'friedFish',
+  'bakedFish',
+  'fishStew',
 ];
 
 const STATIONS: StationDef[] = [
@@ -439,6 +479,53 @@ const STATIONS: StationDef[] = [
     recipes: [
       { productGood: 'silverOre', ingredients: { water: 1 }, yieldCount: 1, durationMs: 5000, xp: 24 },
       { productGood: 'goldOre', ingredients: { water: 1, bread: 1 }, yieldCount: 1, durationMs: 7000, xp: 38 },
+    ],
+  },
+  {
+    id: 'sushiBar',
+    titleTr: 'Sushi Tezgahı',
+    titleEn: 'Sushi Bar',
+    titleAu: 'Sushi Stand',
+    descTr: 'Taze balık ve sebzelerle suşi rulo ve özel balıklı suşi hazırla.',
+    descEn: 'Roll fresh sushi rolls and deluxe fish sushi.',
+    unlockCost: 110,
+    unlockXp: 28,
+    rect: { x: -380, y: 495, w: 190, h: 125 },
+    recipes: [
+      { productGood: 'sushiRoll', ingredients: { fish: 1, wheat: 2 }, yieldCount: 1, durationMs: 5500, xp: 26 },
+      { productGood: 'salmonSushi', ingredients: { fish: 2, carrot: 1, water: 1 }, yieldCount: 1, durationMs: 7000, xp: 38 },
+    ],
+  },
+  {
+    id: 'yogurtShop',
+    titleTr: 'Yoğurtçu',
+    titleEn: 'Yogurt Shop',
+    titleAu: 'Yoghurt Bar',
+    descTr: 'Taze süt ve meyvelerle köy yoğurdu, meyveli ve tropikal yoğurt yap.',
+    descEn: 'Craft farm yogurt, berry yogurt and tropical passionfruit yogurt.',
+    unlockCost: 90,
+    unlockXp: 24,
+    rect: { x: -380, y: 700, w: 190, h: 125 },
+    recipes: [
+      { productGood: 'plainYogurt', ingredients: { milk: 2 }, yieldCount: 1, durationMs: 5000, xp: 24 },
+      { productGood: 'fruitYogurt', ingredients: { milk: 1, strawberry: 1 }, yieldCount: 1, durationMs: 6500, xp: 36 },
+      { productGood: 'tropicalYogurt', ingredients: { milk: 1, passionFruit: 1 }, yieldCount: 1, durationMs: 7500, xp: 48 },
+    ],
+  },
+  {
+    id: 'fishery',
+    titleTr: 'Balıkçı',
+    titleEn: 'Fish Grill House',
+    titleAu: 'Fish & Chips Shack',
+    descTr: 'Göletten tuttuğun balıkları tavada, fırında ve buğulama olarak pişir.',
+    descEn: 'Cook pond fish into pan-fried fish, baked herb fish & fish stew.',
+    unlockCost: 100,
+    unlockXp: 26,
+    rect: { x: 2280, y: 520, w: 200, h: 130 },
+    recipes: [
+      { productGood: 'friedFish', ingredients: { fish: 1, wheat: 1 }, yieldCount: 1, durationMs: 5000, xp: 24 },
+      { productGood: 'bakedFish', ingredients: { fish: 2, tomato: 1 }, yieldCount: 1, durationMs: 6000, xp: 32 },
+      { productGood: 'fishStew', ingredients: { fish: 2, potato: 1, water: 1 }, yieldCount: 1, durationMs: 7000, xp: 40 },
     ],
   },
 ];
@@ -626,6 +713,8 @@ const FARM_ANIMAL_SHORT_EN: Record<AnimalId, string> = {
 };
 
 function trLevelSuffix(lv: number): string {
+  const mod100 = lv % 100;
+  if (mod100 === 20 || mod100 === 50 || mod100 === 70 || mod100 === 80) return "'ye";
   const last = lv % 10;
   if (last === 2 || last === 7) return "'ye";
   if (last === 6) return "'ya";
@@ -796,28 +885,6 @@ function hitTest(r: HitRect, x: number, y: number): boolean {
 }
 
 function getPlotRect(idx: number): HitRect {
-  if (idx >= 24 && idx < 30) {
-    const sub = idx - 24;
-    const col = sub % 2;
-    const row = Math.floor(sub / 2);
-    return {
-      x: -460 + col * 134,
-      y: 458 + row * 102,
-      w: 120,
-      h: 88,
-    };
-  }
-  if (idx >= 30) {
-    const sub = idx - 30;
-    const col = sub % 2;
-    const row = Math.floor(sub / 2);
-    return {
-      x: 2270 + col * 134,
-      y: 458 + row * 102,
-      w: 120,
-      h: 88,
-    };
-  }
   const col = idx % 6;
   const row = Math.floor(idx / 6);
   return {
@@ -867,6 +934,20 @@ function createOrder(state: FunHaySaveState, seedOffset = 0): FarmOrder {
   }
   if (state.stations.mine.unlocked) {
     pool.push('silverOre', 'goldOre');
+  }
+  if (state.stations.sushiBar.unlocked) {
+    pool.push('sushiRoll');
+    if (state.level >= 2 && state.well.unlocked) pool.push('salmonSushi');
+  }
+  if (state.stations.yogurtShop.unlocked && state.animals.cow.unlocked) {
+    pool.push('plainYogurt');
+    if (state.level >= 7) pool.push('fruitYogurt');
+    if (state.level >= 18) pool.push('tropicalYogurt');
+  }
+  if (state.stations.fishery.unlocked) {
+    pool.push('friedFish');
+    if (state.level >= 3) pool.push('bakedFish');
+    if (state.level >= 4 && state.well.unlocked) pool.push('fishStew');
   }
   const item = pool[Math.floor(Math.random() * pool.length)];
   const qty = item === 'cake' ? 1 : item === 'wheat' ? 4 : 2 + Math.floor(Math.random() * 2);
@@ -921,6 +1002,10 @@ function createDefaultState(): FunHaySaveState {
       hazelnut: 0,
       peanut: 0,
       walnut: 0,
+      passionFruit: 0,
+      starFruit: 0,
+      snakeArum: 0,
+      dragonArum: 0,
       egg: 0,
       milk: 0,
       wool: 0,
@@ -943,6 +1028,14 @@ function createDefaultState(): FunHaySaveState {
       creamCake: 0,
       silverOre: 0,
       goldOre: 0,
+      sushiRoll: 0,
+      salmonSushi: 0,
+      plainYogurt: 0,
+      fruitYogurt: 0,
+      tropicalYogurt: 0,
+      friedFish: 0,
+      bakedFish: 0,
+      fishStew: 0,
     },
     plots: Array.from({ length: PLOT_COUNT }, () => ({ crop: null, plantedAt: 0, readyAt: 0 })),
     animals: {
@@ -978,6 +1071,9 @@ function createDefaultState(): FunHaySaveState {
       sweetShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       pastryShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
       mine: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      sushiBar: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      yogurtShop: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
+      fishery: { unlocked: false, activeGood: null, startedAt: 0, readyAt: 0 },
     },
     tractorUsedAtLevel: 0,
     decorations: [],
@@ -1481,6 +1577,116 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.ellipse(nx, 3, cropId === 'peanut' ? 5.5 : 4.5, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+  } else if (cropId === 'passionFruit') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -3, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [px, py] of [
+      [-11, 2],
+      [0, -1],
+      [11, 2],
+    ]) {
+      ctx.fillStyle = '#6b215f';
+      ctx.strokeStyle = '#4a044e';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(px + sway * 0.3, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'starFruit') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [sx, sy] of [
+      [-10, 1],
+      [10, 1],
+    ]) {
+      ctx.save();
+      ctx.translate(sx + sway * 0.3, sy);
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#84cc16';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const r = i % 2 === 0 ? 7.5 : 4;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cropId === 'snakeArum') {
+    for (const [ox, ang] of [
+      [-13, -0.3],
+      [13, 0.3],
+    ]) {
+      ctx.save();
+      ctx.translate(ox + sway * 0.3, 3);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(6, 4);
+      ctx.lineTo(-6, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const [bx, by] of [
+      [-3, 3],
+      [3, 3],
+      [0, -1],
+      [-2.5, -5],
+      [2.5, -5],
+      [0, -9],
+    ]) {
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(bx + sway * 0.4, by, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'dragonArum') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(-10, 4, 8, 4, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(10, 4, 8, 4, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6b0f3b';
+    ctx.strokeStyle = '#3b0764';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-6 + sway * 0.3, 5);
+    ctx.quadraticCurveTo(-12, -6, 0 + sway * 0.4, -12);
+    ctx.quadraticCurveTo(10, -5, 4 + sway * 0.3, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.moveTo(-1.5 + sway * 0.4, 2);
+    ctx.lineTo(0 + sway * 0.4, -15);
+    ctx.lineTo(1.5 + sway * 0.4, 2);
+    ctx.closePath();
+    ctx.fill();
+    for (const [bx, by] of [
+      [11, 2],
+      [14, -2],
+      [11, -5],
+    ]) {
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
   } else {
     ctx.fillStyle = '#15803d';
@@ -5040,7 +5246,7 @@ export function mountFunHayGame(
         ctx.fillStyle = '#fbcfe8';
         drawRoundedRect(ctx, cx - 22, cy + 4, 44, 18, 5);
         ctx.fill();
-      } else {
+      } else if (def.id === 'mine') {
         // Mine Cave & Rails
         ctx.fillStyle = '#64748b';
         ctx.strokeStyle = '#334155';
@@ -5064,6 +5270,95 @@ export function mountFunHayGame(
         ctx.beginPath();
         ctx.arc(cx - 28, cy - 12, 6, 0, Math.PI * 2);
         ctx.arc(cx + 26, cy - 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (def.id === 'sushiBar') {
+        // Japanese Timber Sushi Counter with Dark Teal Pagoda Roof & Red Lanterns
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 58, cy - 10, 116, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(cx - 50, cy + 16, 100, 12);
+        ctx.fillStyle = '#134e4a';
+        ctx.strokeStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, cy - 8);
+        ctx.quadraticCurveTo(cx, cy - 52, cx + 72, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        const lanSway = Math.sin(tSec * 2.8) * 2.5;
+        for (const lx of [cx - 42, cx + 42]) {
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#991b1b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(lx + lanSway, cy + 2, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx - 18, cy + 20, 36, 6);
+      } else if (def.id === 'yogurtShop') {
+        // Cream & Sky-Blue Striped Yogurt Boutique
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 56, cy - 10, 112, 56, 10);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#ffffff';
+          ctx.fillRect(cx - 62 + i * 20.6, cy - 26, 20.6, 16);
+        }
+        ctx.strokeRect(cx - 62, cy - 26, 124, 16);
+        ctx.fillStyle = '#f472b6';
+        ctx.strokeStyle = '#be185d';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 40, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        drawRoundedRect(ctx, cx - 22, cy + 6, 44, 18, 5);
+        ctx.fill();
+      } else {
+        // Seaside Fish Grill House (Balıkçı) with Brick Stove Chimney, Cooking Smoke & Sizzling Skillet
+        ctx.fillStyle = '#b45309';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(cx + 26, cy - 52, 18, 32);
+        ctx.strokeRect(cx + 26, cy - 52, 18, 32);
+        const fSmk = (tSec * 0.85) % 1;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - fSmk) * 0.75})`;
+        ctx.beginPath();
+        ctx.arc(cx + 35, cy - 58 - fSmk * 26, 6 + fSmk * 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, cx - 58, cy - 10, 116, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.moveTo(cx - 66, cy - 8);
+        ctx.lineTo(cx, cy - 46);
+        ctx.lineTo(cx + 66, cy - 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.ellipse(cx - 4, cy + 12, 20, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx + 14, cy + 12);
+        ctx.lineTo(cx + 26, cy + 4);
+        ctx.lineTo(cx + 26, cy + 20);
+        ctx.closePath();
         ctx.fill();
       }
 
