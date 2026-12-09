@@ -1092,6 +1092,11 @@ export function mountFunBallGame(
       ballX += ballVx * dt;
       ballY += ballVy * dt;
       ballAngle += (ballVx * dt) / BALL_R;
+      // When standing still on ground, smoothly settle upright so the face never stays upside-down
+      if (grounded && Math.abs(ballVx) < 18) {
+        const nearestUpright = Math.round(ballAngle / (Math.PI * 2)) * (Math.PI * 2);
+        ballAngle += (nearestUpright - ballAngle) * Math.min(1, dt * 8);
+      }
       squashY += (1 - squashY) * Math.min(1, dt * 10);
 
       if (ballX < BALL_R) {
@@ -1570,8 +1575,6 @@ export function mountFunBallGame(
       ctx.scale(2 - squashY, squashY);
 
       ctx.save();
-      ctx.rotate(ballAngle);
-
       const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
       bGrad.addColorStop(0, '#93c5fd');
       bGrad.addColorStop(0.38, '#3b82f6');
@@ -1584,13 +1587,14 @@ export function mountFunBallGame(
       ctx.fill();
       ctx.stroke();
 
+      // Glossy sunlight highlight stays on top-left of the sphere
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.beginPath();
       ctx.ellipse(-7, -9, 6, 3, -0.45, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Iconic Red Ball 4-style hero face (always upright, expressive, blinks when idle!)
+      // Iconic Red Ball 4-style hero face rotating naturally with ballAngle!
       const isFalling = !grounded && ballVy > 90;
       const blinkCycle = tSec % 3.6;
       const isBlinking = grounded && Math.abs(ballVx) < 25 && blinkCycle > 3.45;
@@ -1598,14 +1602,10 @@ export function mountFunBallGame(
       const lookY = isFalling ? 1.8 : !grounded && ballVy < -80 ? -1.4 : 0;
 
       ctx.save();
-      // Subtle heroic lean with speed & playful tilt when falling (never stuck upside-down!)
-      const lean = Math.max(-0.22, Math.min(0.22, ballVx * 0.00055));
+      ctx.rotate(ballAngle);
       if (isFalling) {
         const fallPower = Math.min(1, (ballVy - 90) / 520);
-        ctx.rotate(lean - 0.14 * facingDir * fallPower);
         ctx.transform(1 + 0.05 * fallPower, 0.12 * fallPower * facingDir, -0.08 * fallPower, 0.97, 0, 1);
-      } else {
-        ctx.rotate(lean);
       }
 
       const eyeLX = -5.2 + lookX;
