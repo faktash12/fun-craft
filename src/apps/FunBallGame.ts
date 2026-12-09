@@ -149,7 +149,7 @@ interface Particle {
   text?: string;
 }
 
-type BallSkinId = 'blue' | 'gold' | 'emerald' | 'purple' | 'fire' | 'rainbow';
+type BallSkinId = 'blue' | 'gold' | 'emerald' | 'purple' | 'fire' | 'rainbow' | 'soccer' | 'basketball' | 'dollar';
 type BallHatId = 'goldCrown' | 'diamondCrown' | 'halo' | 'partyHat' | 'ninjaBand';
 
 interface BallSkinDef {
@@ -161,6 +161,7 @@ interface BallSkinDef {
   dark: string;
   stroke: string;
   isRainbow?: boolean;
+  badgeIcon?: string;
 }
 
 interface BallHatDef {
@@ -186,6 +187,9 @@ const BALL_SKINS: BallSkinDef[] = [
   { id: 'emerald', name: 'Zümrüt Top', cost: 10, light: '#86efac', mid: '#22c55e', dark: '#15803d', stroke: '#14532d' },
   { id: 'purple', name: 'Galaksi Moru', cost: 15, light: '#d8b4fe', mid: '#a855f7', dark: '#6d28d9', stroke: '#4c1d95' },
   { id: 'fire', name: 'Ateş Topu', cost: 22, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#7c2d12' },
+  { id: 'soccer', name: 'Futbol Topu', cost: 8, light: '#ffffff', mid: '#f1f5f9', dark: '#cbd5e1', stroke: '#0f172a', badgeIcon: '⚽' },
+  { id: 'basketball', name: 'Basketbol Topu', cost: 12, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#431407', badgeIcon: '🏀' },
+  { id: 'dollar', name: 'Dolar Şekli', cost: 20, light: '#bbf7d0', mid: '#22c55e', dark: '#15803d', stroke: '#14532d', badgeIcon: '💵' },
   { id: 'rainbow', name: 'Gökkuşağı Kral', cost: 35, light: '#fde047', mid: '#38bdf8', dark: '#a855f7', stroke: '#1e1b4b', isRainbow: true },
 ];
 
@@ -887,10 +891,15 @@ export function mountFunBallGame(
       card.className = `fb-market-card${selected ? ' selected' : ''}`;
 
       const sw = document.createElement('div');
-      sw.className = 'fb-skin-dot';
-      sw.style.background = skin.isRainbow
-        ? 'linear-gradient(135deg, #ef4444, #facc15, #22c55e, #38bdf8, #a855f7)'
-        : `radial-gradient(circle at 35% 30%, ${skin.light}, ${skin.mid} 45%, ${skin.dark})`;
+      if (skin.badgeIcon) {
+        sw.className = 'fb-hat-icon';
+        sw.textContent = skin.badgeIcon;
+      } else {
+        sw.className = 'fb-skin-dot';
+        sw.style.background = skin.isRainbow
+          ? 'linear-gradient(135deg, #ef4444, #facc15, #22c55e, #38bdf8, #a855f7)'
+          : `radial-gradient(circle at 35% 30%, ${skin.light}, ${skin.mid} 45%, ${skin.dark})`;
+      }
 
       const nm = document.createElement('div');
       nm.className = 'fb-market-name';
@@ -1867,30 +1876,104 @@ export function mountFunBallGame(
 
       ctx.save();
       const activeSkin = BALL_SKINS.find((sk) => sk.id === save.selectedSkin) ?? BALL_SKINS[0];
-      const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
-      if (activeSkin.isRainbow) {
-        const hue = (tSec * 120) % 360;
-        bGrad.addColorStop(0, `hsl(${hue}, 95%, 80%)`);
-        bGrad.addColorStop(0.42, `hsl(${(hue + 50) % 360}, 90%, 55%)`);
-        bGrad.addColorStop(1, `hsl(${(hue + 120) % 360}, 85%, 38%)`);
-      } else {
-        bGrad.addColorStop(0, activeSkin.light);
-        bGrad.addColorStop(0.38, activeSkin.mid);
-        bGrad.addColorStop(1, activeSkin.dark);
-      }
-      ctx.fillStyle = bGrad;
-      ctx.strokeStyle = activeSkin.stroke;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
 
-      // Glossy sunlight highlight stays on top-left of the sphere
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.beginPath();
-      ctx.ellipse(-7, -9, 6, 3, -0.45, 0, Math.PI * 2);
-      ctx.fill();
+      if (activeSkin.id === 'dollar') {
+        // Dollar Bill shape rotating with the hero!
+        ctx.rotate(drawAngle);
+        const dw = BALL_R * 2.25;
+        const dh = BALL_R * 1.55;
+        const dGrad = ctx.createLinearGradient(-dw / 2, -dh / 2, dw / 2, dh / 2);
+        dGrad.addColorStop(0, '#bbf7d0');
+        dGrad.addColorStop(0.5, '#22c55e');
+        dGrad.addColorStop(1, '#15803d');
+        ctx.fillStyle = dGrad;
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.roundRect(-dw / 2, -dh / 2, dw, dh, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner cream dollar border & corner $ marks
+        ctx.strokeStyle = '#dcfce7';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-dw / 2 + 4, -dh / 2 + 4, dw - 8, dh - 8);
+
+        ctx.fillStyle = 'rgba(20, 83, 45, 0.35)';
+        ctx.font = '900 18px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', -dw * 0.31, 1);
+        ctx.fillText('$', dw * 0.31, 1);
+      } else {
+        const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
+        if (activeSkin.isRainbow) {
+          const hue = (tSec * 120) % 360;
+          bGrad.addColorStop(0, `hsl(${hue}, 95%, 80%)`);
+          bGrad.addColorStop(0.42, `hsl(${(hue + 50) % 360}, 90%, 55%)`);
+          bGrad.addColorStop(1, `hsl(${(hue + 120) % 360}, 85%, 38%)`);
+        } else {
+          bGrad.addColorStop(0, activeSkin.light);
+          bGrad.addColorStop(0.38, activeSkin.mid);
+          bGrad.addColorStop(1, activeSkin.dark);
+        }
+        ctx.fillStyle = bGrad;
+        ctx.strokeStyle = activeSkin.stroke;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Soccer ball pentagon patches or Basketball rib seams rotating with drawAngle!
+        if (activeSkin.id === 'soccer' || activeSkin.id === 'basketball') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, BALL_R - 1, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.rotate(drawAngle);
+          if (activeSkin.id === 'soccer') {
+            ctx.fillStyle = '#0f172a';
+            const drawPent = (px: number, py: number, pr: number) => {
+              ctx.beginPath();
+              for (let k = 0; k < 5; k++) {
+                const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+                if (k === 0) ctx.moveTo(px + Math.cos(a) * pr, py + Math.sin(a) * pr);
+                else ctx.lineTo(px + Math.cos(a) * pr, py + Math.sin(a) * pr);
+              }
+              ctx.closePath();
+              ctx.fill();
+            };
+            drawPent(0, -BALL_R * 0.85, 7);
+            drawPent(BALL_R * 0.82, -BALL_R * 0.22, 6.5);
+            drawPent(-BALL_R * 0.82, -BALL_R * 0.22, 6.5);
+            drawPent(BALL_R * 0.55, BALL_R * 0.78, 6.5);
+            drawPent(-BALL_R * 0.55, BALL_R * 0.78, 6.5);
+          } else {
+            ctx.strokeStyle = '#431407';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-BALL_R, 0);
+            ctx.lineTo(BALL_R, 0);
+            ctx.moveTo(0, -BALL_R);
+            ctx.lineTo(0, BALL_R);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(-BALL_R * 0.9, 0, BALL_R * 0.85, -0.9, 0.9);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(BALL_R * 0.9, 0, BALL_R * 0.85, Math.PI - 0.9, Math.PI + 0.9);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Glossy sunlight highlight stays on top-left of the sphere
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(-7, -9, 6, 3, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
       // Iconic Red Ball 4-style hero face rotating naturally with ballAngle!
