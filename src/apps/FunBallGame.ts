@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 interface PlatformDef {
   x: number;
   y: number;
@@ -63,13 +61,11 @@ interface BiomeTheme {
   label: string;
   skyTop: string;
   skyBottom: string;
-  fogColor: number;
-  groundTop: number;
-  groundSide: number;
-  hillColor: number;
-  treeLeaf: number;
-  waterColor: number;
-  sunColor: number;
+  hillColor: string;
+  groundTop: string;
+  groundSide: string;
+  waterTop: string;
+  waterDeep: string;
   platformKind: 'grass' | 'stone';
 }
 
@@ -100,7 +96,6 @@ interface ActiveMover extends MoverDef {
   prevX: number;
   prevY: number;
   phase: number;
-  mesh?: THREE.Mesh;
 }
 
 interface ActiveCrate {
@@ -109,12 +104,10 @@ interface ActiveCrate {
   vx: number;
   vy: number;
   size: number;
-  mesh?: THREE.Mesh;
 }
 
 interface ActiveSpring extends SpringDef {
   animT: number;
-  group?: THREE.Group;
 }
 
 interface ActiveEnemy {
@@ -135,12 +128,6 @@ interface ActiveEnemy {
   rollPhase: number;
   baseAngle: number;
   thudSquash: number;
-  group?: THREE.Group;
-  bodyMat?: THREE.MeshStandardMaterial;
-  mouthMesh?: THREE.Mesh;
-  sweatGroup?: THREE.Group;
-  hpFillMesh?: THREE.Mesh;
-  hpBarGroup?: THREE.Group;
 }
 
 interface ActiveStar {
@@ -148,10 +135,9 @@ interface ActiveStar {
   y: number;
   collected: boolean;
   bobOffset: number;
-  mesh?: THREE.Mesh;
 }
 
-interface Particle3D {
+interface Particle {
   x: number;
   y: number;
   vx: number;
@@ -161,7 +147,6 @@ interface Particle3D {
   size: number;
   color: string;
   text?: string;
-  mesh?: THREE.Mesh;
 }
 
 interface FunBallSave {
@@ -174,10 +159,6 @@ const VIEW_H = 720;
 const BALL_R = 22;
 const MAX_HEARTS = 5;
 const TOTAL_LEVELS = 100;
-const SCALE = 1 / 44;
-
-const toWx = (x: number): number => x * SCALE;
-const toWy = (y: number): number => (VIEW_H - y) * SCALE;
 
 const BIOMES: BiomeTheme[] = [
   {
@@ -185,13 +166,11 @@ const BIOMES: BiomeTheme[] = [
     label: '1. Yeşil Çayır',
     skyTop: '#0284c7',
     skyBottom: '#bae6fd',
-    fogColor: 0xa5d8f3,
-    groundTop: 0x4ade80,
-    groundSide: 0x854d0e,
-    hillColor: 0x4d7c0f,
-    treeLeaf: 0x15803d,
-    waterColor: 0x0ea5e9,
-    sunColor: 0xfef08a,
+    hillColor: '#65a30d',
+    groundTop: '#22c55e',
+    groundSide: '#854d0e',
+    waterTop: '#38bdf8',
+    waterDeep: '#0369a1',
     platformKind: 'grass',
   },
   {
@@ -199,13 +178,11 @@ const BIOMES: BiomeTheme[] = [
     label: '2. Göl Vadisi',
     skyTop: '#0e7490',
     skyBottom: '#cffafe',
-    fogColor: 0xa5f3fc,
-    groundTop: 0x22c55e,
-    groundSide: 0x713f12,
-    hillColor: 0x15803d,
-    treeLeaf: 0x166534,
-    waterColor: 0x06b6d4,
-    sunColor: 0xfde047,
+    hillColor: '#15803d',
+    groundTop: '#16a34a',
+    groundSide: '#713f12',
+    waterTop: '#22d3ee',
+    waterDeep: '#0e7490',
     platformKind: 'grass',
   },
   {
@@ -213,13 +190,11 @@ const BIOMES: BiomeTheme[] = [
     label: '3. Altın Çöl',
     skyTop: '#d97706',
     skyBottom: '#fef3c7',
-    fogColor: 0xfde68a,
-    groundTop: 0xfbbf24,
-    groundSide: 0xb45309,
-    hillColor: 0xd97706,
-    treeLeaf: 0x65a30d,
-    waterColor: 0x0284c7,
-    sunColor: 0xfffbeb,
+    hillColor: '#ca8a04',
+    groundTop: '#fbbf24',
+    groundSide: '#b45309',
+    waterTop: '#38bdf8',
+    waterDeep: '#0284c7',
     platformKind: 'stone',
   },
   {
@@ -227,13 +202,11 @@ const BIOMES: BiomeTheme[] = [
     label: '4. Karlı Dağlar',
     skyTop: '#1d4ed8',
     skyBottom: '#e0f2fe',
-    fogColor: 0xdbeafe,
-    groundTop: 0xf8fafc,
-    groundSide: 0x64748b,
-    hillColor: 0x94a3b8,
-    treeLeaf: 0x0f766e,
-    waterColor: 0x38bdf8,
-    sunColor: 0xfef9c3,
+    hillColor: '#94a3b8',
+    groundTop: '#f8fafc',
+    groundSide: '#64748b',
+    waterTop: '#7dd3fc',
+    waterDeep: '#0369a1',
     platformKind: 'stone',
   },
   {
@@ -241,13 +214,11 @@ const BIOMES: BiomeTheme[] = [
     label: '5. Gün Batımı',
     skyTop: '#9a3412',
     skyBottom: '#fed7aa',
-    fogColor: 0xfdba74,
-    groundTop: 0xea580c,
-    groundSide: 0x7c2d12,
-    hillColor: 0xb45309,
-    treeLeaf: 0x92400e,
-    waterColor: 0x0369a1,
-    sunColor: 0xfde047,
+    hillColor: '#b45309',
+    groundTop: '#f97316',
+    groundSide: '#7c2d12',
+    waterTop: '#38bdf8',
+    waterDeep: '#075985',
     platformKind: 'stone',
   },
   {
@@ -255,13 +226,11 @@ const BIOMES: BiomeTheme[] = [
     label: '6. Zümrüt Orman',
     skyTop: '#065f46',
     skyBottom: '#a7f3d0',
-    fogColor: 0x6ee7b7,
-    groundTop: 0x10b981,
-    groundSide: 0x422006,
-    hillColor: 0x047857,
-    treeLeaf: 0x064e3b,
-    waterColor: 0x0d9488,
-    sunColor: 0xd9f99d,
+    hillColor: '#047857',
+    groundTop: '#10b981',
+    groundSide: '#422006',
+    waterTop: '#2dd4bf',
+    waterDeep: '#115e59',
     platformKind: 'grass',
   },
   {
@@ -269,27 +238,23 @@ const BIOMES: BiomeTheme[] = [
     label: '7. Taş Kale',
     skyTop: '#334155',
     skyBottom: '#cbd5e1',
-    fogColor: 0x94a3b8,
-    groundTop: 0x94a3b8,
-    groundSide: 0x475569,
-    hillColor: 0x475569,
-    treeLeaf: 0x3f6212,
-    waterColor: 0x0284c7,
-    sunColor: 0xfef3c7,
+    hillColor: '#475569',
+    groundTop: '#94a3b8',
+    groundSide: '#475569',
+    waterTop: '#38bdf8',
+    waterDeep: '#0c4a6e',
     platformKind: 'stone',
   },
   {
     id: 7,
     label: '8. Lav Vadisi',
     skyTop: '#450a0a',
-    skyBottom: '#f97316',
-    fogColor: 0x9a3412,
-    groundTop: 0x57534e,
-    groundSide: 0x292524,
-    hillColor: 0x44403c,
-    treeLeaf: 0x7c2d12,
-    waterColor: 0xf97316,
-    sunColor: 0xfdba74,
+    skyBottom: '#fb923c',
+    hillColor: '#57534e',
+    groundTop: '#78716c',
+    groundSide: '#292524',
+    waterTop: '#fb923c',
+    waterDeep: '#c2410c',
     platformKind: 'stone',
   },
   {
@@ -297,13 +262,11 @@ const BIOMES: BiomeTheme[] = [
     label: '9. Bulut Adaları',
     skyTop: '#0369a1',
     skyBottom: '#f0f9ff',
-    fogColor: 0xe0f2fe,
-    groundTop: 0x38bdf8,
-    groundSide: 0x1e40af,
-    hillColor: 0x7dd3fc,
-    treeLeaf: 0x22c55e,
-    waterColor: 0x0ea5e9,
-    sunColor: 0xfef08a,
+    hillColor: '#7dd3fc',
+    groundTop: '#38bdf8',
+    groundSide: '#1e40af',
+    waterTop: '#67e8f9',
+    waterDeep: '#0284c7',
     platformKind: 'grass',
   },
   {
@@ -311,13 +274,11 @@ const BIOMES: BiomeTheme[] = [
     label: '10. Kraliyet Kalesi',
     skyTop: '#312e81',
     skyBottom: '#fbcfe8',
-    fogColor: 0x818cf8,
-    groundTop: 0xa855f7,
-    groundSide: 0x3b0764,
-    hillColor: 0x6b21a8,
-    treeLeaf: 0x4c1d95,
-    waterColor: 0x6366f1,
-    sunColor: 0xfde047,
+    hillColor: '#7e22ce',
+    groundTop: '#a855f7',
+    groundSide: '#3b0764',
+    waterTop: '#818cf8',
+    waterDeep: '#3730a3',
     platformKind: 'stone',
   },
 ];
@@ -340,7 +301,7 @@ function buildAll100Levels(): LevelDef[] {
     const biomeIndex = Math.min(BIOMES.length - 1, Math.floor((id - 1) / 10));
     const biome = BIOMES[biomeIndex];
     const isBossLevel = id % 5 === 0;
-    const tier = Math.floor((id - 1) / 10); // 0..9
+    const tier = Math.floor((id - 1) / 10);
     const rng = mulberry32(id * 9157 + 1337);
 
     const platforms: PlatformDef[] = [];
@@ -352,7 +313,6 @@ function buildAll100Levels(): LevelDef[] {
     const enemies: EnemyDef[] = [];
     const stars: StarDef[] = [];
 
-    // Start platform
     let curX = 0;
     let curY = 545;
     const startW = 460;
@@ -389,7 +349,6 @@ function buildAll100Levels(): LevelDef[] {
       curX += gap;
       const deltaY = Math.floor((rng() - 0.5) * 140);
       const nextY = Math.max(390, Math.min(555, curY + deltaY));
-      // If stepping up higher than 95px, guarantee a spring on the previous platform
       if (curY - nextY > 92 && platforms.length > 0) {
         const prev = platforms[platforms.length - 1];
         if (prev.w >= 140) {
@@ -401,7 +360,6 @@ function buildAll100Levels(): LevelDef[] {
       const pw = 300 + Math.floor(rng() * 210);
       platforms.push({ x: curX, y: curY, w: pw, h: 745 - curY, kind: biome.platformKind });
 
-      // Optional elevated wooden bridge above this segment (great for Down drop-through!)
       if (rng() < 0.45 && pw >= 340) {
         const bx = curX + 85;
         const bw = 150;
@@ -414,13 +372,11 @@ function buildAll100Levels(): LevelDef[] {
         stars.push({ x: curX + pw * 0.5, y: curY - 100 });
       }
 
-      // Checkpoint on middle segment
       if (s === midIndex) {
         checkpointX = curX + 68;
         checkpointY = curY;
       }
 
-      // Add spikes or enemy safely (not right on top of checkpoint)
       const safeStart = s === midIndex ? curX + 135 : curX + 40;
       const safeSpan = curX + pw - 45 - safeStart;
       if (safeSpan >= 140) {
@@ -442,7 +398,6 @@ function buildAll100Levels(): LevelDef[] {
       curX += pw;
     }
 
-    // Final goal / boss arena
     const finalGap = 80;
     waters.push({ x: curX, y: 590, w: finalGap });
     curX += finalGap;
@@ -474,7 +429,6 @@ function buildAll100Levels(): LevelDef[] {
       });
     }
 
-    // Ensure exactly 3 stars per level
     while (stars.length < 3) {
       stars.push({
         x: curX + 120 + stars.length * 95,
@@ -562,76 +516,10 @@ function computeSquareTilt(p: number): number {
   return 0.52 + (1 - Math.pow(1 - v, 2.2)) * 0.48;
 }
 
-function makeProceduralTexture(kind: 'grass' | 'dirt' | 'stone' | 'wood'): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const g = c.getContext('2d')!;
-
-  if (kind === 'grass') {
-    g.fillStyle = '#4ade80';
-    g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 240; i++) {
-      g.fillStyle = i % 3 === 0 ? '#22c55e' : i % 3 === 1 ? '#86efac' : '#16a34a';
-      g.fillRect((i * 37) % 128, (i * 53) % 128, 4, 8);
-    }
-  } else if (kind === 'dirt') {
-    g.fillStyle = '#92400e';
-    g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 180; i++) {
-      g.fillStyle = i % 2 === 0 ? '#78350f' : '#b45309';
-      g.fillRect((i * 29) % 128, (i * 47) % 128, 8, 6);
-    }
-  } else if (kind === 'stone') {
-    g.fillStyle = '#64748b';
-    g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = '#334155';
-    g.lineWidth = 3;
-    for (let row = 0; row < 4; row++) {
-      const y = row * 32;
-      g.strokeRect(0, y, 128, 32);
-      const off = row % 2 === 0 ? 0 : 32;
-      for (let col = 0; col < 3; col++) {
-        g.beginPath();
-        g.moveTo(off + col * 64, y);
-        g.lineTo(off + col * 64, y + 32);
-        g.stroke();
-      }
-    }
-    for (let i = 0; i < 90; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
-      g.fillRect((i * 43) % 128, (i * 19) % 128, 6, 4);
-    }
-  } else {
-    g.fillStyle = '#b45309';
-    g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = '#78350f';
-    g.lineWidth = 3;
-    for (let y = 0; y < 128; y += 32) {
-      g.strokeRect(0, y, 128, 32);
-    }
-    g.strokeStyle = '#fef3c7';
-    g.globalAlpha = 0.16;
-    for (let i = 0; i < 40; i++) {
-      g.beginPath();
-      g.moveTo(0, (i * 17) % 128);
-      g.lineTo(128, ((i * 17) % 128) + 6);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 /**
- * Mounts the realistic 3D Three.js Fun-Ball adventure with 100 levels,
- * royal-blue crowned hero ball, clumsy corner-rolling square villains,
- * bottom-left Can Barı, Down fast-drop, and D-Pad touch controls.
+ * Mounts the 2D Red Ball-style Fun-Ball platformer with 100 levels,
+ * royal-blue crowned hero ball (with funny crooked/falling jump face & zero jump effects),
+ * clumsy corner-rolling square villains, bottom-left Can Barı, Down fast-drop, and D-Pad.
  */
 export function mountFunBallGame(
   container: HTMLElement,
@@ -642,19 +530,9 @@ export function mountFunBallGame(
   const stage = document.createElement('div');
   stage.className = 'fb-stage';
 
-  // WebGL 3D Renderer
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.domElement.className = 'fb-canvas';
-
-  // Lightweight transparent 2D overlay canvas for crisp floating text popups (-1 ❤️, ⭐ +1, EZİLDİ!)
-  const fxCanvas = document.createElement('canvas');
-  fxCanvas.className = 'fb-fx-canvas';
-  const fxCtx = fxCanvas.getContext('2d')!;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'fb-canvas';
+  const ctx = canvas.getContext('2d')!;
 
   // Top-left HUD
   const hud = document.createElement('div');
@@ -735,10 +613,10 @@ export function mountFunBallGame(
   const titleWrap = document.createElement('div');
   const titleH1 = document.createElement('h1');
   titleH1.className = 'fb-title';
-  titleH1.textContent = 'FUN-BALL 3D';
+  titleH1.textContent = 'FUN-BALL';
   const titleSub = document.createElement('div');
   titleSub.className = 'fb-subtitle';
-  titleSub.textContent = 'Mavi Kral Topu · Gerçekçi 3D Dünya · 100 Bölüm!';
+  titleSub.textContent = 'Mavi Kral Topu · 100 Bölüm · Zıpla ve Kara Kareleri Ez!';
   titleWrap.append(titleH1, titleSub);
   heroRow.append(heroLogo, titleWrap);
 
@@ -779,136 +657,8 @@ export function mountFunBallGame(
   endCard.append(endTitle, endSub, endBtnRow);
   endOverlay.appendChild(endCard);
 
-  stage.append(renderer.domElement, fxCanvas, hud, hudHealthBox, touchBar, startOverlay, endOverlay);
+  stage.append(canvas, hud, hudHealthBox, touchBar, startOverlay, endOverlay);
   container.appendChild(stage);
-
-  // Three.js Scene, Camera & Lights
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.5, 220);
-
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.95);
-  scene.add(hemiLight);
-
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
-  sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 70;
-  sunLight.shadow.camera.left = -22;
-  sunLight.shadow.camera.right = 22;
-  sunLight.shadow.camera.top = 18;
-  sunLight.shadow.camera.bottom = -18;
-  scene.add(sunLight);
-  scene.add(sunLight.target);
-
-  // Shared procedural textures
-  const texGrass = makeProceduralTexture('grass');
-  const texDirt = makeProceduralTexture('dirt');
-  const texStone = makeProceduralTexture('stone');
-  const texWood = makeProceduralTexture('wood');
-
-  // Dynamic level container in 3D scene
-  let levelRoot = new THREE.Group();
-  scene.add(levelRoot);
-
-  // Build Hero: 3D Royal-Blue King Ball + 3D Golden Crown
-  const heroRoot = new THREE.Group();
-  const heroRollGroup = new THREE.Group();
-  const ballR3 = BALL_R * SCALE;
-
-  const ballSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(ballR3, 32, 24),
-    new THREE.MeshStandardMaterial({
-      color: 0x2563eb,
-      roughness: 0.2,
-      metalness: 0.14,
-      emissive: 0x1d4ed8,
-      emissiveIntensity: 0.12,
-    }),
-  );
-  ballSphere.castShadow = true;
-  ballSphere.receiveShadow = true;
-  heroRollGroup.add(ballSphere);
-
-  // 3D Eyes & Smile on front of rolling ball
-  const eyeWhiteGeo = new THREE.SphereGeometry(ballR3 * 0.21, 12, 10);
-  const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
-  const pupilGeo = new THREE.SphereGeometry(ballR3 * 0.11, 10, 8);
-  const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
-
-  const eyeL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
-  eyeL.position.set(-ballR3 * 0.24, ballR3 * 0.14, ballR3 * 0.88);
-  const eyeR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
-  eyeR.position.set(ballR3 * 0.24, ballR3 * 0.14, ballR3 * 0.88);
-  const pupilL = new THREE.Mesh(pupilGeo, pupilMat);
-  pupilL.position.set(-ballR3 * 0.21, ballR3 * 0.14, ballR3 * 1.03);
-  const pupilR = new THREE.Mesh(pupilGeo, pupilMat);
-  pupilR.position.set(ballR3 * 0.27, ballR3 * 0.14, ballR3 * 1.03);
-
-  const smileMesh = new THREE.Mesh(
-    new THREE.TorusGeometry(ballR3 * 0.26, ballR3 * 0.055, 8, 18, Math.PI),
-    new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.4 }),
-  );
-  smileMesh.position.set(0, -ballR3 * 0.08, ballR3 * 0.92);
-  smileMesh.rotation.z = Math.PI;
-  heroRollGroup.add(eyeL, eyeR, pupilL, pupilR, smileMesh);
-  heroRoot.add(heroRollGroup);
-
-  // 3D Upright Golden Royal Crown perched on top of the ball
-  const crownGroup = new THREE.Group();
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    roughness: 0.24,
-    metalness: 0.72,
-    emissive: 0xa16207,
-    emissiveIntensity: 0.16,
-  });
-  const crownBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(ballR3 * 0.62, ballR3 * 0.54, ballR3 * 0.34, 16),
-    goldMat,
-  );
-  crownBand.castShadow = true;
-  crownGroup.add(crownBand);
-
-  const spikeGeo = new THREE.ConeGeometry(ballR3 * 0.2, ballR3 * 0.48, 8);
-  const pearlGeo = new THREE.SphereGeometry(ballR3 * 0.095, 10, 8);
-  for (const [sx, sy, sz, hScale] of [
-    [-ballR3 * 0.42, ballR3 * 0.34, 0, 0.9],
-    [0, ballR3 * 0.42, ballR3 * 0.14, 1.15],
-    [ballR3 * 0.42, ballR3 * 0.34, 0, 0.9],
-    [0, ballR3 * 0.34, -ballR3 * 0.36, 0.9],
-  ] as [number, number, number, number][]) {
-    const spike = new THREE.Mesh(spikeGeo, goldMat);
-    spike.scale.y = hScale;
-    spike.position.set(sx, sy, sz);
-    spike.castShadow = true;
-    crownGroup.add(spike);
-
-    const pearl = new THREE.Mesh(pearlGeo, goldMat);
-    pearl.position.set(sx, sy + ballR3 * 0.24 * hScale, sz);
-    crownGroup.add(pearl);
-  }
-  const rubyMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(ballR3 * 0.11, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.15, metalness: 0.2, emissive: 0x991b1b, emissiveIntensity: 0.3 }),
-  );
-  rubyMesh.position.set(0, 0, ballR3 * 0.58);
-  const cyanMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.15, metalness: 0.2 });
-  const gemL = new THREE.Mesh(new THREE.SphereGeometry(ballR3 * 0.085, 8, 8), cyanMat);
-  gemL.position.set(-ballR3 * 0.36, 0, ballR3 * 0.46);
-  const gemR = new THREE.Mesh(new THREE.SphereGeometry(ballR3 * 0.085, 8, 8), cyanMat);
-  gemR.position.set(ballR3 * 0.36, 0, ballR3 * 0.46);
-  crownGroup.add(rubyMesh, gemL, gemR);
-  crownGroup.position.set(0, ballR3 * 1.02, 0);
-  heroRoot.add(crownGroup);
-  scene.add(heroRoot);
-
-  // Dynamic 3D scene references rebuilt on each level start
-  let cloudMeshes: THREE.Group[] = [];
-  let waterMeshes: THREE.Mesh[] = [];
-  let checkpointFlagMat: THREE.MeshStandardMaterial | null = null;
-  let goalFlagMat: THREE.MeshStandardMaterial | null = null;
-  let sunMesh: THREE.Mesh | null = null;
 
   let screenW = 1000;
   let screenH = 700;
@@ -920,11 +670,8 @@ export function mountFunBallGame(
     dpr = Math.min(2, window.devicePixelRatio || 1);
     screenW = rect.width;
     screenH = rect.height;
-    renderer.setSize(screenW, screenH, false);
-    camera.aspect = screenW / Math.max(1, screenH);
-    camera.updateProjectionMatrix();
-    fxCanvas.width = Math.round(screenW * dpr);
-    fxCanvas.height = Math.round(screenH * dpr);
+    canvas.width = Math.round(screenW * dpr);
+    canvas.height = Math.round(screenH * dpr);
   };
   resize();
   window.addEventListener('resize', resize);
@@ -957,7 +704,7 @@ export function mountFunBallGame(
   let springs: ActiveSpring[] = [];
   let enemies: ActiveEnemy[] = [];
   let stars: ActiveStar[] = [];
-  const particles: Particle3D[] = [];
+  const particles: Particle[] = [];
 
   const keys = new Set<string>();
   let holdLeft = false;
@@ -965,367 +712,33 @@ export function mountFunBallGame(
   let holdJump = false;
   let holdDown = false;
 
-  const disposeGroup = (grp: THREE.Object3D) => {
-    grp.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const m = obj as THREE.Mesh;
-        m.geometry?.dispose();
-        if (Array.isArray(m.material)) {
-          m.material.forEach((mat) => mat.dispose());
-        } else if (m.material) {
-          m.material.dispose();
-        }
-      }
-    });
-  };
-
   const spawnBurst = (x: number, y: number, color: string, count: number, text?: string) => {
-    const pGeo = new THREE.SphereGeometry(0.11, 6, 6);
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / Math.max(1, count) + Math.random() * 0.4;
-      const spd = 75 + Math.random() * 145;
-      const mesh = new THREE.Mesh(
-        pGeo.clone(),
-        new THREE.MeshBasicMaterial({ color }),
-      );
-      mesh.position.set(toWx(x), toWy(y), 0.35);
-      levelRoot.add(mesh);
+      const spd = 70 + Math.random() * 140;
       particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 45,
-        life: 0.55 + Math.random() * 0.32,
-        maxLife: 0.87,
+        vy: Math.sin(ang) * spd - 40,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
         size: 4 + Math.random() * 4,
         color,
-        mesh,
       });
     }
-    pGeo.dispose();
     if (text) {
       particles.push({
         x,
-        y: y - 16,
+        y: y - 14,
         vx: 0,
-        vy: -56,
-        life: 1.05,
-        maxLife: 1.05,
-        size: 19,
+        vy: -55,
+        life: 1.0,
+        maxLife: 1.0,
+        size: 18,
         color,
         text,
       });
-    }
-  };
-
-  const buildLevelScene3D = (lv: LevelDef) => {
-    scene.remove(levelRoot);
-    disposeGroup(levelRoot);
-    levelRoot = new THREE.Group();
-    scene.add(levelRoot);
-
-    cloudMeshes = [];
-    waterMeshes = [];
-    checkpointFlagMat = null;
-    goalFlagMat = null;
-
-    const biome = BIOMES[lv.biomeIndex] ?? BIOMES[0];
-    scene.background = new THREE.Color(biome.skyBottom);
-    scene.fog = new THREE.Fog(biome.fogColor, 26, 115);
-    stage.style.background = `linear-gradient(180deg, ${biome.skyTop}, ${biome.skyBottom})`;
-    hemiLight.color.set(biome.skyBottom);
-    hemiLight.groundColor.set(biome.groundSide);
-
-    // 3D Glowing Sun
-    sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(3.2, 20, 16),
-      new THREE.MeshBasicMaterial({ color: biome.sunColor }),
-    );
-    sunMesh.position.set(16, 22, -45);
-    levelRoot.add(sunMesh);
-
-    const worldW3 = lv.worldWidth * SCALE;
-
-    // 3D Realistic Rolling Mountains & Hills in background
-    const hillMatFar = new THREE.MeshStandardMaterial({ color: biome.hillColor, roughness: 0.92 });
-    const hillMatNear = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(biome.hillColor).multiplyScalar(1.18),
-      roughness: 0.88,
-    });
-    for (let hx = -10; hx <= worldW3 + 18; hx += 11) {
-      const hRadius = 6.5 + ((Math.abs(Math.sin(hx * 0.7)) * 4.5));
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(hRadius, hRadius * 1.45, 7), hillMatFar);
-      cone.position.set(hx, hRadius * 0.45 - 2, -26 - (hx % 7));
-      levelRoot.add(cone);
-
-      const mound = new THREE.Mesh(new THREE.SphereGeometry(5.2, 14, 10), hillMatNear);
-      mound.scale.set(1.6, 0.75, 0.9);
-      mound.position.set(hx + 5, 0.5, -13);
-      levelRoot.add(mound);
-    }
-
-    // 3D Pine / Biome Trees lining the background valley
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: biome.treeLeaf, roughness: 0.82 });
-    for (let tx = 2; tx <= worldW3; tx += 5.5) {
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.5, 7), trunkMat);
-      trunk.position.y = 0.75;
-      const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 8), leafMat);
-      foliage1.position.y = 2.2;
-      const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.7, 8), leafMat);
-      foliage2.position.y = 3.2;
-      tree.add(trunk, foliage1, foliage2);
-      const zOff = -3.8 - ((tx * 1.7) % 5.5);
-      const scaleT = 0.85 + ((tx * 0.37) % 0.6);
-      tree.scale.setScalar(scaleT);
-      tree.position.set(tx, 3.2, zOff);
-      levelRoot.add(tree);
-    }
-
-    // 3D Volumetric Fluffy Clouds
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
-    for (let cx = -4; cx <= worldW3 + 12; cx += 9.5) {
-      const cGrp = new THREE.Group();
-      for (const [ox, oy, oz, rr] of [
-        [0, 0, 0, 1.35],
-        [-1.1, -0.2, 0.1, 1.0],
-        [1.15, -0.15, -0.1, 1.05],
-        [0.35, 0.55, 0, 0.95],
-      ] as [number, number, number, number][]) {
-        const puff = new THREE.Mesh(new THREE.SphereGeometry(rr, 10, 8), cloudMat);
-        puff.position.set(ox, oy, oz);
-        cGrp.add(puff);
-      }
-      cGrp.position.set(cx, 13.5 + ((cx * 1.3) % 4.5), -14 - ((cx * 2.1) % 8));
-      levelRoot.add(cGrp);
-      cloudMeshes.push(cGrp);
-    }
-
-    // 3D Platforms & Bridges
-    for (const p of lv.platforms) {
-      const w3 = p.w * SCALE;
-      const h3 = p.h * SCALE;
-      const cx3 = toWx(p.x + p.w / 2);
-      const cy3 = toWy(p.y + p.h / 2);
-
-      if (p.kind === 'bridge') {
-        const mat = new THREE.MeshStandardMaterial({ map: texWood, roughness: 0.78 });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w3, h3, 2.2), mat);
-        mesh.position.set(cx3, cy3, 0);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        levelRoot.add(mesh);
-      } else {
-        const isStone = p.kind === 'stone';
-        const bodyTex = isStone ? texStone : texDirt;
-        const bodyMat = new THREE.MeshStandardMaterial({
-          map: bodyTex,
-          color: isStone ? biome.groundSide : 0xffffff,
-          roughness: 0.88,
-        });
-        const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(w3, h3, 3.2), bodyMat);
-        bodyMesh.position.set(cx3, cy3, 0);
-        bodyMesh.receiveShadow = true;
-        bodyMesh.castShadow = true;
-        levelRoot.add(bodyMesh);
-
-        // Lush 3D Top Cap (grass / snow / sand / stone cap)
-        const capH = 0.36;
-        const capMat = new THREE.MeshStandardMaterial({
-          map: isStone ? texStone : texGrass,
-          color: biome.groundTop,
-          roughness: 0.72,
-        });
-        const capMesh = new THREE.Mesh(new THREE.BoxGeometry(w3 + 0.08, capH, 3.32), capMat);
-        capMesh.position.set(cx3, toWy(p.y) - capH * 0.4, 0);
-        capMesh.receiveShadow = true;
-        levelRoot.add(capMesh);
-      }
-    }
-
-    // 3D Shimmering Water / Lava Pools
-    for (const w of lv.waters) {
-      const w3 = w.w * SCALE;
-      const waterMat = new THREE.MeshStandardMaterial({
-        color: biome.waterColor,
-        roughness: 0.14,
-        metalness: 0.18,
-        transparent: true,
-        opacity: 0.82,
-        emissive: lv.biomeIndex === 7 ? 0xea580c : 0x0369a1,
-        emissiveIntensity: lv.biomeIndex === 7 ? 0.55 : 0.15,
-      });
-      const wm = new THREE.Mesh(new THREE.BoxGeometry(w3, 3.2, 3.6), waterMat);
-      wm.position.set(toWx(w.x + w.w / 2), toWy(w.y + 70), 0);
-      levelRoot.add(wm);
-      waterMeshes.push(wm);
-    }
-
-    // 3D Moving Platforms
-    const moverMat = new THREE.MeshStandardMaterial({ map: texWood, color: 0xf59e0b, roughness: 0.65 });
-    for (const m of movers) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(m.w * SCALE, m.h * SCALE, 2.3), moverMat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.position.set(toWx(m.x + m.w / 2), toWy(m.y + m.h / 2), 0);
-      levelRoot.add(mesh);
-      m.mesh = mesh;
-    }
-
-    // 3D Pushable Wooden Crates
-    const crateMat = new THREE.MeshStandardMaterial({ map: texWood, roughness: 0.75 });
-    for (const c of crates) {
-      const s3 = c.size * SCALE;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(s3, s3, s3), crateMat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.position.set(toWx(c.x + c.size / 2), toWy(c.y + c.size / 2), 0);
-      levelRoot.add(mesh);
-      c.mesh = mesh;
-    }
-
-    // 3D Coiled Springs
-    const springBaseMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
-    const springTopMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.25 });
-    for (const sp of springs) {
-      const grp = new THREE.Group();
-      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.45, 10), springBaseMat);
-      coil.position.y = 0.22;
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(sp.w * SCALE, 0.22, 1.5), springTopMat);
-      pad.position.y = 0.48;
-      pad.castShadow = true;
-      grp.add(coil, pad);
-      grp.position.set(toWx(sp.x + sp.w / 2), toWy(sp.y), 0);
-      levelRoot.add(grp);
-      sp.group = grp;
-    }
-
-    // 3D Metallic Spikes
-    const spikeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.22 });
-    for (const sk of lv.spikes) {
-      const count = Math.max(2, Math.floor(sk.w / 20));
-      const step = sk.w / count;
-      for (let i = 0; i < count; i++) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 6), spikeMat);
-        cone.position.set(toWx(sk.x + step * (i + 0.5)), toWy(sk.y - 14), 0);
-        cone.castShadow = true;
-        levelRoot.add(cone);
-      }
-    }
-
-    // 3D Checkpoint Flag
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.3 });
-    const cpPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), poleMat);
-    cpPole.position.set(toWx(lv.checkpointX), toWy(lv.checkpointY) + 1.1, -0.4);
-    checkpointFlagMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4 });
-    const cpFlag = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.08), checkpointFlagMat);
-    cpFlag.position.set(toWx(lv.checkpointX) + 0.48, toWy(lv.checkpointY) + 1.85, -0.4);
-    levelRoot.add(cpPole, cpFlag);
-
-    // 3D Goal Flag
-    const gPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 10), poleMat);
-    gPole.position.set(toWx(lv.goalX), toWy(lv.goalY) + 1.4, -0.35);
-    goalFlagMat = new THREE.MeshStandardMaterial({
-      color: 0x22c55e,
-      emissive: 0x15803d,
-      emissiveIntensity: 0.25,
-      roughness: 0.35,
-    });
-    const gFlag = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.72, 0.1), goalFlagMat);
-    gFlag.position.set(toWx(lv.goalX) + 0.62, toWy(lv.goalY) + 2.35, -0.35);
-    levelRoot.add(gPole, gFlag);
-
-    // 3D Spinning Golden Stars
-    const starMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      metalness: 0.65,
-      roughness: 0.2,
-      emissive: 0xca8a04,
-      emissiveIntensity: 0.35,
-    });
-    for (const st of stars) {
-      const starMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), starMat);
-      starMesh.position.set(toWx(st.x), toWy(st.y), 0);
-      starMesh.castShadow = true;
-      levelRoot.add(starMesh);
-      st.mesh = starMesh;
-    }
-
-    // 3D Clumsy Rolling Black Square Villains & Boss
-    for (const en of enemies) {
-      const s3 = en.size * SCALE;
-      const enGroup = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.45,
-        metalness: 0.18,
-      });
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(s3, s3, s3), bodyMat);
-      cube.castShadow = true;
-      cube.receiveShadow = true;
-      enGroup.add(cube);
-
-      // Angry white eyebrows + glowing red eyes on front face
-      const browMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-      const browL = new THREE.Mesh(new THREE.BoxGeometry(s3 * 0.32, s3 * 0.08, 0.08), browMat);
-      browL.position.set(-s3 * 0.18, s3 * 0.18, s3 * 0.51);
-      browL.rotation.z = -0.32;
-      const browR = new THREE.Mesh(new THREE.BoxGeometry(s3 * 0.32, s3 * 0.08, 0.08), browMat);
-      browR.position.set(s3 * 0.18, s3 * 0.18, s3 * 0.51);
-      browR.rotation.z = 0.32;
-
-      const redEyeMat = new THREE.MeshStandardMaterial({
-        color: 0xef4444,
-        emissive: 0xdc2626,
-        emissiveIntensity: 0.65,
-      });
-      const eL = new THREE.Mesh(new THREE.SphereGeometry(s3 * 0.095, 10, 8), redEyeMat);
-      eL.position.set(-s3 * 0.18, s3 * 0.02, s3 * 0.51);
-      const eR = new THREE.Mesh(new THREE.SphereGeometry(s3 * 0.095, 10, 8), redEyeMat);
-      eR.position.set(s3 * 0.18, s3 * 0.02, s3 * 0.51);
-
-      const mouthMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(s3 * 0.38, s3 * 0.07, 0.07),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
-      );
-      mouthMesh.position.set(0, -s3 * 0.19, s3 * 0.51);
-      mouthMesh.visible = false;
-
-      enGroup.add(browL, browR, eL, eR, mouthMesh);
-      levelRoot.add(enGroup);
-
-      // 3D Cartoon Sweat Droplets (upright, separate from rotation)
-      const sweatGrp = new THREE.Group();
-      const swMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.15, emissive: 0x0284c7, emissiveIntensity: 0.2 });
-      const d1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), swMat);
-      const d2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), swMat);
-      d2.position.set(-0.22, -0.14, 0);
-      sweatGrp.add(d1, d2);
-      sweatGrp.visible = false;
-      levelRoot.add(sweatGrp);
-
-      en.group = enGroup;
-      en.bodyMat = bodyMat;
-      en.mouthMesh = mouthMesh;
-      en.sweatGroup = sweatGrp;
-
-      if (en.isBoss) {
-        const hpBarGrp = new THREE.Group();
-        const bg = new THREE.Mesh(
-          new THREE.PlaneGeometry(s3 * 1.1, 0.24),
-          new THREE.MeshBasicMaterial({ color: 0x0f172a }),
-        );
-        const fill = new THREE.Mesh(
-          new THREE.PlaneGeometry(s3 * 1.04, 0.16),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
-        );
-        fill.position.z = 0.02;
-        hpBarGrp.add(bg, fill);
-        levelRoot.add(hpBarGrp);
-        en.hpBarGroup = hpBarGrp;
-        en.hpFillMesh = fill;
-      }
     }
   };
 
@@ -1451,8 +864,6 @@ export function mountFunBallGame(
     }));
     particles.length = 0;
 
-    buildLevelScene3D(currentLevel);
-
     mode = 'playing';
     playNote(523.25, 0.16);
     syncHud();
@@ -1511,10 +922,8 @@ export function mountFunBallGame(
     if (mode !== 'playing') return;
     if (!grounded) {
       ballVy = Math.max(ballVy, 940);
-      squashY = 1.25;
       playNote(260, 0.06);
     } else {
-      // Allow dropping cleanly through thin wooden bridges!
       dropThroughUntil = now + 260;
       ballVy = Math.max(ballVy, 260);
     }
@@ -1608,7 +1017,6 @@ export function mountFunBallGame(
       ballX += nx * overlap;
       ballY += ny * overlap;
       if (ny < -0.55 && ballVy >= 0) {
-        if (ballVy > 220) squashY = 0.76;
         ballVy = 0;
         grounded = true;
         coyoteTimer = 0.12;
@@ -1626,12 +1034,8 @@ export function mountFunBallGame(
     }
   };
 
-  // Build initial background preview scene for Level 1 while on menu
-  buildLevelScene3D(LEVELS[0]);
-
   let rafId = 0;
   let lastTs = performance.now();
-  const projVec = new THREE.Vector3();
 
   const loop = (ts: number) => {
     const dt = Math.min(0.035, (ts - lastTs) / 1000);
@@ -1640,7 +1044,6 @@ export function mountFunBallGame(
     const now = Date.now();
 
     if (mode === 'playing') {
-      // Update movers first
       for (const m of movers) {
         m.prevX = m.x;
         m.prevY = m.y;
@@ -1654,7 +1057,6 @@ export function mountFunBallGame(
         ballY += standingMover.y - standingMover.prevY;
       }
 
-      // Horizontal rolling input
       const moveLeft = keys.has('ArrowLeft') || keys.has('KeyA') || holdLeft;
       const moveRight = keys.has('ArrowRight') || keys.has('KeyD') || holdRight;
       const pressDown = keys.has('ArrowDown') || keys.has('KeyS') || holdDown;
@@ -1669,7 +1071,7 @@ export function mountFunBallGame(
       }
       ballVx = Math.max(-360, Math.min(360, ballVx));
 
-      // Gravity, jump, & Down fast-drop
+      // Jump (NO jump particle effects!)
       if (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space') || holdJump) {
         if (grounded) jumpBuffer = 0.12;
       }
@@ -1677,7 +1079,6 @@ export function mountFunBallGame(
       jumpBuffer = Math.max(0, jumpBuffer - dt);
       if (jumpBuffer > 0 && coyoteTimer > 0) {
         ballVy = -620;
-        squashY = 1.24;
         grounded = false;
         standingMover = null;
         coyoteTimer = 0;
@@ -1693,7 +1094,7 @@ export function mountFunBallGame(
       ballX += ballVx * dt;
       ballY += ballVy * dt;
       ballAngle += (ballVx * dt) / BALL_R;
-      squashY += (1 - squashY) * Math.min(1, dt * 14);
+      squashY = 1;
 
       if (ballX < BALL_R) {
         ballX = BALL_R;
@@ -1739,7 +1140,7 @@ export function mountFunBallGame(
         }
       }
 
-      // Platform & mover collision (bridge allows Down drop-through!)
+      // Platform & mover collision (bridges allow Down drop-through)
       grounded = false;
       standingMover = null;
       for (const p of currentLevel.platforms) {
@@ -1750,7 +1151,7 @@ export function mountFunBallGame(
         resolveSolidRect(m.x, m.y, m.w, m.h, m);
       }
 
-      // Springs
+      // Springs (NO particle burst when bouncing!)
       for (const sp of springs) {
         if (sp.animT > 0) sp.animT = Math.max(0, sp.animT - dt * 4);
         if (
@@ -1762,10 +1163,8 @@ export function mountFunBallGame(
         ) {
           ballVy = -sp.power;
           sp.animT = 1;
-          squashY = 1.3;
           grounded = false;
           playNote(659.25, 0.14);
-          spawnBurst(sp.x + sp.w / 2, sp.y - 14, '#facc15', 8);
         }
       }
 
@@ -1774,16 +1173,14 @@ export function mountFunBallGame(
         checkpointActive = true;
         respawnX = currentLevel.checkpointX;
         respawnY = currentLevel.checkpointY - 46;
-        if (checkpointFlagMat) checkpointFlagMat.color.setHex(0x22c55e);
         playNote(587.33, 0.18);
-        spawnBurst(currentLevel.checkpointX, currentLevel.checkpointY - 45, '#4ade80', 12, 'Kayıt Noktası!');
+        spawnBurst(currentLevel.checkpointX, currentLevel.checkpointY - 45, '#4ade80', 10, 'Kayıt Noktası!');
       }
 
       // Stars
       for (const st of stars) {
         if (!st.collected && Math.hypot(ballX - st.x, ballY - st.y) < BALL_R + 20) {
           st.collected = true;
-          if (st.mesh) st.mesh.visible = false;
           collectedStars += 1;
           playNote(880, 0.12);
           spawnBurst(st.x, st.y, '#facc15', 10, '⭐ +1');
@@ -1845,15 +1242,11 @@ export function mountFunBallGame(
           if (ballVy > 0 && ballY < cy + 6) {
             en.hp -= 1;
             en.flashUntil = now + 130;
-            ballVy = -510;
-            squashY = 1.22;
+            ballVy = -500;
             playNote(587.33, 0.12);
             if (en.hp <= 0) {
               en.alive = false;
-              if (en.group) en.group.visible = false;
-              if (en.sweatGroup) en.sweatGroup.visible = false;
-              if (en.hpBarGroup) en.hpBarGroup.visible = false;
-              spawnBurst(cx, cy, '#1e293b', 14, en.isBoss ? 'PATRON YENİLDİ!' : 'EZİLDİ!');
+              spawnBurst(cx, cy, '#1e293b', 16, en.isBoss ? 'PATRON YENİLDİ!' : 'EZİLDİ!');
             } else {
               spawnBurst(cx, en.y, '#facc15', 8, `Can: ${en.hp}`);
             }
@@ -1878,145 +1271,464 @@ export function mountFunBallGame(
         hurtPlayer(now, true);
       }
 
-      // Goal Flag check
       const bossAlive = enemies.some((e) => e.isBoss && e.alive);
-      if (goalFlagMat) {
-        goalFlagMat.color.setHex(bossAlive ? 0x94a3b8 : 0x22c55e);
-      }
       if (!bossAlive && Math.abs(ballX - currentLevel.goalX) < 42 && Math.abs(ballY - (currentLevel.goalY - 40)) < 75) {
         winLevel();
       }
     }
 
-    // Update 3D particles & text popups
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (!p.text) p.vy += 320 * dt;
-      if (p.mesh) {
-        p.mesh.position.set(toWx(p.x), toWy(p.y), 0.35);
-        const s = Math.max(0.01, p.life / p.maxLife);
-        p.mesh.scale.setScalar(s);
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Smooth camera
+    const viewScale = screenH / VIEW_H;
+    const viewWorldW = screenW / Math.max(0.25, viewScale);
+    const targetCamX = Math.max(
+      0,
+      Math.min(Math.max(0, currentLevel.worldWidth - viewWorldW), ballX - viewWorldW * 0.36),
+    );
+    camX += (targetCamX - camX) * Math.min(1, dt * 8);
+
+    // Render crisp 2D World
+    const biome = BIOMES[currentLevel.biomeIndex] ?? BIOMES[0];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sky = ctx.createLinearGradient(0, 0, 0, screenH);
+    sky.addColorStop(0, biome.skyTop);
+    sky.addColorStop(1, biome.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, screenW, screenH);
+
+    // Fluffy clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    for (let i = 0; i < 7; i++) {
+      const cx = ((i * 290 - camX * 0.16 + tSec * 12) % (screenW + 260) + (screenW + 260)) % (screenW + 260) - 130;
+      const cy = 65 + (i % 3) * 52;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+      ctx.arc(cx + 24, cy - 8, 30, 0, Math.PI * 2);
+      ctx.arc(cx + 52, cy, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rolling parallax hills
+    ctx.fillStyle = biome.hillColor;
+    ctx.globalAlpha = 0.55;
+    for (let i = -1; i < 9; i++) {
+      const hx = i * 310 - ((camX * 0.25) % 310);
+      ctx.beginPath();
+      ctx.arc(hx, screenH + 40, 210, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save();
+    ctx.scale(viewScale, viewScale);
+    ctx.translate(-camX, 0);
+
+    // Water / Lava pools
+    for (const w of currentLevel.waters) {
+      const wg = ctx.createLinearGradient(0, w.y, 0, VIEW_H);
+      wg.addColorStop(0, biome.waterTop);
+      wg.addColorStop(1, biome.waterDeep);
+      ctx.fillStyle = wg;
+      ctx.fillRect(w.x, w.y, w.w, VIEW_H - w.y + 40);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = w.x; x <= w.x + w.w; x += 16) {
+        const wy = w.y + Math.sin(tSec * 5 + x * 0.08) * 3.5;
+        if (x === w.x) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
       }
-      if (p.life <= 0) {
-        if (p.mesh) {
-          levelRoot.remove(p.mesh);
-          p.mesh.geometry.dispose();
-          (p.mesh.material as THREE.Material).dispose();
-        }
-        particles.splice(i, 1);
+      ctx.stroke();
+    }
+
+    // Solid platforms & bridges
+    for (const p of currentLevel.platforms) {
+      if (p.kind === 'bridge') {
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = biome.groundSide;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = biome.groundTop;
+        ctx.fillRect(p.x, p.y, p.w, 18);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
       }
     }
 
-    // Sync 3D meshes with physics state
+    // Moving platforms
     for (const m of movers) {
-      if (m.mesh) m.mesh.position.set(toWx(m.x + m.w / 2), toWy(m.y + m.h / 2), 0);
-    }
-    for (const c of crates) {
-      if (c.mesh) c.mesh.position.set(toWx(c.x + c.size / 2), toWy(c.y + c.size / 2), 0);
-    }
-    for (const sp of springs) {
-      if (sp.group) {
-        sp.group.scale.y = 1 + sp.animT * 0.65;
-      }
-    }
-    for (const st of stars) {
-      if (st.mesh && !st.collected) {
-        st.mesh.position.y = toWy(st.y) + Math.sin(tSec * 4 + st.bobOffset) * 0.18;
-        st.mesh.rotation.y = tSec * 2.6 + st.bobOffset;
-      }
-    }
-    for (let i = 0; i < cloudMeshes.length; i++) {
-      cloudMeshes[i].position.x += dt * (0.28 + (i % 3) * 0.08);
-    }
-    for (let i = 0; i < waterMeshes.length; i++) {
-      waterMeshes[i].position.y = toWy(590 + 70) + Math.sin(tSec * 2.8 + i) * 0.07;
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(m.x, m.y, m.w, m.h, 7);
+      ctx.fill();
+      ctx.stroke();
     }
 
-    // Sync 3D Clumsy Rolling Black Square Villains
+    // Pushable wooden crates
+    for (const c of crates) {
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3;
+      ctx.fillRect(c.x, c.y, c.size, c.size);
+      ctx.strokeRect(c.x, c.y, c.size, c.size);
+      ctx.beginPath();
+      ctx.moveTo(c.x + 5, c.y + 5);
+      ctx.lineTo(c.x + c.size - 5, c.y + c.size - 5);
+      ctx.moveTo(c.x + c.size - 5, c.y + 5);
+      ctx.lineTo(c.x + 5, c.y + c.size - 5);
+      ctx.stroke();
+    }
+
+    // Bouncy Springs
+    for (const sp of springs) {
+      const stretch = sp.animT * 18;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sp.x + 12, sp.y);
+      ctx.lineTo(sp.x + sp.w - 12, sp.y - 7 - stretch * 0.5);
+      ctx.lineTo(sp.x + 12, sp.y - 14 - stretch);
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(sp.x, sp.y - 20 - stretch, sp.w, 10, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Spikes
+    for (const sk of currentLevel.spikes) {
+      const count = Math.max(2, Math.floor(sk.w / 18));
+      const sw = sk.w / count;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < count; i++) {
+        const bx = sk.x + i * sw;
+        ctx.beginPath();
+        ctx.moveTo(bx, sk.y);
+        ctx.lineTo(bx + sw / 2, sk.y - 22);
+        ctx.lineTo(bx + sw, sk.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Checkpoint Flag
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(currentLevel.checkpointX, currentLevel.checkpointY);
+    ctx.lineTo(currentLevel.checkpointX, currentLevel.checkpointY - 72);
+    ctx.stroke();
+    ctx.fillStyle = checkpointActive ? '#22c55e' : '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(currentLevel.checkpointX + 2, currentLevel.checkpointY - 72);
+    ctx.lineTo(currentLevel.checkpointX + 40, currentLevel.checkpointY - 58);
+    ctx.lineTo(currentLevel.checkpointX + 2, currentLevel.checkpointY - 44);
+    ctx.closePath();
+    ctx.fill();
+
+    // Finish Goal Flag
+    const bossAlive = enemies.some((e) => e.isBoss && e.alive);
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(currentLevel.goalX, currentLevel.goalY);
+    ctx.lineTo(currentLevel.goalX, currentLevel.goalY - 96);
+    ctx.stroke();
+    ctx.fillStyle = bossAlive ? '#64748b' : '#22c55e';
+    ctx.fillRect(currentLevel.goalX + 3, currentLevel.goalY - 96, 54, 34);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 13px system-ui';
+    ctx.fillText(bossAlive ? '🔒' : 'BİTİŞ', currentLevel.goalX + 10, currentLevel.goalY - 74);
+
+    // Collectible Stars
+    for (const st of stars) {
+      if (st.collected) continue;
+      const sy = st.y + Math.sin(tSec * 4 + st.bobOffset) * 6;
+      ctx.save();
+      ctx.translate(st.x, sy);
+      ctx.rotate(Math.sin(tSec * 3 + st.bobOffset) * 0.2);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const ang = (k * Math.PI) / 5 - Math.PI / 2;
+        const rr = k % 2 === 0 ? 17 : 8;
+        if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Black Square Villains (clumsily straining to roll corner-to-corner)
     for (const en of enemies) {
-      if (!en.alive || !en.group) continue;
+      if (!en.alive) continue;
       const s = en.size;
       const tilt = computeSquareTilt(en.rollPhase);
       const theta = tilt * (Math.PI / 2);
       const lift = (s / 2) * (Math.cos(theta) + Math.sin(theta) - 1);
       const isStraining = en.rollPhase > 0.08 && en.rollPhase < 0.62;
-      const strainWobble = isStraining ? Math.sin(en.rollPhase * Math.PI * 10) * 0.065 : 0;
+      const strainWobble = isStraining ? Math.sin(en.rollPhase * Math.PI * 10) * 0.06 : 0;
 
-      const cx3 = toWx(en.x + s / 2);
-      const cy3 = toWy(en.y + s / 2 - lift);
-      en.group.position.set(cx3, cy3, 0);
-      en.group.scale.set(2 - en.thudSquash, en.thudSquash, 1);
-      // In Three.js Y-up, rolling right (dir = +1) is negative Z rotation!
-      en.group.rotation.z = -(en.baseAngle + en.dir * theta + strainWobble);
+      ctx.save();
+      ctx.translate(en.x + s / 2, en.y + s / 2 - lift);
+      ctx.scale(2 - en.thudSquash, en.thudSquash);
+      ctx.rotate(en.baseAngle + en.dir * theta + strainWobble);
 
-      if (en.bodyMat) {
-        en.bodyMat.color.setHex(now < en.flashUntil ? 0xfacc15 : 0x1e293b);
+      ctx.fillStyle = now < en.flashUntil ? '#facc15' : '#1e293b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-s / 2, -s / 2, s, s, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = en.isBoss ? 5 : 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.32, -s * 0.22);
+      ctx.lineTo(-s * 0.06, -s * 0.12);
+      ctx.moveTo(s * 0.32, -s * 0.22);
+      ctx.lineTo(s * 0.06, -s * 0.12);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-s * 0.18, -s * 0.02, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
+      ctx.arc(s * 0.18, -s * 0.02, en.isBoss ? 7 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isStraining) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = en.isBoss ? 3.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.2, s * 0.2);
+        ctx.lineTo(-s * 0.07, s * 0.15);
+        ctx.lineTo(s * 0.07, s * 0.22);
+        ctx.lineTo(s * 0.2, s * 0.16);
+        ctx.stroke();
       }
-      if (en.mouthMesh) {
-        en.mouthMesh.visible = isStraining;
-      }
-      if (en.sweatGroup) {
-        const showSweat = en.rollPhase > 0.16 && en.rollPhase < 0.6;
-        en.sweatGroup.visible = showSweat;
-        if (showSweat) {
-          en.sweatGroup.position.set(cx3 - en.dir * (s * SCALE * 0.48), cy3 + s * SCALE * 0.62, 0.35);
+      ctx.restore();
+
+      if (en.rollPhase > 0.16 && en.rollPhase < 0.6) {
+        const sx = en.x + s / 2 - en.dir * s * 0.42;
+        const sy = en.y - lift - 4;
+        for (const [dx, dy, dr] of [
+          [sx, sy - 4, 3.2],
+          [sx - en.dir * 8, sy + 2, 2.3],
+        ] as [number, number, number][]) {
+          ctx.fillStyle = '#7dd3fc';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
         }
       }
-      if (en.hpBarGroup && en.hpFillMesh) {
-        en.hpBarGroup.position.set(cx3, cy3 + s * SCALE * 0.85, 0.4);
-        en.hpFillMesh.scale.x = Math.max(0.01, en.hp / en.maxHp);
+
+      if (en.isBoss) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.fillRect(en.x, en.y - lift - 20, s, 10);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(en.x + 2, en.y - lift - 18, ((s - 4) * en.hp) / en.maxHp, 6);
       }
     }
 
-    // Sync 3D Royal-Blue King Ball + 3D Golden Crown
-    const heroVisible = now >= invulnUntil || Math.floor(now / 90) % 2 === 0;
-    heroRoot.visible = heroVisible;
-    heroRoot.position.set(toWx(ballX), toWy(ballY), 0);
-    heroRoot.scale.set(2 - squashY, squashY, 1);
-    heroRollGroup.rotation.z = -ballAngle;
-    crownGroup.rotation.z = -Math.max(-0.24, Math.min(0.24, ballVx * 0.00065));
+    // Glossy Royal-Blue King Ball Hero!
+    // When airborne (jumping / falling), its face tilts & warps into a funny falling expression!
+    if (now >= invulnUntil || Math.floor(now / 90) % 2 === 0) {
+      ctx.save();
+      ctx.translate(ballX, ballY);
+      ctx.scale(2 - squashY, squashY);
 
-    // Smooth 3D Follow Camera & Sun Shadow Frustum
-    const targetCamX = Math.max(
-      0,
-      Math.min(Math.max(0, currentLevel.worldWidth - 780), ballX - 310),
-    );
-    camX += (targetCamX - camX) * Math.min(1, dt * 7);
-    const camWx = toWx(camX + 360);
-    const camWy = Math.max(7.2, toWy(ballY) + 1.8);
-    camera.position.set(camWx, camWy + 1.1, 15.8);
-    camera.lookAt(camWx + 0.6, camWy - 0.6, 0);
+      ctx.save();
+      ctx.rotate(ballAngle);
 
-    sunLight.position.set(camWx + 12, 24, 14);
-    sunLight.target.position.set(camWx, 4, 0);
-    if (sunMesh) {
-      sunMesh.position.set(camWx + 18, 20, -45);
+      const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
+      bGrad.addColorStop(0, '#93c5fd');
+      bGrad.addColorStop(0.38, '#3b82f6');
+      bGrad.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = bGrad;
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-7, -9, 6, 3, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Face: normal cheerful face on ground, funny crooked falling face in the air!
+      const isAirborne = !grounded;
+      const lookDir = ballVx >= -10 ? 2 : -2;
+
+      ctx.save();
+      if (isAirborne) {
+        // Tilt & skew the face dramatically like it's falling!
+        const faceTilt = Math.max(-0.42, Math.min(0.42, (ballVy / 750) * 0.32 + (ballVx >= 0 ? -0.18 : 0.18)));
+        ctx.rotate(faceTilt);
+        ctx.transform(1, 0.16 * (ballVx >= 0 ? 1 : -1), -0.14, 1.08, 0, 1);
+
+        // Wide mismatched surprised/falling eyes
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(-5.5 + lookDir, -4.5, 5.2, 6.2, -0.18, 0, Math.PI * 2);
+        ctx.ellipse(7.2 + lookDir, -2.0, 4.4, 5.4, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupils looking down in panic/excitement
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-4.8 + lookDir, -2.2, 2.1, 0, Math.PI * 2);
+        ctx.arc(7.4 + lookDir, 0.2, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Worried tilted eyebrows
+        ctx.strokeStyle = '#172554';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10 + lookDir, -11);
+        ctx.lineTo(-2 + lookDir, -13);
+        ctx.moveTo(4 + lookDir, -10);
+        ctx.lineTo(12 + lookDir, -7.5);
+        ctx.stroke();
+
+        // Crooked open falling mouth ("😮" / wavy grimace)
+        ctx.fillStyle = '#172554';
+        ctx.beginPath();
+        ctx.ellipse(1.5 + lookDir * 0.6, 8.2, 4.8, 6.0, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(2.2 + lookDir * 0.6, 10.6, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.rotate(ballAngle);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-5 + lookDir, -3, 4.4, 0, Math.PI * 2);
+        ctx.arc(7 + lookDir, -3, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-4.2 + lookDir * 1.4, -3, 2.2, 0, Math.PI * 2);
+        ctx.arc(7.8 + lookDir * 1.4, -3, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#172554';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(1 + lookDir * 0.5, 4, 6.5, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Upright Golden Royal Crown perched on top of the ball
+      ctx.save();
+      ctx.rotate(Math.max(-0.22, Math.min(0.22, ballVx * 0.0006)));
+      const crownBaseY = -BALL_R + 3;
+      const crownGrad = ctx.createLinearGradient(0, crownBaseY - 17, 0, crownBaseY);
+      crownGrad.addColorStop(0, '#fef08a');
+      crownGrad.addColorStop(0.55, '#facc15');
+      crownGrad.addColorStop(1, '#eab308');
+      ctx.fillStyle = crownGrad;
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-13, crownBaseY);
+      ctx.lineTo(-15, crownBaseY - 13);
+      ctx.lineTo(-6, crownBaseY - 6);
+      ctx.lineTo(0, crownBaseY - 17);
+      ctx.lineTo(6, crownBaseY - 6);
+      ctx.lineTo(15, crownBaseY - 13);
+      ctx.lineTo(13, crownBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      for (const [px, py, pr] of [
+        [-15, crownBaseY - 13.5, 2],
+        [0, crownBaseY - 17.5, 2.4],
+        [15, crownBaseY - 13.5, 2],
+      ] as [number, number, number][]) {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, crownBaseY - 4.2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.arc(-8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
     }
 
-    renderer.render(scene, camera);
-
-    // Draw crisp floating text popups on the transparent 2D overlay canvas
-    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fxCtx.clearRect(0, 0, screenW, screenH);
+    // Particles (stars, stomp, checkpoint — NO jump effects!)
     for (const p of particles) {
-      if (!p.text) continue;
-      projVec.set(toWx(p.x), toWy(p.y), 0.6).project(camera);
-      const sx = (projVec.x * 0.5 + 0.5) * screenW;
-      const sy = (-projVec.y * 0.5 + 0.5) * screenH;
-      fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
-      fxCtx.font = `900 ${p.size}px system-ui, sans-serif`;
-      fxCtx.textAlign = 'center';
-      fxCtx.strokeStyle = '#0f172a';
-      fxCtx.lineWidth = 4;
-      fxCtx.strokeText(p.text, sx, sy);
-      fxCtx.fillStyle = p.color;
-      fxCtx.fillText(p.text, sx, sy);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      if (p.text) {
+        ctx.font = `900 ${p.size}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    fxCtx.globalAlpha = 1;
 
+    ctx.restore();
     rafId = requestAnimationFrame(loop);
   };
 
@@ -2029,13 +1741,6 @@ export function mountFunBallGame(
     window.removeEventListener('resize', resize);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    disposeGroup(levelRoot);
-    disposeGroup(heroRoot);
-    texGrass.dispose();
-    texDirt.dispose();
-    texStone.dispose();
-    texWood.dispose();
-    renderer.dispose();
     stage.remove();
   };
 }
