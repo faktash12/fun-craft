@@ -545,11 +545,7 @@ export function mountFunBallGame(
   btnRestart.type = 'button';
   btnRestart.className = 'fb-hud-btn';
   btnRestart.textContent = 'Baştan';
-  const btnMenu = document.createElement('button');
-  btnMenu.type = 'button';
-  btnMenu.className = 'fb-hud-btn';
-  btnMenu.textContent = '100 Bölüm';
-  hud.append(hudLevel, hudStars, btnRestart, btnMenu);
+  hud.append(hudLevel, hudStars, btnRestart);
 
   // Bottom-left Can Barı (Health Bar)
   const hudHealthBox = document.createElement('div');
@@ -652,7 +648,7 @@ export function mountFunBallGame(
   const btnEndLevels = document.createElement('button');
   btnEndLevels.type = 'button';
   btnEndLevels.className = 'fb-sec-btn';
-  btnEndLevels.textContent = '100 Bölüm';
+  btnEndLevels.textContent = 'Bölümler';
   endBtnRow.append(btnNextOrRetry, btnEndLevels);
   endCard.append(endTitle, endSub, endBtnRow);
   endOverlay.appendChild(endCard);
@@ -931,11 +927,6 @@ export function mountFunBallGame(
 
   btnContinue.addEventListener('click', () => startLevel(save.unlockedLevel));
   btnRestart.addEventListener('click', () => startLevel(currentLevel.id));
-  btnMenu.addEventListener('click', () => {
-    mode = 'menu';
-    renderLevelGrid();
-    syncHud();
-  });
   btnEndLevels.addEventListener('click', () => {
     mode = 'menu';
     renderLevelGrid();
@@ -1589,51 +1580,41 @@ export function mountFunBallGame(
       ctx.fill();
       ctx.restore();
 
-      // Face: normal cheerful face on ground, funny crooked falling face in the air!
-      const isAirborne = !grounded;
+      // Face: happy while rolling & jumping UP; warps/distorts hilariously ONLY when FALLING DOWN!
+      const isFalling = !grounded && ballVy > 90;
       const lookDir = ballVx >= -10 ? 2 : -2;
 
       ctx.save();
-      if (isAirborne) {
-        // Tilt & skew the face dramatically like it's falling!
-        const faceTilt = Math.max(-0.42, Math.min(0.42, (ballVy / 750) * 0.32 + (ballVx >= 0 ? -0.18 : 0.18)));
+      if (isFalling) {
+        // Warped, wobbly falling face (stronger as falling speed increases!)
+        const fallPower = Math.min(1, (ballVy - 90) / 520);
+        const faceTilt = (ballVx >= 0 ? -0.22 : 0.22) + Math.sin(tSec * 22) * 0.14 * fallPower;
         ctx.rotate(faceTilt);
-        ctx.transform(1, 0.16 * (ballVx >= 0 ? 1 : -1), -0.14, 1.08, 0, 1);
+        ctx.transform(1 + 0.08 * fallPower, 0.22 * fallPower * (ballVx >= 0 ? 1 : -1), -0.18 * fallPower, 1.12, 0, 1.5);
 
-        // Wide mismatched surprised/falling eyes
+        // Squished/crooked mismatched falling eyes
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(-5.5 + lookDir, -4.5, 5.2, 6.2, -0.18, 0, Math.PI * 2);
-        ctx.ellipse(7.2 + lookDir, -2.0, 4.4, 5.4, 0.22, 0, Math.PI * 2);
+        ctx.ellipse(-5.5 + lookDir, -4.5, 5.4, 6.2, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(7.2 + lookDir, -1.5, 4.2, 5.6, 0.28, 0, Math.PI * 2);
         ctx.fill();
 
-        // Pupils looking down in panic/excitement
+        // Pupils darting downward as it falls
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(-4.8 + lookDir, -2.2, 2.1, 0, Math.PI * 2);
-        ctx.arc(7.4 + lookDir, 0.2, 2.0, 0, Math.PI * 2);
+        ctx.arc(-4.6 + lookDir, -1.5, 2.1, 0, Math.PI * 2);
+        ctx.arc(7.6 + lookDir, 1.0, 2.0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Worried tilted eyebrows
+        // Wavy crooked falling mouth (dizzy/distorted expression)
         ctx.strokeStyle = '#172554';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-10 + lookDir, -11);
-        ctx.lineTo(-2 + lookDir, -13);
-        ctx.moveTo(4 + lookDir, -10);
-        ctx.lineTo(12 + lookDir, -7.5);
+        ctx.moveTo(-6 + lookDir, 8);
+        ctx.quadraticCurveTo(-2 + lookDir, 3.5, 1.5 + lookDir, 8.5);
+        ctx.quadraticCurveTo(5 + lookDir, 13, 8.5 + lookDir, 6.5);
         ctx.stroke();
-
-        // Crooked open falling mouth ("😮" / wavy grimace)
-        ctx.fillStyle = '#172554';
-        ctx.beginPath();
-        ctx.ellipse(1.5 + lookDir * 0.6, 8.2, 4.8, 6.0, 0.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath();
-        ctx.arc(2.2 + lookDir * 0.6, 10.6, 2.4, 0, Math.PI * 2);
-        ctx.fill();
       } else {
         ctx.rotate(ballAngle);
         ctx.fillStyle = '#ffffff';
