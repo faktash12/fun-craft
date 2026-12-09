@@ -1586,40 +1586,37 @@ export function mountFunBallGame(
       ctx.fill();
       ctx.restore();
 
-      // Face: happy while rolling & jumping UP; warps/distorts hilariously ONLY when FALLING DOWN!
+      // Face: happy while rolling & jumping; while falling, keeps normal eyes & playful smile while tilting/warping!
       const isFalling = !grounded && ballVy > 90;
       const lookDir = ballVx >= -10 ? 2 : -2;
 
       ctx.save();
       if (isFalling) {
-        // Warped, wobbly falling face (stronger as falling speed increases!)
         const fallPower = Math.min(1, (ballVy - 90) / 520);
-        const faceTilt = (ballVx >= 0 ? -0.22 : 0.22) + Math.sin(tSec * 22) * 0.14 * fallPower;
+        const dirSign = ballVx >= 0 ? 1 : -1;
+        const faceTilt = -0.22 * dirSign + Math.sin(tSec * 16) * 0.1 * fallPower;
         ctx.rotate(faceTilt);
-        ctx.transform(1 + 0.08 * fallPower, 0.22 * fallPower * (ballVx >= 0 ? 1 : -1), -0.18 * fallPower, 1.12, 0, 1.5);
+        ctx.transform(1 + 0.08 * fallPower, 0.2 * fallPower * dirSign, -0.15 * fallPower, 0.95, 0, 1.5);
 
-        // Squished/crooked mismatched falling eyes
+        // Normal clean round eyes (not broken/mismatched!)
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.ellipse(-5.5 + lookDir, -4.5, 5.4, 6.2, -0.25, 0, Math.PI * 2);
-        ctx.ellipse(7.2 + lookDir, -1.5, 4.2, 5.6, 0.28, 0, Math.PI * 2);
+        ctx.arc(-5 + lookDir, -3, 4.4, 0, Math.PI * 2);
+        ctx.arc(7 + lookDir, -3, 4.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Pupils darting downward as it falls
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(-4.6 + lookDir, -1.5, 2.1, 0, Math.PI * 2);
-        ctx.arc(7.6 + lookDir, 1.0, 2.0, 0, Math.PI * 2);
+        ctx.arc(-4.2 + lookDir * 1.4, -2.2, 2.2, 0, Math.PI * 2);
+        ctx.arc(7.8 + lookDir * 1.4, -2.2, 2.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Wavy crooked falling mouth (dizzy/distorted expression)
+        // Playful smiling grin (having fun while falling, not scared!)
         ctx.strokeStyle = '#172554';
         ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-6 + lookDir, 8);
-        ctx.quadraticCurveTo(-2 + lookDir, 3.5, 1.5 + lookDir, 8.5);
-        ctx.quadraticCurveTo(5 + lookDir, 13, 8.5 + lookDir, 6.5);
+        ctx.arc(1 + lookDir * 0.5, 3.8, 7.0, 0.1, Math.PI - 0.1);
         ctx.stroke();
       } else {
         ctx.rotate(ballAngle);
