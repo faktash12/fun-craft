@@ -681,6 +681,7 @@ export function mountFunBallGame(
   let ballVx = 0;
   let ballVy = 0;
   let ballAngle = 0;
+  let facingDir = 1;
   let squashY = 1;
   let hearts = MAX_HEARTS;
   let invulnUntil = 0;
@@ -809,6 +810,7 @@ export function mountFunBallGame(
     ballVx = 0;
     ballVy = 0;
     ballAngle = 0;
+    facingDir = 1;
     squashY = 1;
     hearts = MAX_HEARTS;
     invulnUntil = Date.now() + 800;
@@ -1064,6 +1066,8 @@ export function mountFunBallGame(
         ballVx *= Math.pow(grounded ? 0.008 : 0.35, dt);
       }
       ballVx = Math.max(-360, Math.min(360, ballVx));
+      if (ballVx > 15) facingDir = 1;
+      else if (ballVx < -15) facingDir = -1;
 
       // Jump (NO jump particle effects!)
       if (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space') || holdJump) {
@@ -1586,59 +1590,95 @@ export function mountFunBallGame(
       ctx.fill();
       ctx.restore();
 
-      // Face: happy while rolling & jumping; while falling, keeps normal eyes & playful smile while tilting/warping!
+      // Iconic Red Ball 4-style hero face (always upright, expressive, blinks when idle!)
       const isFalling = !grounded && ballVy > 90;
-      const lookDir = ballVx >= -10 ? 2 : -2;
+      const blinkCycle = tSec % 3.6;
+      const isBlinking = grounded && Math.abs(ballVx) < 25 && blinkCycle > 3.45;
+      const lookX = facingDir * 3.2;
+      const lookY = isFalling ? 1.8 : !grounded && ballVy < -80 ? -1.4 : 0;
 
       ctx.save();
+      // Subtle heroic lean with speed & playful tilt when falling (never stuck upside-down!)
+      const lean = Math.max(-0.22, Math.min(0.22, ballVx * 0.00055));
       if (isFalling) {
         const fallPower = Math.min(1, (ballVy - 90) / 520);
-        const dirSign = ballVx >= 0 ? 1 : -1;
-        const faceTilt = -0.22 * dirSign + Math.sin(tSec * 16) * 0.1 * fallPower;
-        ctx.rotate(faceTilt);
-        ctx.transform(1 + 0.08 * fallPower, 0.2 * fallPower * dirSign, -0.15 * fallPower, 0.95, 0, 1.5);
-
-        // Normal clean round eyes (not broken/mismatched!)
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(-5 + lookDir, -3, 4.4, 0, Math.PI * 2);
-        ctx.arc(7 + lookDir, -3, 4.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-4.2 + lookDir * 1.4, -2.2, 2.2, 0, Math.PI * 2);
-        ctx.arc(7.8 + lookDir * 1.4, -2.2, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Playful smiling grin (having fun while falling, not scared!)
-        ctx.strokeStyle = '#172554';
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(1 + lookDir * 0.5, 3.8, 7.0, 0.1, Math.PI - 0.1);
-        ctx.stroke();
+        ctx.rotate(lean - 0.14 * facingDir * fallPower);
+        ctx.transform(1 + 0.05 * fallPower, 0.12 * fallPower * facingDir, -0.08 * fallPower, 0.97, 0, 1);
       } else {
-        ctx.rotate(ballAngle);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(-5 + lookDir, -3, 4.4, 0, Math.PI * 2);
-        ctx.arc(7 + lookDir, -3, 4.4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.rotate(lean);
+      }
 
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-4.2 + lookDir * 1.4, -3, 2.2, 0, Math.PI * 2);
-        ctx.arc(7.8 + lookDir * 1.4, -3, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+      const eyeLX = -5.2 + lookX;
+      const eyeRX = 5.6 + lookX;
+      const eyeY = -3.2 + lookY * 0.4;
 
-        ctx.strokeStyle = '#172554';
+      if (isBlinking) {
+        // Cute closed-eye blink curves
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(1 + lookDir * 0.5, 4, 6.5, 0.15, Math.PI - 0.15);
+        ctx.arc(eyeLX, eyeY + 1, 3.8, Math.PI * 1.1, Math.PI * 1.9);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(eyeRX, eyeY + 1, 3.8, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else {
+        // Big expressive tall oval Red Ball 4 eyes with crisp outlines
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(eyeLX, eyeY, 4.3, 5.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(eyeRX, eyeY, 4.3, 5.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Shiny dark pupils looking in movement direction
+        const pupOffX = facingDir * 1.3;
+        const pupOffY = lookY * 0.7;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(eyeLX + pupOffX, eyeY + pupOffY, 2.2, 2.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(eyeRX + pupOffX, eyeY + pupOffY, 2.2, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bright white anime/cartoon eye sparkles
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(eyeLX + pupOffX - 0.8, eyeY + pupOffY - 1.1, 0.95, 0, Math.PI * 2);
+        ctx.arc(eyeRX + pupOffX - 0.8, eyeY + pupOffY - 1.1, 0.95, 0, Math.PI * 2);
+        ctx.fill();
       }
+
+      // Brave, cheerful Red Ball 4 eyebrows
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(eyeLX - 4.2, eyeY - 7.8);
+      ctx.lineTo(eyeLX + 3.4, eyeY - 6.6);
+      ctx.moveTo(eyeRX + 4.2, eyeY - 7.8);
+      ctx.lineTo(eyeRX - 3.4, eyeY - 6.6);
+      ctx.stroke();
+
+      // Cute confident Red Ball 4 smile (with bright white grin!)
+      const mouthX = 0.2 + lookX;
+      const mouthY = 6.2 + lookY * 0.3;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.0;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mouthX - 6.5, mouthY - 0.5);
+      ctx.quadraticCurveTo(mouthX, mouthY + 7.5, mouthX + 6.5, mouthY - 0.5);
+      ctx.quadraticCurveTo(mouthX, mouthY + 1.2, mouthX - 6.5, mouthY - 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
 
       // Upright Golden Royal Crown perched on top of the ball
