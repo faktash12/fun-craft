@@ -149,10 +149,53 @@ interface Particle {
   text?: string;
 }
 
+type BallSkinId = 'blue' | 'gold' | 'emerald' | 'purple' | 'fire' | 'rainbow';
+type BallHatId = 'goldCrown' | 'diamondCrown' | 'halo' | 'partyHat' | 'ninjaBand';
+
+interface BallSkinDef {
+  id: BallSkinId;
+  name: string;
+  cost: number;
+  light: string;
+  mid: string;
+  dark: string;
+  stroke: string;
+  isRainbow?: boolean;
+}
+
+interface BallHatDef {
+  id: BallHatId;
+  name: string;
+  icon: string;
+  cost: number;
+}
+
 interface FunBallSave {
   unlockedLevel: number;
   levelStars: Record<number, number>;
+  shopStars: number;
+  ownedSkins: BallSkinId[];
+  selectedSkin: BallSkinId;
+  ownedHats: BallHatId[];
+  selectedHat: BallHatId;
 }
+
+const BALL_SKINS: BallSkinDef[] = [
+  { id: 'blue', name: 'Mavi Kral', cost: 0, light: '#93c5fd', mid: '#3b82f6', dark: '#1d4ed8', stroke: '#1e3a8a' },
+  { id: 'gold', name: 'Altın Kral', cost: 6, light: '#fef08a', mid: '#eab308', dark: '#a16207', stroke: '#713f12' },
+  { id: 'emerald', name: 'Zümrüt Top', cost: 10, light: '#86efac', mid: '#22c55e', dark: '#15803d', stroke: '#14532d' },
+  { id: 'purple', name: 'Galaksi Moru', cost: 15, light: '#d8b4fe', mid: '#a855f7', dark: '#6d28d9', stroke: '#4c1d95' },
+  { id: 'fire', name: 'Ateş Topu', cost: 22, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#7c2d12' },
+  { id: 'rainbow', name: 'Gökkuşağı Kral', cost: 35, light: '#fde047', mid: '#38bdf8', dark: '#a855f7', stroke: '#1e1b4b', isRainbow: true },
+];
+
+const BALL_HATS: BallHatDef[] = [
+  { id: 'goldCrown', name: 'Altın Taç', icon: '👑', cost: 0 },
+  { id: 'diamondCrown', name: 'Elmas Taç', icon: '💎', cost: 12 },
+  { id: 'halo', name: 'Işık Halesi', icon: '😇', cost: 18 },
+  { id: 'partyHat', name: 'Parti Şapkası', icon: '🎉', cost: 24 },
+  { id: 'ninjaBand', name: 'Ninja Bandı', icon: '🥷', cost: 30 },
+];
 
 const SAVE_KEY = 'funball_save_v1';
 const VIEW_H = 720;
@@ -479,22 +522,74 @@ const LEVELS: LevelDef[] = buildAll100Levels();
 function loadSave(): FunBallSave {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { unlockedLevel: 1, levelStars: {} };
+    if (!raw) {
+      return {
+        unlockedLevel: 1,
+        levelStars: {},
+        shopStars: 0,
+        ownedSkins: ['blue'],
+        selectedSkin: 'blue',
+        ownedHats: ['goldCrown'],
+        selectedHat: 'goldCrown',
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<FunBallSave>;
     const unlocked =
       typeof parsed.unlockedLevel === 'number' && parsed.unlockedLevel >= 1
         ? Math.min(LEVELS.length, Math.floor(parsed.unlockedLevel))
         : 1;
     const stars: Record<number, number> = {};
+    let totalEarned = 0;
     if (parsed.levelStars && typeof parsed.levelStars === 'object') {
       for (const lv of LEVELS) {
         const val = Number((parsed.levelStars as Record<string, unknown>)[String(lv.id)]);
-        if (Number.isFinite(val) && val >= 0) stars[lv.id] = Math.min(3, Math.floor(val));
+        if (Number.isFinite(val) && val >= 0) {
+          const clamped = Math.min(3, Math.floor(val));
+          stars[lv.id] = clamped;
+          totalEarned += clamped;
+        }
       }
     }
-    return { unlockedLevel: unlocked, levelStars: stars };
+    const shopStars =
+      typeof parsed.shopStars === 'number' && parsed.shopStars >= 0
+        ? Math.floor(parsed.shopStars)
+        : totalEarned;
+
+    const validSkins = new Set<BallSkinId>(BALL_SKINS.map((s) => s.id));
+    const ownedSkins = Array.isArray(parsed.ownedSkins)
+      ? parsed.ownedSkins.filter((id): id is BallSkinId => validSkins.has(id as BallSkinId))
+      : [];
+    if (!ownedSkins.includes('blue')) ownedSkins.unshift('blue');
+    const selectedSkin =
+      parsed.selectedSkin && ownedSkins.includes(parsed.selectedSkin) ? parsed.selectedSkin : 'blue';
+
+    const validHats = new Set<BallHatId>(BALL_HATS.map((h) => h.id));
+    const ownedHats = Array.isArray(parsed.ownedHats)
+      ? parsed.ownedHats.filter((id): id is BallHatId => validHats.has(id as BallHatId))
+      : [];
+    if (!ownedHats.includes('goldCrown')) ownedHats.unshift('goldCrown');
+    const selectedHat =
+      parsed.selectedHat && ownedHats.includes(parsed.selectedHat) ? parsed.selectedHat : 'goldCrown';
+
+    return {
+      unlockedLevel: unlocked,
+      levelStars: stars,
+      shopStars,
+      ownedSkins,
+      selectedSkin,
+      ownedHats,
+      selectedHat,
+    };
   } catch {
-    return { unlockedLevel: 1, levelStars: {} };
+    return {
+      unlockedLevel: 1,
+      levelStars: {},
+      shopStars: 0,
+      ownedSkins: ['blue'],
+      selectedSkin: 'blue',
+      ownedHats: ['goldCrown'],
+      selectedHat: 'goldCrown',
+    };
   }
 }
 
@@ -597,9 +692,30 @@ export function mountFunBallGame(
   dpadBottomRow.append(btnLeft, btnDown, btnRight);
   touchBar.append(btnJump, dpadBottomRow);
 
-  // Start / 100-Level Select Overlay
+  // Start / 100-Level Select Overlay (with corner Market button — hidden during gameplay!)
   const startOverlay = document.createElement('div');
   startOverlay.className = 'fb-overlay';
+
+  const btnCornerMarket = document.createElement('button');
+  btnCornerMarket.type = 'button';
+  btnCornerMarket.className = 'fb-corner-market-btn';
+  btnCornerMarket.textContent = '🛒 Market';
+
+  const marketModal = document.createElement('div');
+  marketModal.className = 'fb-market-panel hidden';
+  const marketHeader = document.createElement('div');
+  marketHeader.className = 'fb-market-header';
+  const marketTitle = document.createElement('div');
+  marketTitle.className = 'fb-market-title';
+  const btnCloseMarket = document.createElement('button');
+  btnCloseMarket.type = 'button';
+  btnCloseMarket.className = 'fb-market-close';
+  btnCloseMarket.textContent = '✖ Kapat';
+  marketHeader.append(marketTitle, btnCloseMarket);
+  const marketBody = document.createElement('div');
+  marketBody.className = 'fb-market-body';
+  marketModal.append(marketHeader, marketBody);
+
   const heroRow = document.createElement('div');
   heroRow.className = 'fb-title-row';
   const heroLogo = document.createElement('img');
@@ -639,7 +755,7 @@ export function mountFunBallGame(
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fb-hint';
   hintDiv.textContent = '◀ ▶ Yuvarlan · ⬆ Zıpla · ▼ Direkt Aşağı İn (Ok Tuşları / WASD)';
-  startOverlay.append(heroRow, btnContinue, btnToggleLevels, levelSelectWrap, hintDiv);
+  startOverlay.append(btnCornerMarket, heroRow, btnContinue, btnToggleLevels, levelSelectWrap, marketModal, hintDiv);
 
   // End Overlay (Win or Retry)
   const endOverlay = document.createElement('div');
@@ -685,6 +801,7 @@ export function mountFunBallGame(
   // Game State
   let mode: 'menu' | 'playing' | 'won' | 'lost' = 'menu';
   let showLevelPicker = false;
+  let showMarket = false;
   let activeWorldTab = Math.floor((save.unlockedLevel - 1) / 10);
   let currentLevel = LEVELS[0];
   let ballX = 90;
@@ -750,10 +867,120 @@ export function mountFunBallGame(
     }
   };
 
+  const renderMarket = () => {
+    btnCornerMarket.textContent = `🛒 Market (⭐ ${save.shopStars})`;
+    marketModal.classList.toggle('hidden', !showMarket);
+    if (!showMarket) return;
+
+    marketTitle.textContent = `🛒 Fun-Ball Marketi · ⭐ ${save.shopStars} Yıldız`;
+    marketBody.innerHTML = '';
+
+    const skinHeading = document.createElement('div');
+    skinHeading.className = 'fb-market-sec';
+    skinHeading.textContent = '🎨 Top Renkleri';
+    const skinGrid = document.createElement('div');
+    skinGrid.className = 'fb-market-grid';
+    for (const skin of BALL_SKINS) {
+      const owned = save.ownedSkins.includes(skin.id);
+      const selected = save.selectedSkin === skin.id;
+      const card = document.createElement('div');
+      card.className = `fb-market-card${selected ? ' selected' : ''}`;
+
+      const sw = document.createElement('div');
+      sw.className = 'fb-skin-dot';
+      sw.style.background = skin.isRainbow
+        ? 'linear-gradient(135deg, #ef4444, #facc15, #22c55e, #38bdf8, #a855f7)'
+        : `radial-gradient(circle at 35% 30%, ${skin.light}, ${skin.mid} 45%, ${skin.dark})`;
+
+      const nm = document.createElement('div');
+      nm.className = 'fb-market-name';
+      nm.textContent = skin.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'fb-market-buy active' : 'fb-market-buy';
+      if (selected) btn.textContent = 'Seçili ✓';
+      else if (owned) btn.textContent = 'Seç';
+      else {
+        btn.textContent = `${skin.cost} ⭐`;
+        btn.disabled = save.shopStars < skin.cost;
+      }
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedSkin = skin.id;
+          writeSave(save);
+          playNote(523.25, 0.12);
+          renderMarket();
+          return;
+        }
+        if (save.shopStars < skin.cost) return;
+        save.shopStars -= skin.cost;
+        save.ownedSkins.push(skin.id);
+        save.selectedSkin = skin.id;
+        writeSave(save);
+        playNote(783.99, 0.2);
+        renderMarket();
+      });
+      card.append(sw, nm, btn);
+      skinGrid.appendChild(card);
+    }
+
+    const hatHeading = document.createElement('div');
+    hatHeading.className = 'fb-market-sec';
+    hatHeading.textContent = '👑 Taç & Şapkalar';
+    const hatGrid = document.createElement('div');
+    hatGrid.className = 'fb-market-grid';
+    for (const hat of BALL_HATS) {
+      const owned = save.ownedHats.includes(hat.id);
+      const selected = save.selectedHat === hat.id;
+      const card = document.createElement('div');
+      card.className = `fb-market-card${selected ? ' selected' : ''}`;
+
+      const ic = document.createElement('div');
+      ic.className = 'fb-hat-icon';
+      ic.textContent = hat.icon;
+
+      const nm = document.createElement('div');
+      nm.className = 'fb-market-name';
+      nm.textContent = hat.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'fb-market-buy active' : 'fb-market-buy';
+      if (selected) btn.textContent = 'Takılı ✓';
+      else if (owned) btn.textContent = 'Tak';
+      else {
+        btn.textContent = `${hat.cost} ⭐`;
+        btn.disabled = save.shopStars < hat.cost;
+      }
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedHat = hat.id;
+          writeSave(save);
+          playNote(587.33, 0.12);
+          renderMarket();
+          return;
+        }
+        if (save.shopStars < hat.cost) return;
+        save.shopStars -= hat.cost;
+        save.ownedHats.push(hat.id);
+        save.selectedHat = hat.id;
+        writeSave(save);
+        playNote(880, 0.2);
+        renderMarket();
+      });
+      card.append(ic, nm, btn);
+      hatGrid.appendChild(card);
+    }
+
+    marketBody.append(skinHeading, skinGrid, hatHeading, hatGrid);
+  };
+
   const renderLevelGrid = () => {
     btnContinue.textContent = `▶ OYNA (Bölüm ${save.unlockedLevel})`;
     levelSelectWrap.classList.toggle('hidden', !showLevelPicker);
     btnToggleLevels.textContent = showLevelPicker ? '▲ Bölümleri Gizle' : '🗺️ Bölümler (1–100)';
+    renderMarket();
 
     worldTabs.innerHTML = '';
     for (let w = 0; w < BIOMES.length; w++) {
@@ -940,9 +1167,24 @@ export function mountFunBallGame(
     }
   };
 
-  btnContinue.addEventListener('click', () => startLevel(save.unlockedLevel));
+  btnContinue.addEventListener('click', () => {
+    showMarket = false;
+    startLevel(save.unlockedLevel);
+  });
+  btnCornerMarket.addEventListener('click', () => {
+    showMarket = !showMarket;
+    if (showMarket) showLevelPicker = false;
+    playNote(523.25, 0.1);
+    renderLevelGrid();
+  });
+  btnCloseMarket.addEventListener('click', () => {
+    showMarket = false;
+    playNote(440, 0.08);
+    renderMarket();
+  });
   btnToggleLevels.addEventListener('click', () => {
     showLevelPicker = !showLevelPicker;
+    if (showLevelPicker) showMarket = false;
     playNote(493.88, 0.08);
     renderLevelGrid();
   });
@@ -1202,11 +1444,13 @@ export function mountFunBallGame(
         spawnBurst(currentLevel.checkpointX, currentLevel.checkpointY - 45, '#4ade80', 10, 'Kayıt Noktası!');
       }
 
-      // Stars
+      // Stars (each collected star also adds to spendable shopStars!)
       for (const st of stars) {
         if (!st.collected && Math.hypot(ballX - st.x, ballY - st.y) < BALL_R + 20) {
           st.collected = true;
           collectedStars += 1;
+          save.shopStars += 1;
+          writeSave(save);
           playNote(880, 0.12);
           spawnBurst(st.x, st.y, '#facc15', 10, '⭐ +1');
           syncHud();
@@ -1271,9 +1515,10 @@ export function mountFunBallGame(
             playNote(587.33, 0.12);
             if (en.hp <= 0) {
               en.alive = false;
-              spawnBurst(cx, cy, '#1e293b', 16, en.isBoss ? 'PATRON YENİLDİ!' : 'EZİLDİ!');
+              spawnBurst(cx, cy, '#1e293b', 14);
+              spawnBurst(cx, cy, '#f97316', 12, '💥');
             } else {
-              spawnBurst(cx, en.y, '#facc15', 8, `Can: ${en.hp}`);
+              spawnBurst(cx, en.y, '#facc15', 8, '💥');
             }
           } else {
             hurtPlayer(now, false);
@@ -1621,12 +1866,20 @@ export function mountFunBallGame(
       ctx.scale(2 - squashY, squashY);
 
       ctx.save();
+      const activeSkin = BALL_SKINS.find((sk) => sk.id === save.selectedSkin) ?? BALL_SKINS[0];
       const bGrad = ctx.createRadialGradient(-BALL_R * 0.32, -BALL_R * 0.32, 3, 0, 0, BALL_R);
-      bGrad.addColorStop(0, '#93c5fd');
-      bGrad.addColorStop(0.38, '#3b82f6');
-      bGrad.addColorStop(1, '#1d4ed8');
+      if (activeSkin.isRainbow) {
+        const hue = (tSec * 120) % 360;
+        bGrad.addColorStop(0, `hsl(${hue}, 95%, 80%)`);
+        bGrad.addColorStop(0.42, `hsl(${(hue + 50) % 360}, 90%, 55%)`);
+        bGrad.addColorStop(1, `hsl(${(hue + 120) % 360}, 85%, 38%)`);
+      } else {
+        bGrad.addColorStop(0, activeSkin.light);
+        bGrad.addColorStop(0.38, activeSkin.mid);
+        bGrad.addColorStop(1, activeSkin.dark);
+      }
       ctx.fillStyle = bGrad;
-      ctx.strokeStyle = '#1e3a8a';
+      ctx.strokeStyle = activeSkin.stroke;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
@@ -1727,51 +1980,91 @@ export function mountFunBallGame(
       ctx.stroke();
       ctx.restore();
 
-      // Upright Golden Royal Crown perched on top of the ball
+      // Upright Hat / Crown perched on top of the ball (from Market!)
       ctx.save();
       ctx.rotate(Math.max(-0.22, Math.min(0.22, ballVx * 0.0006)));
       const crownBaseY = -BALL_R + 3;
-      const crownGrad = ctx.createLinearGradient(0, crownBaseY - 17, 0, crownBaseY);
-      crownGrad.addColorStop(0, '#fef08a');
-      crownGrad.addColorStop(0.55, '#facc15');
-      crownGrad.addColorStop(1, '#eab308');
-      ctx.fillStyle = crownGrad;
-      ctx.strokeStyle = '#a16207';
-      ctx.lineWidth = 2;
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-13, crownBaseY);
-      ctx.lineTo(-15, crownBaseY - 13);
-      ctx.lineTo(-6, crownBaseY - 6);
-      ctx.lineTo(0, crownBaseY - 17);
-      ctx.lineTo(6, crownBaseY - 6);
-      ctx.lineTo(15, crownBaseY - 13);
-      ctx.lineTo(13, crownBaseY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      for (const [px, py, pr] of [
-        [-15, crownBaseY - 13.5, 2],
-        [0, crownBaseY - 17.5, 2.4],
-        [15, crownBaseY - 13.5, 2],
-      ] as [number, number, number][]) {
-        ctx.fillStyle = '#fde047';
+      if (save.selectedHat === 'halo') {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.ellipse(0, crownBaseY - 9, 13, 4.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (save.selectedHat === 'partyHat') {
+        ctx.fillStyle = '#ec4899';
+        ctx.strokeStyle = '#831843';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, crownBaseY);
+        ctx.lineTo(0, crownBaseY - 22);
+        ctx.lineTo(12, crownBaseY);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      }
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, crownBaseY - 23, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (save.selectedHat === 'ninjaBand') {
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-16, crownBaseY + 2, 32, 7, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Fluttering tail
+        ctx.beginPath();
+        ctx.moveTo(-15, crownBaseY + 5);
+        ctx.lineTo(-27, crownBaseY + 1 + Math.sin(tSec * 14) * 3);
+        ctx.lineTo(-24, crownBaseY + 8 + Math.sin(tSec * 14) * 3);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Golden Royal Crown or Sparkling Diamond Crown!
+        const isDiamond = save.selectedHat === 'diamondCrown';
+        const crownGrad = ctx.createLinearGradient(0, crownBaseY - 17, 0, crownBaseY);
+        crownGrad.addColorStop(0, isDiamond ? '#e0f2fe' : '#fef08a');
+        crownGrad.addColorStop(0.55, isDiamond ? '#38bdf8' : '#facc15');
+        crownGrad.addColorStop(1, isDiamond ? '#0284c7' : '#eab308');
+        ctx.fillStyle = crownGrad;
+        ctx.strokeStyle = isDiamond ? '#0c4a6e' : '#a16207';
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-13, crownBaseY);
+        ctx.lineTo(-15, crownBaseY - 13);
+        ctx.lineTo(-6, crownBaseY - 6);
+        ctx.lineTo(0, crownBaseY - 17);
+        ctx.lineTo(6, crownBaseY - 6);
+        ctx.lineTo(15, crownBaseY - 13);
+        ctx.lineTo(13, crownBaseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(0, crownBaseY - 4.2, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#06b6d4';
-      ctx.beginPath();
-      ctx.arc(-8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
-      ctx.arc(8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
-      ctx.fill();
+        for (const [px, py, pr] of [
+          [-15, crownBaseY - 13.5, 2],
+          [0, crownBaseY - 17.5, 2.4],
+          [15, crownBaseY - 13.5, 2],
+        ] as [number, number, number][]) {
+          ctx.fillStyle = isDiamond ? '#bae6fd' : '#fde047';
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isDiamond ? '#f43f5e' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, crownBaseY - 4.2, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = isDiamond ? '#fde047' : '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(-8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+        ctx.arc(8, crownBaseY - 3.5, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
       ctx.restore();
