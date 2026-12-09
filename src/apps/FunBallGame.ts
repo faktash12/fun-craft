@@ -618,7 +618,15 @@ export function mountFunBallGame(
 
   const btnContinue = document.createElement('button');
   btnContinue.type = 'button';
-  btnContinue.className = 'fb-continue-btn';
+  btnContinue.className = 'fb-continue-btn fb-big-play-btn';
+
+  const btnToggleLevels = document.createElement('button');
+  btnToggleLevels.type = 'button';
+  btnToggleLevels.className = 'fb-sec-btn fb-levels-toggle-btn';
+  btnToggleLevels.textContent = '🗺️ Bölümler (1–100)';
+
+  const levelSelectWrap = document.createElement('div');
+  levelSelectWrap.className = 'fb-level-select-wrap hidden';
 
   const worldTabs = document.createElement('div');
   worldTabs.className = 'fb-world-tabs';
@@ -626,10 +634,12 @@ export function mountFunBallGame(
   const levelGrid = document.createElement('div');
   levelGrid.className = 'fb-level-grid fb-level-grid-10';
 
+  levelSelectWrap.append(worldTabs, levelGrid);
+
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fb-hint';
   hintDiv.textContent = '◀ ▶ Yuvarlan · ⬆ Zıpla · ▼ Direkt Aşağı İn (Ok Tuşları / WASD)';
-  startOverlay.append(heroRow, btnContinue, worldTabs, levelGrid, hintDiv);
+  startOverlay.append(heroRow, btnContinue, btnToggleLevels, levelSelectWrap, hintDiv);
 
   // End Overlay (Win or Retry)
   const endOverlay = document.createElement('div');
@@ -674,6 +684,7 @@ export function mountFunBallGame(
 
   // Game State
   let mode: 'menu' | 'playing' | 'won' | 'lost' = 'menu';
+  let showLevelPicker = false;
   let activeWorldTab = Math.floor((save.unlockedLevel - 1) / 10);
   let currentLevel = LEVELS[0];
   let ballX = 90;
@@ -740,7 +751,9 @@ export function mountFunBallGame(
   };
 
   const renderLevelGrid = () => {
-    btnContinue.textContent = `▶ Devam Et: Bölüm ${save.unlockedLevel} / ${TOTAL_LEVELS}`;
+    btnContinue.textContent = `▶ OYNA (Bölüm ${save.unlockedLevel})`;
+    levelSelectWrap.classList.toggle('hidden', !showLevelPicker);
+    btnToggleLevels.textContent = showLevelPicker ? '▲ Bölümleri Gizle' : '🗺️ Bölümler (1–100)';
 
     worldTabs.innerHTML = '';
     for (let w = 0; w < BIOMES.length; w++) {
@@ -928,9 +941,15 @@ export function mountFunBallGame(
   };
 
   btnContinue.addEventListener('click', () => startLevel(save.unlockedLevel));
+  btnToggleLevels.addEventListener('click', () => {
+    showLevelPicker = !showLevelPicker;
+    playNote(493.88, 0.08);
+    renderLevelGrid();
+  });
   btnRestart.addEventListener('click', () => startLevel(currentLevel.id));
   btnEndLevels.addEventListener('click', () => {
     mode = 'menu';
+    showLevelPicker = true;
     renderLevelGrid();
     syncHud();
   });
@@ -1355,7 +1374,27 @@ export function mountFunBallGame(
       ctx.stroke();
     }
 
-    // Solid platforms & bridges
+    // Helper: draw dark-brown wooden corner nail dots on crates & wooden planks
+    const drawCornerDots = (x: number, y: number, w: number, h: number, inset = 6, r = 2.8) => {
+      const corners: [number, number][] = [
+        [x + inset, y + inset],
+        [x + w - inset, y + inset],
+        [x + inset, y + h - inset],
+        [x + w - inset, y + h - inset],
+      ];
+      for (const [cx, cy] of corners) {
+        ctx.fillStyle = '#451a03';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(cx - 0.6, cy - 0.6, r * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    // Solid platforms & bridges (wooden planks with 4 brown corner nail dots!)
     for (const p of currentLevel.platforms) {
       if (p.kind === 'bridge') {
         ctx.fillStyle = '#92400e';
@@ -1365,6 +1404,7 @@ export function mountFunBallGame(
         ctx.roundRect(p.x, p.y, p.w, p.h, 6);
         ctx.fill();
         ctx.stroke();
+        drawCornerDots(p.x, p.y, p.w, p.h, 6, 2.8);
       } else {
         ctx.fillStyle = biome.groundSide;
         ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -1376,18 +1416,19 @@ export function mountFunBallGame(
       }
     }
 
-    // Moving platforms
+    // Moving wooden platforms (with 4 brown corner nail dots!)
     for (const m of movers) {
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = '#78350f';
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.roundRect(m.x, m.y, m.w, m.h, 7);
       ctx.fill();
       ctx.stroke();
+      drawCornerDots(m.x, m.y, m.w, m.h, 6, 2.8);
     }
 
-    // Pushable wooden crates
+    // Pushable wooden crates (with 4 brown corner nail dots!)
     for (const c of crates) {
       ctx.fillStyle = '#b45309';
       ctx.strokeStyle = '#451a03';
@@ -1395,11 +1436,12 @@ export function mountFunBallGame(
       ctx.fillRect(c.x, c.y, c.size, c.size);
       ctx.strokeRect(c.x, c.y, c.size, c.size);
       ctx.beginPath();
-      ctx.moveTo(c.x + 5, c.y + 5);
-      ctx.lineTo(c.x + c.size - 5, c.y + c.size - 5);
-      ctx.moveTo(c.x + c.size - 5, c.y + 5);
-      ctx.lineTo(c.x + 5, c.y + c.size - 5);
+      ctx.moveTo(c.x + 7, c.y + 7);
+      ctx.lineTo(c.x + c.size - 7, c.y + c.size - 7);
+      ctx.moveTo(c.x + c.size - 7, c.y + 7);
+      ctx.lineTo(c.x + 7, c.y + c.size - 7);
       ctx.stroke();
+      drawCornerDots(c.x, c.y, c.size, c.size, 6.5, 3.1);
     }
 
     // Bouncy Springs
@@ -1567,11 +1609,15 @@ export function mountFunBallGame(
       }
     }
 
+    // On the Red Ball-style Start Menu, animate the hero ball cheerfully bouncing on the meadow!
+    const drawBallX = mode === 'menu' ? 220 + Math.sin(tSec * 1.1) * 90 : ballX;
+    const drawBallY = mode === 'menu' ? 520 - Math.abs(Math.sin(tSec * 3.4)) * 78 : ballY;
+    const drawAngle = mode === 'menu' ? tSec * 2.2 : ballAngle;
+
     // Glossy Royal-Blue King Ball Hero!
-    // When airborne (jumping / falling), its face tilts & warps into a funny falling expression!
-    if (now >= invulnUntil || Math.floor(now / 90) % 2 === 0) {
+    if (now >= invulnUntil || Math.floor(now / 90) % 2 === 0 || mode === 'menu') {
       ctx.save();
-      ctx.translate(ballX, ballY + BALL_R * (1 - squashY));
+      ctx.translate(drawBallX, drawBallY + BALL_R * (1 - squashY));
       ctx.scale(2 - squashY, squashY);
 
       ctx.save();
@@ -1602,7 +1648,7 @@ export function mountFunBallGame(
       const lookY = isFalling ? 1.8 : !grounded && ballVy < -80 ? -1.4 : 0;
 
       ctx.save();
-      ctx.rotate(ballAngle);
+      ctx.rotate(drawAngle);
       if (isFalling) {
         const fallPower = Math.min(1, (ballVy - 90) / 520);
         ctx.transform(1 + 0.05 * fallPower, 0.12 * fallPower * facingDir, -0.08 * fallPower, 0.97, 0, 1);

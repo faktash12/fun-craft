@@ -3428,6 +3428,30 @@ body,
   box-shadow: 0 8px 22px rgba(34, 197, 94, 0.45);
 }
 
+.fb-big-play-btn {
+  font-size: 22px;
+  padding: 14px 44px;
+  border-width: 4px;
+  box-shadow: 0 12px 30px rgba(34, 197, 94, 0.55);
+  transition: transform 0.12s ease;
+}
+
+.fb-big-play-btn:hover {
+  transform: scale(1.04);
+}
+
+.fb-levels-toggle-btn {
+  padding: 8px 22px;
+  font-size: 14px;
+}
+
+.fb-level-select-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
 .fb-world-tabs {
   display: flex;
   flex-wrap: wrap;
