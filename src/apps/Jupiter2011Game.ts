@@ -1,5 +1,5 @@
 export type ShipId = 'explorer' | 'stormX' | 'goldJupiter';
-export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile';
+export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile' | 'hackerMissile';
 export type PaintId = 'default' | 'royalBlue' | 'neonGreen' | 'pinkStar' | 'lavaRed' | 'purpleGalaxy' | 'rainbow';
 export type DecoId = 'none' | 'crown' | 'wings' | 'stars' | 'stickers' | 'rainbowTrail';
 
@@ -73,7 +73,7 @@ interface Bullet {
   color: string;
   dmg: number;
   r?: number;
-  kind?: 'laser' | 'plasma' | 'rocket' | 'admin';
+  kind?: 'laser' | 'plasma' | 'rocket' | 'admin' | 'hacker';
 }
 
 interface EnemyBullet {
@@ -261,6 +261,17 @@ const WEAPONS: WeaponDef[] = [
     accent: '#fde047',
     dmg: 8,
     fireMult: 0.78,
+  },
+  {
+    id: 'hackerMissile',
+    name: 'Hacker Füzesi',
+    icon: '💻',
+    desc: 'SÜPER MATRIX FÜZESİ! Hedefi kendi bulan 5 yeşil Hacker Füzesi (12 hasar)!',
+    cost: 320,
+    color: '#22c55e',
+    accent: '#4ade80',
+    dmg: 12,
+    fireMult: 0.72,
   },
 ];
 
@@ -481,7 +492,52 @@ export function mountJupiter2011Game(
   goCard.append(goTitle, goBadge, goStats, goBtns);
   gameOverOverlay.appendChild(goCard);
 
-  stage.append(canvas, hud, startOverlay, gameOverOverlay);
+  // Bottom HUD bars: Can Barı (bottom-left) + Yıldız Barı (bottom-right)
+  const bottomBars = document.createElement('div');
+  bottomBars.className = 'jp-bottom-bars hidden';
+
+  const jpHealthBox = document.createElement('div');
+  jpHealthBox.className = 'jp-bar-box jp-hp-bar-box';
+  const jpHpTop = document.createElement('div');
+  jpHpTop.className = 'jp-bar-top';
+  const jpHpHearts = document.createElement('span');
+  jpHpHearts.className = 'jp-bar-hearts';
+  const jpHpNum = document.createElement('span');
+  jpHpNum.className = 'jp-bar-num';
+  jpHpTop.append(jpHpHearts, jpHpNum);
+  const jpHpTrack = document.createElement('div');
+  jpHpTrack.className = 'jp-bar-track';
+  const jpHpFill = document.createElement('div');
+  jpHpFill.className = 'jp-bar-fill jp-hp-fill';
+  const jpHpTicks = document.createElement('div');
+  jpHpTicks.className = 'jp-bar-ticks';
+  for (let i = 0; i < 5; i++) {
+    const seg = document.createElement('span');
+    seg.className = 'jp-bar-seg';
+    jpHpTicks.appendChild(seg);
+  }
+  jpHpTrack.append(jpHpFill, jpHpTicks);
+  jpHealthBox.append(jpHpTop, jpHpTrack);
+
+  const jpStarBox = document.createElement('div');
+  jpStarBox.className = 'jp-bar-box jp-star-bar-box';
+  const jpStarTop = document.createElement('div');
+  jpStarTop.className = 'jp-bar-top';
+  const jpStarCountEl = document.createElement('span');
+  jpStarCountEl.className = 'jp-bar-star-title';
+  const jpStarGoalEl = document.createElement('span');
+  jpStarGoalEl.className = 'jp-bar-num';
+  jpStarTop.append(jpStarCountEl, jpStarGoalEl);
+  const jpStarTrack = document.createElement('div');
+  jpStarTrack.className = 'jp-bar-track';
+  const jpStarFill = document.createElement('div');
+  jpStarFill.className = 'jp-bar-fill jp-star-fill';
+  jpStarTrack.appendChild(jpStarFill);
+  jpStarBox.append(jpStarTop, jpStarTrack);
+
+  bottomBars.append(jpHealthBox, jpStarBox);
+
+  stage.append(canvas, hud, bottomBars, startOverlay, gameOverOverlay);
   container.appendChild(stage);
 
   let width = 1000;
@@ -657,7 +713,7 @@ export function mountJupiter2011Game(
         const owned = save.ownedWeapons.includes(weapon.id);
         const selected = save.selectedWeapon === weapon.id;
         const card = document.createElement('div');
-        card.className = `jp-ship-card${selected ? ' selected' : ''}${weapon.id === 'adminMissile' ? ' jp-admin-card' : ''}`;
+        card.className = `jp-ship-card${selected ? ' selected' : ''}${weapon.id === 'adminMissile' ? ' jp-admin-card' : ''}${weapon.id === 'hackerMissile' ? ' jp-hacker-card' : ''}`;
 
         const badge = document.createElement('div');
         badge.className = 'jp-weapon-badge';
@@ -830,16 +886,32 @@ export function mountJupiter2011Game(
 
   const syncHud = () => {
     hud.classList.toggle('hidden', mode !== 'playing');
+    bottomBars.classList.toggle('hidden', mode !== 'playing');
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     gameOverOverlay.classList.toggle('hidden', mode !== 'gameover');
 
     const curW = currentWeaponDef();
+    const clampedHp = Math.max(0, Math.min(maxHp, hp));
     hudScore.textContent = `Skor: ${score}`;
     hudWave.textContent = `Dalga ${wave}`;
-    hudHearts.textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, maxHp - hp));
+    hudHearts.textContent = '❤️'.repeat(clampedHp) + '🤍'.repeat(maxHp - clampedHp);
     hudStars.textContent = `⭐ ${save.stars}`;
     hudWeapon.textContent = `${curW.icon} ${curW.name}`;
     hudHigh.textContent = `Rekor: ${save.highScore}`;
+
+    // Bottom Can Barı
+    jpHpHearts.textContent = '❤️'.repeat(clampedHp) + '🤍'.repeat(maxHp - clampedHp);
+    jpHpNum.textContent = `Can: ${clampedHp}/${maxHp}`;
+    jpHpFill.style.width = `${(clampedHp / maxHp) * 100}%`;
+    jpHpFill.dataset.level = clampedHp >= 4 ? 'high' : clampedHp >= 2 ? 'mid' : 'low';
+
+    // Bottom Yıldız Barı (total stars + run stars + progress toward next locked weapon)
+    const nextLocked = WEAPONS.find((w) => !save.ownedWeapons.includes(w.id));
+    const goalCost = nextLocked ? nextLocked.cost : 320;
+    const pct = Math.max(4, Math.min(100, Math.round((save.stars / Math.max(1, goalCost)) * 100)));
+    jpStarCountEl.textContent = `⭐ Yıldız: ${save.stars} (+${runStars})`;
+    jpStarGoalEl.textContent = nextLocked ? `Hedef: ${nextLocked.cost} ⭐` : 'Tüm Silahlar Açık! 👑';
+    jpStarFill.style.width = `${pct}%`;
   };
 
   const startRun = () => {
@@ -928,6 +1000,26 @@ export function mountJupiter2011Game(
       bullets.push({ x: playerX + 10, y: playerY - 20, vx: 135, vy: -725, color: weapon.accent, dmg: 1, kind: 'laser' });
     } else if (weapon.id === 'rocket') {
       bullets.push({ x: playerX, y: playerY - 30, vx: 0, vy: -610, color: weapon.color, dmg: 4, r: 8, kind: 'rocket' });
+    } else if (weapon.id === 'hackerMissile') {
+      // Hacker Füzesi: 5 neon-green homing Matrix missiles (12 damage each!)
+      for (const [ox, vx] of [
+        [-22, -160],
+        [-11, -75],
+        [0, 0],
+        [11, 75],
+        [22, 160],
+      ] as [number, number][]) {
+        bullets.push({
+          x: playerX + ox,
+          y: playerY - 30,
+          vx,
+          vy: -760,
+          color: '#22c55e',
+          dmg: 12,
+          r: 10,
+          kind: 'hacker',
+        });
+      }
     } else if (weapon.id === 'adminMissile') {
       // Admin Füzesi: 3 huge golden-rainbow missiles with massive 8 damage each!
       for (const [ox, vx] of [
@@ -1499,9 +1591,35 @@ export function mountJupiter2011Game(
         }
       }
 
-      // Update bullets
+      // Update bullets (with gentle auto-homing for Hacker Füzesi!)
       for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
+        if (b.kind === 'hacker') {
+          let tx: number | null = null;
+          let bestDist = 420;
+          if (boss) {
+            tx = boss.x;
+            bestDist = Math.hypot(boss.x - b.x, boss.y - b.y);
+          }
+          for (const u of ufos) {
+            const d = Math.hypot(u.x - b.x, u.y - b.y);
+            if (d < bestDist) {
+              bestDist = d;
+              tx = u.x;
+            }
+          }
+          for (const a of asteroids) {
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < bestDist) {
+              bestDist = d;
+              tx = a.x;
+            }
+          }
+          if (tx !== null) {
+            const desiredVx = Math.max(-420, Math.min(420, (tx - b.x) * 4.5));
+            b.vx += (desiredVx - b.vx) * Math.min(1, dt * 8);
+          }
+        }
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         if (b.y < -20 || b.x < -20 || b.x > width + 20) {
@@ -1731,6 +1849,21 @@ export function mountJupiter2011Game(
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.arc(b.x, b.y, rad * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (b.kind === 'hacker') {
+          // Neon-green Matrix Hacker Füzesi!
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y - 20);
+          ctx.lineTo(b.x + 7, b.y + 4);
+          ctx.lineTo(b.x - 7, b.y + 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#bbf7d0';
+          ctx.fillRect(b.x - 2, b.y - 12, 4, 12);
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y + 7, 5, 0, Math.PI * 2);
           ctx.fill();
         } else if (b.kind === 'admin') {
           // Huge glowing golden-crimson Admin Füzesi warhead!
