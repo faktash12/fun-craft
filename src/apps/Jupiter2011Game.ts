@@ -1,5 +1,5 @@
 export type ShipId = 'explorer' | 'stormX' | 'goldJupiter';
-export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile' | 'hackerMissile';
+export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile' | 'hackerMissile' | 'bonusMissile';
 export type PaintId = 'default' | 'royalBlue' | 'neonGreen' | 'pinkStar' | 'lavaRed' | 'purpleGalaxy' | 'rainbow';
 export type DecoId = 'none' | 'crown' | 'wings' | 'stars' | 'stickers' | 'rainbowTrail';
 
@@ -46,6 +46,7 @@ interface DecoDef {
 interface JupiterSaveState {
   highScore: number;
   stars: number;
+  pilotName: string;
   ownedShips: ShipId[];
   selectedShip: ShipId;
   ownedWeapons: WeaponId[];
@@ -73,7 +74,7 @@ interface Bullet {
   color: string;
   dmg: number;
   r?: number;
-  kind?: 'laser' | 'plasma' | 'rocket' | 'admin' | 'hacker';
+  kind?: 'laser' | 'plasma' | 'rocket' | 'admin' | 'hacker' | 'star';
 }
 
 interface EnemyBullet {
@@ -273,6 +274,17 @@ const WEAPONS: WeaponDef[] = [
     dmg: 12,
     fireMult: 0.72,
   },
+  {
+    id: 'bonusMissile',
+    name: 'Bonus Füze',
+    icon: '⭐',
+    desc: 'EFSANE SİLAH! Aynı anda 5 dev yıldız fırlatır, her biri 20 hasar verir!',
+    cost: 467,
+    color: '#facc15',
+    accent: '#f43f5e',
+    dmg: 20,
+    fireMult: 0.75,
+  },
 ];
 
 const PAINTS: PaintDef[] = [
@@ -298,6 +310,7 @@ function createDefaultSave(): JupiterSaveState {
   return {
     highScore: 0,
     stars: 0,
+    pilotName: 'Kaptan',
     ownedShips: ['explorer'],
     selectedShip: 'explorer',
     ownedWeapons: ['laser'],
@@ -346,9 +359,15 @@ function loadSave(): JupiterSaveState {
     const selectedD =
       parsed.selectedDeco && ownedD.includes(parsed.selectedDeco) ? parsed.selectedDeco : 'none';
 
+    const cleanPilot =
+      typeof parsed.pilotName === 'string' && parsed.pilotName.trim().length > 0
+        ? parsed.pilotName.trim().slice(0, 18)
+        : 'Kaptan';
+
     return {
       highScore: typeof parsed.highScore === 'number' && parsed.highScore >= 0 ? Math.floor(parsed.highScore) : 0,
       stars: typeof parsed.stars === 'number' && parsed.stars >= 0 ? Math.floor(parsed.stars) : 0,
+      pilotName: cleanPilot,
       ownedShips: owned,
       selectedShip: selected,
       ownedWeapons: ownedW,
@@ -390,6 +409,8 @@ export function mountJupiter2011Game(
   // Top-left compact HUD (leaves top-right corner clear for app bar)
   const hud = document.createElement('div');
   hud.className = 'jp-hud hidden';
+  const hudPilot = document.createElement('div');
+  hudPilot.className = 'jp-pill jp-pilot-pill';
   const hudScore = document.createElement('div');
   hudScore.className = 'jp-pill';
   const hudWave = document.createElement('div');
@@ -410,7 +431,7 @@ export function mountJupiter2011Game(
   btnMenu.type = 'button';
   btnMenu.className = 'jp-hud-btn';
   btnMenu.textContent = 'Menü';
-  hud.append(hudScore, hudWave, hudHearts, hudStars, hudWeapon, hudHigh, btnOpenWeaponShop, btnMenu);
+  hud.append(hudPilot, hudScore, hudWave, hudHearts, hudStars, hudWeapon, hudHigh, btnOpenWeaponShop, btnMenu);
 
   // Start / Hangar Overlay
   const startOverlay = document.createElement('div');
@@ -434,6 +455,47 @@ export function mountJupiter2011Game(
 
   const statsBar = document.createElement('div');
   statsBar.className = 'jp-stats-bar';
+
+  // Permanent Pilot Name Row
+  const pilotRow = document.createElement('div');
+  pilotRow.className = 'jp-pilot-row';
+  const pilotLabel = document.createElement('span');
+  pilotLabel.className = 'jp-pilot-label';
+  pilotLabel.textContent = '🧑‍🚀 Pilot İsmi:';
+  const pilotInput = document.createElement('input');
+  pilotInput.type = 'text';
+  pilotInput.maxLength = 18;
+  pilotInput.className = 'jp-pilot-input';
+  pilotInput.placeholder = 'İsmini yaz...';
+  pilotInput.value = save.pilotName;
+  const pilotSaveBtn = document.createElement('button');
+  pilotSaveBtn.type = 'button';
+  pilotSaveBtn.className = 'jp-pilot-save-btn';
+  pilotSaveBtn.textContent = 'Kaydet ✓';
+  const savePilotName = () => {
+    const clean = pilotInput.value.trim().slice(0, 18) || 'Kaptan';
+    save.pilotName = clean;
+    pilotInput.value = clean;
+    writeSave(save);
+    playNote(659.25, 0.12);
+    renderHangar();
+    syncHud();
+  };
+  pilotSaveBtn.addEventListener('click', savePilotName);
+  pilotInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') savePilotName();
+  });
+  pilotInput.addEventListener('blur', () => {
+    const clean = pilotInput.value.trim().slice(0, 18) || 'Kaptan';
+    if (clean !== save.pilotName) {
+      save.pilotName = clean;
+      writeSave(save);
+      renderHangar();
+      syncHud();
+    }
+  });
+  pilotRow.append(pilotLabel, pilotInput, pilotSaveBtn);
 
   const shopTabs = document.createElement('div');
   shopTabs.className = 'jp-shop-tabs';
@@ -463,7 +525,7 @@ export function mountJupiter2011Game(
   hintP.className = 'jp-hint';
   hintP.textContent = 'Fare / Parmağınla veya Ok Tuşlarıyla Gemiyi Sür · Yıldız Toplayıp Yeni Silahlar Aç!';
 
-  startOverlay.append(heroRow, statsBar, shopTabs, hangarGrid, startPlayBtn, hintP);
+  startOverlay.append(heroRow, pilotRow, statsBar, shopTabs, hangarGrid, startPlayBtn, hintP);
 
   // Game Over Overlay
   const gameOverOverlay = document.createElement('div');
@@ -650,7 +712,7 @@ export function mountJupiter2011Game(
   const renderHangar = () => {
     const curW = currentWeaponDef();
     const curD = currentDecoDef();
-    statsBar.textContent = `🏆 Rekor: ${save.highScore}  ·  ⭐ Yıldız: ${save.stars}  ·  ${curW.icon} ${curW.name}  ·  ${curD.icon} ${curD.name}`;
+    statsBar.textContent = `🧑‍🚀 ${save.pilotName}  ·  🏆 Rekor: ${save.highScore}  ·  ⭐ Yıldız: ${save.stars}  ·  ${curW.icon} ${curW.name}  ·  ${curD.icon} ${curD.name}`;
     tabShipsBtn.classList.toggle('active', activeShopTab === 'ships');
     tabWeaponsBtn.classList.toggle('active', activeShopTab === 'weapons');
     tabStyleBtn.classList.toggle('active', activeShopTab === 'style');
@@ -713,7 +775,7 @@ export function mountJupiter2011Game(
         const owned = save.ownedWeapons.includes(weapon.id);
         const selected = save.selectedWeapon === weapon.id;
         const card = document.createElement('div');
-        card.className = `jp-ship-card${selected ? ' selected' : ''}${weapon.id === 'adminMissile' ? ' jp-admin-card' : ''}${weapon.id === 'hackerMissile' ? ' jp-hacker-card' : ''}`;
+        card.className = `jp-ship-card${selected ? ' selected' : ''}${weapon.id === 'adminMissile' ? ' jp-admin-card' : ''}${weapon.id === 'hackerMissile' ? ' jp-hacker-card' : ''}${weapon.id === 'bonusMissile' ? ' jp-bonus-card' : ''}`;
 
         const badge = document.createElement('div');
         badge.className = 'jp-weapon-badge';
@@ -892,6 +954,7 @@ export function mountJupiter2011Game(
 
     const curW = currentWeaponDef();
     const clampedHp = Math.max(0, Math.min(maxHp, hp));
+    hudPilot.textContent = `🧑‍🚀 ${save.pilotName}`;
     hudScore.textContent = `Skor: ${score}`;
     hudWave.textContent = `Dalga ${wave}`;
     hudHearts.textContent = '❤️'.repeat(clampedHp) + '🤍'.repeat(maxHp - clampedHp);
@@ -907,7 +970,7 @@ export function mountJupiter2011Game(
 
     // Bottom Yıldız Barı (total stars + run stars + progress toward next locked weapon)
     const nextLocked = WEAPONS.find((w) => !save.ownedWeapons.includes(w.id));
-    const goalCost = nextLocked ? nextLocked.cost : 320;
+    const goalCost = nextLocked ? nextLocked.cost : 467;
     const pct = Math.max(4, Math.min(100, Math.round((save.stars / Math.max(1, goalCost)) * 100)));
     jpStarCountEl.textContent = `⭐ Yıldız: ${save.stars} (+${runStars})`;
     jpStarGoalEl.textContent = nextLocked ? `Hedef: ${nextLocked.cost} ⭐` : 'Tüm Silahlar Açık! 👑';
@@ -953,6 +1016,7 @@ export function mountJupiter2011Game(
     writeSave(save);
     mode = 'gameover';
     goBadge.classList.toggle('hidden', !isNewRecord);
+    goTitle.textContent = `Harika Uçuş, ${save.pilotName}!`;
     goStats.textContent = `Skorun: ${score}  ·  Ulaştığın Dalga: ${wave}  ·  Topladığın Yıldız: +${runStars} ⭐`;
     playNote(261.63, 0.28);
     syncHud();
@@ -1000,6 +1064,26 @@ export function mountJupiter2011Game(
       bullets.push({ x: playerX + 10, y: playerY - 20, vx: 135, vy: -725, color: weapon.accent, dmg: 1, kind: 'laser' });
     } else if (weapon.id === 'rocket') {
       bullets.push({ x: playerX, y: playerY - 30, vx: 0, vy: -610, color: weapon.color, dmg: 4, r: 8, kind: 'rocket' });
+    } else if (weapon.id === 'bonusMissile') {
+      // Bonus Füze: fires 5 gleaming golden stars, 20 damage each!
+      for (const [ox, vx] of [
+        [-22, -195],
+        [-11, -95],
+        [0, 0],
+        [11, 95],
+        [22, 195],
+      ] as [number, number][]) {
+        bullets.push({
+          x: playerX + ox,
+          y: playerY - 28,
+          vx,
+          vy: -740,
+          color: '#fde047',
+          dmg: 20,
+          r: 11,
+          kind: 'star',
+        });
+      }
     } else if (weapon.id === 'hackerMissile') {
       // Hacker Füzesi: 5 neon-green homing Matrix missiles (12 damage each!)
       for (const [ox, vx] of [
@@ -1519,6 +1603,15 @@ export function mountJupiter2011Game(
       }
     }
 
+    // Pilot name badge floating right below the rocket
+    ctx.font = '900 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(save.pilotName, 0, 42);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(save.pilotName, 0, 42);
+
     // Shield aura
     if (now < shieldUntil) {
       ctx.strokeStyle = '#38bdf8';
@@ -1850,6 +1943,25 @@ export function mountJupiter2011Game(
           ctx.beginPath();
           ctx.arc(b.x, b.y, rad * 0.45, 0, Math.PI * 2);
           ctx.fill();
+        } else if (b.kind === 'star') {
+          // Spinning golden 5-pointed star projectile (Bonus Füze!)
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(tSec * 12 + b.x * 0.05);
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#ea580c';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let k = 0; k < 10; k++) {
+            const ang = (k * Math.PI) / 5 - Math.PI / 2;
+            const rr = k % 2 === 0 ? 11 : 4.8;
+            if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+            else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
         } else if (b.kind === 'hacker') {
           // Neon-green Matrix Hacker Füzesi!
           ctx.fillStyle = '#22c55e';

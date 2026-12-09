@@ -2475,6 +2475,61 @@ body,
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.55);
 }
 
+.jp-bonus-card {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.65);
+}
+
+.jp-pilot-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid #38bdf8;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.jp-pilot-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: #bae6fd;
+}
+
+.jp-pilot-input {
+  width: 150px;
+  border: 2px solid rgba(250, 204, 21, 0.7);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.95);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 5px 12px;
+  outline: none;
+}
+
+.jp-pilot-input:focus {
+  border-color: #fde047;
+}
+
+.jp-pilot-save-btn {
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.jp-pilot-pill {
+  border-color: #fde047;
+  color: #fef08a;
+}
+
 .jp-bottom-bars {
   position: absolute;
   left: 16px;
