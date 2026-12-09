@@ -1008,6 +1008,9 @@ export function mountFunBallGame(
       ballX += nx * overlap;
       ballY += ny * overlap;
       if (ny < -0.55 && ballVy >= 0) {
+        if (ballVy > 150) {
+          squashY = Math.max(0.66, 0.86 - (ballVy / 1000) * 0.22);
+        }
         ballVy = 0;
         grounded = true;
         coyoteTimer = 0.12;
@@ -1085,7 +1088,7 @@ export function mountFunBallGame(
       ballX += ballVx * dt;
       ballY += ballVy * dt;
       ballAngle += (ballVx * dt) / BALL_R;
-      squashY = 1;
+      squashY += (1 - squashY) * Math.min(1, dt * 10);
 
       if (ballX < BALL_R) {
         ballX = BALL_R;
@@ -1115,6 +1118,9 @@ export function mountFunBallGame(
           ballY - BALL_R < c.y + c.size
         ) {
           if (ballY < c.y + 8 && ballVy >= 0) {
+            if (ballVy > 150) {
+              squashY = Math.max(0.66, 0.86 - (ballVy / 1000) * 0.22);
+            }
             ballY = c.y - BALL_R;
             ballVy = 0;
             grounded = true;
@@ -1556,7 +1562,7 @@ export function mountFunBallGame(
     // When airborne (jumping / falling), its face tilts & warps into a funny falling expression!
     if (now >= invulnUntil || Math.floor(now / 90) % 2 === 0) {
       ctx.save();
-      ctx.translate(ballX, ballY);
+      ctx.translate(ballX, ballY + BALL_R * (1 - squashY));
       ctx.scale(2 - squashY, squashY);
 
       ctx.save();
