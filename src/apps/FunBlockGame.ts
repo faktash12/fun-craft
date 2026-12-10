@@ -195,7 +195,7 @@ export function mountFunBlockGame(
   const heroRow = document.createElement('div');
   heroRow.className = 'fbl-title-row';
   const logoImg = document.createElement('img');
-  logoImg.src = './fun-block-icon.svg';
+  logoImg.src = './fun-ris-icon.svg';
   logoImg.alt = 'Fun-Block';
   logoImg.className = 'fbl-logo';
   const titleWrap = document.createElement('div');

@@ -58,7 +58,7 @@ const APPS: AppDef[] = [
     title: 'Fun-Block',
     desc: 'Block Blast! · Sürükle, Patlat & Kombo',
     icon: '🧩',
-    iconImg: './fun-block-icon.svg',
+    iconImg: './fun-ris-icon.svg',
     accent: 'linear-gradient(135deg, #2563eb, #facc15)',
   },
   {
@@ -269,7 +269,7 @@ export class AppHub {
     } else if (appId === 'funball') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Mavi Kral Topu Macerası</span>`;
     } else if (appId === 'funblock') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-block-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
