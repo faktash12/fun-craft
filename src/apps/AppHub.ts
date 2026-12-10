@@ -1,8 +1,9 @@
 import { mountFunHayGame } from './FunHayGame';
 import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
+import { mountFunRisGame } from './FunRisGame';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funris' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -51,6 +52,14 @@ const APPS: AppDef[] = [
     icon: '👑',
     iconImg: './fun-ball-icon.svg',
     accent: 'linear-gradient(135deg, #2563eb, #16a34a)',
+  },
+  {
+    id: 'funris',
+    title: 'Fun-Ris',
+    desc: 'Renkli Bloklar · Tetris Oyunu',
+    icon: '🧩',
+    iconImg: './fun-ris-icon.svg',
+    accent: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
   },
   {
     id: 'paint',
@@ -114,6 +123,7 @@ export class AppHub {
   private readonly btnQuickFunHay = document.getElementById('btn-quick-funhay') as HTMLButtonElement;
   private readonly btnQuickJupiter = document.getElementById('btn-quick-jupiter') as HTMLButtonElement;
   private readonly btnQuickFunBall = document.getElementById('btn-quick-funball') as HTMLButtonElement;
+  private readonly btnQuickFunRis = document.getElementById('btn-quick-funris') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
   private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
   private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
@@ -168,6 +178,10 @@ export class AppHub {
       (e.currentTarget as HTMLButtonElement).blur();
       this.switchToApp('funball');
     });
+    this.btnQuickFunRis.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.switchToApp('funris');
+    });
     this.hubOverlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.hubOverlay) {
         this.setHubOpen(false);
@@ -214,6 +228,7 @@ export class AppHub {
     this.btnQuickFunHay.classList.toggle('hidden', this.activeApp === 'funhay');
     this.btnQuickJupiter.classList.toggle('hidden', this.activeApp === 'jupiter2011');
     this.btnQuickFunBall.classList.toggle('hidden', this.activeApp === 'funball');
+    this.btnQuickFunRis.classList.toggle('hidden', this.activeApp === 'funris');
   }
 
   private renderHubGrid(): void {
@@ -283,11 +298,13 @@ export class AppHub {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else if (appId === 'funball') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Mavi Kral Topu Macerası</span>`;
+    } else if (appId === 'funris') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Ris" /><span>Fun-Ris — Tetris Oyunu</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
     this.miniBody.innerHTML = '';
-    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball');
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funris');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
@@ -299,6 +316,9 @@ export class AppHub {
         break;
       case 'funball':
         this.miniCleanup = mountFunBallGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+        break;
+      case 'funris':
+        this.miniCleanup = mountFunRisGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
       case 'paint':
         this.mountPaint();
