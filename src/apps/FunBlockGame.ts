@@ -136,11 +136,96 @@ const SHAPES: ShapeDef[] = [
 ];
 
 type FunBlockLang = 'tr' | 'en' | 'au';
+type BoardThemeId = 'classic' | 'neon' | 'emerald' | 'sunset' | 'gold';
+type BlockStyleId = 'jewel' | 'neonGlow' | 'candy' | 'rainbow';
+
+interface BoardThemeDef {
+  id: BoardThemeId;
+  name: string;
+  cost: number;
+  stageBg: string;
+  boardFill: string;
+  boardStroke: string;
+  cellFill: string;
+  swatch: string;
+}
+
+interface BlockStyleDef {
+  id: BlockStyleId;
+  name: string;
+  icon: string;
+  cost: number;
+}
 
 interface FunBlockSave {
   highScore: number;
   lang: FunBlockLang;
+  stars: number;
+  ownedThemes: BoardThemeId[];
+  selectedTheme: BoardThemeId;
+  ownedStyles: BlockStyleId[];
+  selectedStyle: BlockStyleId;
 }
+
+const BOARD_THEMES: BoardThemeDef[] = [
+  {
+    id: 'classic',
+    name: 'Klasik Mavi',
+    cost: 0,
+    stageBg: 'radial-gradient(circle at 50% 15%, #1e40af 0%, #0f172a 65%, #020617 100%)',
+    boardFill: '#0b1633',
+    boardStroke: '#38bdf8',
+    cellFill: 'rgba(30, 58, 138, 0.42)',
+    swatch: 'linear-gradient(135deg, #2563eb, #0f172a)',
+  },
+  {
+    id: 'neon',
+    name: 'Neon Mor',
+    cost: 5,
+    stageBg: 'radial-gradient(circle at 50% 15%, #6d28d9 0%, #1e1b4b 65%, #090d1f 100%)',
+    boardFill: '#181036',
+    boardStroke: '#c084fc',
+    cellFill: 'rgba(109, 40, 217, 0.35)',
+    swatch: 'linear-gradient(135deg, #a855f7, #312e81)',
+  },
+  {
+    id: 'emerald',
+    name: 'Zümrüt Orman',
+    cost: 10,
+    stageBg: 'radial-gradient(circle at 50% 15%, #047857 0%, #064e3b 65%, #022c22 100%)',
+    boardFill: '#042f2e',
+    boardStroke: '#34d399',
+    cellFill: 'rgba(16, 185, 129, 0.25)',
+    swatch: 'linear-gradient(135deg, #22c55e, #064e3b)',
+  },
+  {
+    id: 'sunset',
+    name: 'Gün Batımı',
+    cost: 15,
+    stageBg: 'radial-gradient(circle at 50% 15%, #c2410c 0%, #431407 65%, #1c0a04 100%)',
+    boardFill: '#2a1208',
+    boardStroke: '#fb923c',
+    cellFill: 'rgba(234, 88, 12, 0.28)',
+    swatch: 'linear-gradient(135deg, #f97316, #7c2d12)',
+  },
+  {
+    id: 'gold',
+    name: 'Altın Kraliyet',
+    cost: 25,
+    stageBg: 'radial-gradient(circle at 50% 15%, #a16207 0%, #422006 65%, #1c1002 100%)',
+    boardFill: '#241604',
+    boardStroke: '#fde047',
+    cellFill: 'rgba(250, 204, 21, 0.2)',
+    swatch: 'linear-gradient(135deg, #fde047, #a16207)',
+  },
+];
+
+const BLOCK_STYLES: BlockStyleDef[] = [
+  { id: 'jewel', name: 'Parlak Taş', icon: '💎', cost: 0 },
+  { id: 'neonGlow', name: 'Neon Parıltı', icon: '⚡', cost: 8 },
+  { id: 'candy', name: 'Şeker Blok', icon: '🍬', cost: 14 },
+  { id: 'rainbow', name: 'Gökkuşağı', icon: '🌈', cost: 20 },
+];
 
 const FBL_TEXT: Record<
   FunBlockLang,
@@ -208,15 +293,50 @@ const FBL_TEXT: Record<
 };
 
 function loadSave(): FunBlockSave {
+  const fallback: FunBlockSave = {
+    highScore: 0,
+    lang: 'tr',
+    stars: 0,
+    ownedThemes: ['classic'],
+    selectedTheme: 'classic',
+    ownedStyles: ['jewel'],
+    selectedStyle: 'jewel',
+  };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return { highScore: 0, lang: 'tr' };
+    if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<FunBlockSave>;
     const val = Number(parsed?.highScore ?? 0);
     const lang: FunBlockLang = parsed?.lang === 'en' || parsed?.lang === 'au' ? parsed.lang : 'tr';
-    return { highScore: Number.isFinite(val) && val > 0 ? Math.floor(val) : 0, lang };
+    const starsVal = Number(parsed?.stars ?? 0);
+
+    const validThemes = new Set<BoardThemeId>(BOARD_THEMES.map((t) => t.id));
+    const ownedThemes = Array.isArray(parsed.ownedThemes)
+      ? parsed.ownedThemes.filter((id): id is BoardThemeId => validThemes.has(id as BoardThemeId))
+      : [];
+    if (!ownedThemes.includes('classic')) ownedThemes.unshift('classic');
+    const selectedTheme =
+      parsed.selectedTheme && ownedThemes.includes(parsed.selectedTheme) ? parsed.selectedTheme : 'classic';
+
+    const validStyles = new Set<BlockStyleId>(BLOCK_STYLES.map((s) => s.id));
+    const ownedStyles = Array.isArray(parsed.ownedStyles)
+      ? parsed.ownedStyles.filter((id): id is BlockStyleId => validStyles.has(id as BlockStyleId))
+      : [];
+    if (!ownedStyles.includes('jewel')) ownedStyles.unshift('jewel');
+    const selectedStyle =
+      parsed.selectedStyle && ownedStyles.includes(parsed.selectedStyle) ? parsed.selectedStyle : 'jewel';
+
+    return {
+      highScore: Number.isFinite(val) && val > 0 ? Math.floor(val) : 0,
+      lang,
+      stars: Number.isFinite(starsVal) && starsVal > 0 ? Math.floor(starsVal) : 0,
+      ownedThemes,
+      selectedTheme,
+      ownedStyles,
+      selectedStyle,
+    };
   } catch {
-    return { highScore: 0, lang: 'tr' };
+    return fallback;
   }
 }
 
@@ -236,9 +356,16 @@ export function mountFunBlockGame(
   container: HTMLElement,
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
-  const saved = loadSave();
-  let highScore = saved.highScore;
-  let lang: FunBlockLang = saved.lang;
+  const save = loadSave();
+  let highScore = save.highScore;
+  let lang: FunBlockLang = save.lang;
+  let showMarket = false;
+
+  const persistSave = () => {
+    save.highScore = highScore;
+    save.lang = lang;
+    writeSave(save);
+  };
 
   const stage = document.createElement('div');
   stage.className = 'fbl-stage';
@@ -250,14 +377,41 @@ export function mountFunBlockGame(
   pillHigh.className = 'fbl-pill fbl-high-pill';
   topBar.append(pillHigh);
 
+  // Bottom "geri <" button (visible ONLY while playing, returns to Start Screen!)
+  const btnBackMenu = document.createElement('button');
+  btnBackMenu.type = 'button';
+  btnBackMenu.className = 'fbl-back-btn hidden';
+  btnBackMenu.textContent = 'geri <';
+
   // Full interactive canvas (renders 8x8 board + 3-piece bottom tray + dragged piece + particles)
   const canvas = document.createElement('canvas');
   canvas.className = 'fbl-canvas';
   const ctx = canvas.getContext('2d')!;
 
-  // Start Overlay
+  // Start Overlay (with corner Market button — ONLY visible on Start Screen!)
   const startOverlay = document.createElement('div');
   startOverlay.className = 'fbl-overlay';
+
+  const btnCornerMarket = document.createElement('button');
+  btnCornerMarket.type = 'button';
+  btnCornerMarket.className = 'fbl-corner-market-btn';
+  btnCornerMarket.textContent = '🛒 Market';
+
+  const marketPanel = document.createElement('div');
+  marketPanel.className = 'fbl-market-panel hidden';
+  const marketHeader = document.createElement('div');
+  marketHeader.className = 'fbl-market-header';
+  const marketTitle = document.createElement('div');
+  marketTitle.className = 'fbl-market-title';
+  const btnCloseMarket = document.createElement('button');
+  btnCloseMarket.type = 'button';
+  btnCloseMarket.className = 'fbl-market-close';
+  btnCloseMarket.textContent = '✖ Kapat';
+  marketHeader.append(marketTitle, btnCloseMarket);
+  const marketBody = document.createElement('div');
+  marketBody.className = 'fbl-market-body';
+  marketPanel.append(marketHeader, marketBody);
+
   const startCard = document.createElement('div');
   startCard.className = 'fbl-card';
   const heroRow = document.createElement('div');
@@ -286,7 +440,7 @@ export function mountFunBlockGame(
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fbl-hint';
   startCard.append(heroRow, highBadge, menuLangWrap, btnStart, hintDiv);
-  startOverlay.appendChild(startCard);
+  startOverlay.append(btnCornerMarket, startCard, marketPanel);
 
   // Game Over Overlay
   const endOverlay = document.createElement('div');
@@ -305,7 +459,7 @@ export function mountFunBlockGame(
   endCard.append(endTitle, endSub, btnRetry);
   endOverlay.appendChild(endCard);
 
-  stage.append(topBar, canvas, startOverlay, endOverlay);
+  stage.append(topBar, canvas, btnBackMenu, startOverlay, endOverlay);
   container.appendChild(stage);
 
   // Layout geometry (computed dynamically on resize)
@@ -419,7 +573,7 @@ export function mountFunBlockGame(
       b.textContent = label;
       b.addEventListener('click', () => {
         lang = code;
-        writeSave({ highScore, lang });
+        persistSave();
         playNote(587.33, 0.08);
         syncHud();
       });
@@ -429,10 +583,117 @@ export function mountFunBlockGame(
   };
   buildLangButtons(menuLangWrap);
 
+  const getActiveTheme = (): BoardThemeDef =>
+    BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? BOARD_THEMES[0];
+
+  const renderMarket = () => {
+    btnCornerMarket.textContent = `🛒 Market (⭐ ${save.stars})`;
+    marketPanel.classList.toggle('hidden', !showMarket);
+    startCard.classList.toggle('hidden', showMarket);
+    if (!showMarket) return;
+
+    marketTitle.textContent = `🛒 Fun-Block Marketi · ⭐ ${save.stars} Yıldız`;
+    marketBody.innerHTML = '';
+
+    const themeSec = document.createElement('div');
+    themeSec.className = 'fbl-market-sec';
+    themeSec.textContent = '🎨 Tahta Temaları';
+    const themeGrid = document.createElement('div');
+    themeGrid.className = 'fbl-market-grid';
+    for (const th of BOARD_THEMES) {
+      const owned = save.ownedThemes.includes(th.id);
+      const selected = save.selectedTheme === th.id;
+      const card = document.createElement('div');
+      card.className = `fbl-market-card${selected ? ' selected' : ''}`;
+      const sw = document.createElement('div');
+      sw.className = 'fbl-theme-swatch';
+      sw.style.background = th.swatch;
+      const nm = document.createElement('div');
+      nm.className = 'fbl-market-name';
+      nm.textContent = th.name;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
+      if (selected) btn.textContent = 'Seçili ✓';
+      else if (owned) btn.textContent = 'Seç';
+      else {
+        btn.textContent = `${th.cost} ⭐`;
+        btn.disabled = save.stars < th.cost;
+      }
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedTheme = th.id;
+          persistSave();
+          playNote(523.25, 0.12);
+          syncHud();
+          return;
+        }
+        if (save.stars < th.cost) return;
+        save.stars -= th.cost;
+        save.ownedThemes.push(th.id);
+        save.selectedTheme = th.id;
+        persistSave();
+        playNote(783.99, 0.2);
+        syncHud();
+      });
+      card.append(sw, nm, btn);
+      themeGrid.appendChild(card);
+    }
+
+    const styleSec = document.createElement('div');
+    styleSec.className = 'fbl-market-sec';
+    styleSec.textContent = '✨ Blok Stilleri';
+    const styleGrid = document.createElement('div');
+    styleGrid.className = 'fbl-market-grid';
+    for (const st of BLOCK_STYLES) {
+      const owned = save.ownedStyles.includes(st.id);
+      const selected = save.selectedStyle === st.id;
+      const card = document.createElement('div');
+      card.className = `fbl-market-card${selected ? ' selected' : ''}`;
+      const ic = document.createElement('div');
+      ic.className = 'fbl-style-icon';
+      ic.textContent = st.icon;
+      const nm = document.createElement('div');
+      nm.className = 'fbl-market-name';
+      nm.textContent = st.name;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
+      if (selected) btn.textContent = 'Seçili ✓';
+      else if (owned) btn.textContent = 'Seç';
+      else {
+        btn.textContent = `${st.cost} ⭐`;
+        btn.disabled = save.stars < st.cost;
+      }
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedStyle = st.id;
+          persistSave();
+          playNote(587.33, 0.12);
+          syncHud();
+          return;
+        }
+        if (save.stars < st.cost) return;
+        save.stars -= st.cost;
+        save.ownedStyles.push(st.id);
+        save.selectedStyle = st.id;
+        persistSave();
+        playNote(880, 0.2);
+        syncHud();
+      });
+      card.append(ic, nm, btn);
+      styleGrid.appendChild(card);
+    }
+
+    marketBody.append(themeSec, themeGrid, styleSec, styleGrid);
+  };
+
   const syncHud = () => {
     const t = FBL_TEXT[lang];
+    stage.style.background = getActiveTheme().stageBg;
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'gameover');
+    btnBackMenu.classList.toggle('hidden', mode !== 'playing');
 
     titleSub.textContent = t.sub;
     btnStart.textContent = t.play;
@@ -447,9 +708,11 @@ export function mountFunBlockGame(
     for (const item of langButtons) {
       item.el.classList.toggle('active', item.code === lang);
     }
+    renderMarket();
   };
 
   const startGame = () => {
+    showMarket = false;
     grid = Array.from({ length: GRID_SIZE }, () => Array<ColorStyle | null>(GRID_SIZE).fill(null));
     score = 0;
     combo = 0;
@@ -574,6 +837,8 @@ export function mountFunBlockGame(
 
       const bonus = totalLines * 100 * combo;
       score += bonus;
+      save.stars += totalLines * combo;
+      persistSave();
 
       const t = FBL_TEXT[lang];
       const comboIcons = ['', '✨', '⭐', '⚡', '💥', '🌟', '👑'];
@@ -600,7 +865,7 @@ export function mountFunBlockGame(
 
     if (score > highScore) {
       highScore = score;
-      writeSave({ highScore, lang });
+      persistSave();
     }
 
     if (tray.every((p) => p.used)) {
@@ -663,6 +928,23 @@ export function mountFunBlockGame(
 
   btnStart.addEventListener('click', startGame);
   btnRetry.addEventListener('click', startGame);
+  btnBackMenu.addEventListener('click', () => {
+    draggingIdx = null;
+    showMarket = false;
+    mode = 'menu';
+    playNote(440, 0.08);
+    syncHud();
+  });
+  btnCornerMarket.addEventListener('click', () => {
+    showMarket = !showMarket;
+    playNote(523.25, 0.1);
+    renderMarket();
+  });
+  btnCloseMarket.addEventListener('click', () => {
+    showMarket = false;
+    playNote(440, 0.08);
+    renderMarket();
+  });
 
   const drawGlossyBlock = (
     x: number,
@@ -681,14 +963,25 @@ export function mountFunBlockGame(
     const bw = size - pad * 2;
     const bh = size - pad * 2;
 
-    if (glow) {
-      ctx.shadowColor = '#fde047';
-      ctx.shadowBlur = 14;
+    if (glow || save.selectedStyle === 'neonGlow') {
+      ctx.shadowColor = save.selectedStyle === 'neonGlow' ? style.main : '#fde047';
+      ctx.shadowBlur = save.selectedStyle === 'neonGlow' ? 12 : 14;
     }
 
-    ctx.fillStyle = style.main;
+    if (save.selectedStyle === 'rainbow') {
+      const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      grad.addColorStop(0, '#f43f5e');
+      grad.addColorStop(0.35, '#facc15');
+      grad.addColorStop(0.7, '#22c55e');
+      grad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = grad;
+    } else if (save.selectedStyle === 'candy') {
+      ctx.fillStyle = style.light;
+    } else {
+      ctx.fillStyle = style.main;
+    }
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, rad);
+    ctx.roundRect(bx, by, bw, bh, save.selectedStyle === 'candy' ? rad * 1.5 : rad);
     ctx.fill();
 
     // Top-left glossy bevel
@@ -729,10 +1022,11 @@ export function mountFunBlockGame(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, screenW, screenH);
 
-    // Draw 8x8 Board Frame
+    // Draw 8x8 Board Frame (uses active Market Theme!)
+    const activeTheme = getActiveTheme();
     const boardPixel = cellSize * GRID_SIZE;
-    ctx.fillStyle = '#0b1633';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = activeTheme.boardFill;
+    ctx.strokeStyle = activeTheme.boardStroke;
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.roundRect(boardX - 8, boardY - 8, boardPixel + 16, boardPixel + 16, 18);
@@ -753,7 +1047,7 @@ export function mountFunBlockGame(
         const cy = boardY + r * cellSize;
         const willClear = clearPreview.rows.has(r) || clearPreview.cols.has(c);
 
-        ctx.fillStyle = willClear ? 'rgba(250, 204, 21, 0.25)' : 'rgba(30, 58, 138, 0.42)';
+        ctx.fillStyle = willClear ? 'rgba(250, 204, 21, 0.25)' : activeTheme.cellFill;
         ctx.beginPath();
         ctx.roundRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4, 6);
         ctx.fill();

@@ -4150,3 +4150,145 @@ body,
   font-weight: 800;
   color: #fef08a;
 }
+
+.fbl-back-btn {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 7;
+  border: 2.5px solid #fef08a;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  padding: 8px 18px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.fbl-corner-market-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 10;
+  border: 3px solid #fef08a;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  padding: 9px 18px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.fbl-market-panel {
+  width: min(640px, 92vw);
+  max-height: 62vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  border: 3px solid #fde047;
+  background: rgba(15, 23, 42, 0.96);
+  padding: 16px 18px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+}
+
+.fbl-market-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.fbl-market-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.fbl-market-close {
+  border: none;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.fbl-market-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fbl-market-sec {
+  font-size: 13px;
+  font-weight: 900;
+  color: #93c5fd;
+  text-align: left;
+}
+
+.fbl-market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 9px;
+}
+
+.fbl-market-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  color: #ffffff;
+}
+
+.fbl-market-card.selected {
+  border-color: #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+}
+
+.fbl-theme-swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid #ffffff;
+}
+
+.fbl-style-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.fbl-market-name {
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.fbl-market-buy {
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.fbl-market-buy.active {
+  background: #16a34a;
+}
+
+.fbl-market-buy:disabled {
+  background: #475569;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
