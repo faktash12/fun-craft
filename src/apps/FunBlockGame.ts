@@ -136,12 +136,23 @@ const SHAPES: ShapeDef[] = [
 ];
 
 type FunBlockLang = 'tr' | 'en' | 'au';
-type BoardThemeId = 'classic' | 'neon' | 'emerald' | 'sunset' | 'gold';
+type BoardThemeId =
+  | 'paper'
+  | 'fancyPink'
+  | 'goldYellow'
+  | 'diamondBlue'
+  | 'amethystPurple'
+  | 'minecraft'
+  | 'roblox'
+  | 'adminPlan'
+  | 'hackerPlan'
+  | 'bonusBossPlan';
 type BlockStyleId = 'jewel' | 'neonGlow' | 'candy' | 'rainbow';
 
 interface BoardThemeDef {
   id: BoardThemeId;
   name: string;
+  icon: string;
   cost: number;
   stageBg: string;
   boardFill: string;
@@ -169,54 +180,114 @@ interface FunBlockSave {
 
 const BOARD_THEMES: BoardThemeDef[] = [
   {
-    id: 'classic',
-    name: 'Klasik Mavi',
+    id: 'paper',
+    name: 'Kağıt',
+    icon: '📄',
     cost: 0,
-    stageBg: 'radial-gradient(circle at 50% 15%, #1e40af 0%, #0f172a 65%, #020617 100%)',
-    boardFill: '#0b1633',
-    boardStroke: '#38bdf8',
-    cellFill: 'rgba(30, 58, 138, 0.42)',
-    swatch: 'linear-gradient(135deg, #2563eb, #0f172a)',
+    stageBg: 'linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%)',
+    boardFill: '#fffef7',
+    boardStroke: '#92400e',
+    cellFill: 'rgba(180, 83, 9, 0.14)',
+    swatch: 'linear-gradient(135deg, #ffffff, #fde68a)',
   },
   {
-    id: 'neon',
-    name: 'Neon Mor',
-    cost: 5,
-    stageBg: 'radial-gradient(circle at 50% 15%, #6d28d9 0%, #1e1b4b 65%, #090d1f 100%)',
-    boardFill: '#181036',
-    boardStroke: '#c084fc',
-    cellFill: 'rgba(109, 40, 217, 0.35)',
-    swatch: 'linear-gradient(135deg, #a855f7, #312e81)',
+    id: 'fancyPink',
+    name: 'Süslü Pembe',
+    icon: '🎀',
+    cost: 6,
+    stageBg: 'radial-gradient(circle at 50% 20%, #fbcfe8 0%, #f472b6 55%, #be185d 100%)',
+    boardFill: '#4a0d2e',
+    boardStroke: '#fbcfe8',
+    cellFill: 'rgba(244, 114, 182, 0.28)',
+    swatch: 'linear-gradient(135deg, #fbcfe8, #ec4899)',
   },
   {
-    id: 'emerald',
-    name: 'Zümrüt Orman',
+    id: 'goldYellow',
+    name: 'Altın Sarısı',
+    icon: '👑',
     cost: 10,
-    stageBg: 'radial-gradient(circle at 50% 15%, #047857 0%, #064e3b 65%, #022c22 100%)',
-    boardFill: '#042f2e',
-    boardStroke: '#34d399',
-    cellFill: 'rgba(16, 185, 129, 0.25)',
-    swatch: 'linear-gradient(135deg, #22c55e, #064e3b)',
-  },
-  {
-    id: 'sunset',
-    name: 'Gün Batımı',
-    cost: 15,
-    stageBg: 'radial-gradient(circle at 50% 15%, #c2410c 0%, #431407 65%, #1c0a04 100%)',
-    boardFill: '#2a1208',
-    boardStroke: '#fb923c',
-    cellFill: 'rgba(234, 88, 12, 0.28)',
-    swatch: 'linear-gradient(135deg, #f97316, #7c2d12)',
-  },
-  {
-    id: 'gold',
-    name: 'Altın Kraliyet',
-    cost: 25,
-    stageBg: 'radial-gradient(circle at 50% 15%, #a16207 0%, #422006 65%, #1c1002 100%)',
-    boardFill: '#241604',
+    stageBg: 'radial-gradient(circle at 50% 15%, #fef08a 0%, #ca8a04 58%, #422006 100%)',
+    boardFill: '#291704',
     boardStroke: '#fde047',
-    cellFill: 'rgba(250, 204, 21, 0.2)',
-    swatch: 'linear-gradient(135deg, #fde047, #a16207)',
+    cellFill: 'rgba(250, 204, 21, 0.24)',
+    swatch: 'linear-gradient(135deg, #fef08a, #ca8a04)',
+  },
+  {
+    id: 'diamondBlue',
+    name: 'Elmas Mavisi',
+    icon: '💎',
+    cost: 14,
+    stageBg: 'radial-gradient(circle at 50% 15%, #67e8f9 0%, #0284c7 55%, #082f49 100%)',
+    boardFill: '#08263d',
+    boardStroke: '#67e8f9',
+    cellFill: 'rgba(56, 189, 248, 0.28)',
+    swatch: 'linear-gradient(135deg, #a5f3fc, #0284c7)',
+  },
+  {
+    id: 'amethystPurple',
+    name: 'Ametist Moru',
+    icon: '🔮',
+    cost: 18,
+    stageBg: 'radial-gradient(circle at 50% 15%, #d8b4fe 0%, #7e22ce 55%, #2e1065 100%)',
+    boardFill: '#220b45',
+    boardStroke: '#d8b4fe',
+    cellFill: 'rgba(192, 132, 252, 0.26)',
+    swatch: 'linear-gradient(135deg, #e9d5ff, #7e22ce)',
+  },
+  {
+    id: 'minecraft',
+    name: 'Minecraft Resmi',
+    icon: '⛏️',
+    cost: 24,
+    stageBg: 'linear-gradient(180deg, #38bdf8 0%, #bae6fd 58%, #22c55e 58%, #15803d 70%, #78350f 70%, #451a03 100%)',
+    boardFill: '#1f2937',
+    boardStroke: '#4ade80',
+    cellFill: 'rgba(74, 222, 128, 0.22)',
+    swatch: 'linear-gradient(180deg, #22c55e 40%, #78350f 40%)',
+  },
+  {
+    id: 'roblox',
+    name: 'Roblox Resmi',
+    icon: '🧱',
+    cost: 30,
+    stageBg: 'radial-gradient(circle at 50% 18%, #e2e8f0 0%, #475569 52%, #0f172a 100%)',
+    boardFill: '#1e293b',
+    boardStroke: '#ef4444',
+    cellFill: 'rgba(239, 68, 68, 0.2)',
+    swatch: 'linear-gradient(135deg, #ef4444, #1e293b)',
+  },
+  {
+    id: 'adminPlan',
+    name: 'Admin Planı',
+    icon: '🛡️',
+    cost: 40,
+    stageBg: 'radial-gradient(circle at 50% 15%, #991b1b 0%, #450a0a 55%, #090d1f 100%)',
+    boardFill: '#1c0810',
+    boardStroke: '#facc15',
+    cellFill: 'rgba(244, 63, 94, 0.24)',
+    swatch: 'linear-gradient(135deg, #ef4444, #facc15)',
+  },
+  {
+    id: 'hackerPlan',
+    name: 'Hacker Planı',
+    icon: '💻',
+    cost: 50,
+    stageBg: 'radial-gradient(circle at 50% 15%, #052e16 0%, #020617 70%, #000000 100%)',
+    boardFill: '#021208',
+    boardStroke: '#22c55e',
+    cellFill: 'rgba(34, 197, 94, 0.2)',
+    swatch: 'linear-gradient(135deg, #22c55e, #020617)',
+  },
+  {
+    id: 'bonusBossPlan',
+    name: 'Bonus Boss Planı',
+    icon: '👾',
+    cost: 65,
+    stageBg: 'radial-gradient(circle at 50% 15%, #7e22ce 0%, #991b1b 52%, #0f172a 100%)',
+    boardFill: '#190a29',
+    boardStroke: '#fde047',
+    cellFill: 'rgba(250, 204, 21, 0.22)',
+    swatch: 'linear-gradient(135deg, #a855f7, #ef4444, #facc15)',
   },
 ];
 
@@ -297,8 +368,8 @@ function loadSave(): FunBlockSave {
     highScore: 0,
     lang: 'tr',
     stars: 0,
-    ownedThemes: ['classic'],
-    selectedTheme: 'classic',
+    ownedThemes: ['paper'],
+    selectedTheme: 'paper',
     ownedStyles: ['jewel'],
     selectedStyle: 'jewel',
   };
@@ -314,9 +385,9 @@ function loadSave(): FunBlockSave {
     const ownedThemes = Array.isArray(parsed.ownedThemes)
       ? parsed.ownedThemes.filter((id): id is BoardThemeId => validThemes.has(id as BoardThemeId))
       : [];
-    if (!ownedThemes.includes('classic')) ownedThemes.unshift('classic');
+    if (!ownedThemes.includes('paper')) ownedThemes.unshift('paper');
     const selectedTheme =
-      parsed.selectedTheme && ownedThemes.includes(parsed.selectedTheme) ? parsed.selectedTheme : 'classic';
+      parsed.selectedTheme && ownedThemes.includes(parsed.selectedTheme) ? parsed.selectedTheme : 'paper';
 
     const validStyles = new Set<BlockStyleId>(BLOCK_STYLES.map((s) => s.id));
     const ownedStyles = Array.isArray(parsed.ownedStyles)
@@ -608,6 +679,11 @@ export function mountFunBlockGame(
       const sw = document.createElement('div');
       sw.className = 'fbl-theme-swatch';
       sw.style.background = th.swatch;
+      sw.style.display = 'flex';
+      sw.style.alignItems = 'center';
+      sw.style.justifyContent = 'center';
+      sw.style.fontSize = '20px';
+      sw.textContent = th.icon;
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = th.name;
@@ -1022,8 +1098,120 @@ export function mountFunBlockGame(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, screenW, screenH);
 
-    // Draw 8x8 Board Frame (uses active Market Theme!)
+    // Draw custom themed background art behind the 8x8 board!
     const activeTheme = getActiveTheme();
+    const tSec = ts / 1000;
+    ctx.save();
+    if (activeTheme.id === 'paper') {
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.22)';
+      ctx.lineWidth = 1.5;
+      for (let y = 32; y < screenH; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(screenW, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(56, 0);
+      ctx.lineTo(56, screenH);
+      ctx.stroke();
+    } else if (activeTheme.id === 'fancyPink') {
+      const ornaments = ['🎀', '🌸', '💖', '✨', '🦋'];
+      ctx.font = '26px system-ui';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 14; i++) {
+        const ox = ((i * 173) % Math.max(200, screenW - 40)) + 20;
+        const oy = ((i * 97 + Math.sin(tSec * 1.4 + i) * 14) % Math.max(200, screenH - 40)) + 20;
+        ctx.globalAlpha = 0.55;
+        ctx.fillText(ornaments[i % ornaments.length], ox, oy);
+      }
+      ctx.globalAlpha = 1;
+    } else if (activeTheme.id === 'minecraft') {
+      // Pixel clouds + blocky Minecraft tree on sides
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(40 + ((tSec * 16) % (screenW + 120)) - 60, 48, 92, 22);
+      ctx.fillRect(260 + ((tSec * 11) % (screenW + 120)) - 60, 86, 74, 18);
+      // Left blocky tree
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(36, screenH * 0.44, 24, 96);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(12, screenH * 0.32, 72, 66);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(24, screenH * 0.27, 48, 28);
+      // Right blocky Creeper face pixel art
+      const rx = screenW - 92;
+      const ry = screenH * 0.36;
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(rx, ry, 64, 64);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(rx + 10, ry + 14, 14, 14);
+      ctx.fillRect(rx + 40, ry + 14, 14, 14);
+      ctx.fillRect(rx + 24, ry + 28, 16, 18);
+      ctx.fillRect(rx + 16, ry + 38, 10, 18);
+      ctx.fillRect(rx + 38, ry + 38, 10, 18);
+    } else if (activeTheme.id === 'roblox') {
+      // Classic Roblox studs pattern + tilted red square emblem
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      for (let x = 22; x < screenW; x += 48) {
+        for (let y = 22; y < screenH; y += 48) {
+          ctx.beginPath();
+          ctx.arc(x, y, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.save();
+      ctx.translate(64, screenH * 0.42);
+      ctx.rotate(-0.28);
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.fillRect(-30, -30, 60, 60);
+      ctx.strokeRect(-30, -30, 60, 60);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.restore();
+    } else if (activeTheme.id === 'adminPlan') {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x < screenW; x += 44) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, screenH);
+        ctx.stroke();
+      }
+      ctx.font = '900 22px system-ui';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+      ctx.fillText('👑 ADMIN', 22, screenH * 0.32);
+      ctx.fillText('🛡️ ADMIN', screenW - 135, screenH * 0.32);
+    } else if (activeTheme.id === 'hackerPlan') {
+      ctx.font = '900 16px monospace';
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.38)';
+      for (let col = 0; col < Math.ceil(screenW / 32); col++) {
+        const cx = col * 32 + 8;
+        const cy = ((tSec * (70 + (col % 4) * 28) + col * 63) % (screenH + 80)) - 40;
+        ctx.fillText(col % 2 === 0 ? '01' : '10', cx, cy);
+        ctx.fillText(col % 3 === 0 ? '11' : '00', cx, (cy + 160) % screenH);
+      }
+    } else if (activeTheme.id === 'bonusBossPlan') {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.2)';
+      ctx.lineWidth = 3;
+      const pulse = 180 + Math.sin(tSec * 2.6) * 25;
+      ctx.beginPath();
+      ctx.arc(screenW / 2, screenH / 2, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(screenW / 2, screenH / 2, pulse + 65, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '34px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('👾', 56, screenH * 0.36);
+      ctx.fillText('👑', screenW - 56, screenH * 0.36);
+    }
+    ctx.restore();
+
+    // Draw 8x8 Board Frame (uses active Market Theme!)
     const boardPixel = cellSize * GRID_SIZE;
     ctx.fillStyle = activeTheme.boardFill;
     ctx.strokeStyle = activeTheme.boardStroke;
