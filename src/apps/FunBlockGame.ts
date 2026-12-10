@@ -135,7 +135,7 @@ const SHAPES: ShapeDef[] = [
   ]),
 ];
 
-type FunBlockLang = 'tr' | 'en' | 'de';
+type FunBlockLang = 'tr' | 'en' | 'au';
 
 interface FunBlockSave {
   highScore: number;
@@ -190,20 +190,20 @@ const FBL_TEXT: Record<
     endScore: 'Your Score',
     endBestCombo: 'Best Combo',
   },
-  de: {
-    sub: 'Block Blast! Stil · Ziehen, Sprengen & Kombos!',
-    play: '▶ SPIELEN',
-    hint: 'Ziehe Blöcke mit der Maus auf das 8×8-Feld · Volle Reihen/Spalten geben Kombo-1 → Kombo-6!',
-    score: 'Punkte',
-    best: 'Rekord',
-    highBadge: 'Bester Rekord',
-    comboLabel: 'Kombo',
-    comboWord: 'KOMBO',
-    restart: '🔄 Neu',
-    gameOver: '💥 Kein Platz mehr!',
-    retry: '🔄 Nochmal',
-    endScore: 'Punkte',
-    endBestCombo: 'Beste Kombo',
+  au: {
+    sub: 'Block Blast! Mate · Drag, Smash & Score Ripper Combos!',
+    play: '▶ PLAY MATE',
+    hint: 'Drag blocks onto the 8×8 board · Clear rows or columns for Combo-1 → Combo-6!',
+    score: 'Score',
+    best: 'Top Score',
+    highBadge: 'Ripper Record',
+    comboLabel: 'Combo',
+    comboWord: 'COMBO',
+    restart: '🔄 Again',
+    gameOver: '💥 Out of Room, Mate!',
+    retry: '🔄 Go Again',
+    endScore: 'Your Score',
+    endBestCombo: 'Best Combo',
   },
 };
 
@@ -213,7 +213,7 @@ function loadSave(): FunBlockSave {
     if (!raw) return { highScore: 0, lang: 'tr' };
     const parsed = JSON.parse(raw) as Partial<FunBlockSave>;
     const val = Number(parsed?.highScore ?? 0);
-    const lang: FunBlockLang = parsed?.lang === 'en' || parsed?.lang === 'de' ? parsed.lang : 'tr';
+    const lang: FunBlockLang = parsed?.lang === 'en' || parsed?.lang === 'au' ? parsed.lang : 'tr';
     return { highScore: Number.isFinite(val) && val > 0 ? Math.floor(val) : 0, lang };
   } catch {
     return { highScore: 0, lang: 'tr' };
@@ -243,21 +243,12 @@ export function mountFunBlockGame(
   const stage = document.createElement('div');
   stage.className = 'fbl-stage';
 
-  // Top Header Bar
+  // Top Header Bar (clean: ONLY big Rekor!)
   const topBar = document.createElement('div');
   topBar.className = 'fbl-topbar';
-  const pillScore = document.createElement('div');
-  pillScore.className = 'fbl-pill fbl-score-pill';
   const pillHigh = document.createElement('div');
   pillHigh.className = 'fbl-pill fbl-high-pill';
-  const pillCombo = document.createElement('div');
-  pillCombo.className = 'fbl-pill fbl-combo-pill';
-  const btnRestart = document.createElement('button');
-  btnRestart.type = 'button';
-  btnRestart.className = 'fbl-restart-btn';
-  const topLangWrap = document.createElement('div');
-  topLangWrap.className = 'fbl-lang-group';
-  topBar.append(pillScore, pillHigh, pillCombo, btnRestart, topLangWrap);
+  topBar.append(pillHigh);
 
   // Full interactive canvas (renders 8x8 board + 3-piece bottom tray + dragged piece + particles)
   const canvas = document.createElement('canvas');
@@ -337,18 +328,18 @@ export function mountFunBlockGame(
     canvas.width = Math.round(screenW * dpr);
     canvas.height = Math.round(screenH * dpr);
 
-    const topPad = 68;
-    const trayH = Math.max(120, Math.min(165, screenH * 0.23));
-    const availBoardH = Math.max(240, screenH - topPad - trayH - 26);
-    const availBoardW = Math.max(240, screenW - 36);
-    const boardPixel = Math.min(availBoardH, availBoardW, 460);
+    const topPad = 62;
+    const trayH = Math.max(106, Math.min(136, screenH * 0.2));
+    const availBoardH = Math.max(260, screenH - topPad - trayH - 22);
+    const availBoardW = Math.max(260, screenW - 28);
+    const boardPixel = Math.min(availBoardH, availBoardW, 600);
     cellSize = Math.floor(boardPixel / GRID_SIZE);
     const actualBoard = cellSize * GRID_SIZE;
     boardX = Math.floor((screenW - actualBoard) / 2);
     boardY = Math.floor(topPad + (availBoardH - actualBoard) * 0.45);
 
-    trayY = boardY + actualBoard + 22;
-    const totalTrayW = Math.min(screenW - 24, Math.max(actualBoard + 40, 360));
+    trayY = boardY + actualBoard + 16;
+    const totalTrayW = Math.min(screenW - 24, Math.max(actualBoard + 20, 360));
     traySlotW = totalTrayW / 3;
     trayStartX = Math.floor((screenW - totalTrayW) / 2);
   };
@@ -420,7 +411,7 @@ export function mountFunBlockGame(
     for (const [code, label] of [
       ['tr', '🇹🇷 TR'],
       ['en', '🇬🇧 EN'],
-      ['de', '🇩🇪 DE'],
+      ['au', '🇦🇺 AV'],
     ] as [FunBlockLang, string][]) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -436,7 +427,6 @@ export function mountFunBlockGame(
       langButtons.push({ code, el: b });
     }
   };
-  buildLangButtons(topLangWrap);
   buildLangButtons(menuLangWrap);
 
   const syncHud = () => {
@@ -447,14 +437,10 @@ export function mountFunBlockGame(
     titleSub.textContent = t.sub;
     btnStart.textContent = t.play;
     hintDiv.textContent = t.hint;
-    btnRestart.textContent = t.restart;
     endTitle.textContent = t.gameOver;
     btnRetry.textContent = t.retry;
     highBadge.textContent = `🏆 ${t.highBadge}: ${highScore}`;
-    pillScore.textContent = `⭐ ${t.score}: ${score}`;
     pillHigh.textContent = `🏆 ${t.best}: ${highScore}`;
-    pillCombo.textContent = combo > 0 ? `⚡ ${t.comboWord}-${combo}!` : `✨ ${t.comboLabel}: 0`;
-    pillCombo.classList.toggle('hot', combo >= 3);
     if (mode === 'gameover') {
       endSub.textContent = `${t.endScore}: ${score}  ·  ${t.endBestCombo}: ${t.comboWord}-${bestCombo}  ·  ${t.best}: ${highScore}`;
     }
@@ -676,7 +662,6 @@ export function mountFunBlockGame(
   });
 
   btnStart.addEventListener('click', startGame);
-  btnRestart.addEventListener('click', startGame);
   btnRetry.addEventListener('click', startGame);
 
   const drawGlossyBlock = (
