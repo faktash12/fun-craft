@@ -3953,3 +3953,167 @@ body,
     height: 54px;
   }
 }
+
+/* ===== Fun-Block (Block Blast! Style 8x8 Drag-and-Drop) ===== */
+.fbl-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 15%, #1e40af 0%, #0f172a 65%, #020617 100%);
+  user-select: none;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.fbl-topbar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 290px);
+}
+
+.fbl-pill {
+  background: rgba(15, 23, 42, 0.88);
+  border: 2px solid #38bdf8;
+  border-radius: 14px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 13px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.38);
+}
+
+.fbl-score-pill {
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.fbl-combo-pill.hot {
+  border-color: #f97316;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.92), rgba(220, 38, 38, 0.92));
+  color: #fef08a;
+}
+
+.fbl-restart-btn {
+  border: 2px solid #fef08a;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 13px;
+  cursor: pointer;
+}
+
+.fbl-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fbl-canvas:active {
+  cursor: grabbing;
+}
+
+.fbl-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.fbl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 34px;
+  border-radius: 26px;
+  border: 3px solid #facc15;
+  background: linear-gradient(180deg, rgba(30, 58, 138, 0.96), rgba(15, 23, 42, 0.98));
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  max-width: 92vw;
+}
+
+.fbl-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fbl-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  border: 2.5px solid #facc15;
+}
+
+.fbl-title {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 900;
+  background: linear-gradient(90deg, #38bdf8, #facc15, #f97316);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fbl-sub {
+  font-size: 14px;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+.fbl-high-badge {
+  background: rgba(250, 204, 21, 0.16);
+  border: 2px solid #fde047;
+  border-radius: 999px;
+  padding: 6px 18px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.fbl-play-btn {
+  border: 3px solid #fef08a;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 900;
+  padding: 13px 42px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.45);
+}
+
+.fbl-hint {
+  font-size: 12px;
+  font-weight: 800;
+  color: #cbd5e1;
+  max-width: 440px;
+}
+
+.fbl-end-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.fbl-end-sub {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fef08a;
+}

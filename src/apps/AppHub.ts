@@ -1,9 +1,9 @@
 import { mountFunHayGame } from './FunHayGame';
 import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
-import { mountFunRisGame } from './FunRisGame';
+import { mountFunBlockGame } from './FunBlockGame';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funris' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -54,12 +54,12 @@ const APPS: AppDef[] = [
     accent: 'linear-gradient(135deg, #2563eb, #16a34a)',
   },
   {
-    id: 'funris',
-    title: 'Fun-Ris',
-    desc: 'Renkli Bloklar · Tetris Oyunu',
+    id: 'funblock',
+    title: 'Fun-Block',
+    desc: 'Block Blast! · Sürükle, Patlat & Kombo',
     icon: '🧩',
-    iconImg: './fun-ris-icon.svg',
-    accent: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
+    iconImg: './fun-block-icon.svg',
+    accent: 'linear-gradient(135deg, #2563eb, #facc15)',
   },
   {
     id: 'paint',
@@ -268,13 +268,13 @@ export class AppHub {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else if (appId === 'funball') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Mavi Kral Topu Macerası</span>`;
-    } else if (appId === 'funris') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Ris" /><span>Fun-Ris — Tetris Oyunu</span>`;
+    } else if (appId === 'funblock') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-block-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
     } else {
       this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
     }
     this.miniBody.innerHTML = '';
-    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funris');
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
@@ -287,8 +287,8 @@ export class AppHub {
       case 'funball':
         this.miniCleanup = mountFunBallGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
-      case 'funris':
-        this.miniCleanup = mountFunRisGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+      case 'funblock':
+        this.miniCleanup = mountFunBlockGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
       case 'paint':
         this.mountPaint();
