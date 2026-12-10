@@ -119,11 +119,6 @@ export class AppHub {
   private readonly btnHomeScreen = document.getElementById('btn-home-screen') as HTMLButtonElement;
   private readonly homeOverlay = document.getElementById('home-funday-overlay') as HTMLDivElement;
   private readonly btnOpenFunDayApp = document.getElementById('btn-open-funday-app') as HTMLButtonElement;
-  private readonly btnQuickFunCraft = document.getElementById('btn-quick-funcraft') as HTMLButtonElement;
-  private readonly btnQuickFunHay = document.getElementById('btn-quick-funhay') as HTMLButtonElement;
-  private readonly btnQuickJupiter = document.getElementById('btn-quick-jupiter') as HTMLButtonElement;
-  private readonly btnQuickFunBall = document.getElementById('btn-quick-funball') as HTMLButtonElement;
-  private readonly btnQuickFunRis = document.getElementById('btn-quick-funris') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
   private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
   private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
@@ -162,26 +157,6 @@ export class AppHub {
       this.setHubOpen(!this.hubOpen);
     });
     this.btnHubClose.addEventListener('click', () => this.setHubOpen(false));
-    this.btnQuickFunCraft.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.switchToApp('funcraft');
-    });
-    this.btnQuickFunHay.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.switchToApp('funhay');
-    });
-    this.btnQuickJupiter.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.switchToApp('jupiter2011');
-    });
-    this.btnQuickFunBall.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.switchToApp('funball');
-    });
-    this.btnQuickFunRis.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.switchToApp('funris');
-    });
     this.hubOverlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.hubOverlay) {
         this.setHubOpen(false);
@@ -224,11 +199,6 @@ export class AppHub {
     const shouldPause = this.homeOpen || this.hubOpen || this.activeApp !== 'funcraft';
     this.onPauseGame(shouldPause);
     this.btnHomeScreen.classList.toggle('hidden', this.homeOpen);
-    this.btnQuickFunCraft.classList.toggle('hidden', this.activeApp === 'funcraft');
-    this.btnQuickFunHay.classList.toggle('hidden', this.activeApp === 'funhay');
-    this.btnQuickJupiter.classList.toggle('hidden', this.activeApp === 'jupiter2011');
-    this.btnQuickFunBall.classList.toggle('hidden', this.activeApp === 'funball');
-    this.btnQuickFunRis.classList.toggle('hidden', this.activeApp === 'funris');
   }
 
   private renderHubGrid(): void {
