@@ -3968,13 +3968,13 @@ body,
 .fbl-topbar {
   position: absolute;
   top: 10px;
-  left: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 6;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  max-width: calc(100vw - 290px);
 }
 
 .fbl-pill {
