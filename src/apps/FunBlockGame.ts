@@ -135,20 +135,94 @@ const SHAPES: ShapeDef[] = [
   ]),
 ];
 
-function loadHighScore(): number {
+type FunBlockLang = 'tr' | 'en' | 'de';
+
+interface FunBlockSave {
+  highScore: number;
+  lang: FunBlockLang;
+}
+
+const FBL_TEXT: Record<
+  FunBlockLang,
+  {
+    sub: string;
+    play: string;
+    hint: string;
+    score: string;
+    best: string;
+    highBadge: string;
+    comboLabel: string;
+    comboWord: string;
+    restart: string;
+    gameOver: string;
+    retry: string;
+    endScore: string;
+    endBestCombo: string;
+  }
+> = {
+  tr: {
+    sub: 'Block Blast! Tarzı · Fareyle Sürükle, Patlat & Kombo Yap!',
+    play: '▶ OYNA',
+    hint: 'Alttaki blokları fareyle tutup 8×8 tahtaya bırak · Satır/sütun doldurunca Kombo-1 → Kombo-6 kazan!',
+    score: 'Skor',
+    best: 'Rekor',
+    highBadge: 'En Yüksek Skor',
+    comboLabel: 'Kombo',
+    comboWord: 'KOMBO',
+    restart: '🔄 Baştan',
+    gameOver: '💥 Yer Kalmadı!',
+    retry: '🔄 Tekrar Oyna',
+    endScore: 'Skorun',
+    endBestCombo: 'En İyi Kombo',
+  },
+  en: {
+    sub: 'Block Blast! Style · Drag, Blast & Build Combos!',
+    play: '▶ PLAY',
+    hint: 'Drag blocks from the bottom tray onto the 8×8 board · Clear rows or columns for Combo-1 → Combo-6!',
+    score: 'Score',
+    best: 'Best',
+    highBadge: 'High Score',
+    comboLabel: 'Combo',
+    comboWord: 'COMBO',
+    restart: '🔄 Restart',
+    gameOver: '💥 No Space Left!',
+    retry: '🔄 Play Again',
+    endScore: 'Your Score',
+    endBestCombo: 'Best Combo',
+  },
+  de: {
+    sub: 'Block Blast! Stil · Ziehen, Sprengen & Kombos!',
+    play: '▶ SPIELEN',
+    hint: 'Ziehe Blöcke mit der Maus auf das 8×8-Feld · Volle Reihen/Spalten geben Kombo-1 → Kombo-6!',
+    score: 'Punkte',
+    best: 'Rekord',
+    highBadge: 'Bester Rekord',
+    comboLabel: 'Kombo',
+    comboWord: 'KOMBO',
+    restart: '🔄 Neu',
+    gameOver: '💥 Kein Platz mehr!',
+    retry: '🔄 Nochmal',
+    endScore: 'Punkte',
+    endBestCombo: 'Beste Kombo',
+  },
+};
+
+function loadSave(): FunBlockSave {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return 0;
-    const val = Number(JSON.parse(raw)?.highScore ?? 0);
-    return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+    if (!raw) return { highScore: 0, lang: 'tr' };
+    const parsed = JSON.parse(raw) as Partial<FunBlockSave>;
+    const val = Number(parsed?.highScore ?? 0);
+    const lang: FunBlockLang = parsed?.lang === 'en' || parsed?.lang === 'de' ? parsed.lang : 'tr';
+    return { highScore: Number.isFinite(val) && val > 0 ? Math.floor(val) : 0, lang };
   } catch {
-    return 0;
+    return { highScore: 0, lang: 'tr' };
   }
 }
 
-function saveHighScore(highScore: number): void {
+function writeSave(data: FunBlockSave): void {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ highScore }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch {
     // ignore storage errors
   }
@@ -162,7 +236,9 @@ export function mountFunBlockGame(
   container: HTMLElement,
   playNote: (freq: number, dur?: number) => void,
 ): () => void {
-  let highScore = loadHighScore();
+  const saved = loadSave();
+  let highScore = saved.highScore;
+  let lang: FunBlockLang = saved.lang;
 
   const stage = document.createElement('div');
   stage.className = 'fbl-stage';
@@ -179,8 +255,9 @@ export function mountFunBlockGame(
   const btnRestart = document.createElement('button');
   btnRestart.type = 'button';
   btnRestart.className = 'fbl-restart-btn';
-  btnRestart.textContent = '🔄 Baştan';
-  topBar.append(pillScore, pillHigh, pillCombo, btnRestart);
+  const topLangWrap = document.createElement('div');
+  topLangWrap.className = 'fbl-lang-group';
+  topBar.append(pillScore, pillHigh, pillCombo, btnRestart, topLangWrap);
 
   // Full interactive canvas (renders 8x8 board + 3-piece bottom tray + dragged piece + particles)
   const canvas = document.createElement('canvas');
@@ -210,14 +287,14 @@ export function mountFunBlockGame(
 
   const highBadge = document.createElement('div');
   highBadge.className = 'fbl-high-badge';
+  const menuLangWrap = document.createElement('div');
+  menuLangWrap.className = 'fbl-lang-group fbl-menu-lang';
   const btnStart = document.createElement('button');
   btnStart.type = 'button';
   btnStart.className = 'fbl-play-btn';
-  btnStart.textContent = '▶ OYNA';
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fbl-hint';
-  hintDiv.textContent = 'Alttaki blokları fareyle tutup 8×8 tahtaya bırak · Satır/sütun doldurunca Kombo-1 → Kombo-6 kazan!';
-  startCard.append(heroRow, highBadge, btnStart, hintDiv);
+  startCard.append(heroRow, highBadge, menuLangWrap, btnStart, hintDiv);
   startOverlay.appendChild(startCard);
 
   // Game Over Overlay
@@ -338,14 +415,52 @@ export function mountFunBlockGame(
     tray = next;
   };
 
+  const langButtons: { code: FunBlockLang; el: HTMLButtonElement }[] = [];
+  const buildLangButtons = (parent: HTMLElement) => {
+    for (const [code, label] of [
+      ['tr', '🇹🇷 TR'],
+      ['en', '🇬🇧 EN'],
+      ['de', '🇩🇪 DE'],
+    ] as [FunBlockLang, string][]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fbl-lang-btn';
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        lang = code;
+        writeSave({ highScore, lang });
+        playNote(587.33, 0.08);
+        syncHud();
+      });
+      parent.appendChild(b);
+      langButtons.push({ code, el: b });
+    }
+  };
+  buildLangButtons(topLangWrap);
+  buildLangButtons(menuLangWrap);
+
   const syncHud = () => {
+    const t = FBL_TEXT[lang];
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'gameover');
-    highBadge.textContent = `🏆 En Yüksek Skor: ${highScore}`;
-    pillScore.textContent = `⭐ Skor: ${score}`;
-    pillHigh.textContent = `🏆 Rekor: ${highScore}`;
-    pillCombo.textContent = combo > 0 ? `🔥 KOMBO-${combo}!` : '🔥 Kombo: 0';
+
+    titleSub.textContent = t.sub;
+    btnStart.textContent = t.play;
+    hintDiv.textContent = t.hint;
+    btnRestart.textContent = t.restart;
+    endTitle.textContent = t.gameOver;
+    btnRetry.textContent = t.retry;
+    highBadge.textContent = `🏆 ${t.highBadge}: ${highScore}`;
+    pillScore.textContent = `⭐ ${t.score}: ${score}`;
+    pillHigh.textContent = `🏆 ${t.best}: ${highScore}`;
+    pillCombo.textContent = combo > 0 ? `⚡ ${t.comboWord}-${combo}!` : `✨ ${t.comboLabel}: 0`;
     pillCombo.classList.toggle('hot', combo >= 3);
+    if (mode === 'gameover') {
+      endSub.textContent = `${t.endScore}: ${score}  ·  ${t.endBestCombo}: ${t.comboWord}-${bestCombo}  ·  ${t.best}: ${highScore}`;
+    }
+    for (const item of langButtons) {
+      item.el.classList.toggle('active', item.code === lang);
+    }
   };
 
   const startGame = () => {
@@ -474,7 +589,8 @@ export function mountFunBlockGame(
       const bonus = totalLines * 100 * combo;
       score += bonus;
 
-      const comboIcons = ['', '✨', '🔥', '⚡', '💥', '🌟', '👑'];
+      const t = FBL_TEXT[lang];
+      const comboIcons = ['', '✨', '⭐', '⚡', '💥', '🌟', '👑'];
       const comboColors = ['', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#f472b6', '#fde047'];
       const popupX = boardX + (GRID_SIZE * cellSize) / 2;
       const popupY = boardY + (GRID_SIZE * cellSize) * 0.45;
@@ -487,7 +603,7 @@ export function mountFunBlockGame(
         color: comboColors[combo] ?? '#fde047',
         life: 1.15,
         maxLife: 1.15,
-        text: `KOMBO-${combo}! ${comboIcons[combo] ?? '🔥'} +${bonus}`,
+        text: `${t.comboWord}-${combo}! ${comboIcons[combo] ?? '⭐'} +${bonus}`,
       });
 
       playNote(440 + combo * 85, 0.22);
@@ -498,7 +614,7 @@ export function mountFunBlockGame(
 
     if (score > highScore) {
       highScore = score;
-      saveHighScore(highScore);
+      writeSave({ highScore, lang });
     }
 
     if (tray.every((p) => p.used)) {
@@ -507,7 +623,6 @@ export function mountFunBlockGame(
 
     if (!anyTrayPieceFits()) {
       mode = 'gameover';
-      endSub.textContent = `Skorun: ${score}  ·  En İyi Kombo: KOMBO-${bestCombo}  ·  Rekor: ${highScore}`;
       playNote(220, 0.3);
     }
 
