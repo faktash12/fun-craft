@@ -39,6 +39,10 @@ export function iconLock(size = 13): string {
   return `<svg class="fd-svg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M7.5 10 V7.5 C7.5 5 9.5 3.5 12 3.5 C14.5 3.5 16.5 5 16.5 7.5 V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10.5" rx="2.5" fill="currentColor"/></svg>`;
 }
 
+export function iconCrown(size = 22): string {
+  return `<svg class="fd-svg-ico" viewBox="0 0 28 24" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true"><path d="M3 19 L1.5 6.5 L9.2 12.6 L14 3.5 L18.8 12.6 L26.5 6.5 L25 19 Z" fill="#facc15" stroke="#92400e" stroke-width="1.9" stroke-linejoin="round"/><rect x="4" y="19" width="20" height="3.2" rx="1.4" fill="#f59e0b" stroke="#92400e" stroke-width="1.4"/><circle cx="14" cy="14.5" r="2" fill="#fffbeb" opacity="0.85"/></svg>`;
+}
+
 export function ballSkinSvg(id: string, size = 34): string {
   switch (id) {
     case 'soccer':

@@ -1,4 +1,4 @@
-import { iconStar } from './customIcons';
+import { iconCrown, iconStar } from './customIcons';
 
 interface ColorStyle {
   id: string;
@@ -35,13 +35,13 @@ const GRID_SIZE = 8;
 const SAVE_KEY = 'funblock_save_v1';
 
 const COLORS: ColorStyle[] = [
-  { id: 'cyan', main: '#38bdf8', light: '#bae6fd', dark: '#0284c7' },
-  { id: 'yellow', main: '#facc15', light: '#fef08a', dark: '#ca8a04' },
-  { id: 'purple', main: '#a855f7', light: '#e9d5ff', dark: '#7e22ce' },
-  { id: 'green', main: '#22c55e', light: '#bbf7d0', dark: '#15803d' },
-  { id: 'orange', main: '#f97316', light: '#fed7aa', dark: '#c2410c' },
-  { id: 'red', main: '#f43f5e', light: '#fecdd3', dark: '#be123c' },
-  { id: 'blue', main: '#3b82f6', light: '#bfdbfe', dark: '#1d4ed8' },
+  { id: 'cyan', main: '#1ecbe1', light: '#99f3ff', dark: '#0b87a1' },
+  { id: 'yellow', main: '#f7c522', light: '#ffef96', dark: '#b8860b' },
+  { id: 'purple', main: '#9b5de5', light: '#dec4ff', dark: '#6228a8' },
+  { id: 'green', main: '#52cf3a', light: '#b5f5a4', dark: '#278f16' },
+  { id: 'orange', main: '#ff8a24', light: '#ffd4a3', dark: '#be5205' },
+  { id: 'red', main: '#f04256', light: '#ffb3bc', dark: '#a91b2d' },
+  { id: 'blue', main: '#387df5', light: '#a9c8ff', dark: '#1749a8' },
 ];
 
 function makeShape(rows: number[][]): ShapeDef {
@@ -184,11 +184,11 @@ const DEFAULT_BOARD_THEME: BoardThemeDef = {
   id: 'default',
   name: 'Standart',
   cost: 0,
-  stageBg: 'radial-gradient(circle at 50% 15%, #1e40af 0%, #0f172a 65%, #020617 100%)',
-  boardFill: '#0b1633',
-  boardStroke: '#38bdf8',
-  cellFill: 'rgba(30, 58, 138, 0.42)',
-  swatch: 'linear-gradient(135deg, #2563eb, #0f172a)',
+  stageBg: 'linear-gradient(180deg, #4b74e8 0%, #3a5fd0 42%, #2c4ba6 100%)',
+  boardFill: '#1a2549',
+  boardStroke: '#243568',
+  cellFill: '#23315c',
+  swatch: 'linear-gradient(135deg, #4b74e8, #2c4ba6)',
 };
 
 const BOARD_THEMES: BoardThemeDef[] = [
@@ -563,12 +563,15 @@ export function mountFunBlockGame(
   const stage = document.createElement('div');
   stage.className = 'fbl-stage';
 
-  // Top Header Bar (clean: ONLY big Rekor!)
+  // Top Header Bar (authentic Block Blast!: centered golden Crown + Rekor, big bold white live Score)
   const topBar = document.createElement('div');
   topBar.className = 'fbl-topbar';
   const pillHigh = document.createElement('div');
   pillHigh.className = 'fbl-pill fbl-high-pill';
-  topBar.append(pillHigh);
+  const liveScoreEl = document.createElement('div');
+  liveScoreEl.className = 'fbl-live-score';
+  liveScoreEl.textContent = '0';
+  topBar.append(pillHigh, liveScoreEl);
 
   // Bottom "geri <" button (visible ONLY while playing, returns to Start Screen!)
   const btnBackMenu = document.createElement('button');
@@ -606,22 +609,27 @@ export function mountFunBlockGame(
   marketPanel.append(marketHeader, marketBody);
 
   const startCard = document.createElement('div');
-  startCard.className = 'fbl-card';
+  startCard.className = 'fbl-card fbl-start-stack';
   const heroRow = document.createElement('div');
-  heroRow.className = 'fbl-title-row';
-  const logoImg = document.createElement('img');
-  logoImg.src = './fun-ris-icon.svg';
-  logoImg.alt = 'Fun-Block';
-  logoImg.className = 'fbl-logo';
+  heroRow.className = 'fbl-title-row fbl-blast-logo-wrap';
+  const crownTop = document.createElement('div');
+  crownTop.className = 'fbl-logo-crown';
+  crownTop.innerHTML = iconCrown(52);
   const titleWrap = document.createElement('div');
-  const titleH1 = document.createElement('h1');
-  titleH1.className = 'fbl-title';
-  titleH1.textContent = 'FUN-BLOCK';
+  titleWrap.className = 'fbl-blast-wordmark';
+  const wordFun = document.createElement('div');
+  wordFun.className = 'fbl-word-line fbl-word-fun';
+  wordFun.innerHTML =
+    '<span class="fbl-tile-char c-red">F</span><span class="fbl-tile-char c-orange">U</span><span class="fbl-tile-char c-yellow">N</span>';
+  const wordBlock = document.createElement('div');
+  wordBlock.className = 'fbl-word-line fbl-word-block';
+  wordBlock.innerHTML =
+    '<span class="fbl-tile-char c-green">B</span><span class="fbl-tile-char c-cyan">L</span><span class="fbl-tile-char c-blue">O</span><span class="fbl-tile-char c-purple">C</span><span class="fbl-tile-char c-orange">K</span>';
   const titleSub = document.createElement('div');
   titleSub.className = 'fbl-sub';
-  titleSub.textContent = 'Block Blast! Tarzı · Fareyle Sürükle, Patlat & Kombo Yap!';
-  titleWrap.append(titleH1, titleSub);
-  heroRow.append(logoImg, titleWrap);
+  titleSub.textContent = 'Block Blast!';
+  titleWrap.append(wordFun, wordBlock, titleSub);
+  heroRow.append(crownTop, titleWrap);
 
   const highBadge = document.createElement('div');
   highBadge.className = 'fbl-high-badge';
@@ -632,7 +640,7 @@ export function mountFunBlockGame(
   btnStart.className = 'fbl-play-btn';
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fbl-hint';
-  startCard.append(heroRow, highBadge, menuLangWrap, btnStart, hintDiv);
+  startCard.append(heroRow, highBadge, btnStart, menuLangWrap, hintDiv);
   startOverlay.append(btnCornerMarket, startCard, marketPanel);
 
   // Game Over Overlay
@@ -675,18 +683,18 @@ export function mountFunBlockGame(
     canvas.width = Math.round(screenW * dpr);
     canvas.height = Math.round(screenH * dpr);
 
-    const topPad = 62;
-    const trayH = Math.max(106, Math.min(136, screenH * 0.2));
-    const availBoardH = Math.max(260, screenH - topPad - trayH - 22);
-    const availBoardW = Math.max(260, screenW - 28);
-    const boardPixel = Math.min(availBoardH, availBoardW, 600);
+    const topPad = Math.max(96, Math.min(118, screenH * 0.14));
+    const trayH = Math.max(108, Math.min(142, screenH * 0.19));
+    const availBoardH = Math.max(250, screenH - topPad - trayH - 22);
+    const availBoardW = Math.max(250, screenW - 32);
+    const boardPixel = Math.min(availBoardH, availBoardW, 560);
     cellSize = Math.floor(boardPixel / GRID_SIZE);
     const actualBoard = cellSize * GRID_SIZE;
     boardX = Math.floor((screenW - actualBoard) / 2);
-    boardY = Math.floor(topPad + (availBoardH - actualBoard) * 0.45);
+    boardY = Math.floor(topPad + (availBoardH - actualBoard) * 0.35);
 
-    trayY = boardY + actualBoard + 16;
-    const totalTrayW = Math.min(screenW - 24, Math.max(actualBoard + 20, 360));
+    trayY = boardY + actualBoard + Math.max(18, Math.min(28, screenH * 0.032));
+    const totalTrayW = Math.min(screenW - 24, Math.max(actualBoard + 26, 360));
     traySlotW = totalTrayW / 3;
     trayStartX = Math.floor((screenW - totalTrayW) / 2);
   };
@@ -704,6 +712,9 @@ export function mountFunBlockGame(
   let dragX = 0;
   let dragY = 0;
   const particles: FxParticle[] = [];
+  const clearFlashes: { isRow: boolean; idx: number; life: number; maxLife: number; color: string }[] = [];
+  const cellPops: { r: number; c: number; life: number }[] = [];
+  let boardShake = 0;
 
   const canPlace = (shape: ShapeDef, row: number, col: number): boolean => {
     for (const [dr, dc] of shape.cells) {
@@ -780,7 +791,7 @@ export function mountFunBlockGame(
     BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? DEFAULT_BOARD_THEME;
 
   const renderMarket = () => {
-    btnCornerMarket.innerHTML = `Market (${save.stars} ${iconStar(14)})`;
+    btnCornerMarket.innerHTML = `Market <span class="fbl-mkt-stars">(${save.stars}${iconStar(14)})</span>`;
     marketPanel.classList.toggle('hidden', !showMarket);
     startCard.classList.toggle('hidden', showMarket);
     if (!showMarket) return;
@@ -884,7 +895,10 @@ export function mountFunBlockGame(
 
   const syncHud = () => {
     const t = FBL_TEXT[lang];
-    stage.style.background = getActiveTheme().stageBg;
+    const theme = getActiveTheme();
+    stage.style.background = theme.stageBg;
+    stage.classList.toggle('fbl-theme-light', theme.id === 'paper');
+    topBar.classList.toggle('hidden', mode !== 'playing');
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'gameover');
     btnBackMenu.classList.toggle('hidden', mode !== 'playing');
@@ -894,8 +908,9 @@ export function mountFunBlockGame(
     hintDiv.textContent = t.hint;
     endTitle.textContent = t.gameOver;
     btnRetry.textContent = t.retry;
-    highBadge.textContent = `${t.highBadge}: ${highScore}`;
-    pillHigh.textContent = `${t.best}: ${highScore}`;
+    highBadge.innerHTML = `${iconCrown(24)} <span>${t.best}: ${highScore}</span>`;
+    pillHigh.innerHTML = `${iconCrown(22)} <span>${highScore}</span>`;
+    liveScoreEl.textContent = `${score}`;
     if (mode === 'gameover') {
       endSub.textContent = `${t.endScore}: ${score}  ·  ${t.endBestCombo}: ${t.comboWord}-${bestCombo}  ·  ${t.best}: ${highScore}`;
     }
@@ -913,6 +928,9 @@ export function mountFunBlockGame(
     bestCombo = 0;
     draggingIdx = null;
     particles.length = 0;
+    clearFlashes.length = 0;
+    cellPops.length = 0;
+    boardShake = 0;
     refillTray();
     mode = 'playing';
     playNote(523.25, 0.14);
@@ -970,6 +988,7 @@ export function mountFunBlockGame(
 
     for (const [dr, dc] of piece.shape.cells) {
       grid[row + dr][col + dc] = piece.color;
+      cellPops.push({ r: row + dr, c: col + dc, life: 0.18 });
     }
     piece.used = true;
     score += piece.shape.cells.length * 10;
@@ -999,11 +1018,14 @@ export function mountFunBlockGame(
 
       const toClear = new Set<string>();
       for (const r of fullRows) {
+        clearFlashes.push({ isRow: true, idx: r, life: 0.34, maxLife: 0.34, color: piece.color.light });
         for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`);
       }
       for (const c of fullCols) {
+        clearFlashes.push({ isRow: false, idx: c, life: 0.34, maxLife: 0.34, color: piece.color.light });
         for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`);
       }
+      boardShake = Math.min(8, 3 + totalLines * 2);
 
       for (const key of toClear) {
         const [rStr, cStr] = key.split(',');
@@ -1149,24 +1171,26 @@ export function mountFunBlockGame(
   ) => {
     ctx.save();
     ctx.globalAlpha = alpha;
-    const pad = Math.max(1.5, size * 0.05);
-    const rad = Math.max(4, size * 0.16);
-    const bx = x + pad;
-    const by = y + pad;
-    const bw = size - pad * 2;
-    const bh = size - pad * 2;
+    const gap = Math.max(1.2, size * 0.032);
+    const rad = Math.max(3, size * 0.1);
+    const bx = x + gap;
+    const by = y + gap;
+    const bw = size - gap * 2;
+    const bh = size - gap * 2;
+    const bev = Math.max(3.2, bw * 0.165);
 
     if (glow || save.selectedStyle === 'neonGlow') {
       ctx.shadowColor = save.selectedStyle === 'neonGlow' ? style.main : '#fde047';
-      ctx.shadowBlur = save.selectedStyle === 'neonGlow' ? 12 : 14;
+      ctx.shadowBlur = save.selectedStyle === 'neonGlow' ? 12 : 16;
     }
 
+    // Base rounded square
     if (save.selectedStyle === 'rainbow') {
       const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-      grad.addColorStop(0, '#f43f5e');
-      grad.addColorStop(0.35, '#facc15');
-      grad.addColorStop(0.7, '#22c55e');
-      grad.addColorStop(1, '#38bdf8');
+      grad.addColorStop(0, '#f04256');
+      grad.addColorStop(0.35, '#f7c522');
+      grad.addColorStop(0.7, '#52cf3a');
+      grad.addColorStop(1, '#1ecbe1');
       ctx.fillStyle = grad;
     } else if (save.selectedStyle === 'candy') {
       ctx.fillStyle = style.light;
@@ -1174,25 +1198,93 @@ export function mountFunBlockGame(
       ctx.fillStyle = style.main;
     }
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, save.selectedStyle === 'candy' ? rad * 1.5 : rad);
+    ctx.roundRect(bx, by, bw, bh, save.selectedStyle === 'candy' ? rad * 2.1 : rad);
     ctx.fill();
 
-    // Top-left glossy bevel
-    ctx.fillStyle = style.light;
-    ctx.beginPath();
-    ctx.roundRect(bx + 2, by + 2, bw - 4, Math.max(3, bh * 0.22), rad * 0.6);
-    ctx.fill();
+    // Reset shadow for crisp internal 4-sided Block Blast! jewel bevels
+    ctx.shadowBlur = 0;
 
-    // Bottom-right dark bevel
-    ctx.fillStyle = style.dark;
-    ctx.fillRect(bx + 3, by + bh - Math.max(3, bh * 0.14), bw - 6, Math.max(2.5, bh * 0.12));
+    if (save.selectedStyle === 'candy') {
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.beginPath();
+      ctx.roundRect(bx + bev * 0.6, by + bev * 0.45, bw - bev * 1.2, Math.max(4, bh * 0.28), rad * 1.4);
+      ctx.fill();
+      ctx.strokeStyle = style.dark;
+      ctx.lineWidth = Math.max(1.4, size * 0.04);
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, rad * 2.1);
+      ctx.stroke();
+    } else {
+      // Clip 4 bevel triangles to rounded outer shape
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, rad);
+      ctx.clip();
 
-    // Crisp inner border
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, rad);
-    ctx.stroke();
+      // Top bright bevel trapezoid
+      ctx.fillStyle = style.light;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + bw, by);
+      ctx.lineTo(bx + bw - bev, by + bev);
+      ctx.lineTo(bx + bev, by + bev);
+      ctx.closePath();
+      ctx.fill();
+
+      // Left medium-bright bevel trapezoid
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + bev, by + bev);
+      ctx.lineTo(bx + bev, by + bh - bev);
+      ctx.lineTo(bx, by + bh);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right medium-dark bevel trapezoid
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(bx + bw, by);
+      ctx.lineTo(bx + bw, by + bh);
+      ctx.lineTo(bx + bw - bev, by + bh - bev);
+      ctx.lineTo(bx + bw - bev, by + bev);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom deep shadow bevel trapezoid
+      ctx.fillStyle = style.dark;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + bh);
+      ctx.lineTo(bx + bev, by + bh - bev);
+      ctx.lineTo(bx + bw - bev, by + bh - bev);
+      ctx.lineTo(bx + bw, by + bh);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp inner jewel face with subtle glossy top-to-bottom sheen
+      const faceGrad = ctx.createLinearGradient(bx + bev, by + bev, bx + bev, by + bh - bev);
+      faceGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+      faceGrad.addColorStop(0.45, 'rgba(255,255,255,0)');
+      faceGrad.addColorStop(1, 'rgba(0,0,0,0.12)');
+      ctx.fillStyle = faceGrad;
+      ctx.fillRect(bx + bev, by + bev, bw - bev * 2, bh - bev * 2);
+
+      // Tiny bright corner sparkle dot
+      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      ctx.beginPath();
+      ctx.roundRect(bx + bev * 0.42, by + bev * 0.36, Math.max(2.4, bev * 0.72), Math.max(1.8, bev * 0.38), 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Crisp thin outer edge
+      ctx.strokeStyle = 'rgba(10, 18, 48, 0.36)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, rad);
+      ctx.stroke();
+    }
+
     ctx.restore();
   };
 
@@ -1211,6 +1303,15 @@ export function mountFunBlockGame(
       if (!p.text) p.vy += 320 * dt;
       if (p.life <= 0) particles.splice(i, 1);
     }
+    for (let i = clearFlashes.length - 1; i >= 0; i--) {
+      clearFlashes[i].life -= dt;
+      if (clearFlashes[i].life <= 0) clearFlashes.splice(i, 1);
+    }
+    for (let i = cellPops.length - 1; i >= 0; i--) {
+      cellPops[i].life -= dt;
+      if (cellPops[i].life <= 0) cellPops.splice(i, 1);
+    }
+    boardShake = Math.max(0, boardShake - dt * 28);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, screenW, screenH);
@@ -1547,14 +1648,28 @@ export function mountFunBlockGame(
     }
     ctx.restore();
 
-    // Draw 8x8 Board Frame (uses active Market Theme!)
+    // Subtle micro screen-shake on row/column clears
+    const shakeX = boardShake > 0 ? (Math.random() - 0.5) * boardShake * 1.4 : 0;
+    const shakeY = boardShake > 0 ? (Math.random() - 0.5) * boardShake * 1.4 : 0;
+
+    // Draw 8x8 Board Frame (authentic Block Blast! deep royal inset frame)
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
     const boardPixel = cellSize * GRID_SIZE;
+    const framePad = Math.max(7, Math.round(cellSize * 0.14));
+    ctx.save();
+    ctx.shadowColor = 'rgba(10, 20, 60, 0.45)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
     ctx.fillStyle = activeTheme.boardFill;
-    ctx.strokeStyle = activeTheme.boardStroke;
-    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.roundRect(boardX - 8, boardY - 8, boardPixel + 16, boardPixel + 16, 18);
+    ctx.roundRect(boardX - framePad, boardY - framePad, boardPixel + framePad * 2, boardPixel + framePad * 2, 14);
     ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = activeTheme.id === 'default' ? 'rgba(129, 168, 255, 0.28)' : activeTheme.boardStroke;
+    ctx.lineWidth = activeTheme.id === 'default' ? 2.5 : 3.5;
+    ctx.beginPath();
+    ctx.roundRect(boardX - framePad, boardY - framePad, boardPixel + framePad * 2, boardPixel + framePad * 2, 14);
     ctx.stroke();
 
     // Compute live hover placement & clear preview while dragging
@@ -1564,6 +1679,15 @@ export function mountFunBlockGame(
         ? findClearPreview(tray[draggingIdx].shape, hoverAnchor.row, hoverAnchor.col)
         : { rows: new Set<number>(), cols: new Set<number>() };
 
+    // On start screen, render a decorative colorful Block Blast! sample mosaic inside the board
+    const menuDemoCells: [number, number, number][] = [
+      [0, 1, 0], [0, 2, 0], [1, 2, 0], [1, 3, 1], [1, 4, 1], [1, 5, 1],
+      [2, 5, 2], [2, 6, 2], [3, 1, 3], [3, 2, 3], [4, 1, 3], [4, 2, 3],
+      [3, 5, 4], [4, 5, 4], [4, 6, 4], [5, 0, 5], [5, 1, 5], [5, 2, 5],
+      [6, 3, 6], [6, 4, 6], [6, 5, 6], [7, 4, 1], [7, 5, 2], [7, 6, 4],
+    ];
+    const isMenuDemo = mode === 'menu';
+
     // Draw empty cells & filled cells
     for (let r = 0; r < GRID_SIZE; r++) {
       for (let c = 0; c < GRID_SIZE; c++) {
@@ -1571,16 +1695,53 @@ export function mountFunBlockGame(
         const cy = boardY + r * cellSize;
         const willClear = clearPreview.rows.has(r) || clearPreview.cols.has(c);
 
-        ctx.fillStyle = willClear ? 'rgba(250, 204, 21, 0.25)' : activeTheme.cellFill;
+        const cellGap = Math.max(1.2, cellSize * 0.03);
+        ctx.fillStyle = willClear ? 'rgba(254, 240, 138, 0.28)' : activeTheme.cellFill;
         ctx.beginPath();
-        ctx.roundRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4, 6);
+        ctx.roundRect(cx + cellGap, cy + cellGap, cellSize - cellGap * 2, cellSize - cellGap * 2, 4);
         ctx.fill();
 
-        const filled = grid[r]?.[c];
+        const filled = isMenuDemo ? null : grid[r]?.[c];
         if (filled) {
-          drawGlossyBlock(cx, cy, cellSize, filled, 1, willClear);
+          const pop = cellPops.find((cp) => cp.r === r && cp.c === c);
+          if (pop) {
+            const s = 1 + Math.sin((pop.life / 0.18) * Math.PI) * 0.12;
+            ctx.save();
+            ctx.translate(cx + cellSize / 2, cy + cellSize / 2);
+            ctx.scale(s, s);
+            drawGlossyBlock(-cellSize / 2, -cellSize / 2, cellSize, filled, 1, willClear);
+            ctx.restore();
+          } else {
+            drawGlossyBlock(cx, cy, cellSize, filled, 1, willClear);
+          }
         }
       }
+    }
+
+    if (isMenuDemo) {
+      for (const [r, c, colorIdx] of menuDemoCells) {
+        drawGlossyBlock(boardX + c * cellSize, boardY + r * cellSize, cellSize, COLORS[colorIdx % COLORS.length], 0.92);
+      }
+    }
+
+    // Glowing white/gold line flash on cleared rows & columns!
+    for (const fl of clearFlashes) {
+      const a = Math.max(0, fl.life / fl.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = fl.color;
+      ctx.shadowBlur = 18;
+      if (fl.isRow) {
+        ctx.beginPath();
+        ctx.roundRect(boardX, boardY + fl.idx * cellSize + 2, boardPixel, cellSize - 4, 8);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(boardX + fl.idx * cellSize + 2, boardY, cellSize - 4, boardPixel, 8);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Draw ghost snap preview on board
@@ -1592,36 +1753,41 @@ export function mountFunBlockGame(
           boardY + (hoverAnchor.row + dr) * cellSize,
           cellSize,
           piece.color,
-          0.45,
+          0.42,
           true,
         );
       }
     }
+    ctx.restore(); // end shake translate
 
-    // Draw 3-piece Bottom Tray
-    const trayCell = Math.min(24, Math.floor(cellSize * 0.54));
+    // Draw 3-piece Bottom Tray (authentic Block Blast!: clean floating pieces, NO boxy frames!)
+    const trayCell = Math.min(27, Math.floor(cellSize * 0.56));
+    const menuDemoTray: TrayPiece[] = isMenuDemo
+      ? [
+          { shape: SHAPES[9], color: COLORS[3], used: false },
+          { shape: SHAPES[17], color: COLORS[4], used: false },
+          { shape: SHAPES[3], color: COLORS[0], used: false },
+        ]
+      : tray;
     for (let i = 0; i < 3; i++) {
       const slotX = trayStartX + i * traySlotW;
       const slotCenterX = slotX + traySlotW / 2;
-      const slotCenterY = trayY + 56;
+      const slotCenterY = trayY + 54;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(slotX + 6, trayY, traySlotW - 12, 112, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      const piece = tray[i];
-      if (!piece || piece.used || draggingIdx === i) continue;
+      const piece = menuDemoTray[i];
+      if (!piece || piece.used || (!isMenuDemo && draggingIdx === i)) continue;
       const pw = piece.shape.cols * trayCell;
       const ph = piece.shape.rows * trayCell;
       const ox = slotCenterX - pw / 2;
       const oy = slotCenterY - ph / 2;
+      ctx.save();
+      ctx.shadowColor = 'rgba(10, 20, 60, 0.34)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
       for (const [dr, dc] of piece.shape.cells) {
-        drawGlossyBlock(ox + dc * trayCell, oy + dr * trayCell, trayCell, piece.color);
+        drawGlossyBlock(ox + dc * trayCell, oy + dr * trayCell, trayCell, piece.color, isMenuDemo ? 0.92 : 1);
       }
+      ctx.restore();
     }
 
     // Draw actively dragged piece following the mouse/finger at full board size!
