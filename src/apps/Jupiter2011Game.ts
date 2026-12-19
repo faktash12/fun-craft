@@ -978,7 +978,7 @@ export function mountJupiter2011Game(
     waveKills = 0;
     hp = 5;
     playerX = width / 2;
-    playerY = height - 95;
+    playerY = height - (width < 540 ? 124 : 108);
     targetX = null;
     targetY = null;
     invulnUntil = Date.now() + 1200;
@@ -1660,7 +1660,9 @@ export function mountJupiter2011Game(
       }
 
       playerX = Math.max(26, Math.min(width - 26, playerX));
-      playerY = Math.max(70, Math.min(height - 34, playerY));
+      const topLimit = width < 540 ? 118 : 70;
+      const bottomLimit = height - (width < 540 ? 104 : 88);
+      playerY = Math.max(topLimit, Math.min(bottomLimit, playerY));
 
       fireLaser(now, false);
 

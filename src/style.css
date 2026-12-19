@@ -4501,3 +4501,388 @@ body,
   color: #94a3b8;
   cursor: not-allowed;
 }
+
+/* ===== Telefon / Mobil Uyumlu Ölçekleme (Çakışma Önleme) ===== */
+#mini-app-stage {
+  height: 100dvh;
+}
+
+#paint-canvas,
+#snake-canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  /* Sağ üst köşe barı (Ana Sayfa & Diğer Uygulamalar) telefonda daha küçük */
+  #app-corner-bar {
+    top: 6px;
+    right: 6px;
+    gap: 4px;
+  }
+
+  .corner-app-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    border-width: 1.5px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  /* Fun-Day Ana Sayfa */
+  .home-funday-card {
+    padding: 22px 24px;
+    gap: 12px;
+    width: min(320px, 88vw);
+  }
+
+  .home-funday-phone svg {
+    width: 64px;
+    height: 92px;
+  }
+
+  .home-funday-open-btn {
+    font-size: 17px;
+    padding: 11px 28px;
+  }
+
+  /* Diğer Uygulamalar (Hub) */
+  .hub-card {
+    width: 95vw;
+    max-height: 84dvh;
+    overflow-y: auto;
+    padding: 14px;
+  }
+
+  .hub-grid {
+    gap: 8px;
+  }
+
+  .hub-tile {
+    padding: 11px 6px;
+    gap: 4px;
+    border-radius: 13px;
+  }
+
+  .hub-tile-title {
+    font-size: 13px;
+  }
+
+  .hub-tile-desc {
+    font-size: 10px;
+  }
+
+  /* Mini Uygulamalar */
+  .mini-app-header {
+    padding: 6px 10px;
+    font-size: 13px;
+    min-height: 38px;
+  }
+
+  .mini-panel {
+    padding: 10px;
+    max-width: 96vw;
+  }
+
+  /* Fun-Block: köşe barının altına yerleşsin, alt tuşla çakışmasın */
+  .fbl-corner-record {
+    top: 42px;
+    left: 10px;
+  }
+
+  .fbl-corner-crown svg {
+    width: 18px;
+    height: 16px;
+  }
+
+  .fbl-corner-record-num {
+    font-size: 16px;
+  }
+
+  .fbl-topbar {
+    top: 40px;
+  }
+
+  .fbl-score-crown svg {
+    width: 24px;
+    height: 21px;
+  }
+
+  .fbl-live-score {
+    font-size: 36px;
+  }
+
+  .fbl-corner-market-btn {
+    top: 42px;
+    left: 8px;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 12px;
+    box-shadow: 0 3px 0 #92400e, 0 6px 14px rgba(10, 20, 60, 0.35);
+  }
+
+  .fbl-start-stack {
+    gap: 11px;
+    padding: 8px;
+    margin-top: 24px;
+  }
+
+  .fbl-logo-crown svg {
+    width: 38px;
+    height: 32px;
+  }
+
+  .fbl-word-line {
+    gap: 4px;
+  }
+
+  .fbl-tile-char {
+    width: 36px;
+    height: 38px;
+    font-size: 21px;
+    border-radius: 9px;
+    border-width: 2px;
+  }
+
+  .fbl-sub {
+    font-size: 11px;
+    padding: 3px 10px;
+    max-width: 90vw;
+  }
+
+  .fbl-high-badge {
+    font-size: 16px;
+    padding: 6px 16px;
+  }
+
+  .fbl-play-btn {
+    font-size: 20px;
+    padding: 11px 38px;
+    border-radius: 18px;
+  }
+
+  .fbl-hint {
+    font-size: 11px;
+    max-width: 88vw;
+  }
+
+  .fbl-back-btn {
+    left: 8px;
+    bottom: 8px;
+    font-size: 13px;
+    padding: 5px 12px;
+    border-radius: 11px;
+  }
+
+  .fbl-market-panel {
+    width: 94vw;
+    max-height: 70dvh;
+    padding: 12px;
+    margin-top: 44px;
+  }
+
+  .fbl-market-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 7px;
+  }
+
+  /* Fun-Ball: üst HUD köşe barının altına, alt can barı & yön tuşları yan yana çakışmadan */
+  .fb-hud {
+    top: 42px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    gap: 4px;
+  }
+
+  .fb-pill {
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 9px;
+  }
+
+  .fb-hud-btn {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 9px;
+  }
+
+  .fb-health-bar-box {
+    left: 8px;
+    bottom: 10px;
+    min-width: 128px;
+    max-width: 42vw;
+    padding: 5px 8px 6px;
+    border-radius: 11px;
+  }
+
+  .fb-hp-hearts {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .fb-hp-hearts svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .fb-hp-num {
+    font-size: 10.5px;
+  }
+
+  .fb-hp-track {
+    height: 8px;
+  }
+
+  .fb-dpad {
+    right: 8px;
+    bottom: 10px;
+    gap: 5px;
+  }
+
+  .fb-dpad-row {
+    gap: 5px;
+  }
+
+  .fb-touch-btn {
+    min-width: 44px;
+    padding: 8px 10px;
+    font-size: 16px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+
+  .fb-dpad-up {
+    min-width: 108px;
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+
+  .fb-overlay {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .fb-hint {
+    font-size: 11px;
+    padding: 5px 10px;
+    text-align: center;
+  }
+
+  /* Rocket-Gun: üst HUD köşe barının altına, alt barlar yan yana sıkı */
+  .jp-hud {
+    top: 42px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    gap: 4px;
+  }
+
+  .jp-pill {
+    font-size: 10.5px;
+    padding: 3px 6px;
+    border-radius: 8px;
+  }
+
+  .jp-hud-btn {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+
+  .jp-bottom-bars {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .jp-bar-box {
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 0;
+    padding: 5px 8px 6px;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+
+  .jp-bar-hearts svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .jp-bar-star-title,
+  .jp-bar-num {
+    font-size: 10px;
+  }
+
+  .jp-overlay {
+    padding: 46px 10px 14px;
+    gap: 8px;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .jp-hangar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    max-height: 44dvh;
+    gap: 7px;
+  }
+
+  .jp-ship-card {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .jp-tab-btn {
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+
+  .jp-pilot-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 10px;
+  }
+
+  /* Fun-Hay üst çubuğu dar ekranda düzgün sarsın */
+  .fh-hud-lang-group {
+    padding: 2px 3px;
+  }
+
+  .fh-hud-lang-btn {
+    font-size: 10.5px;
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 400px) {
+  .corner-app-btn {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .fbl-tile-char {
+    width: 31px;
+    height: 33px;
+    font-size: 18px;
+  }
+
+  .fb-health-bar-box {
+    min-width: 114px;
+  }
+
+  .fb-touch-btn {
+    min-width: 40px;
+    padding: 7px 8px;
+    font-size: 15px;
+  }
+
+  .fb-dpad-up {
+    min-width: 96px;
+    font-size: 12px;
+  }
+}

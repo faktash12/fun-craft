@@ -695,18 +695,20 @@ export function mountFunBlockGame(
     canvas.width = Math.round(screenW * dpr);
     canvas.height = Math.round(screenH * dpr);
 
-    const topPad = Math.max(96, Math.min(118, screenH * 0.14));
-    const trayH = Math.max(108, Math.min(142, screenH * 0.19));
-    const availBoardH = Math.max(250, screenH - topPad - trayH - 22);
-    const availBoardW = Math.max(250, screenW - 32);
+    const isPhone = screenW < 540;
+    const topPad = isPhone ? 124 : Math.max(96, Math.min(118, screenH * 0.14));
+    const bottomPad = isPhone ? 52 : 22;
+    const trayH = isPhone ? Math.max(92, Math.min(116, screenH * 0.16)) : Math.max(108, Math.min(142, screenH * 0.19));
+    const availBoardH = Math.max(200, screenH - topPad - trayH - bottomPad);
+    const availBoardW = Math.max(200, screenW - (isPhone ? 24 : 32));
     const boardPixel = Math.min(availBoardH, availBoardW, 560);
     cellSize = Math.floor(boardPixel / GRID_SIZE);
     const actualBoard = cellSize * GRID_SIZE;
     boardX = Math.floor((screenW - actualBoard) / 2);
-    boardY = Math.floor(topPad + (availBoardH - actualBoard) * 0.35);
+    boardY = Math.floor(topPad + (availBoardH - actualBoard) * (isPhone ? 0.25 : 0.35));
 
-    trayY = boardY + actualBoard + Math.max(18, Math.min(28, screenH * 0.032));
-    const totalTrayW = Math.min(screenW - 24, Math.max(actualBoard + 26, 360));
+    trayY = boardY + actualBoard + (isPhone ? 14 : Math.max(18, Math.min(28, screenH * 0.032)));
+    const totalTrayW = isPhone ? Math.max(240, screenW - 16) : Math.min(screenW - 24, Math.max(actualBoard + 26, 360));
     traySlotW = totalTrayW / 3;
     trayStartX = Math.floor((screenW - totalTrayW) / 2);
   };
@@ -1784,7 +1786,11 @@ export function mountFunBlockGame(
     ctx.restore(); // end shake translate
 
     // Draw 3-piece Bottom Tray (authentic Block Blast!: clean floating pieces, NO boxy frames!)
-    const trayCell = Math.min(27, Math.floor(cellSize * 0.56));
+    const isPhoneView = screenW < 540;
+    const trayCell = isPhoneView
+      ? Math.min(20, Math.floor(cellSize * 0.5))
+      : Math.min(27, Math.floor(cellSize * 0.56));
+    const trayCenterOffset = isPhoneView ? 44 : 54;
     const menuDemoTray: TrayPiece[] = isMenuDemo
       ? [
           { shape: SHAPES[9], color: COLORS[3], used: false },
@@ -1795,7 +1801,7 @@ export function mountFunBlockGame(
     for (let i = 0; i < 3; i++) {
       const slotX = trayStartX + i * traySlotW;
       const slotCenterX = slotX + traySlotW / 2;
-      const slotCenterY = trayY + 54;
+      const slotCenterY = trayY + trayCenterOffset;
 
       const piece = menuDemoTray[i];
       if (!piece || piece.used || (!isMenuDemo && draggingIdx === i)) continue;
