@@ -563,15 +563,27 @@ export function mountFunBlockGame(
   const stage = document.createElement('div');
   stage.className = 'fbl-stage';
 
-  // Top Header Bar (authentic Block Blast!: centered golden Crown + Rekor, big bold white live Score)
+  // Top-left corner: last record (crown sits here until current score beats it!)
+  const cornerRecord = document.createElement('div');
+  cornerRecord.className = 'fbl-corner-record hidden';
+  const cornerCrown = document.createElement('div');
+  cornerCrown.className = 'fbl-corner-crown';
+  cornerCrown.innerHTML = iconCrown(22);
+  const cornerRecordNum = document.createElement('div');
+  cornerRecordNum.className = 'fbl-corner-record-num';
+  cornerRecordNum.textContent = '0';
+  cornerRecord.append(cornerCrown, cornerRecordNum);
+
+  // Top Header Bar (authentic Block Blast!: centered big bold white live Score; crown moves here once record is beaten!)
   const topBar = document.createElement('div');
   topBar.className = 'fbl-topbar';
-  const pillHigh = document.createElement('div');
-  pillHigh.className = 'fbl-pill fbl-high-pill';
+  const scoreCrown = document.createElement('div');
+  scoreCrown.className = 'fbl-score-crown hidden';
+  scoreCrown.innerHTML = iconCrown(30);
   const liveScoreEl = document.createElement('div');
   liveScoreEl.className = 'fbl-live-score';
   liveScoreEl.textContent = '0';
-  topBar.append(pillHigh, liveScoreEl);
+  topBar.append(scoreCrown, liveScoreEl);
 
   // Bottom "geri <" button (visible ONLY while playing, returns to Start Screen!)
   const btnBackMenu = document.createElement('button');
@@ -660,7 +672,7 @@ export function mountFunBlockGame(
   endCard.append(endTitle, endSub, btnRetry);
   endOverlay.appendChild(endCard);
 
-  stage.append(topBar, canvas, btnBackMenu, startOverlay, endOverlay);
+  stage.append(cornerRecord, topBar, canvas, btnBackMenu, startOverlay, endOverlay);
   container.appendChild(stage);
 
   // Layout geometry (computed dynamically on resize)
@@ -706,6 +718,7 @@ export function mountFunBlockGame(
   let grid: (ColorStyle | null)[][] = [];
   let tray: TrayPiece[] = [];
   let score = 0;
+  let runStartRecord = highScore;
   let combo = 0; // 0..6 (displays KOMBO-1 .. KOMBO-6!)
   let bestCombo = 0;
   let draggingIdx: number | null = null;
@@ -899,17 +912,26 @@ export function mountFunBlockGame(
     stage.style.background = theme.stageBg;
     stage.classList.toggle('fbl-theme-light', theme.id === 'paper');
     topBar.classList.toggle('hidden', mode !== 'playing');
+    cornerRecord.classList.toggle('hidden', mode !== 'playing');
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'gameover');
     btnBackMenu.classList.toggle('hidden', mode !== 'playing');
 
+    const beatRecord = score > runStartRecord;
     titleSub.textContent = t.sub;
     btnStart.textContent = t.play;
     hintDiv.textContent = t.hint;
     endTitle.textContent = t.gameOver;
     btnRetry.textContent = t.retry;
     highBadge.innerHTML = `${iconCrown(24)} <span>${t.best}: ${highScore}</span>`;
-    pillHigh.innerHTML = `${iconCrown(22)} <span>${highScore}</span>`;
+
+    // Corner shows the last record; crown moves onto the live score once beaten!
+    cornerRecordNum.textContent = `${runStartRecord}`;
+    cornerCrown.classList.toggle('hidden', beatRecord);
+    cornerRecord.classList.toggle('beaten', beatRecord);
+
+    scoreCrown.classList.toggle('hidden', !beatRecord);
+    liveScoreEl.classList.toggle('is-record', beatRecord);
     liveScoreEl.textContent = `${score}`;
     if (mode === 'gameover') {
       endSub.textContent = `${t.endScore}: ${score}  ·  ${t.endBestCombo}: ${t.comboWord}-${bestCombo}  ·  ${t.best}: ${highScore}`;
@@ -924,6 +946,7 @@ export function mountFunBlockGame(
     showMarket = false;
     grid = Array.from({ length: GRID_SIZE }, () => Array<ColorStyle | null>(GRID_SIZE).fill(null));
     score = 0;
+    runStartRecord = highScore;
     combo = 0;
     bestCombo = 0;
     draggingIdx = null;
