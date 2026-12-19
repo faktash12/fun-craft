@@ -693,6 +693,10 @@ export function mountFunBlockGame(
   btnBackMenu.className = 'fbl-back-btn hidden';
   btnBackMenu.textContent = 'geri <';
 
+  // Bottom-right corner Star Counter (visible ONLY while playing)
+  const cornerStars = document.createElement('div');
+  cornerStars.className = 'fbl-stars-badge hidden';
+
   // Full interactive canvas (renders 8x8 board + 3-piece bottom tray + dragged piece + particles)
   const canvas = document.createElement('canvas');
   canvas.className = 'fbl-canvas';
@@ -774,7 +778,7 @@ export function mountFunBlockGame(
   endCard.append(endTitle, endSub, btnRetry);
   endOverlay.appendChild(endCard);
 
-  stage.append(cornerRecord, topBar, canvas, btnBackMenu, startOverlay, endOverlay);
+  stage.append(cornerRecord, topBar, canvas, btnBackMenu, cornerStars, startOverlay, endOverlay);
   container.appendChild(stage);
 
   // Layout geometry (computed dynamically on resize)
@@ -822,6 +826,7 @@ export function mountFunBlockGame(
   let grid: (ColorStyle | null)[][] = [];
   let tray: TrayPiece[] = [];
   let score = 0;
+  let runStars = 0;
   let runStartRecord = highScore;
   let combo = 0; // 0..6 (displays KOMBO-1 .. KOMBO-6!)
   let bestCombo = 0;
@@ -1112,6 +1117,11 @@ export function mountFunBlockGame(
     startOverlay.classList.toggle('hidden', mode !== 'menu');
     endOverlay.classList.toggle('hidden', mode !== 'gameover');
     btnBackMenu.classList.toggle('hidden', mode !== 'playing');
+    cornerStars.classList.toggle('hidden', mode !== 'playing');
+    cornerStars.innerHTML =
+      runStars > 0
+        ? `${iconStar(16)} <span>${save.stars}</span> <span class="fbl-stars-run">(+${runStars})</span>`
+        : `${iconStar(16)} <span>${save.stars}</span>`;
 
     const beatRecord = score > runStartRecord;
     titleSub.textContent = t.sub;
@@ -1142,6 +1152,7 @@ export function mountFunBlockGame(
     showMarket = false;
     grid = Array.from({ length: GRID_SIZE }, () => Array<ColorStyle | null>(GRID_SIZE).fill(null));
     score = 0;
+    runStars = 0;
     runStartRecord = highScore;
     combo = 0;
     bestCombo = 0;
@@ -1402,7 +1413,9 @@ export function mountFunBlockGame(
 
       const bonus = totalLines * 100 * combo;
       score += bonus;
-      save.stars += totalLines * combo;
+      const earnedStars = totalLines * combo;
+      save.stars += earnedStars;
+      runStars += earnedStars;
       persistSave();
 
       const t = FBL_TEXT[lang];
