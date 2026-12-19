@@ -762,23 +762,31 @@ export function mountFunBlockGame(
   // Difficulty pools:
   // 0..999 (Kolay): small & friendly shapes only (no 3x3, no 1x5, no giant L)
   // 1000..9999 (Orta): balanced mix with medium shapes (occasional big shape)
-  // 10000+ (Zor): full catalog
+  // 10000..999,999,999 (Zor): mostly big & tricky shapes (still ensures 1 fits)
+  // 1,000,000,000+ (İmkansız): giant shapes only (3x3, 1x5, 5x1, 2x3, 3x2, big L), no easy rescue!
+  const ONE_BILLION = 1_000_000_000;
   const EASY_INDICES = [0, 1, 2, 3, 4, 9, 13, 14, 15, 16];
   const MEDIUM_INDICES = [0, 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24];
+  const HARD_INDICES = [5, 6, 7, 8, 9, 10, 11, 12, 17, 18, 19, 20, 21, 22, 23, 24];
+  const IMPOSSIBLE_INDICES = [7, 8, 10, 11, 12, 17, 18, 19, 20];
 
   const pickShapeForScore = (currentScore: number): ShapeDef => {
     if (currentScore < 1000) {
-      const idx = EASY_INDICES[Math.floor(Math.random() * EASY_INDICES.length)];
-      return SHAPES[idx];
+      return SHAPES[EASY_INDICES[Math.floor(Math.random() * EASY_INDICES.length)]];
     }
     if (currentScore < 10000) {
       if (Math.random() < 0.1) {
         return SHAPES[Math.floor(Math.random() * SHAPES.length)];
       }
-      const idx = MEDIUM_INDICES[Math.floor(Math.random() * MEDIUM_INDICES.length)];
-      return SHAPES[idx];
+      return SHAPES[MEDIUM_INDICES[Math.floor(Math.random() * MEDIUM_INDICES.length)]];
     }
-    return SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    if (currentScore < ONE_BILLION) {
+      if (Math.random() < 0.2) {
+        return SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      }
+      return SHAPES[HARD_INDICES[Math.floor(Math.random() * HARD_INDICES.length)]];
+    }
+    return SHAPES[IMPOSSIBLE_INDICES[Math.floor(Math.random() * IMPOSSIBLE_INDICES.length)]];
   };
 
   const refillTray = () => {
@@ -795,9 +803,15 @@ export function mountFunBlockGame(
       }
       next.push({ shape, color: randomColor(), used: false });
     }
-    // Always ensure at least 1 of the 3 pieces can fit on the current board if possible
-    if (!next.some((p) => shapeFitsAnywhere(p.shape))) {
-      const preferred = score < 1000 ? easyPool : score < 10000 ? MEDIUM_INDICES.map((i) => SHAPES[i]) : SHAPES;
+    // For Kolay / Orta / Zor, ensure at least 1 piece fits if possible.
+    // For İmkansız (1 milyar+), NO safety rescue!
+    if (score < ONE_BILLION && !next.some((p) => shapeFitsAnywhere(p.shape))) {
+      const preferred =
+        score < 1000
+          ? easyPool
+          : score < 10000
+            ? MEDIUM_INDICES.map((i) => SHAPES[i])
+            : HARD_INDICES.map((i) => SHAPES[i]);
       const fittingPreferred = preferred.filter((s) => shapeFitsAnywhere(s));
       const fittingAll = fittingPreferred.length > 0 ? fittingPreferred : SHAPES.filter((s) => shapeFitsAnywhere(s));
       if (fittingAll.length > 0) {
