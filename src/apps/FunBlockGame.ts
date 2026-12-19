@@ -194,6 +194,16 @@ interface BlastAnimDef {
   cost: number;
 }
 
+interface SavedRunState {
+  score: number;
+  runStars: number;
+  runStartRecord: number;
+  combo: number;
+  bestCombo: number;
+  grid: (string | null)[][];
+  tray: { shapeIdx: number; colorId: string; used: boolean }[];
+}
+
 interface FunBlockSave {
   highScore: number;
   lang: FunBlockLang;
@@ -205,6 +215,7 @@ interface FunBlockSave {
   ownedAnims: BlastAnimId[];
   selectedAnim: BlastAnimId;
   paperPricedV2?: boolean;
+  activeGame?: SavedRunState | null;
 }
 
 const DEFAULT_BOARD_THEME: BoardThemeDef = {
@@ -629,6 +640,14 @@ function loadSave(): FunBlockSave {
       ownedAnims,
       selectedAnim,
       paperPricedV2: true,
+      activeGame:
+        parsed.activeGame &&
+        Array.isArray(parsed.activeGame.grid) &&
+        parsed.activeGame.grid.length === GRID_SIZE &&
+        Array.isArray(parsed.activeGame.tray) &&
+        parsed.activeGame.tray.length === 3
+          ? parsed.activeGame
+          : null,
     };
   } catch {
     return fallback;
@@ -756,9 +775,13 @@ export function mountFunBlockGame(
   const btnStart = document.createElement('button');
   btnStart.type = 'button';
   btnStart.className = 'fbl-play-btn';
+  const btnNewGame = document.createElement('button');
+  btnNewGame.type = 'button';
+  btnNewGame.className = 'fbl-newgame-btn hidden';
+  btnNewGame.textContent = 'Yeni Oyun';
   const hintDiv = document.createElement('div');
   hintDiv.className = 'fbl-hint';
-  startCard.append(heroRow, highBadge, btnStart, menuLangWrap, hintDiv);
+  startCard.append(heroRow, highBadge, btnStart, btnNewGame, menuLangWrap, hintDiv);
   startOverlay.append(btnCornerMarket, startCard, marketPanel);
 
   // Game Over Overlay
@@ -1107,6 +1130,65 @@ export function mountFunBlockGame(
     marketBody.append(animSec, animGrid, themeSec, themeGrid, styleSec, styleGrid);
   };
 
+  const colorById = (id: string | null): ColorStyle | null =>
+    id ? (COLORS.find((c) => c.id === id) ?? COLORS[0]) : null;
+
+  const hasSavedRun = (): boolean => {
+    const ag = save.activeGame;
+    if (!ag) return false;
+    return ag.score > 0 || ag.grid.some((row) => row.some((c) => c !== null));
+  };
+
+  const snapshotActiveGame = () => {
+    if (grid.length !== GRID_SIZE || tray.length !== 3) return;
+    save.activeGame = {
+      score,
+      runStars,
+      runStartRecord,
+      combo,
+      bestCombo,
+      grid: grid.map((row) => row.map((cell) => cell?.id ?? null)),
+      tray: tray.map((p) => ({
+        shapeIdx: Math.max(0, SHAPES.indexOf(p.shape)),
+        colorId: p.color.id,
+        used: p.used,
+      })),
+    };
+    persistSave();
+  };
+
+  const clearActiveGame = () => {
+    save.activeGame = null;
+    persistSave();
+  };
+
+  const resumeSavedGame = (): boolean => {
+    const ag = save.activeGame;
+    if (!ag || ag.grid.length !== GRID_SIZE || ag.tray.length !== 3) return false;
+    showMarket = false;
+    grid = ag.grid.map((row) => row.map((id) => colorById(id)));
+    tray = ag.tray.map((item) => ({
+      shape: SHAPES[item.shapeIdx] ?? SHAPES[0],
+      color: colorById(item.colorId) ?? COLORS[0],
+      used: !!item.used,
+    }));
+    score = Number.isFinite(ag.score) && ag.score >= 0 ? Math.floor(ag.score) : 0;
+    runStars = Number.isFinite(ag.runStars) && ag.runStars >= 0 ? Math.floor(ag.runStars) : 0;
+    runStartRecord = Number.isFinite(ag.runStartRecord) ? Math.floor(ag.runStartRecord) : highScore;
+    combo = Number.isFinite(ag.combo) ? Math.max(0, Math.min(6, Math.floor(ag.combo))) : 0;
+    bestCombo = Number.isFinite(ag.bestCombo) ? Math.max(0, Math.min(6, Math.floor(ag.bestCombo))) : 0;
+    draggingIdx = null;
+    particles.length = 0;
+    blastBanners.length = 0;
+    clearFlashes.length = 0;
+    cellPops.length = 0;
+    boardShake = 0;
+    mode = 'playing';
+    playNote(587.33, 0.14);
+    syncHud();
+    return true;
+  };
+
   const syncHud = () => {
     const t = FBL_TEXT[lang];
     const theme = getActiveTheme();
@@ -1124,8 +1206,13 @@ export function mountFunBlockGame(
         : `${iconStar(16)} <span>${save.stars}</span>`;
 
     const beatRecord = score > runStartRecord;
+    const resumable = hasSavedRun();
     titleSub.textContent = t.sub;
-    btnStart.textContent = t.play;
+    btnStart.textContent = resumable
+      ? `${lang === 'tr' ? 'DEVAM ET' : 'CONTINUE'} · ${save.activeGame!.score}`
+      : t.play;
+    btnNewGame.classList.toggle('hidden', !resumable);
+    btnNewGame.textContent = lang === 'tr' ? 'Yeni Oyun' : 'New Game';
     hintDiv.textContent = t.hint;
     endTitle.textContent = t.gameOver;
     btnRetry.textContent = t.retry;
@@ -1164,6 +1251,7 @@ export function mountFunBlockGame(
     boardShake = 0;
     refillTray();
     mode = 'playing';
+    snapshotActiveGame();
     playNote(523.25, 0.14);
     syncHud();
   };
@@ -1463,7 +1551,10 @@ export function mountFunBlockGame(
 
     if (!anyTrayPieceFits()) {
       mode = 'gameover';
+      clearActiveGame();
       playNote(220, 0.3);
+    } else {
+      snapshotActiveGame();
     }
 
     syncHud();
@@ -1515,9 +1606,13 @@ export function mountFunBlockGame(
     draggingIdx = null;
   });
 
-  btnStart.addEventListener('click', startGame);
+  btnStart.addEventListener('click', () => {
+    if (!resumeSavedGame()) startGame();
+  });
+  btnNewGame.addEventListener('click', startGame);
   btnRetry.addEventListener('click', startGame);
   btnBackMenu.addEventListener('click', () => {
+    if (mode === 'playing') snapshotActiveGame();
     draggingIdx = null;
     showMarket = false;
     mode = 'menu';
@@ -2423,6 +2518,7 @@ export function mountFunBlockGame(
   rafId = requestAnimationFrame(loop);
 
   return () => {
+    if (mode === 'playing') snapshotActiveGame();
     cancelAnimationFrame(rafId);
     window.removeEventListener('resize', computeLayout);
     stage.remove();
