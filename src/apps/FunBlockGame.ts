@@ -29,6 +29,17 @@ interface FxParticle {
   life: number;
   maxLife: number;
   text?: string;
+  kind?: 'square' | 'paint' | 'diamond' | 'ring' | 'star' | 'code';
+  rot?: number;
+  vRot?: number;
+}
+
+interface BlastBanner {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  kind: 'adminBlast' | 'hackerBlast' | 'bonusFlash';
 }
 
 const GRID_SIZE = 8;
@@ -151,6 +162,14 @@ type BoardThemeId =
   | 'hackerPlan'
   | 'bonusBossPlan';
 type BlockStyleId = 'jewel' | 'neonGlow' | 'candy' | 'rainbow';
+type BlastAnimId =
+  | 'classic'
+  | 'paintBrush'
+  | 'neonTexture'
+  | 'mcDiamonds'
+  | 'adminBlast'
+  | 'hackerBlast'
+  | 'bonusFlash';
 
 interface BoardThemeDef {
   id: BoardThemeId;
@@ -169,6 +188,12 @@ interface BlockStyleDef {
   cost: number;
 }
 
+interface BlastAnimDef {
+  id: BlastAnimId;
+  name: string;
+  cost: number;
+}
+
 interface FunBlockSave {
   highScore: number;
   lang: FunBlockLang;
@@ -177,6 +202,8 @@ interface FunBlockSave {
   selectedTheme: BoardThemeId;
   ownedStyles: BlockStyleId[];
   selectedStyle: BlockStyleId;
+  ownedAnims: BlastAnimId[];
+  selectedAnim: BlastAnimId;
   paperPricedV2?: boolean;
 }
 
@@ -301,6 +328,16 @@ const BLOCK_STYLES: BlockStyleDef[] = [
   { id: 'rainbow', name: 'Gökkuşağı', cost: 20 },
 ];
 
+const BLAST_ANIMS: BlastAnimDef[] = [
+  { id: 'classic', name: 'Klasik Blast', cost: 0 },
+  { id: 'paintBrush', name: 'Fırça Boyası', cost: 10 },
+  { id: 'neonTexture', name: 'Neon Doku', cost: 16 },
+  { id: 'mcDiamonds', name: 'Minecraft Elmasları', cost: 24 },
+  { id: 'adminBlast', name: 'Admin Blastı!', cost: 32 },
+  { id: 'hackerBlast', name: 'Hacker Blastı', cost: 40 },
+  { id: 'bonusFlash', name: 'Bonus Flaş', cost: 50 },
+];
+
 function getThemeShapeSvg(id: BoardThemeId): string {
   switch (id) {
     case 'paper':
@@ -414,6 +451,59 @@ function getBlockStyleSvg(id: BlockStyleId): string {
   }
 }
 
+function getBlastAnimSvg(id: BlastAnimId): string {
+  switch (id) {
+    case 'paintBrush':
+      return `<svg viewBox="0 0 40 36" width="38" height="34" aria-hidden="true">
+        <path d="M5 24 Q14 14 25 20 T35 12" fill="none" stroke="#f43f5e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M6 27 Q16 19 26 24 T36 16" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="10" cy="11" r="3" fill="#facc15"/>
+        <circle cx="30" cy="27" r="3.2" fill="#22c55e"/>
+        <circle cx="20" cy="8" r="2.4" fill="#a855f7"/>
+      </svg>`;
+    case 'neonTexture':
+      return `<svg viewBox="0 0 40 36" width="38" height="34" aria-hidden="true">
+        <rect x="3" y="4" width="34" height="28" rx="6" fill="#090d1f" stroke="#22d3ee" stroke-width="2.2"/>
+        <line x1="7" y1="18" x2="33" y2="18" stroke="#f472b6" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="20" cy="18" r="8" fill="none" stroke="#a3e635" stroke-width="2.2"/>
+        <circle cx="20" cy="18" r="3" fill="#e0f2fe"/>
+      </svg>`;
+    case 'mcDiamonds':
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <polygon points="18,4 29,14 25,29 11,29 7,14" fill="#22d3ee" stroke="#0e7490" stroke-width="2.2" stroke-linejoin="round"/>
+        <polygon points="18,7 25,14 18,22 11,14" fill="#a5f3fc"/>
+        <rect x="14" y="10" width="4" height="4" fill="#ffffff"/>
+      </svg>`;
+    case 'adminBlast':
+      return `<svg viewBox="0 0 44 36" width="40" height="34" aria-hidden="true">
+        <g transform="rotate(-8 22 18)">
+          <text x="22" y="18" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="11.5" fill="#ef4444" stroke="#ffffff" stroke-width="0.6">ADMIN</text>
+          <line x1="6" y1="22.5" x2="38" y2="22.5" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+          <line x1="9" y1="28" x2="35" y2="28" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+      </svg>`;
+    case 'hackerBlast':
+      return `<svg viewBox="0 0 46 36" width="42" height="34" aria-hidden="true">
+        <g transform="rotate(-8 23 18)">
+          <text x="23" y="18" text-anchor="middle" font-family="monospace" font-weight="900" font-size="10.5" fill="#22c55e">HACKER</text>
+          <line x1="5" y1="22.5" x2="41" y2="22.5" stroke="#22c55e" stroke-width="3" stroke-linecap="round"/>
+          <line x1="8" y1="28" x2="38" y2="28" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </svg>`;
+    case 'bonusFlash':
+      return `<svg viewBox="0 0 46 36" width="42" height="34" aria-hidden="true">
+        <polygon points="23,2 25,7 30,7.5 26,10.8 27,15.5 23,13 19,15.5 20,10.8 16,7.5 21,7" fill="#facc15" stroke="#92400e" stroke-width="1"/>
+        <text x="23" y="23.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="9" fill="#fde047">BONUS</text>
+        <line x1="8" y1="27" x2="38" y2="27" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="11" y1="31.5" x2="35" y2="31.5" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    default:
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <polygon points="18,4 21,13 31,13 23,19 26,29 18,23 10,29 13,19 5,13 15,13" fill="#fde047" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>`;
+  }
+}
+
 const FBL_TEXT: Record<
   FunBlockLang,
   {
@@ -488,6 +578,8 @@ function loadSave(): FunBlockSave {
     selectedTheme: 'default',
     ownedStyles: ['jewel'],
     selectedStyle: 'jewel',
+    ownedAnims: ['classic'],
+    selectedAnim: 'classic',
     paperPricedV2: true,
   };
   try {
@@ -518,6 +610,14 @@ function loadSave(): FunBlockSave {
     const selectedStyle =
       parsed.selectedStyle && ownedStyles.includes(parsed.selectedStyle) ? parsed.selectedStyle : 'jewel';
 
+    const validAnims = new Set<BlastAnimId>(BLAST_ANIMS.map((a) => a.id));
+    const ownedAnims = Array.isArray(parsed.ownedAnims)
+      ? parsed.ownedAnims.filter((id): id is BlastAnimId => validAnims.has(id as BlastAnimId))
+      : [];
+    if (!ownedAnims.includes('classic')) ownedAnims.unshift('classic');
+    const selectedAnim =
+      parsed.selectedAnim && ownedAnims.includes(parsed.selectedAnim) ? parsed.selectedAnim : 'classic';
+
     return {
       highScore: Number.isFinite(val) && val > 0 ? Math.floor(val) : 0,
       lang,
@@ -526,6 +626,8 @@ function loadSave(): FunBlockSave {
       selectedTheme,
       ownedStyles,
       selectedStyle,
+      ownedAnims,
+      selectedAnim,
       paperPricedV2: true,
     };
   } catch {
@@ -727,6 +829,7 @@ export function mountFunBlockGame(
   let dragX = 0;
   let dragY = 0;
   const particles: FxParticle[] = [];
+  const blastBanners: BlastBanner[] = [];
   const clearFlashes: { isRow: boolean; idx: number; life: number; maxLife: number; color: string }[] = [];
   const cellPops: { r: number; c: number; life: number }[] = [];
   let boardShake = 0;
@@ -951,7 +1054,52 @@ export function mountFunBlockGame(
       styleGrid.appendChild(card);
     }
 
-    marketBody.append(themeSec, themeGrid, styleSec, styleGrid);
+    const animSec = document.createElement('div');
+    animSec.className = 'fbl-market-sec';
+    animSec.textContent = 'Blast Animasyonları';
+    const animGrid = document.createElement('div');
+    animGrid.className = 'fbl-market-grid';
+    for (const an of BLAST_ANIMS) {
+      const owned = save.ownedAnims.includes(an.id);
+      const selected = save.selectedAnim === an.id;
+      const card = document.createElement('div');
+      card.className = `fbl-market-card${selected ? ' selected' : ''}`;
+      const ic = document.createElement('div');
+      ic.className = 'fbl-style-preview';
+      ic.innerHTML = getBlastAnimSvg(an.id);
+      const nm = document.createElement('div');
+      nm.className = 'fbl-market-name';
+      nm.textContent = an.name;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
+      if (selected) btn.textContent = 'Seçili';
+      else if (owned) btn.textContent = 'Seç';
+      else {
+        btn.innerHTML = `${an.cost} ${iconStar(12)}`;
+        btn.disabled = save.stars < an.cost;
+      }
+      btn.addEventListener('click', () => {
+        if (owned) {
+          save.selectedAnim = an.id;
+          persistSave();
+          playNote(659.25, 0.12);
+          syncHud();
+          return;
+        }
+        if (save.stars < an.cost) return;
+        save.stars -= an.cost;
+        save.ownedAnims.push(an.id);
+        save.selectedAnim = an.id;
+        persistSave();
+        playNote(987.77, 0.22);
+        syncHud();
+      });
+      card.append(ic, nm, btn);
+      animGrid.appendChild(card);
+    }
+
+    marketBody.append(animSec, animGrid, themeSec, themeGrid, styleSec, styleGrid);
   };
 
   const syncHud = () => {
@@ -999,6 +1147,7 @@ export function mountFunBlockGame(
     bestCombo = 0;
     draggingIdx = null;
     particles.length = 0;
+    blastBanners.length = 0;
     clearFlashes.length = 0;
     cellPops.length = 0;
     boardShake = 0;
@@ -1087,16 +1236,33 @@ export function mountFunBlockGame(
       combo = Math.min(6, combo + totalLines);
       if (combo > bestCombo) bestCombo = combo;
 
+      const activeAnim = save.selectedAnim;
+      const flashColor =
+        activeAnim === 'adminBlast'
+          ? '#ef4444'
+          : activeAnim === 'hackerBlast'
+            ? '#22c55e'
+            : activeAnim === 'neonTexture'
+              ? '#22d3ee'
+              : activeAnim === 'bonusFlash'
+                ? '#facc15'
+                : activeAnim === 'paintBrush'
+                  ? '#f472b6'
+                  : piece.color.light;
+
       const toClear = new Set<string>();
       for (const r of fullRows) {
-        clearFlashes.push({ isRow: true, idx: r, life: 0.34, maxLife: 0.34, color: piece.color.light });
+        clearFlashes.push({ isRow: true, idx: r, life: 0.42, maxLife: 0.42, color: flashColor });
         for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`);
       }
       for (const c of fullCols) {
-        clearFlashes.push({ isRow: false, idx: c, life: 0.34, maxLife: 0.34, color: piece.color.light });
+        clearFlashes.push({ isRow: false, idx: c, life: 0.42, maxLife: 0.42, color: flashColor });
         for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`);
       }
-      boardShake = Math.min(8, 3 + totalLines * 2);
+      boardShake = Math.min(9, 3 + totalLines * 2.2);
+
+      const paintPalette = ['#f43f5e', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#fb923c'];
+      const neonPalette = ['#22d3ee', '#f472b6', '#a3e635', '#818cf8'];
 
       for (const key of toClear) {
         const [rStr, cStr] = key.split(',');
@@ -1106,19 +1272,131 @@ export function mountFunBlockGame(
         grid[r][c] = null;
         const cx = boardX + (c + 0.5) * cellSize;
         const cy = boardY + (r + 0.5) * cellSize;
-        for (let k = 0; k < 3; k++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 70 + Math.random() * 140;
+
+        if (activeAnim === 'paintBrush') {
+          for (let k = 0; k < 4; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 60 + Math.random() * 170;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 65,
+              size: 6 + Math.random() * 7,
+              color: paintPalette[(r + c + k) % paintPalette.length],
+              life: 0.85,
+              maxLife: 0.85,
+              kind: 'paint',
+            });
+          }
+        } else if (activeAnim === 'neonTexture') {
           particles.push({
             x: cx,
             y: cy,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 45,
-            size: 5 + Math.random() * 4,
-            color: colStyle?.main ?? '#fde047',
-            life: 0.65,
-            maxLife: 0.65,
+            vx: 0,
+            vy: 0,
+            size: cellSize * 0.45,
+            color: neonPalette[(r + c) % neonPalette.length],
+            life: 0.48,
+            maxLife: 0.48,
+            kind: 'ring',
           });
+          for (let k = 0; k < 3; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 120 + Math.random() * 190;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              size: 4 + Math.random() * 3,
+              color: neonPalette[(r + k) % neonPalette.length],
+              life: 0.55,
+              maxLife: 0.55,
+              kind: 'square',
+            });
+          }
+        } else if (activeAnim === 'mcDiamonds') {
+          const dropCount = Math.random() < 0.6 ? 2 : 1;
+          for (let k = 0; k < dropCount; k++) {
+            particles.push({
+              x: cx + (Math.random() - 0.5) * 14,
+              y: cy + (Math.random() - 0.5) * 10,
+              vx: (Math.random() - 0.5) * 150,
+              vy: -130 - Math.random() * 130,
+              size: 16 + Math.random() * 8,
+              color: '#22d3ee',
+              life: 1.55,
+              maxLife: 1.55,
+              kind: 'diamond',
+              rot: (Math.random() - 0.5) * 0.6,
+              vRot: (Math.random() - 0.5) * 5,
+            });
+          }
+        } else if (activeAnim === 'adminBlast') {
+          for (let k = 0; k < 3; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 90 + Math.random() * 180;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 45,
+              size: 5 + Math.random() * 5,
+              color: k % 2 === 0 ? '#ef4444' : '#fde047',
+              life: 0.72,
+              maxLife: 0.72,
+              kind: 'square',
+            });
+          }
+        } else if (activeAnim === 'hackerBlast') {
+          for (let k = 0; k < 2; k++) {
+            particles.push({
+              x: cx + (Math.random() - 0.5) * 16,
+              y: cy,
+              vx: (Math.random() - 0.5) * 90,
+              vy: -40 + Math.random() * 120,
+              size: 13 + Math.random() * 4,
+              color: k === 0 ? '#4ade80' : '#22c55e',
+              life: 0.95,
+              maxLife: 0.95,
+              kind: 'code',
+              text: Math.random() < 0.5 ? '01' : '10',
+            });
+          }
+        } else if (activeAnim === 'bonusFlash') {
+          for (let k = 0; k < 2; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 85 + Math.random() * 175;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 90,
+              size: 10 + Math.random() * 7,
+              color: k === 0 ? '#fde047' : '#f59e0b',
+              life: 1.05,
+              maxLife: 1.05,
+              kind: 'star',
+              rot: Math.random() * Math.PI,
+              vRot: (Math.random() - 0.5) * 6,
+            });
+          }
+        } else {
+          for (let k = 0; k < 3; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 70 + Math.random() * 140;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 45,
+              size: 5 + Math.random() * 4,
+              color: colStyle?.main ?? '#fde047',
+              life: 0.65,
+              maxLife: 0.65,
+            });
+          }
         }
       }
 
@@ -1131,12 +1409,24 @@ export function mountFunBlockGame(
       const comboColors = ['', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#f472b6', '#fde047'];
       const popupX = boardX + (GRID_SIZE * cellSize) / 2;
       const popupY = boardY + (GRID_SIZE * cellSize) * 0.45;
+      if (activeAnim === 'adminBlast' || activeAnim === 'hackerBlast' || activeAnim === 'bonusFlash') {
+        blastBanners.push({
+          x: popupX,
+          y: popupY,
+          life: 1.25,
+          maxLife: 1.25,
+          kind: activeAnim,
+        });
+      }
       particles.push({
         x: popupX,
-        y: popupY,
+        y:
+          activeAnim === 'adminBlast' || activeAnim === 'hackerBlast' || activeAnim === 'bonusFlash'
+            ? popupY + 54
+            : popupY,
         vx: 0,
-        vy: -54,
-        size: 30 + combo * 2,
+        vy: -50,
+        size: 28 + combo * 2,
         color: comboColors[combo] ?? '#fde047',
         life: 1.15,
         maxLife: 1.15,
@@ -1371,8 +1661,24 @@ export function mountFunBlockGame(
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (!p.text) p.vy += 320 * dt;
+      if (p.kind === 'diamond') {
+        p.vy += 460 * dt;
+        p.rot = (p.rot ?? 0) + (p.vRot ?? 0) * dt;
+      } else if (p.kind === 'star' || p.kind === 'paint') {
+        p.vy += 290 * dt;
+        if (p.vRot) p.rot = (p.rot ?? 0) + p.vRot * dt;
+      } else if (p.kind === 'ring') {
+        p.size += 110 * dt;
+      } else if (p.kind === 'code') {
+        p.vy += 90 * dt;
+      } else if (!p.text) {
+        p.vy += 320 * dt;
+      }
       if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = blastBanners.length - 1; i >= 0; i--) {
+      blastBanners[i].life -= dt;
+      if (blastBanners[i].life <= 0) blastBanners.splice(i, 1);
     }
     for (let i = clearFlashes.length - 1; i >= 0; i--) {
       clearFlashes[i].life -= dt;
@@ -1877,11 +2183,87 @@ export function mountFunBlockGame(
       }
     }
 
-    // Draw shatter particles & Kombo-1..Kombo-6 celebratory popups
+    // Draw shatter particles, Minecraft diamonds, paint drops, neon rings & Kombo popups
     for (const p of particles) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
-      if (p.text) {
+      const frac = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.globalAlpha = p.kind === 'diamond' ? Math.min(1, frac * 1.4) : frac;
+      if (p.kind === 'diamond') {
+        // Hand-drawn Minecraft cyan diamond tumbling down!
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot ?? 0);
+        const s = p.size * 0.5;
+        ctx.fillStyle = '#0e7490';
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.85, -s * 0.2);
+        ctx.lineTo(s * 0.55, s * 0.85);
+        ctx.lineTo(-s * 0.55, s * 0.85);
+        ctx.lineTo(-s * 0.85, -s * 0.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.8);
+        ctx.lineTo(s * 0.65, -s * 0.15);
+        ctx.lineTo(s * 0.4, s * 0.68);
+        ctx.lineTo(-s * 0.4, s * 0.68);
+        ctx.lineTo(-s * 0.65, -s * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#a5f3fc';
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.58);
+        ctx.lineTo(s * 0.42, -s * 0.12);
+        ctx.lineTo(0, s * 0.42);
+        ctx.lineTo(-s * 0.42, -s * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-s * 0.22, -s * 0.36, s * 0.26, s * 0.26);
+      } else if (p.kind === 'paint') {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(p.x - p.size * 0.16, p.y - p.size * 0.18, p.size * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'ring') {
+        ctx.strokeStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 4 * frac + 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.kind === 'star') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot ?? 0);
+        const outer = p.size * 0.58;
+        const inner = outer * 0.45;
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 === 0 ? outer : inner;
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.kind === 'code' && p.text) {
+        ctx.font = `900 ${p.size}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#22c55e';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      } else if (p.text) {
         ctx.font = `900 ${p.size}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0f172a';
@@ -1894,6 +2276,129 @@ export function mountFunBlockGame(
         ctx.beginPath();
         ctx.roundRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, 2);
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Draw double-underlined stamp banners for Admin Blast!, Hacker Blast & Bonus Flaş!
+    for (const b of blastBanners) {
+      const progress = 1 - b.life / b.maxLife;
+      const alpha = progress < 0.7 ? 1 : Math.max(0, (1 - progress) / 0.3);
+      const scale = progress < 0.16 ? 0.55 + (progress / 0.16) * 0.58 : progress < 0.28 ? 1.13 - ((progress - 0.16) / 0.12) * 0.13 : 1;
+      const riseY = b.y - progress * 24;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(b.x, riseY);
+      ctx.rotate(-0.14);
+      ctx.scale(scale, scale);
+
+      const isMobile = screenW < 540;
+      if (b.kind === 'adminBlast') {
+        const fs = isMobile ? 42 : 58;
+        ctx.font = `900 italic ${fs}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 8;
+        ctx.strokeText('ADMIN', 0, -4);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText('ADMIN', 0, -4);
+        // Two bold underline strokes (100-stamp style!)
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#450a0a';
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 1.45, fs * 0.42);
+        ctx.lineTo(fs * 1.45, fs * 0.34);
+        ctx.moveTo(-fs * 1.2, fs * 0.68);
+        ctx.lineTo(fs * 1.2, fs * 0.6);
+        ctx.stroke();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 1.45, fs * 0.42);
+        ctx.lineTo(fs * 1.45, fs * 0.34);
+        ctx.moveTo(-fs * 1.2, fs * 0.68);
+        ctx.lineTo(fs * 1.2, fs * 0.6);
+        ctx.stroke();
+      } else if (b.kind === 'hackerBlast') {
+        const fs = isMobile ? 38 : 54;
+        ctx.font = `900 italic ${fs}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#22c55e';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 8;
+        ctx.strokeText('HACKER', 0, -4);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('HACKER', 0, -4);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 1.65, fs * 0.42);
+        ctx.lineTo(fs * 1.65, fs * 0.34);
+        ctx.moveTo(-fs * 1.38, fs * 0.68);
+        ctx.lineTo(fs * 1.38, fs * 0.6);
+        ctx.stroke();
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 1.65, fs * 0.42);
+        ctx.lineTo(fs * 1.65, fs * 0.34);
+        ctx.moveTo(-fs * 1.38, fs * 0.68);
+        ctx.lineTo(fs * 1.38, fs * 0.6);
+        ctx.stroke();
+      } else {
+        // bonusFlash: Golden star + BONUS COMBO + two bold golden underlines!
+        const fs = isMobile ? 30 : 42;
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 20;
+        // Golden star right above the banner
+        const sy = -fs * 0.92;
+        const outer = isMobile ? 16 : 22;
+        const inner = outer * 0.44;
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const r = k % 2 === 0 ? outer : inner;
+          const a = (k * Math.PI) / 5 - Math.PI / 2;
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, sy + Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, sy + Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = `900 italic ${fs}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 7;
+        ctx.strokeText('BONUS COMBO', 0, -2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('BONUS COMBO', 0, -2);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 2.45, fs * 0.48);
+        ctx.lineTo(fs * 2.45, fs * 0.4);
+        ctx.moveTo(-fs * 2.05, fs * 0.78);
+        ctx.lineTo(fs * 2.05, fs * 0.7);
+        ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-fs * 2.45, fs * 0.48);
+        ctx.lineTo(fs * 2.45, fs * 0.4);
+        ctx.moveTo(-fs * 2.05, fs * 0.78);
+        ctx.lineTo(fs * 2.05, fs * 0.7);
+        ctx.stroke();
       }
       ctx.restore();
     }
