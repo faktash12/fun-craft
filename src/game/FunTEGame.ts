@@ -3295,6 +3295,46 @@ export class FunTEGame {
     window.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: true });
 
+    // Dokunmatik / telefon yürüme, dönme ve zıplama tuşları
+    const mobileCtrl = document.getElementById('fc-mobile-controls');
+    if (mobileCtrl) {
+      mobileCtrl.querySelectorAll<HTMLButtonElement>('[data-fc-key]').forEach((btn) => {
+        const code = btn.dataset.fcKey!;
+        const press = (e: PointerEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          btn.classList.add('pressed');
+          this.keys.add(code);
+          if (code === 'Space' && this.isPlaying && !this.isDead && !this.modalOpen && !this.inWater) {
+            if (this.playerOnGround) {
+              this.playerVy = 7.4;
+              this.playerOnGround = false;
+              this.jumpsUsed = 1;
+              playJumpSound();
+            } else if (this.jumpsUsed < 2) {
+              this.playerVy = 7.4;
+              this.jumpsUsed += 1;
+              playJumpSound();
+            }
+          }
+          try {
+            btn.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore capture error
+          }
+        };
+        const release = (e: PointerEvent) => {
+          e.stopPropagation();
+          btn.classList.remove('pressed');
+          this.keys.delete(code);
+        };
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+      });
+    }
+
     window.addEventListener('beforeinstallprompt', (e: Event) => {
       e.preventDefault();
       this.deferredInstallPrompt = e as unknown as { prompt: () => Promise<void> };

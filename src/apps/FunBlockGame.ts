@@ -759,18 +759,50 @@ export function mountFunBlockGame(
 
   const randomColor = (): ColorStyle => COLORS[Math.floor(Math.random() * COLORS.length)];
 
+  // Difficulty pools:
+  // 0..999 (Kolay): small & friendly shapes only (no 3x3, no 1x5, no giant L)
+  // 1000..9999 (Orta): balanced mix with medium shapes (occasional big shape)
+  // 10000+ (Zor): full catalog
+  const EASY_INDICES = [0, 1, 2, 3, 4, 9, 13, 14, 15, 16];
+  const MEDIUM_INDICES = [0, 1, 2, 3, 4, 5, 6, 9, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24];
+
+  const pickShapeForScore = (currentScore: number): ShapeDef => {
+    if (currentScore < 1000) {
+      const idx = EASY_INDICES[Math.floor(Math.random() * EASY_INDICES.length)];
+      return SHAPES[idx];
+    }
+    if (currentScore < 10000) {
+      if (Math.random() < 0.1) {
+        return SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      }
+      const idx = MEDIUM_INDICES[Math.floor(Math.random() * MEDIUM_INDICES.length)];
+      return SHAPES[idx];
+    }
+    return SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  };
+
   const refillTray = () => {
     const next: TrayPiece[] = [];
+    const easyPool = EASY_INDICES.map((i) => SHAPES[i]);
     for (let i = 0; i < 3; i++) {
-      const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      let shape = pickShapeForScore(score);
+      // Keep 0-1000 extra friendly: try to give fitting easy pieces
+      if (score < 1000 && !shapeFitsAnywhere(shape)) {
+        const fittingEasy = easyPool.filter((s) => shapeFitsAnywhere(s));
+        if (fittingEasy.length > 0) {
+          shape = fittingEasy[Math.floor(Math.random() * fittingEasy.length)];
+        }
+      }
       next.push({ shape, color: randomColor(), used: false });
     }
-    // Be friendly: ensure at least 1 of the 3 pieces can fit on the current board if possible
+    // Always ensure at least 1 of the 3 pieces can fit on the current board if possible
     if (!next.some((p) => shapeFitsAnywhere(p.shape))) {
-      const fitting = SHAPES.filter((s) => shapeFitsAnywhere(s));
-      if (fitting.length > 0) {
+      const preferred = score < 1000 ? easyPool : score < 10000 ? MEDIUM_INDICES.map((i) => SHAPES[i]) : SHAPES;
+      const fittingPreferred = preferred.filter((s) => shapeFitsAnywhere(s));
+      const fittingAll = fittingPreferred.length > 0 ? fittingPreferred : SHAPES.filter((s) => shapeFitsAnywhere(s));
+      if (fittingAll.length > 0) {
         next[0] = {
-          shape: fitting[Math.floor(Math.random() * fitting.length)],
+          shape: fittingAll[Math.floor(Math.random() * fittingAll.length)],
           color: randomColor(),
           used: false,
         };

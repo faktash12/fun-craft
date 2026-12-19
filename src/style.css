@@ -4886,3 +4886,264 @@ body,
     font-size: 12px;
   }
 }
+
+/* ===== Fun-Craft 3D Telefon Yürüme / Zıplama Tuşları & Küçük HUD ===== */
+#fc-mobile-controls {
+  display: none;
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 74px;
+  z-index: 26;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fc-mob-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.fc-mob-mid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fc-mob-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.fc-mob-turn-row {
+  display: flex;
+  gap: 4px;
+}
+
+.fc-mob-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  background: rgba(15, 23, 42, 0.52);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  padding: 0;
+}
+
+.fc-mob-btn.pressed,
+.fc-mob-btn:active {
+  background: rgba(56, 189, 248, 0.78);
+  border-color: #fef08a;
+  transform: scale(0.94);
+}
+
+.fc-mob-turn {
+  width: 34px;
+  height: 32px;
+  font-size: 15px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.fc-mob-jump {
+  width: 72px;
+  height: 40px;
+  font-size: 12px;
+  background: rgba(37, 99, 235, 0.72);
+  border-color: rgba(254, 240, 138, 0.85);
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  #hotbar-wrap:not(.hidden) ~ #fc-mobile-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Fun-Craft üst HUD telefonda kompakt tek-sıra tuşlar olsun */
+  #hud-top {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    gap: 3px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hud-pill {
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: 9.5px;
+    border-width: 1.5px;
+    border-radius: 9px;
+    line-height: 1.15;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .hud-pill::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brand-logo {
+    width: 15px;
+    height: 15px;
+  }
+
+  .brand {
+    font-size: 10.5px;
+  }
+
+  .hud-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 3px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .hud-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-btn {
+    font-size: 9.5px;
+    padding: 3px 6px;
+    border-width: 1.5px;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Haritayı sağ üst köşede minicik yap ki yürüme tuşlarına yer açılsın */
+  #minimap-wrap {
+    top: 108px;
+    bottom: auto;
+    right: 6px;
+    padding: 3px;
+    border-width: 1.5px;
+    border-radius: 8px;
+  }
+
+  #minimap {
+    width: 54px;
+    height: 54px;
+  }
+
+  #minimap-wrap.expanded #minimap {
+    width: 210px;
+    height: 210px;
+  }
+
+  #minimap-label {
+    font-size: 8.5px;
+  }
+
+  /* Alt Blok Çantası (Hotbar) telefon genişliğine tam sığsın */
+  #hotbar-wrap {
+    bottom: 6px;
+    gap: 3px;
+    max-width: 98vw;
+  }
+
+  #selected-name {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  #hotbar {
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    border-width: 1.5px;
+    max-width: 96vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #hotbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hotbar-slot,
+  .hotbar-more-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .hotbar-slot img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .slot-count {
+    font-size: 9px;
+    bottom: 1px;
+    right: 2px;
+  }
+
+  /* Fun-Craft giriş menüsü telefonda rahat sığsın */
+  .menu-dock {
+    padding: 10px;
+    gap: 7px;
+    width: 96vw;
+  }
+
+  .char-btn,
+  .opt-btn {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .play-btn {
+    font-size: 16px;
+    padding: 8px 22px;
+  }
+}
+
+@media (max-width: 400px) {
+  .fc-mob-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .fc-mob-turn {
+    width: 31px;
+    height: 29px;
+  }
+
+  .fc-mob-jump {
+    width: 66px;
+    height: 36px;
+    font-size: 11px;
+  }
+
+  .hotbar-slot,
+  .hotbar-more-btn {
+    width: 31px;
+    height: 31px;
+  }
+}
