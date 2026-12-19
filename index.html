@@ -22,8 +22,8 @@
     <meta property="og:url" content="https://faktash12.github.io/fun-craft/" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-DSUvj_iu.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D_nEyauN.css">
+    <script type="module" crossorigin src="./assets/index-Czp0cxnB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C-rdvTDx.css">
   </head>
   <body>
     <div id="game-root">
@@ -105,6 +105,25 @@
       <div id="hotbar-wrap" class="hidden">
         <div id="selected-name">Seçili: Tahta</div>
         <div id="hotbar"></div>
+      </div>
+
+      <!-- Telefon İçin Küçük Yürüme & Zıplama Tuşları (Yalnızca mobilde / dokunmatikte görünür) -->
+      <div id="fc-mobile-controls" aria-label="Dokunmatik Kontroller">
+        <div class="fc-mob-dpad">
+          <button type="button" class="fc-mob-btn fc-mob-up" data-fc-key="KeyW" aria-label="İleri">▲</button>
+          <div class="fc-mob-mid">
+            <button type="button" class="fc-mob-btn" data-fc-key="KeyA" aria-label="Sola">◀</button>
+            <button type="button" class="fc-mob-btn" data-fc-key="KeyS" aria-label="Geri">▼</button>
+            <button type="button" class="fc-mob-btn" data-fc-key="KeyD" aria-label="Sağa">▶</button>
+          </div>
+        </div>
+        <div class="fc-mob-actions">
+          <div class="fc-mob-turn-row">
+            <button type="button" class="fc-mob-btn fc-mob-turn" data-fc-key="KeyQ" aria-label="Sola Bak">↺</button>
+            <button type="button" class="fc-mob-btn fc-mob-turn" data-fc-key="KeyE" aria-label="Sağa Bak">↻</button>
+          </div>
+          <button type="button" class="fc-mob-btn fc-mob-jump" data-fc-key="Space" aria-label="Zıpla">Zıpla</button>
+        </div>
       </div>
 
       <!-- Giriş Menüsü (Dünya ve Karakterler Açıkça Görünür) -->
