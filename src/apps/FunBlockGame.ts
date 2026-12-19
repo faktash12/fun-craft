@@ -180,18 +180,21 @@ interface BoardThemeDef {
   boardStroke: string;
   cellFill: string;
   swatch: string;
+  luckPct: number;
 }
 
 interface BlockStyleDef {
   id: BlockStyleId;
   name: string;
   cost: number;
+  luckPct: number;
 }
 
 interface BlastAnimDef {
   id: BlastAnimId;
   name: string;
   cost: number;
+  luckPct: number;
 }
 
 interface SavedRunState {
@@ -227,6 +230,7 @@ const DEFAULT_BOARD_THEME: BoardThemeDef = {
   boardStroke: '#243568',
   cellFill: '#23315c',
   swatch: 'linear-gradient(135deg, #4b74e8, #2c4ba6)',
+  luckPct: 0,
 };
 
 const BOARD_THEMES: BoardThemeDef[] = [
@@ -239,6 +243,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#92400e',
     cellFill: 'rgba(180, 83, 9, 0.14)',
     swatch: 'linear-gradient(135deg, #ffffff, #fde68a)',
+    luckPct: 5,
   },
   {
     id: 'fancyPink',
@@ -249,6 +254,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#fbcfe8',
     cellFill: 'rgba(244, 114, 182, 0.28)',
     swatch: 'linear-gradient(135deg, #fbcfe8, #ec4899)',
+    luckPct: 8,
   },
   {
     id: 'goldYellow',
@@ -259,6 +265,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#fde047',
     cellFill: 'rgba(250, 204, 21, 0.24)',
     swatch: 'linear-gradient(135deg, #fef08a, #ca8a04)',
+    luckPct: 12,
   },
   {
     id: 'diamondBlue',
@@ -269,6 +276,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#67e8f9',
     cellFill: 'rgba(56, 189, 248, 0.28)',
     swatch: 'linear-gradient(135deg, #a5f3fc, #0284c7)',
+    luckPct: 16,
   },
   {
     id: 'amethystPurple',
@@ -279,6 +287,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#d8b4fe',
     cellFill: 'rgba(192, 132, 252, 0.26)',
     swatch: 'linear-gradient(135deg, #e9d5ff, #7e22ce)',
+    luckPct: 20,
   },
   {
     id: 'minecraft',
@@ -289,6 +298,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#4ade80',
     cellFill: 'rgba(74, 222, 128, 0.22)',
     swatch: 'linear-gradient(180deg, #22c55e 40%, #78350f 40%)',
+    luckPct: 25,
   },
   {
     id: 'roblox',
@@ -299,6 +309,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#ef4444',
     cellFill: 'rgba(239, 68, 68, 0.2)',
     swatch: 'linear-gradient(135deg, #ef4444, #1e293b)',
+    luckPct: 30,
   },
   {
     id: 'adminPlan',
@@ -309,6 +320,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#facc15',
     cellFill: 'rgba(244, 63, 94, 0.24)',
     swatch: 'linear-gradient(135deg, #ef4444, #facc15)',
+    luckPct: 35,
   },
   {
     id: 'hackerPlan',
@@ -319,6 +331,7 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#22c55e',
     cellFill: 'rgba(34, 197, 94, 0.2)',
     swatch: 'linear-gradient(135deg, #22c55e, #020617)',
+    luckPct: 40,
   },
   {
     id: 'bonusBossPlan',
@@ -329,24 +342,25 @@ const BOARD_THEMES: BoardThemeDef[] = [
     boardStroke: '#fde047',
     cellFill: 'rgba(250, 204, 21, 0.22)',
     swatch: 'linear-gradient(135deg, #a855f7, #ef4444, #facc15)',
+    luckPct: 45,
   },
 ];
 
 const BLOCK_STYLES: BlockStyleDef[] = [
-  { id: 'jewel', name: 'Parlak Taş', cost: 0 },
-  { id: 'neonGlow', name: 'Neon Parıltı', cost: 8 },
-  { id: 'candy', name: 'Şeker Blok', cost: 14 },
-  { id: 'rainbow', name: 'Gökkuşağı', cost: 20 },
+  { id: 'jewel', name: 'Parlak Taş', cost: 0, luckPct: 0 },
+  { id: 'neonGlow', name: 'Neon Parıltı', cost: 8, luckPct: 8 },
+  { id: 'candy', name: 'Şeker Blok', cost: 14, luckPct: 16 },
+  { id: 'rainbow', name: 'Gökkuşağı', cost: 20, luckPct: 25 },
 ];
 
 const BLAST_ANIMS: BlastAnimDef[] = [
-  { id: 'classic', name: 'Klasik Blast', cost: 0 },
-  { id: 'paintBrush', name: 'Fırça Boyası', cost: 10 },
-  { id: 'neonTexture', name: 'Neon Doku', cost: 16 },
-  { id: 'mcDiamonds', name: 'Minecraft Elmasları', cost: 24 },
-  { id: 'adminBlast', name: 'Admin Blastı!', cost: 32 },
-  { id: 'hackerBlast', name: 'Hacker Blastı', cost: 40 },
-  { id: 'bonusFlash', name: 'Bonus Flaş', cost: 50 },
+  { id: 'classic', name: 'Klasik Blast', cost: 0, luckPct: 0 },
+  { id: 'paintBrush', name: 'Fırça Boyası', cost: 10, luckPct: 5 },
+  { id: 'neonTexture', name: 'Neon Doku', cost: 16, luckPct: 10 },
+  { id: 'mcDiamonds', name: 'Minecraft Elmasları', cost: 24, luckPct: 15 },
+  { id: 'adminBlast', name: 'Admin Blastı!', cost: 32, luckPct: 20 },
+  { id: 'hackerBlast', name: 'Hacker Blastı', cost: 40, luckPct: 25 },
+  { id: 'bonusFlash', name: 'Bonus Flaş', cost: 50, luckPct: 30 },
 ];
 
 function getThemeShapeSvg(id: BoardThemeId): string {
@@ -920,25 +934,64 @@ export function mountFunBlockGame(
     return SHAPES[IMPOSSIBLE_INDICES[Math.floor(Math.random() * IMPOSSIBLE_INDICES.length)]];
   };
 
+  const getActiveTheme = (): BoardThemeDef =>
+    BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? DEFAULT_BOARD_THEME;
+
+  const getLuckPct = (): number => {
+    const thLuck = getActiveTheme().luckPct;
+    const stLuck = BLOCK_STYLES.find((s) => s.id === save.selectedStyle)?.luckPct ?? 0;
+    const anLuck = BLAST_ANIMS.find((a) => a.id === save.selectedAnim)?.luckPct ?? 0;
+    return Math.min(100, thLuck + stLuck + anLuck);
+  };
+
+  const canCompleteAnyLine = (shape: ShapeDef): boolean => {
+    for (let r = 0; r <= GRID_SIZE - shape.rows; r++) {
+      for (let c = 0; c <= GRID_SIZE - shape.cols; c++) {
+        if (!canPlace(shape, r, c)) continue;
+        const preview = findClearPreview(shape, r, c);
+        if (preview.rows.size > 0 || preview.cols.size > 0) return true;
+      }
+    }
+    return false;
+  };
+
   const refillTray = () => {
     const next: TrayPiece[] = [];
     const easyPool = EASY_INDICES.map((i) => SHAPES[i]);
+    const luckPct = getLuckPct();
+    const luckChance = luckPct / 100;
+
     for (let i = 0; i < 3; i++) {
-      let shape = pickShapeForScore(score);
-      // Keep 0-1000 extra friendly: try to give fitting easy pieces
-      if (score < 1000 && !shapeFitsAnywhere(shape)) {
+      let shape: ShapeDef;
+      if (luckChance >= 1) {
+        // 100% Şans: always give a super friendly fitting piece, favoring line-clearing pieces!
         const fittingEasy = easyPool.filter((s) => shapeFitsAnywhere(s));
-        if (fittingEasy.length > 0) {
-          shape = fittingEasy[Math.floor(Math.random() * fittingEasy.length)];
+        const clearingEasy = fittingEasy.filter((s) => canCompleteAnyLine(s));
+        const pool = clearingEasy.length > 0 ? clearingEasy : fittingEasy.length > 0 ? fittingEasy : easyPool;
+        shape = pool[Math.floor(Math.random() * pool.length)];
+      } else if (luckChance > 0 && Math.random() < luckChance) {
+        // Market luck bonus: upgrade this slot to a friendly fitting piece!
+        const fittingEasy = easyPool.filter((s) => shapeFitsAnywhere(s));
+        shape =
+          fittingEasy.length > 0
+            ? fittingEasy[Math.floor(Math.random() * fittingEasy.length)]
+            : easyPool[Math.floor(Math.random() * easyPool.length)];
+      } else {
+        shape = pickShapeForScore(score);
+        // Keep 0-1000 extra friendly: try to give fitting easy pieces
+        if (score < 1000 && !shapeFitsAnywhere(shape)) {
+          const fittingEasy = easyPool.filter((s) => shapeFitsAnywhere(s));
+          if (fittingEasy.length > 0) {
+            shape = fittingEasy[Math.floor(Math.random() * fittingEasy.length)];
+          }
         }
       }
       next.push({ shape, color: randomColor(), used: false });
     }
-    // For Kolay / Orta / Zor, ensure at least 1 piece fits if possible.
-    // For İmkansız (1 milyar+), NO safety rescue!
-    if (score < ONE_BILLION && !next.some((p) => shapeFitsAnywhere(p.shape))) {
+    // For Kolay / Orta / Zor OR when player has luck bonus, ensure at least 1 piece fits if possible.
+    if ((score < ONE_BILLION || luckPct >= 20) && !next.some((p) => shapeFitsAnywhere(p.shape))) {
       const preferred =
-        score < 1000
+        score < 1000 || luckPct >= 50
           ? easyPool
           : score < 10000
             ? MEDIUM_INDICES.map((i) => SHAPES[i])
@@ -979,21 +1032,19 @@ export function mountFunBlockGame(
   };
   buildLangButtons(menuLangWrap);
 
-  const getActiveTheme = (): BoardThemeDef =>
-    BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? DEFAULT_BOARD_THEME;
-
   const renderMarket = () => {
+    const luckPct = getLuckPct();
     btnCornerMarket.innerHTML = `Market <span class="fbl-mkt-stars">(${save.stars}${iconStar(14)})</span>`;
     marketPanel.classList.toggle('hidden', !showMarket);
     startCard.classList.toggle('hidden', showMarket);
     if (!showMarket) return;
 
-    marketTitle.innerHTML = `Fun-Block Marketi · ${save.stars} ${iconStar(15)}`;
+    marketTitle.innerHTML = `Fun-Block Marketi · ${save.stars} ${iconStar(15)} · <span class="fbl-luck-pill">Şans: %${luckPct}</span>`;
     marketBody.innerHTML = '';
 
     const themeSec = document.createElement('div');
     themeSec.className = 'fbl-market-sec';
-    themeSec.textContent = 'Tahta Temaları';
+    themeSec.textContent = 'Tahta Temaları (Şans Bonusu +%)';
     const themeGrid = document.createElement('div');
     themeGrid.className = 'fbl-market-grid';
     for (const th of BOARD_THEMES) {
@@ -1008,6 +1059,9 @@ export function mountFunBlockGame(
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = th.name;
+      const luck = document.createElement('div');
+      luck.className = 'fbl-luck-tag';
+      luck.textContent = `+${th.luckPct}% Şans`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
@@ -1033,13 +1087,13 @@ export function mountFunBlockGame(
         playNote(783.99, 0.2);
         syncHud();
       });
-      card.append(sw, nm, btn);
+      card.append(sw, nm, luck, btn);
       themeGrid.appendChild(card);
     }
 
     const styleSec = document.createElement('div');
     styleSec.className = 'fbl-market-sec';
-    styleSec.textContent = 'Blok Stilleri';
+    styleSec.textContent = 'Blok Stilleri (Şans Bonusu +%)';
     const styleGrid = document.createElement('div');
     styleGrid.className = 'fbl-market-grid';
     for (const st of BLOCK_STYLES) {
@@ -1053,6 +1107,9 @@ export function mountFunBlockGame(
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = st.name;
+      const luck = document.createElement('div');
+      luck.className = 'fbl-luck-tag';
+      luck.textContent = st.luckPct > 0 ? `+${st.luckPct}% Şans` : 'Başlangıç';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
@@ -1078,13 +1135,13 @@ export function mountFunBlockGame(
         playNote(880, 0.2);
         syncHud();
       });
-      card.append(ic, nm, btn);
+      card.append(ic, nm, luck, btn);
       styleGrid.appendChild(card);
     }
 
     const animSec = document.createElement('div');
     animSec.className = 'fbl-market-sec';
-    animSec.textContent = 'Blast Animasyonları';
+    animSec.textContent = 'Blast Animasyonları (Şans Bonusu +%)';
     const animGrid = document.createElement('div');
     animGrid.className = 'fbl-market-grid';
     for (const an of BLAST_ANIMS) {
@@ -1098,6 +1155,9 @@ export function mountFunBlockGame(
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = an.name;
+      const luck = document.createElement('div');
+      luck.className = 'fbl-luck-tag';
+      luck.textContent = an.luckPct > 0 ? `+${an.luckPct}% Şans` : 'Başlangıç';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
@@ -1123,7 +1183,7 @@ export function mountFunBlockGame(
         playNote(987.77, 0.22);
         syncHud();
       });
-      card.append(ic, nm, btn);
+      card.append(ic, nm, luck, btn);
       animGrid.appendChild(card);
     }
 

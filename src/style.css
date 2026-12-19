@@ -4521,6 +4521,20 @@ body,
   text-align: center;
 }
 
+.fbl-luck-pill {
+  color: #4ade80;
+  font-weight: 900;
+}
+
+.fbl-luck-tag {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #86efac;
+  background: rgba(20, 83, 45, 0.55);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
 .fbl-market-buy {
   border: none;
   border-radius: 10px;
