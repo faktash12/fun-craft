@@ -137,6 +137,7 @@ const SHAPES: ShapeDef[] = [
 
 type FunBlockLang = 'tr' | 'en' | 'au';
 type BoardThemeId =
+  | 'default'
   | 'paper'
   | 'fancyPink'
   | 'goldYellow'
@@ -152,7 +153,6 @@ type BlockStyleId = 'jewel' | 'neonGlow' | 'candy' | 'rainbow';
 interface BoardThemeDef {
   id: BoardThemeId;
   name: string;
-  icon: string;
   cost: number;
   stageBg: string;
   boardFill: string;
@@ -164,7 +164,6 @@ interface BoardThemeDef {
 interface BlockStyleDef {
   id: BlockStyleId;
   name: string;
-  icon: string;
   cost: number;
 }
 
@@ -176,14 +175,25 @@ interface FunBlockSave {
   selectedTheme: BoardThemeId;
   ownedStyles: BlockStyleId[];
   selectedStyle: BlockStyleId;
+  paperPricedV2?: boolean;
 }
+
+const DEFAULT_BOARD_THEME: BoardThemeDef = {
+  id: 'default',
+  name: 'Standart',
+  cost: 0,
+  stageBg: 'radial-gradient(circle at 50% 15%, #1e40af 0%, #0f172a 65%, #020617 100%)',
+  boardFill: '#0b1633',
+  boardStroke: '#38bdf8',
+  cellFill: 'rgba(30, 58, 138, 0.42)',
+  swatch: 'linear-gradient(135deg, #2563eb, #0f172a)',
+};
 
 const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'paper',
     name: 'Kağıt',
-    icon: '📄',
-    cost: 0,
+    cost: 2,
     stageBg: 'linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%)',
     boardFill: '#fffef7',
     boardStroke: '#92400e',
@@ -193,7 +203,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'fancyPink',
     name: 'Süslü Pembe',
-    icon: '🎀',
     cost: 6,
     stageBg: 'radial-gradient(circle at 50% 20%, #fbcfe8 0%, #f472b6 55%, #be185d 100%)',
     boardFill: '#4a0d2e',
@@ -204,7 +213,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'goldYellow',
     name: 'Altın Sarısı',
-    icon: '👑',
     cost: 10,
     stageBg: 'radial-gradient(circle at 50% 15%, #fef08a 0%, #ca8a04 58%, #422006 100%)',
     boardFill: '#291704',
@@ -215,7 +223,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'diamondBlue',
     name: 'Elmas Mavisi',
-    icon: '💎',
     cost: 14,
     stageBg: 'radial-gradient(circle at 50% 15%, #67e8f9 0%, #0284c7 55%, #082f49 100%)',
     boardFill: '#08263d',
@@ -226,7 +233,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'amethystPurple',
     name: 'Ametist Moru',
-    icon: '🔮',
     cost: 18,
     stageBg: 'radial-gradient(circle at 50% 15%, #d8b4fe 0%, #7e22ce 55%, #2e1065 100%)',
     boardFill: '#220b45',
@@ -237,7 +243,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'minecraft',
     name: 'Minecraft Resmi',
-    icon: '⛏️',
     cost: 24,
     stageBg: 'linear-gradient(180deg, #38bdf8 0%, #bae6fd 58%, #22c55e 58%, #15803d 70%, #78350f 70%, #451a03 100%)',
     boardFill: '#1f2937',
@@ -248,7 +253,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'roblox',
     name: 'Roblox Resmi',
-    icon: '🧱',
     cost: 30,
     stageBg: 'radial-gradient(circle at 50% 18%, #e2e8f0 0%, #475569 52%, #0f172a 100%)',
     boardFill: '#1e293b',
@@ -259,7 +263,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'adminPlan',
     name: 'Admin Planı',
-    icon: '🛡️',
     cost: 40,
     stageBg: 'radial-gradient(circle at 50% 15%, #991b1b 0%, #450a0a 55%, #090d1f 100%)',
     boardFill: '#1c0810',
@@ -270,7 +273,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'hackerPlan',
     name: 'Hacker Planı',
-    icon: '💻',
     cost: 50,
     stageBg: 'radial-gradient(circle at 50% 15%, #052e16 0%, #020617 70%, #000000 100%)',
     boardFill: '#021208',
@@ -281,7 +283,6 @@ const BOARD_THEMES: BoardThemeDef[] = [
   {
     id: 'bonusBossPlan',
     name: 'Bonus Boss Planı',
-    icon: '👾',
     cost: 65,
     stageBg: 'radial-gradient(circle at 50% 15%, #7e22ce 0%, #991b1b 52%, #0f172a 100%)',
     boardFill: '#190a29',
@@ -292,11 +293,124 @@ const BOARD_THEMES: BoardThemeDef[] = [
 ];
 
 const BLOCK_STYLES: BlockStyleDef[] = [
-  { id: 'jewel', name: 'Parlak Taş', icon: '💎', cost: 0 },
-  { id: 'neonGlow', name: 'Neon Parıltı', icon: '⚡', cost: 8 },
-  { id: 'candy', name: 'Şeker Blok', icon: '🍬', cost: 14 },
-  { id: 'rainbow', name: 'Gökkuşağı', icon: '🌈', cost: 20 },
+  { id: 'jewel', name: 'Parlak Taş', cost: 0 },
+  { id: 'neonGlow', name: 'Neon Parıltı', cost: 8 },
+  { id: 'candy', name: 'Şeker Blok', cost: 14 },
+  { id: 'rainbow', name: 'Gökkuşağı', cost: 20 },
 ];
+
+function getThemeShapeSvg(id: BoardThemeId): string {
+  switch (id) {
+    case 'paper':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect x="6" y="4" width="24" height="28" rx="3" fill="#fffef7" stroke="#92400e" stroke-width="2"/>
+        <line x1="12" y1="5" x2="12" y2="31" stroke="#f43f5e" stroke-width="1.4"/>
+        <line x1="9" y1="12" x2="27" y2="12" stroke="#60a5fa" stroke-width="1.2"/>
+        <line x1="9" y1="18" x2="27" y2="18" stroke="#60a5fa" stroke-width="1.2"/>
+        <line x1="9" y1="24" x2="27" y2="24" stroke="#60a5fa" stroke-width="1.2"/>
+      </svg>`;
+    case 'fancyPink':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <path d="M18 18 L8 10 Q4 18 8 26 Z" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M18 18 L28 10 Q32 18 28 26 Z" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="18" cy="18" r="4.2" fill="#f472b6" stroke="#9d174d" stroke-width="1.6"/>
+        <path d="M15 22 L12 31 L16 28 M21 22 L24 31 L20 28" stroke="#fbcfe8" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    case 'goldYellow':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <path d="M6 25 L5 12 L13 18 L18 8 L23 18 L31 12 L30 25 Z" fill="#fde047" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="7" y="25" width="22" height="4" rx="1.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.6"/>
+      </svg>`;
+    case 'diamondBlue':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <polygon points="11,8 25,8 31,16 18,30 5,16" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="11,8 25,8 22,16 14,16" fill="#bae6fd"/>
+        <line x1="5" y1="16" x2="31" y2="16" stroke="#0c4a6e" stroke-width="1.3"/>
+      </svg>`;
+    case 'amethystPurple':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <polygon points="18,4 25,13 23,30 13,30 11,13" fill="#a855f7" stroke="#3b0764" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="9,15 14,20 13,30 7,30" fill="#d8b4fe" stroke="#3b0764" stroke-width="1.4" stroke-linejoin="round"/>
+        <polygon points="27,16 22,21 23,30 29,30" fill="#c084fc" stroke="#3b0764" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>`;
+    case 'minecraft':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect x="6" y="6" width="24" height="24" rx="2" fill="#22c55e" stroke="#052e16" stroke-width="2"/>
+        <rect x="10" y="11" width="5" height="5" fill="#0f172a"/>
+        <rect x="21" y="11" width="5" height="5" fill="#0f172a"/>
+        <rect x="15" y="16" width="6" height="6" fill="#0f172a"/>
+        <rect x="12" y="20" width="4" height="7" fill="#0f172a"/>
+        <rect x="20" y="20" width="4" height="7" fill="#0f172a"/>
+      </svg>`;
+    case 'roblox':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <g transform="rotate(-14 18 18)">
+          <rect x="7" y="7" width="22" height="22" rx="3" fill="#ef4444" stroke="#ffffff" stroke-width="2.2"/>
+          <rect x="14.5" y="14.5" width="7" height="7" fill="#0f172a"/>
+        </g>
+      </svg>`;
+    case 'adminPlan':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <path d="M18 4 L30 9 V18 C30 25 24 29 18 32 C12 29 6 25 6 18 V9 Z" fill="#dc2626" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M12 18 L16.5 22.5 L24 14" stroke="#fde047" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+    case 'hackerPlan':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect x="4" y="6" width="28" height="24" rx="3" fill="#020617" stroke="#22c55e" stroke-width="2"/>
+        <polyline points="9,14 14,18 9,22" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="17" y1="22" x2="26" y2="22" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`;
+    case 'bonusBossPlan':
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <polygon points="8,14 6,6 13,11 23,11 30,6 28,14 30,26 18,31 6,26" fill="#7e22ce" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="10,18 16,20 11,22" fill="#fde047"/>
+        <polygon points="26,18 20,20 25,22" fill="#fde047"/>
+        <line x1="13" y1="26" x2="23" y2="26" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    default:
+      return `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect x="6" y="6" width="11" height="11" rx="2.5" fill="#38bdf8"/>
+        <rect x="19" y="6" width="11" height="11" rx="2.5" fill="#facc15"/>
+        <rect x="6" y="19" width="11" height="11" rx="2.5" fill="#22c55e"/>
+        <rect x="19" y="19" width="11" height="11" rx="2.5" fill="#a855f7"/>
+      </svg>`;
+  }
+}
+
+function getBlockStyleSvg(id: BlockStyleId): string {
+  switch (id) {
+    case 'neonGlow':
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect x="6" y="6" width="24" height="24" rx="6" fill="#082f49" stroke="#22d3ee" stroke-width="3"/>
+        <rect x="11" y="11" width="14" height="14" rx="3" fill="#38bdf8" opacity="0.65"/>
+      </svg>`;
+    case 'candy':
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect x="6" y="6" width="24" height="24" rx="9" fill="#fbcfe8" stroke="#db2777" stroke-width="2.2"/>
+        <path d="M10 14 Q18 8 26 14" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M10 23 Q18 19 26 23" stroke="#f472b6" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    case 'rainbow':
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <defs>
+          <linearGradient id="rbBlk" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f43f5e"/>
+            <stop offset="35%" stop-color="#facc15"/>
+            <stop offset="70%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#38bdf8"/>
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="24" height="24" rx="6" fill="url(#rbBlk)" stroke="#ffffff" stroke-width="2"/>
+        <rect x="10" y="10" width="16" height="5" rx="2.5" fill="#ffffff" opacity="0.45"/>
+      </svg>`;
+    default:
+      return `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect x="6" y="6" width="24" height="24" rx="5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+        <rect x="9" y="9" width="18" height="5.5" rx="2.5" fill="#bae6fd"/>
+        <rect x="9" y="23" width="18" height="4" rx="2" fill="#0284c7"/>
+      </svg>`;
+  }
+}
 
 const FBL_TEXT: Record<
   FunBlockLang,
@@ -318,46 +432,46 @@ const FBL_TEXT: Record<
 > = {
   tr: {
     sub: 'Block Blast! Tarzı · Fareyle Sürükle, Patlat & Kombo Yap!',
-    play: '▶ OYNA',
+    play: 'OYNA',
     hint: 'Alttaki blokları fareyle tutup 8×8 tahtaya bırak · Satır/sütun doldurunca Kombo-1 → Kombo-6 kazan!',
     score: 'Skor',
     best: 'Rekor',
     highBadge: 'En Yüksek Skor',
     comboLabel: 'Kombo',
     comboWord: 'KOMBO',
-    restart: '🔄 Baştan',
-    gameOver: '💥 Yer Kalmadı!',
-    retry: '🔄 Tekrar Oyna',
+    restart: 'Baştan',
+    gameOver: 'Yer Kalmadı!',
+    retry: 'Tekrar Oyna',
     endScore: 'Skorun',
     endBestCombo: 'En İyi Kombo',
   },
   en: {
     sub: 'Block Blast! Style · Drag, Blast & Build Combos!',
-    play: '▶ PLAY',
+    play: 'PLAY',
     hint: 'Drag blocks from the bottom tray onto the 8×8 board · Clear rows or columns for Combo-1 → Combo-6!',
     score: 'Score',
     best: 'Best',
     highBadge: 'High Score',
     comboLabel: 'Combo',
     comboWord: 'COMBO',
-    restart: '🔄 Restart',
-    gameOver: '💥 No Space Left!',
-    retry: '🔄 Play Again',
+    restart: 'Restart',
+    gameOver: 'No Space Left!',
+    retry: 'Play Again',
     endScore: 'Your Score',
     endBestCombo: 'Best Combo',
   },
   au: {
     sub: 'Block Blast! Mate · Drag, Smash & Score Ripper Combos!',
-    play: '▶ PLAY MATE',
+    play: 'PLAY MATE',
     hint: 'Drag blocks onto the 8×8 board · Clear rows or columns for Combo-1 → Combo-6!',
     score: 'Score',
     best: 'Top Score',
     highBadge: 'Ripper Record',
     comboLabel: 'Combo',
     comboWord: 'COMBO',
-    restart: '🔄 Again',
-    gameOver: '💥 Out of Room, Mate!',
-    retry: '🔄 Go Again',
+    restart: 'Again',
+    gameOver: 'Out of Room, Mate!',
+    retry: 'Go Again',
     endScore: 'Your Score',
     endBestCombo: 'Best Combo',
   },
@@ -368,10 +482,11 @@ function loadSave(): FunBlockSave {
     highScore: 0,
     lang: 'tr',
     stars: 0,
-    ownedThemes: ['paper'],
-    selectedTheme: 'paper',
+    ownedThemes: ['default'],
+    selectedTheme: 'default',
     ownedStyles: ['jewel'],
     selectedStyle: 'jewel',
+    paperPricedV2: true,
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -381,13 +496,17 @@ function loadSave(): FunBlockSave {
     const lang: FunBlockLang = parsed?.lang === 'en' || parsed?.lang === 'au' ? parsed.lang : 'tr';
     const starsVal = Number(parsed?.stars ?? 0);
 
-    const validThemes = new Set<BoardThemeId>(BOARD_THEMES.map((t) => t.id));
-    const ownedThemes = Array.isArray(parsed.ownedThemes)
+    const validThemes = new Set<BoardThemeId>(['default', ...BOARD_THEMES.map((t) => t.id)]);
+    let ownedThemes = Array.isArray(parsed.ownedThemes)
       ? parsed.ownedThemes.filter((id): id is BoardThemeId => validThemes.has(id as BoardThemeId))
       : [];
-    if (!ownedThemes.includes('paper')) ownedThemes.unshift('paper');
+    // Previously 'paper' was auto-granted for free; remove once so it shows as 2 ⭐ in Market
+    if (!parsed.paperPricedV2) {
+      ownedThemes = ownedThemes.filter((id) => id !== 'paper');
+    }
+    if (!ownedThemes.includes('default')) ownedThemes.unshift('default');
     const selectedTheme =
-      parsed.selectedTheme && ownedThemes.includes(parsed.selectedTheme) ? parsed.selectedTheme : 'paper';
+      parsed.selectedTheme && ownedThemes.includes(parsed.selectedTheme) ? parsed.selectedTheme : 'default';
 
     const validStyles = new Set<BlockStyleId>(BLOCK_STYLES.map((s) => s.id));
     const ownedStyles = Array.isArray(parsed.ownedStyles)
@@ -405,6 +524,7 @@ function loadSave(): FunBlockSave {
       selectedTheme,
       ownedStyles,
       selectedStyle,
+      paperPricedV2: true,
     };
   } catch {
     return fallback;
@@ -466,7 +586,7 @@ export function mountFunBlockGame(
   const btnCornerMarket = document.createElement('button');
   btnCornerMarket.type = 'button';
   btnCornerMarket.className = 'fbl-corner-market-btn';
-  btnCornerMarket.textContent = '🛒 Market';
+  btnCornerMarket.textContent = 'Market';
 
   const marketPanel = document.createElement('div');
   marketPanel.className = 'fbl-market-panel hidden';
@@ -477,7 +597,7 @@ export function mountFunBlockGame(
   const btnCloseMarket = document.createElement('button');
   btnCloseMarket.type = 'button';
   btnCloseMarket.className = 'fbl-market-close';
-  btnCloseMarket.textContent = '✖ Kapat';
+  btnCloseMarket.textContent = 'Kapat';
   marketHeader.append(marketTitle, btnCloseMarket);
   const marketBody = document.createElement('div');
   marketBody.className = 'fbl-market-body';
@@ -520,13 +640,13 @@ export function mountFunBlockGame(
   endCard.className = 'fbl-card';
   const endTitle = document.createElement('h2');
   endTitle.className = 'fbl-end-title';
-  endTitle.textContent = '💥 Yer Kalmadı!';
+  endTitle.textContent = 'Yer Kalmadı!';
   const endSub = document.createElement('div');
   endSub.className = 'fbl-end-sub';
   const btnRetry = document.createElement('button');
   btnRetry.type = 'button';
   btnRetry.className = 'fbl-play-btn';
-  btnRetry.textContent = '🔄 Tekrar Oyna';
+  btnRetry.textContent = 'Tekrar Oyna';
   endCard.append(endTitle, endSub, btnRetry);
   endOverlay.appendChild(endCard);
 
@@ -634,9 +754,9 @@ export function mountFunBlockGame(
   const langButtons: { code: FunBlockLang; el: HTMLButtonElement }[] = [];
   const buildLangButtons = (parent: HTMLElement) => {
     for (const [code, label] of [
-      ['tr', '🇹🇷 TR'],
-      ['en', '🇬🇧 EN'],
-      ['au', '🇦🇺 AV'],
+      ['tr', 'TR'],
+      ['en', 'EN'],
+      ['au', 'AV'],
     ] as [FunBlockLang, string][]) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -655,20 +775,20 @@ export function mountFunBlockGame(
   buildLangButtons(menuLangWrap);
 
   const getActiveTheme = (): BoardThemeDef =>
-    BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? BOARD_THEMES[0];
+    BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? DEFAULT_BOARD_THEME;
 
   const renderMarket = () => {
-    btnCornerMarket.textContent = `🛒 Market (⭐ ${save.stars})`;
+    btnCornerMarket.textContent = `Market (${save.stars} ⭐)`;
     marketPanel.classList.toggle('hidden', !showMarket);
     startCard.classList.toggle('hidden', showMarket);
     if (!showMarket) return;
 
-    marketTitle.textContent = `🛒 Fun-Block Marketi · ⭐ ${save.stars} Yıldız`;
+    marketTitle.textContent = `Fun-Block Marketi · ${save.stars} ⭐`;
     marketBody.innerHTML = '';
 
     const themeSec = document.createElement('div');
     themeSec.className = 'fbl-market-sec';
-    themeSec.textContent = '🎨 Tahta Temaları';
+    themeSec.textContent = 'Tahta Temaları';
     const themeGrid = document.createElement('div');
     themeGrid.className = 'fbl-market-grid';
     for (const th of BOARD_THEMES) {
@@ -679,18 +799,14 @@ export function mountFunBlockGame(
       const sw = document.createElement('div');
       sw.className = 'fbl-theme-swatch';
       sw.style.background = th.swatch;
-      sw.style.display = 'flex';
-      sw.style.alignItems = 'center';
-      sw.style.justifyContent = 'center';
-      sw.style.fontSize = '20px';
-      sw.textContent = th.icon;
+      sw.innerHTML = getThemeShapeSvg(th.id);
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = th.name;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
-      if (selected) btn.textContent = 'Seçili ✓';
+      if (selected) btn.textContent = 'Seçili';
       else if (owned) btn.textContent = 'Seç';
       else {
         btn.textContent = `${th.cost} ⭐`;
@@ -718,7 +834,7 @@ export function mountFunBlockGame(
 
     const styleSec = document.createElement('div');
     styleSec.className = 'fbl-market-sec';
-    styleSec.textContent = '✨ Blok Stilleri';
+    styleSec.textContent = 'Blok Stilleri';
     const styleGrid = document.createElement('div');
     styleGrid.className = 'fbl-market-grid';
     for (const st of BLOCK_STYLES) {
@@ -727,15 +843,15 @@ export function mountFunBlockGame(
       const card = document.createElement('div');
       card.className = `fbl-market-card${selected ? ' selected' : ''}`;
       const ic = document.createElement('div');
-      ic.className = 'fbl-style-icon';
-      ic.textContent = st.icon;
+      ic.className = 'fbl-style-preview';
+      ic.innerHTML = getBlockStyleSvg(st.id);
       const nm = document.createElement('div');
       nm.className = 'fbl-market-name';
       nm.textContent = st.name;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fbl-market-buy active' : 'fbl-market-buy';
-      if (selected) btn.textContent = 'Seçili ✓';
+      if (selected) btn.textContent = 'Seçili';
       else if (owned) btn.textContent = 'Seç';
       else {
         btn.textContent = `${st.cost} ⭐`;
@@ -776,8 +892,8 @@ export function mountFunBlockGame(
     hintDiv.textContent = t.hint;
     endTitle.textContent = t.gameOver;
     btnRetry.textContent = t.retry;
-    highBadge.textContent = `🏆 ${t.highBadge}: ${highScore}`;
-    pillHigh.textContent = `🏆 ${t.best}: ${highScore}`;
+    highBadge.textContent = `${t.highBadge}: ${highScore}`;
+    pillHigh.textContent = `${t.best}: ${highScore}`;
     if (mode === 'gameover') {
       endSub.textContent = `${t.endScore}: ${score}  ·  ${t.endBestCombo}: ${t.comboWord}-${bestCombo}  ·  ${t.best}: ${highScore}`;
     }
@@ -917,7 +1033,6 @@ export function mountFunBlockGame(
       persistSave();
 
       const t = FBL_TEXT[lang];
-      const comboIcons = ['', '✨', '⭐', '⚡', '💥', '🌟', '👑'];
       const comboColors = ['', '#38bdf8', '#4ade80', '#facc15', '#fb923c', '#f472b6', '#fde047'];
       const popupX = boardX + (GRID_SIZE * cellSize) / 2;
       const popupY = boardY + (GRID_SIZE * cellSize) * 0.45;
@@ -930,7 +1045,7 @@ export function mountFunBlockGame(
         color: comboColors[combo] ?? '#fde047',
         life: 1.15,
         maxLife: 1.15,
-        text: `${t.comboWord}-${combo}! ${comboIcons[combo] ?? '⭐'} +${bonus}`,
+        text: `${t.comboWord}-${combo}! +${bonus}`,
       });
 
       playNote(440 + combo * 85, 0.22);
@@ -1118,16 +1233,151 @@ export function mountFunBlockGame(
       ctx.lineTo(56, screenH);
       ctx.stroke();
     } else if (activeTheme.id === 'fancyPink') {
-      const ornaments = ['🎀', '🌸', '💖', '✨', '🦋'];
-      ctx.font = '26px system-ui';
-      ctx.textAlign = 'center';
+      // Custom canvas-drawn bows, flowers, hearts, 4-point sparkles & butterflies (no emojis!)
       for (let i = 0; i < 14; i++) {
-        const ox = ((i * 173) % Math.max(200, screenW - 40)) + 20;
-        const oy = ((i * 97 + Math.sin(tSec * 1.4 + i) * 14) % Math.max(200, screenH - 40)) + 20;
-        ctx.globalAlpha = 0.55;
-        ctx.fillText(ornaments[i % ornaments.length], ox, oy);
+        const ox = ((i * 173) % Math.max(200, screenW - 60)) + 30;
+        const oy = ((i * 97 + Math.sin(tSec * 1.4 + i) * 14) % Math.max(200, screenH - 60)) + 30;
+        const kind = i % 5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.globalAlpha = 0.62;
+        if (kind === 0) {
+          // Ribbon bow
+          ctx.fillStyle = '#fbcfe8';
+          ctx.strokeStyle = '#9d174d';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-13, -8);
+          ctx.quadraticCurveTo(-18, 0, -13, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(13, -8);
+          ctx.quadraticCurveTo(18, 0, 13, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (kind === 1) {
+          // 5-petal blossom
+          ctx.fillStyle = '#fce7f3';
+          for (let p = 0; p < 5; p++) {
+            const ang = (p * Math.PI * 2) / 5 + tSec * 0.3;
+            ctx.beginPath();
+            ctx.arc(Math.cos(ang) * 7.5, Math.sin(ang) * 7.5, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === 2) {
+          // Heart shape
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath();
+          ctx.moveTo(0, 9);
+          ctx.bezierCurveTo(-14, 0, -14, -12, 0, -4);
+          ctx.bezierCurveTo(14, -12, 14, 0, 0, 9);
+          ctx.fill();
+        } else if (kind === 3) {
+          // 4-point sparkle
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(0, -12);
+          ctx.quadraticCurveTo(1.5, -1.5, 12, 0);
+          ctx.quadraticCurveTo(1.5, 1.5, 0, 12);
+          ctx.quadraticCurveTo(-1.5, 1.5, -12, 0);
+          ctx.quadraticCurveTo(-1.5, -1.5, 0, -12);
+          ctx.fill();
+        } else {
+          // Butterfly silhouette
+          const flap = 0.72 + Math.sin(tSec * 5 + i) * 0.25;
+          ctx.fillStyle = '#f9a8d4';
+          ctx.beginPath();
+          ctx.ellipse(-7 * flap, -3, 7 * flap, 5.5, -0.4, 0, Math.PI * 2);
+          ctx.ellipse(7 * flap, -3, 7 * flap, 5.5, 0.4, 0, Math.PI * 2);
+          ctx.ellipse(-5 * flap, 5, 5 * flap, 4, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(5 * flap, 5, 5 * flap, 4, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#831843';
+          ctx.fillRect(-1.2, -7, 2.4, 14);
+        }
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
+    } else if (activeTheme.id === 'goldYellow') {
+      // Shimmering geometric gold diamond facets
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.24)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const gx = i % 2 === 0 ? 58 + (i % 4) * 16 : screenW - 58 - (i % 4) * 16;
+        const gy = screenH * (0.2 + ((i * 0.19) % 0.65));
+        const r = 18 + Math.sin(tSec * 2 + i) * 4;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy - r);
+        ctx.lineTo(gx + r * 0.85, gy);
+        ctx.lineTo(gx, gy + r);
+        ctx.lineTo(gx - r * 0.85, gy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    } else if (activeTheme.id === 'diamondBlue') {
+      // Faceted floating cyan crystals
+      for (let i = 0; i < 8; i++) {
+        const dx = i % 2 === 0 ? 48 + (i % 3) * 24 : screenW - 48 - (i % 3) * 24;
+        const dy = screenH * (0.18 + ((i * 0.17) % 0.68)) + Math.sin(tSec * 1.8 + i) * 8;
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.22)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-10, -14);
+        ctx.lineTo(10, -14);
+        ctx.lineTo(18, -3);
+        ctx.lineTo(0, 16);
+        ctx.lineTo(-18, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (activeTheme.id === 'amethystPurple') {
+      // Sharp angular amethyst crystal shards on left & right sides
+      const drawCluster = (cx: number, cy: number, flip: number) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(flip, 1);
+        ctx.fillStyle = 'rgba(216, 180, 254, 0.26)';
+        ctx.strokeStyle = 'rgba(233, 213, 255, 0.52)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 24);
+        ctx.lineTo(-14, -18);
+        ctx.lineTo(2, -34);
+        ctx.lineTo(18, -10);
+        ctx.lineTo(12, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(14, 24);
+        ctx.lineTo(26, -12);
+        ctx.lineTo(36, 4);
+        ctx.lineTo(26, 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawCluster(36, screenH * 0.42, 1);
+      drawCluster(screenW - 36, screenH * 0.42, -1);
     } else if (activeTheme.id === 'minecraft') {
       // Pixel clouds + blocky Minecraft tree on sides
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
@@ -1181,10 +1431,49 @@ export function mountFunBlockGame(
         ctx.lineTo(x, screenH);
         ctx.stroke();
       }
-      ctx.font = '900 22px system-ui';
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
-      ctx.fillText('👑 ADMIN', 22, screenH * 0.32);
-      ctx.fillText('🛡️ ADMIN', screenW - 135, screenH * 0.32);
+      // Left vector crown + ADMIN label
+      ctx.save();
+      ctx.translate(64, screenH * 0.34);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-24, 14);
+      ctx.lineTo(-26, -10);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(0, -18);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(26, -10);
+      ctx.lineTo(24, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '900 18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('ADMIN', 0, 38);
+      ctx.restore();
+
+      // Right vector shield + ADMIN label
+      ctx.save();
+      ctx.translate(screenW - 64, screenH * 0.34);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.34)';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.lineTo(22, -14);
+      ctx.lineTo(22, 4);
+      ctx.quadraticCurveTo(22, 20, 0, 28);
+      ctx.quadraticCurveTo(-22, 20, -22, 4);
+      ctx.lineTo(-22, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.58)';
+      ctx.font = '900 18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('ADMIN', 0, 50);
+      ctx.restore();
     } else if (activeTheme.id === 'hackerPlan') {
       ctx.font = '900 16px monospace';
       ctx.fillStyle = 'rgba(34, 197, 94, 0.38)';
@@ -1204,10 +1493,55 @@ export function mountFunBlockGame(
       ctx.beginPath();
       ctx.arc(screenW / 2, screenH / 2, pulse + 65, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.font = '34px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText('👾', 56, screenH * 0.36);
-      ctx.fillText('👑', screenW - 56, screenH * 0.36);
+      // Left horned geometric Boss emblem
+      ctx.save();
+      ctx.translate(64, screenH * 0.36);
+      ctx.fillStyle = 'rgba(126, 34, 206, 0.65)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-22, -8);
+      ctx.lineTo(-28, -28);
+      ctx.lineTo(-10, -16);
+      ctx.lineTo(10, -16);
+      ctx.lineTo(28, -28);
+      ctx.lineTo(22, -8);
+      ctx.lineTo(26, 16);
+      ctx.lineTo(0, 26);
+      ctx.lineTo(-26, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(-16, -2);
+      ctx.lineTo(-4, 3);
+      ctx.lineTo(-14, 7);
+      ctx.closePath();
+      ctx.moveTo(16, -2);
+      ctx.lineTo(4, 3);
+      ctx.lineTo(14, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      // Right geometric Crown emblem
+      ctx.save();
+      ctx.translate(screenW - 64, screenH * 0.36);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-24, 16);
+      ctx.lineTo(-26, -12);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(0, -20);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(26, -12);
+      ctx.lineTo(24, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
 
