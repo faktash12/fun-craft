@@ -1,3 +1,5 @@
+import { ballHatSvg, ballSkinSvg, iconLock, iconStar, renderHeartsHtml, renderStarsRowHtml } from './customIcons';
+
 interface PlatformDef {
   x: number;
   y: number;
@@ -147,6 +149,7 @@ interface Particle {
   size: number;
   color: string;
   text?: string;
+  kind?: 'dot' | 'boom';
 }
 
 type BallSkinId = 'blue' | 'gold' | 'emerald' | 'purple' | 'fire' | 'rainbow' | 'soccer' | 'basketball' | 'dollar';
@@ -187,18 +190,18 @@ const BALL_SKINS: BallSkinDef[] = [
   { id: 'emerald', name: 'Zümrüt Top', cost: 10, light: '#86efac', mid: '#22c55e', dark: '#15803d', stroke: '#14532d' },
   { id: 'purple', name: 'Galaksi Moru', cost: 15, light: '#d8b4fe', mid: '#a855f7', dark: '#6d28d9', stroke: '#4c1d95' },
   { id: 'fire', name: 'Ateş Topu', cost: 22, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#7c2d12' },
-  { id: 'soccer', name: 'Futbol Topu', cost: 8, light: '#ffffff', mid: '#f1f5f9', dark: '#cbd5e1', stroke: '#0f172a', badgeIcon: '⚽' },
-  { id: 'basketball', name: 'Basketbol Topu', cost: 12, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#431407', badgeIcon: '🏀' },
-  { id: 'dollar', name: 'Dolar Şekli', cost: 20, light: '#bbf7d0', mid: '#22c55e', dark: '#15803d', stroke: '#14532d', badgeIcon: '💵' },
+  { id: 'soccer', name: 'Futbol Topu', cost: 8, light: '#ffffff', mid: '#f1f5f9', dark: '#cbd5e1', stroke: '#0f172a', badgeIcon: 'soccer' },
+  { id: 'basketball', name: 'Basketbol Topu', cost: 12, light: '#fdba74', mid: '#f97316', dark: '#c2410c', stroke: '#431407', badgeIcon: 'basketball' },
+  { id: 'dollar', name: 'Dolar Şekli', cost: 20, light: '#bbf7d0', mid: '#22c55e', dark: '#15803d', stroke: '#14532d', badgeIcon: 'dollar' },
   { id: 'rainbow', name: 'Gökkuşağı Kral', cost: 35, light: '#fde047', mid: '#38bdf8', dark: '#a855f7', stroke: '#1e1b4b', isRainbow: true },
 ];
 
 const BALL_HATS: BallHatDef[] = [
-  { id: 'goldCrown', name: 'Altın Taç', icon: '👑', cost: 0 },
-  { id: 'diamondCrown', name: 'Elmas Taç', icon: '💎', cost: 12 },
-  { id: 'halo', name: 'Işık Halesi', icon: '😇', cost: 18 },
-  { id: 'partyHat', name: 'Parti Şapkası', icon: '🎉', cost: 24 },
-  { id: 'ninjaBand', name: 'Ninja Bandı', icon: '🥷', cost: 30 },
+  { id: 'goldCrown', name: 'Altın Taç', icon: 'goldCrown', cost: 0 },
+  { id: 'diamondCrown', name: 'Elmas Taç', icon: 'diamondCrown', cost: 12 },
+  { id: 'halo', name: 'Işık Halesi', icon: 'halo', cost: 18 },
+  { id: 'partyHat', name: 'Parti Şapkası', icon: 'partyHat', cost: 24 },
+  { id: 'ninjaBand', name: 'Ninja Bandı', icon: 'ninjaBand', cost: 30 },
 ];
 
 const SAVE_KEY = 'funball_save_v1';
@@ -491,9 +494,9 @@ function buildAll100Levels(): LevelDef[] {
     const shortBiome = biome.label.replace(/^\d+\.\s*/, '');
     const levelName =
       id === 100
-        ? '100. Büyük Kraliyet Finali 👑'
+        ? '100. Büyük Kraliyet Finali'
         : isBossLevel
-          ? `${id}. ${shortBiome} Patronu ⚔️`
+          ? `${id}. ${shortBiome} Patronu`
           : `${id}. ${shortBiome} ${stageInBiome}`;
 
     levels.push({
@@ -703,7 +706,7 @@ export function mountFunBallGame(
   const btnCornerMarket = document.createElement('button');
   btnCornerMarket.type = 'button';
   btnCornerMarket.className = 'fb-corner-market-btn';
-  btnCornerMarket.textContent = '🛒 Market';
+  btnCornerMarket.textContent = 'Market';
 
   const marketModal = document.createElement('div');
   marketModal.className = 'fb-market-panel hidden';
@@ -714,7 +717,7 @@ export function mountFunBallGame(
   const btnCloseMarket = document.createElement('button');
   btnCloseMarket.type = 'button';
   btnCloseMarket.className = 'fb-market-close';
-  btnCloseMarket.textContent = '✖ Kapat';
+  btnCloseMarket.textContent = 'Kapat';
   marketHeader.append(marketTitle, btnCloseMarket);
   const marketBody = document.createElement('div');
   marketBody.className = 'fb-market-body';
@@ -743,7 +746,7 @@ export function mountFunBallGame(
   const btnToggleLevels = document.createElement('button');
   btnToggleLevels.type = 'button';
   btnToggleLevels.className = 'fb-sec-btn fb-levels-toggle-btn';
-  btnToggleLevels.textContent = '🗺️ Bölümler (1–100)';
+  btnToggleLevels.textContent = 'Bölümler (1–100)';
 
   const levelSelectWrap = document.createElement('div');
   levelSelectWrap.className = 'fb-level-select-wrap hidden';
@@ -872,16 +875,16 @@ export function mountFunBallGame(
   };
 
   const renderMarket = () => {
-    btnCornerMarket.textContent = `🛒 Market (⭐ ${save.shopStars})`;
+    btnCornerMarket.innerHTML = `Market (${save.shopStars} ${iconStar(14)})`;
     marketModal.classList.toggle('hidden', !showMarket);
     if (!showMarket) return;
 
-    marketTitle.textContent = `🛒 Fun-Ball Marketi · ⭐ ${save.shopStars} Yıldız`;
+    marketTitle.innerHTML = `Fun-Ball Marketi · ${save.shopStars} ${iconStar(15)}`;
     marketBody.innerHTML = '';
 
     const skinHeading = document.createElement('div');
     skinHeading.className = 'fb-market-sec';
-    skinHeading.textContent = '🎨 Top Renkleri';
+    skinHeading.textContent = 'Top Renkleri';
     const skinGrid = document.createElement('div');
     skinGrid.className = 'fb-market-grid';
     for (const skin of BALL_SKINS) {
@@ -892,8 +895,8 @@ export function mountFunBallGame(
 
       const sw = document.createElement('div');
       if (skin.badgeIcon) {
-        sw.className = 'fb-hat-icon';
-        sw.textContent = skin.badgeIcon;
+        sw.className = 'fb-svg-preview';
+        sw.innerHTML = ballSkinSvg(skin.badgeIcon, 34);
       } else {
         sw.className = 'fb-skin-dot';
         sw.style.background = skin.isRainbow
@@ -908,10 +911,10 @@ export function mountFunBallGame(
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fb-market-buy active' : 'fb-market-buy';
-      if (selected) btn.textContent = 'Seçili ✓';
+      if (selected) btn.textContent = 'Seçili';
       else if (owned) btn.textContent = 'Seç';
       else {
-        btn.textContent = `${skin.cost} ⭐`;
+        btn.innerHTML = `${skin.cost} ${iconStar(12)}`;
         btn.disabled = save.shopStars < skin.cost;
       }
       btn.addEventListener('click', () => {
@@ -936,7 +939,7 @@ export function mountFunBallGame(
 
     const hatHeading = document.createElement('div');
     hatHeading.className = 'fb-market-sec';
-    hatHeading.textContent = '👑 Taç & Şapkalar';
+    hatHeading.textContent = 'Taç ve Şapkalar';
     const hatGrid = document.createElement('div');
     hatGrid.className = 'fb-market-grid';
     for (const hat of BALL_HATS) {
@@ -946,8 +949,8 @@ export function mountFunBallGame(
       card.className = `fb-market-card${selected ? ' selected' : ''}`;
 
       const ic = document.createElement('div');
-      ic.className = 'fb-hat-icon';
-      ic.textContent = hat.icon;
+      ic.className = 'fb-svg-preview';
+      ic.innerHTML = ballHatSvg(hat.icon, 32);
 
       const nm = document.createElement('div');
       nm.className = 'fb-market-name';
@@ -956,10 +959,10 @@ export function mountFunBallGame(
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = selected ? 'fb-market-buy active' : 'fb-market-buy';
-      if (selected) btn.textContent = 'Takılı ✓';
+      if (selected) btn.textContent = 'Takılı';
       else if (owned) btn.textContent = 'Tak';
       else {
-        btn.textContent = `${hat.cost} ⭐`;
+        btn.innerHTML = `${hat.cost} ${iconStar(12)}`;
         btn.disabled = save.shopStars < hat.cost;
       }
       btn.addEventListener('click', () => {
@@ -986,9 +989,9 @@ export function mountFunBallGame(
   };
 
   const renderLevelGrid = () => {
-    btnContinue.textContent = `▶ OYNA (Bölüm ${save.unlockedLevel})`;
+    btnContinue.textContent = `OYNA (Bölüm ${save.unlockedLevel})`;
     levelSelectWrap.classList.toggle('hidden', !showLevelPicker);
-    btnToggleLevels.textContent = showLevelPicker ? '▲ Bölümleri Gizle' : '🗺️ Bölümler (1–100)';
+    btnToggleLevels.textContent = showLevelPicker ? 'Bölümleri Gizle' : 'Bölümler (1–100)';
     renderMarket();
 
     worldTabs.innerHTML = '';
@@ -1025,9 +1028,9 @@ export function mountFunBallGame(
       const stCount = save.levelStars[lv.id] ?? 0;
       const st = document.createElement('div');
       st.className = 'fb-level-stars';
-      st.textContent = unlocked
-        ? '⭐'.repeat(stCount) + '☆'.repeat(3 - stCount)
-        : '🔒 Kilitli';
+      st.innerHTML = unlocked
+        ? renderStarsRowHtml(stCount, 3, 14)
+        : `${iconLock(12)} Kilitli`;
 
       card.append(t, st);
       card.addEventListener('click', () => startLevel(lv.id));
@@ -1044,11 +1047,11 @@ export function mountFunBallGame(
 
     hudLevel.textContent = `${currentLevel.name} (${currentLevel.id}/100)`;
     const clampedHearts = Math.max(0, Math.min(MAX_HEARTS, hearts));
-    hudHeartsIcons.textContent = '❤️'.repeat(clampedHearts) + '🤍'.repeat(MAX_HEARTS - clampedHearts);
+    hudHeartsIcons.innerHTML = renderHeartsHtml(clampedHearts, MAX_HEARTS, 15);
     hudHeartsNum.textContent = `Can: ${clampedHearts}/${MAX_HEARTS}`;
     hudHpFill.style.width = `${(clampedHearts / MAX_HEARTS) * 100}%`;
     hudHpFill.dataset.level = clampedHearts >= 4 ? 'high' : clampedHearts >= 2 ? 'mid' : 'low';
-    hudStars.textContent = `⭐ ${collectedStars}/3`;
+    hudStars.innerHTML = `${iconStar(14)} ${collectedStars}/3`;
   };
 
   const startLevel = (levelId: number) => {
@@ -1128,18 +1131,18 @@ export function mountFunBallGame(
     writeSave(save);
 
     const isFinal = currentLevel.id === LEVELS.length;
-    endTitle.textContent = isFinal ? '🏆 100 BÖLÜMÜN HEPSİNİ BİTİRDİN!' : '🎉 BÖLÜM TAMAMLANDI!';
-    endSub.textContent = `${currentLevel.name} · Topladığın Yıldız: ${'⭐'.repeat(collectedStars)} (${collectedStars}/3)`;
-    btnNextOrRetry.textContent = isFinal ? 'Baştan Oyna' : `Bölüm ${currentLevel.id + 1} ▶`;
+    endTitle.textContent = isFinal ? '100 BÖLÜMÜN HEPSİNİ BİTİRDİN!' : 'BÖLÜM TAMAMLANDI!';
+    endSub.innerHTML = `${currentLevel.name} · Yıldız: ${renderStarsRowHtml(collectedStars, 3, 15)} (${collectedStars}/3)`;
+    btnNextOrRetry.textContent = isFinal ? 'Baştan Oyna' : `Bölüm ${currentLevel.id + 1}`;
     playNote(783.99, 0.28);
     syncHud();
   };
 
   const loseLevel = () => {
     mode = 'lost';
-    endTitle.textContent = '💥 Canların Bitti!';
+    endTitle.textContent = 'Canların Bitti!';
     endSub.textContent = `${currentLevel.name} bölümünü tekrar deneyebilirsin!`;
-    btnNextOrRetry.textContent = 'Tekrar Dene 🔄';
+    btnNextOrRetry.textContent = 'Tekrar Dene';
     playNote(220, 0.28);
     syncHud();
   };
@@ -1149,7 +1152,7 @@ export function mountFunBallGame(
     hearts -= 1;
     invulnUntil = now + 1500;
     playNote(196, 0.2);
-    spawnBurst(ballX, ballY, '#fef08a', 0, '-1 ❤️');
+    spawnBurst(ballX, ballY, '#fb7185', 0, '-1 CAN');
     syncHud();
     if (hearts <= 0) {
       loseLevel();
@@ -1461,7 +1464,7 @@ export function mountFunBallGame(
           save.shopStars += 1;
           writeSave(save);
           playNote(880, 0.12);
-          spawnBurst(st.x, st.y, '#facc15', 10, '⭐ +1');
+          spawnBurst(st.x, st.y, '#facc15', 10, '+1');
           syncHud();
         }
       }
@@ -1525,9 +1528,31 @@ export function mountFunBallGame(
             if (en.hp <= 0) {
               en.alive = false;
               spawnBurst(cx, cy, '#1e293b', 14);
-              spawnBurst(cx, cy, '#f97316', 12, '💥');
+              spawnBurst(cx, cy, '#f97316', 12);
+              particles.push({
+                x: cx,
+                y: cy,
+                vx: 0,
+                vy: 0,
+                life: 0.42,
+                maxLife: 0.42,
+                size: en.isBoss ? 58 : 34,
+                color: '#facc15',
+                kind: 'boom',
+              });
             } else {
-              spawnBurst(cx, en.y, '#facc15', 8, '💥');
+              spawnBurst(cx, en.y, '#facc15', 8);
+              particles.push({
+                x: cx,
+                y: en.y + en.size * 0.4,
+                vx: 0,
+                vy: 0,
+                life: 0.3,
+                maxLife: 0.3,
+                size: 28,
+                color: '#fde047',
+                kind: 'boom',
+              });
             }
           } else {
             hurtPlayer(now, false);
@@ -1761,9 +1786,24 @@ export function mountFunBallGame(
     ctx.stroke();
     ctx.fillStyle = bossAlive ? '#64748b' : '#22c55e';
     ctx.fillRect(currentLevel.goalX + 3, currentLevel.goalY - 96, 54, 34);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 13px system-ui';
-    ctx.fillText(bossAlive ? '🔒' : 'BİTİŞ', currentLevel.goalX + 10, currentLevel.goalY - 74);
+    if (bossAlive) {
+      // Custom canvas padlock icon when boss is still alive
+      const lx = currentLevel.goalX + 30;
+      const ly = currentLevel.goalY - 76;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(lx, ly - 5, 5.5, Math.PI, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(lx - 7, ly - 5, 14, 11, 2.5);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px system-ui';
+      ctx.fillText('BİTİŞ', currentLevel.goalX + 10, currentLevel.goalY - 74);
+    }
 
     // Collectible Stars
     for (const st of stars) {
@@ -2157,7 +2197,33 @@ export function mountFunBallGame(
     for (const p of particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
-      if (p.text) {
+      if (p.kind === 'boom') {
+        // Custom vector starburst explosion ring (no emoji!)
+        const progress = 1 - p.life / p.maxLife;
+        const outerR = p.size * (0.55 + progress * 0.75);
+        const innerR = outerR * 0.48;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const spikes = 10;
+        for (let k = 0; k < spikes * 2; k++) {
+          const ang = (k * Math.PI) / spikes;
+          const rr = k % 2 === 0 ? outerR : innerR;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(0, 0, innerR * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (p.text) {
         ctx.font = `900 ${p.size}px system-ui`;
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0f172a';

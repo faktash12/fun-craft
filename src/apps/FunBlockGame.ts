@@ -1,3 +1,5 @@
+import { iconStar } from './customIcons';
+
 interface ColorStyle {
   id: string;
   main: string;
@@ -778,12 +780,12 @@ export function mountFunBlockGame(
     BOARD_THEMES.find((th) => th.id === save.selectedTheme) ?? DEFAULT_BOARD_THEME;
 
   const renderMarket = () => {
-    btnCornerMarket.textContent = `Market (${save.stars} ⭐)`;
+    btnCornerMarket.innerHTML = `Market (${save.stars} ${iconStar(14)})`;
     marketPanel.classList.toggle('hidden', !showMarket);
     startCard.classList.toggle('hidden', showMarket);
     if (!showMarket) return;
 
-    marketTitle.textContent = `Fun-Block Marketi · ${save.stars} ⭐`;
+    marketTitle.innerHTML = `Fun-Block Marketi · ${save.stars} ${iconStar(15)}`;
     marketBody.innerHTML = '';
 
     const themeSec = document.createElement('div');
@@ -809,7 +811,7 @@ export function mountFunBlockGame(
       if (selected) btn.textContent = 'Seçili';
       else if (owned) btn.textContent = 'Seç';
       else {
-        btn.textContent = `${th.cost} ⭐`;
+        btn.innerHTML = `${th.cost} ${iconStar(12)}`;
         btn.disabled = save.stars < th.cost;
       }
       btn.addEventListener('click', () => {
@@ -854,7 +856,7 @@ export function mountFunBlockGame(
       if (selected) btn.textContent = 'Seçili';
       else if (owned) btn.textContent = 'Seç';
       else {
-        btn.textContent = `${st.cost} ⭐`;
+        btn.innerHTML = `${st.cost} ${iconStar(12)}`;
         btn.disabled = save.stars < st.cost;
       }
       btn.addEventListener('click', () => {

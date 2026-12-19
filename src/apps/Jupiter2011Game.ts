@@ -1,3 +1,5 @@
+import { iconStar, renderHeartsHtml, rocketDecoSvg, rocketWeaponSvg } from './customIcons';
+
 export type ShipId = 'explorer' | 'stormX' | 'goldJupiter';
 export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile' | 'hackerMissile' | 'bonusMissile';
 export type PaintId = 'default' | 'royalBlue' | 'neonGreen' | 'pinkStar' | 'lavaRed' | 'purpleGalaxy' | 'rainbow';
@@ -17,7 +19,6 @@ interface ShipDef {
 interface WeaponDef {
   id: WeaponId;
   name: string;
-  icon: string;
   desc: string;
   cost: number;
   color: string;
@@ -38,7 +39,6 @@ interface PaintDef {
 interface DecoDef {
   id: DecoId;
   name: string;
-  icon: string;
   desc: string;
   cost: number;
 }
@@ -189,7 +189,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'laser',
     name: 'Lazer Tabancası',
-    icon: '⚡',
     desc: 'Hızlı ve dengeli başlangıç lazeri.',
     cost: 0,
     color: '#38bdf8',
@@ -200,7 +199,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'twin',
     name: 'Çift Lazer',
-    icon: '🔫',
     desc: 'Aynı anda yan yana 2 güçlü lazer atar!',
     cost: 25,
     color: '#22d3ee',
@@ -211,7 +209,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'plasma',
     name: 'Plazma Topu',
-    icon: '🟣',
     desc: 'Dev mor enerji topu! Tek atışta 3 hasar!',
     cost: 55,
     color: '#c084fc',
@@ -222,7 +219,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'spread',
     name: 'Üçlü Saçma',
-    icon: '🌟',
     desc: '3 yöne birden yaylım lazer fırlatır!',
     cost: 85,
     color: '#facc15',
@@ -233,7 +229,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'rocket',
     name: 'Uzay Füzesi',
-    icon: '🚀',
     desc: 'Alevli süper füze! Bossu bile çabucak eritir (4 hasar)!',
     cost: 130,
     color: '#f97316',
@@ -244,7 +239,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'hyper',
     name: 'Süper Yıldız Topu',
-    icon: '👑',
     desc: 'Efsanevi 5 yönlü altın plazma fırtınası!',
     cost: 200,
     color: '#fde047',
@@ -255,7 +249,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'adminMissile',
     name: 'Admin Füzesi',
-    icon: '💥',
     desc: 'EN GÜÇLÜ GİZLİ SİLAH! 3 dev Admin Füzesi fırlatır (8 hasar)!',
     cost: 250,
     color: '#f43f5e',
@@ -266,7 +259,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'hackerMissile',
     name: 'Hacker Füzesi',
-    icon: '💻',
     desc: 'SÜPER MATRIX FÜZESİ! Hedefi kendi bulan 5 yeşil Hacker Füzesi (12 hasar)!',
     cost: 320,
     color: '#22c55e',
@@ -277,7 +269,6 @@ const WEAPONS: WeaponDef[] = [
   {
     id: 'bonusMissile',
     name: 'Bonus Füze',
-    icon: '⭐',
     desc: 'EFSANE SİLAH! Aynı anda 5 dev yıldız fırlatır, her biri 20 hasar verir!',
     cost: 467,
     color: '#facc15',
@@ -298,12 +289,12 @@ const PAINTS: PaintDef[] = [
 ];
 
 const DECOS: DecoDef[] = [
-  { id: 'none', name: 'Süs Yok', icon: '✨', desc: 'Sade roket görünümü.', cost: 0 },
-  { id: 'crown', name: 'Kral Tacı', icon: '👑', desc: 'Roketinin burnuna altın kral tacı takar!', cost: 20 },
-  { id: 'stickers', name: 'Şimşek Çıkartması', icon: '⚡', desc: 'Gövdeye havalı sarı şimşek süsü ekler!', cost: 25 },
-  { id: 'wings', name: 'Alev Kanatları', icon: '🔥', desc: 'Yan kanatlara parlayan ateş kanatları takar!', cost: 30 },
-  { id: 'stars', name: 'Yıldız Halesi', icon: '⭐', desc: 'Roketinin etrafında dönen altın yıldızlar!', cost: 35 },
-  { id: 'rainbowTrail', name: 'Gökkuşağı İzi', icon: '🌈', desc: 'Arkadan rengarenk gökkuşağı alevi çıkarır!', cost: 45 },
+  { id: 'none', name: 'Süs Yok', desc: 'Sade roket görünümü.', cost: 0 },
+  { id: 'crown', name: 'Kral Tacı', desc: 'Roketinin burnuna altın kral tacı takar!', cost: 20 },
+  { id: 'stickers', name: 'Şimşek Çıkartması', desc: 'Gövdeye havalı sarı şimşek süsü ekler!', cost: 25 },
+  { id: 'wings', name: 'Alev Kanatları', desc: 'Yan kanatlara parlayan ateş kanatları takar!', cost: 30 },
+  { id: 'stars', name: 'Yıldız Halesi', desc: 'Roketinin etrafında dönen altın yıldızlar!', cost: 35 },
+  { id: 'rainbowTrail', name: 'Gökkuşağı İzi', desc: 'Arkadan rengarenk gökkuşağı alevi çıkarır!', cost: 45 },
 ];
 
 function createDefaultSave(): JupiterSaveState {
@@ -426,7 +417,7 @@ export function mountJupiter2011Game(
   const btnOpenWeaponShop = document.createElement('button');
   btnOpenWeaponShop.type = 'button';
   btnOpenWeaponShop.className = 'jp-hud-btn jp-shop-hud-btn';
-  btnOpenWeaponShop.textContent = '🔫 Silah Marketi';
+  btnOpenWeaponShop.textContent = 'Silah Marketi';
   const btnMenu = document.createElement('button');
   btnMenu.type = 'button';
   btnMenu.className = 'jp-hud-btn';
@@ -461,7 +452,7 @@ export function mountJupiter2011Game(
   pilotRow.className = 'jp-pilot-row';
   const pilotLabel = document.createElement('span');
   pilotLabel.className = 'jp-pilot-label';
-  pilotLabel.textContent = '🧑‍🚀 Pilot İsmi:';
+  pilotLabel.textContent = 'Pilot İsmi:';
   const pilotInput = document.createElement('input');
   pilotInput.type = 'text';
   pilotInput.maxLength = 18;
@@ -502,15 +493,15 @@ export function mountJupiter2011Game(
   const tabShipsBtn = document.createElement('button');
   tabShipsBtn.type = 'button';
   tabShipsBtn.className = 'jp-tab-btn active';
-  tabShipsBtn.textContent = '🚀 Roket Hangarı';
+  tabShipsBtn.textContent = 'Roket Hangarı';
   const tabWeaponsBtn = document.createElement('button');
   tabWeaponsBtn.type = 'button';
   tabWeaponsBtn.className = 'jp-tab-btn';
-  tabWeaponsBtn.textContent = '🔫 Silah Marketi';
+  tabWeaponsBtn.textContent = 'Silah Marketi';
   const tabStyleBtn = document.createElement('button');
   tabStyleBtn.type = 'button';
   tabStyleBtn.className = 'jp-tab-btn';
-  tabStyleBtn.textContent = '🎨 Renk & Süs';
+  tabStyleBtn.textContent = 'Renk & Süs';
   shopTabs.append(tabShipsBtn, tabWeaponsBtn, tabStyleBtn);
 
   const hangarGrid = document.createElement('div');
@@ -519,7 +510,7 @@ export function mountJupiter2011Game(
   const startPlayBtn = document.createElement('button');
   startPlayBtn.type = 'button';
   startPlayBtn.className = 'jp-play-btn';
-  startPlayBtn.textContent = 'OYNA 🚀';
+  startPlayBtn.textContent = 'OYNA';
 
   const hintP = document.createElement('div');
   hintP.className = 'jp-hint';
@@ -537,7 +528,7 @@ export function mountJupiter2011Game(
   goTitle.textContent = 'Görev Tamamlandı!';
   const goBadge = document.createElement('div');
   goBadge.className = 'jp-new-record hidden';
-  goBadge.textContent = '🏆 YENİ REKOR!';
+  goBadge.textContent = 'YENİ REKOR!';
   const goStats = document.createElement('div');
   goStats.className = 'jp-go-stats';
   const goBtns = document.createElement('div');
@@ -545,7 +536,7 @@ export function mountJupiter2011Game(
   const btnRetry = document.createElement('button');
   btnRetry.type = 'button';
   btnRetry.className = 'jp-play-btn';
-  btnRetry.textContent = 'Tekrar Oyna 🚀';
+  btnRetry.textContent = 'Tekrar Oyna';
   const btnBackHangar = document.createElement('button');
   btnBackHangar.type = 'button';
   btnBackHangar.className = 'jp-sec-btn';
@@ -709,10 +700,13 @@ export function mountJupiter2011Game(
     }
   };
 
+  const escHtml = (s: string) =>
+    s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] || ch);
+
   const renderHangar = () => {
     const curW = currentWeaponDef();
     const curD = currentDecoDef();
-    statsBar.textContent = `🧑‍🚀 ${save.pilotName}  ·  🏆 Rekor: ${save.highScore}  ·  ⭐ Yıldız: ${save.stars}  ·  ${curW.icon} ${curW.name}  ·  ${curD.icon} ${curD.name}`;
+    statsBar.innerHTML = `Pilot: <strong>${escHtml(save.pilotName)}</strong> · Rekor: ${save.highScore} · ${iconStar(13)} ${save.stars} · ${rocketWeaponSvg(curW.id, 15)} ${curW.name} · ${rocketDecoSvg(curD.id, 15)} ${curD.name}`;
     tabShipsBtn.classList.toggle('active', activeShopTab === 'ships');
     tabWeaponsBtn.classList.toggle('active', activeShopTab === 'weapons');
     tabStyleBtn.classList.toggle('active', activeShopTab === 'style');
@@ -742,11 +736,11 @@ export function mountJupiter2011Game(
         btn.type = 'button';
         btn.className = selected ? 'jp-ship-btn active' : 'jp-ship-btn';
         if (selected) {
-          btn.textContent = 'Seçili ✓';
+          btn.textContent = 'Seçili';
         } else if (owned) {
           btn.textContent = 'Seç';
         } else {
-          btn.textContent = `Aç (${ship.cost} ⭐)`;
+          btn.innerHTML = `Aç (${ship.cost} ${iconStar(12)})`;
           btn.disabled = save.stars < ship.cost;
         }
 
@@ -780,7 +774,7 @@ export function mountJupiter2011Game(
         const badge = document.createElement('div');
         badge.className = 'jp-weapon-badge';
         badge.style.background = `linear-gradient(135deg, ${weapon.color}, ${weapon.accent})`;
-        badge.textContent = weapon.icon;
+        badge.innerHTML = rocketWeaponSvg(weapon.id, 30);
 
         const name = document.createElement('div');
         name.className = 'jp-ship-name';
@@ -794,11 +788,11 @@ export function mountJupiter2011Game(
         btn.type = 'button';
         btn.className = selected ? 'jp-ship-btn active' : 'jp-ship-btn';
         if (selected) {
-          btn.textContent = 'Kuşanıldı ✓';
+          btn.textContent = 'Kuşanıldı';
         } else if (owned) {
           btn.textContent = 'Kuşan';
         } else {
-          btn.textContent = `Satın Al (${weapon.cost} ⭐)`;
+          btn.innerHTML = `Satın Al (${weapon.cost} ${iconStar(12)})`;
           btn.disabled = save.stars < weapon.cost;
         }
 
@@ -823,10 +817,10 @@ export function mountJupiter2011Game(
         hangarGrid.appendChild(card);
       }
     } else {
-      // 🎨 Renk & Süs Marketi
+      // Renk & Süs Marketi
       const paintTitle = document.createElement('div');
       paintTitle.className = 'jp-style-sec-title';
-      paintTitle.textContent = '🎨 Roket Renkleri';
+      paintTitle.textContent = 'Roket Renkleri';
       const paintGrid = document.createElement('div');
       paintGrid.className = 'jp-style-grid';
       for (const paint of PAINTS) {
@@ -849,11 +843,11 @@ export function mountJupiter2011Game(
         btn.type = 'button';
         btn.className = selected ? 'jp-ship-btn active' : 'jp-ship-btn';
         if (selected) {
-          btn.textContent = 'Seçili ✓';
+          btn.textContent = 'Seçili';
         } else if (owned) {
           btn.textContent = 'Boya';
         } else {
-          btn.textContent = `${paint.cost} ⭐`;
+          btn.innerHTML = `${paint.cost} ${iconStar(12)}`;
           btn.disabled = save.stars < paint.cost;
         }
         btn.addEventListener('click', () => {
@@ -878,7 +872,7 @@ export function mountJupiter2011Game(
 
       const decoTitle = document.createElement('div');
       decoTitle.className = 'jp-style-sec-title';
-      decoTitle.textContent = '✨ Roket Süsleri';
+      decoTitle.textContent = 'Roket Süsleri';
       const decoGrid = document.createElement('div');
       decoGrid.className = 'jp-style-grid';
       for (const deco of DECOS) {
@@ -889,7 +883,7 @@ export function mountJupiter2011Game(
 
         const ic = document.createElement('div');
         ic.className = 'jp-deco-icon';
-        ic.textContent = deco.icon;
+        ic.innerHTML = rocketDecoSvg(deco.id, 30);
 
         const nm = document.createElement('div');
         nm.className = 'jp-ship-name';
@@ -899,11 +893,11 @@ export function mountJupiter2011Game(
         btn.type = 'button';
         btn.className = selected ? 'jp-ship-btn active' : 'jp-ship-btn';
         if (selected) {
-          btn.textContent = 'Takılı ✓';
+          btn.textContent = 'Takılı';
         } else if (owned) {
           btn.textContent = 'Tak';
         } else {
-          btn.textContent = `${deco.cost} ⭐`;
+          btn.innerHTML = `${deco.cost} ${iconStar(12)}`;
           btn.disabled = save.stars < deco.cost;
         }
         btn.addEventListener('click', () => {
@@ -954,16 +948,16 @@ export function mountJupiter2011Game(
 
     const curW = currentWeaponDef();
     const clampedHp = Math.max(0, Math.min(maxHp, hp));
-    hudPilot.textContent = `🧑‍🚀 ${save.pilotName}`;
+    hudPilot.textContent = `Pilot: ${save.pilotName}`;
     hudScore.textContent = `Skor: ${score}`;
     hudWave.textContent = `Dalga ${wave}`;
-    hudHearts.textContent = '❤️'.repeat(clampedHp) + '🤍'.repeat(maxHp - clampedHp);
-    hudStars.textContent = `⭐ ${save.stars}`;
-    hudWeapon.textContent = `${curW.icon} ${curW.name}`;
+    hudHearts.innerHTML = renderHeartsHtml(clampedHp, maxHp, 15);
+    hudStars.innerHTML = `${iconStar(13)} ${save.stars}`;
+    hudWeapon.innerHTML = `${rocketWeaponSvg(curW.id, 15)} ${curW.name}`;
     hudHigh.textContent = `Rekor: ${save.highScore}`;
 
     // Bottom Can Barı
-    jpHpHearts.textContent = '❤️'.repeat(clampedHp) + '🤍'.repeat(maxHp - clampedHp);
+    jpHpHearts.innerHTML = renderHeartsHtml(clampedHp, maxHp, 15);
     jpHpNum.textContent = `Can: ${clampedHp}/${maxHp}`;
     jpHpFill.style.width = `${(clampedHp / maxHp) * 100}%`;
     jpHpFill.dataset.level = clampedHp >= 4 ? 'high' : clampedHp >= 2 ? 'mid' : 'low';
@@ -972,8 +966,8 @@ export function mountJupiter2011Game(
     const nextLocked = WEAPONS.find((w) => !save.ownedWeapons.includes(w.id));
     const goalCost = nextLocked ? nextLocked.cost : 467;
     const pct = Math.max(4, Math.min(100, Math.round((save.stars / Math.max(1, goalCost)) * 100)));
-    jpStarCountEl.textContent = `⭐ Yıldız: ${save.stars} (+${runStars})`;
-    jpStarGoalEl.textContent = nextLocked ? `Hedef: ${nextLocked.cost} ⭐` : 'Tüm Silahlar Açık! 👑';
+    jpStarCountEl.innerHTML = `${iconStar(13)} Yıldız: ${save.stars} (+${runStars})`;
+    jpStarGoalEl.innerHTML = nextLocked ? `Hedef: ${nextLocked.cost} ${iconStar(12)}` : 'Tüm Silahlar Açık!';
     jpStarFill.style.width = `${pct}%`;
   };
 
@@ -1017,7 +1011,7 @@ export function mountJupiter2011Game(
     mode = 'gameover';
     goBadge.classList.toggle('hidden', !isNewRecord);
     goTitle.textContent = `Harika Uçuş, ${save.pilotName}!`;
-    goStats.textContent = `Skorun: ${score}  ·  Ulaştığın Dalga: ${wave}  ·  Topladığın Yıldız: +${runStars} ⭐`;
+    goStats.innerHTML = `Skorun: ${score} · Ulaştığın Dalga: ${wave} · Topladığın Yıldız: +${runStars} ${iconStar(13)}`;
     playNote(261.63, 0.28);
     syncHud();
   };
@@ -1220,7 +1214,7 @@ export function mountJupiter2011Game(
     hp -= 1;
     invulnUntil = now + 1500;
     playNote(196, 0.22);
-    spawnParticles(playerX, playerY, '#facc15', 0, '-1 ❤️');
+    spawnParticles(playerX, playerY, '#facc15', 0, '-1 CAN');
     syncHud();
     if (hp <= 0) {
       endRun();
@@ -1882,7 +1876,7 @@ export function mountJupiter2011Game(
           score += st.val * 5;
           writeSave(save);
           playNote(880, 0.08);
-          spawnParticles(st.x, st.y, '#facc15', 6, `+${st.val} ⭐`);
+          spawnParticles(st.x, st.y, '#facc15', 6, `+${st.val}`);
           starPickups.splice(i, 1);
           syncHud();
           continue;
@@ -1907,7 +1901,7 @@ export function mountJupiter2011Game(
             spawnParticles(playerX, playerY, '#c084fc', 12, 'MIKNATIS!');
           } else {
             hp = Math.min(maxHp, hp + 1);
-            spawnParticles(playerX, playerY, '#22c55e', 12, '+1 ❤️');
+            spawnParticles(playerX, playerY, '#22c55e', 12, '+1 CAN');
           }
           playNote(698.46, 0.16);
           powerOrbs.splice(i, 1);
@@ -2116,14 +2110,14 @@ export function mountJupiter2011Game(
         ctx.restore();
       }
 
-      const orbColors: Record<PowerKind, [string, string]> = {
-        shield: ['#38bdf8', '🛡️'],
-        triple: ['#facc15', '⚡'],
-        magnet: ['#c084fc', '🧲'],
-        heart: ['#22c55e', '❤️'],
+      const orbColors: Record<PowerKind, string> = {
+        shield: '#38bdf8',
+        triple: '#facc15',
+        magnet: '#c084fc',
+        heart: '#22c55e',
       };
       for (const p of powerOrbs) {
-        const [col, icon] = orbColors[p.kind];
+        const col = orbColors[p.kind];
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.fillStyle = col;
@@ -2133,10 +2127,61 @@ export function mountJupiter2011Game(
         ctx.arc(0, 0, 14 + Math.sin(p.phase) * 1.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.font = '14px system-ui';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(icon, 0, 1);
+
+        // Crisp custom vector symbol inside orb
+        if (p.kind === 'shield') {
+          ctx.fillStyle = '#e0f2fe';
+          ctx.strokeStyle = '#0c4a6e';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(0, -7.5);
+          ctx.lineTo(6.5, -4.5);
+          ctx.lineTo(5.5, 2);
+          ctx.quadraticCurveTo(0, 8, 0, 8);
+          ctx.quadraticCurveTo(0, 8, -5.5, 2);
+          ctx.lineTo(-6.5, -4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.kind === 'triple') {
+          ctx.fillStyle = '#fffbeb';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(1.5, -8);
+          ctx.lineTo(-5, 1);
+          ctx.lineTo(0, 1);
+          ctx.lineTo(-1.5, 8);
+          ctx.lineTo(5, -1);
+          ctx.lineTo(0, -1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.kind === 'magnet') {
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'butt';
+          ctx.beginPath();
+          ctx.arc(0, -1, 5.5, Math.PI, 0, true);
+          ctx.moveTo(-5.5, -1);
+          ctx.lineTo(-5.5, -6);
+          ctx.moveTo(5.5, -1);
+          ctx.lineTo(5.5, -6);
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-7.2, -7.2, 3.4, 3);
+          ctx.fillRect(3.8, -7.2, 3.4, 3);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(0, 6.5);
+          ctx.bezierCurveTo(-9, 1, -9, -6.5, -3.5, -6.5);
+          ctx.bezierCurveTo(-1, -6.5, 0, -4.2, 0, -3.2);
+          ctx.bezierCurveTo(0, -4.2, 1, -6.5, 3.5, -6.5);
+          ctx.bezierCurveTo(9, -6.5, 9, 1, 0, 6.5);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       }
 

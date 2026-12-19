@@ -2,6 +2,7 @@ import { mountFunHayGame } from './FunHayGame';
 import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
 import { mountFunBlockGame } from './FunBlockGame';
+import { appTileSvg } from './customIcons';
 
 export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
 
@@ -9,7 +10,6 @@ interface AppDef {
   id: MiniAppId;
   title: string;
   desc: string;
-  icon: string;
   iconImg?: string;
   accent: string;
 }
@@ -25,7 +25,6 @@ const APPS: AppDef[] = [
     id: 'funcraft',
     title: 'Fun-Craft',
     desc: '3D Blok İnşa & Macera',
-    icon: '🎮',
     iconImg: './icon.svg',
     accent: 'linear-gradient(135deg, #16a34a, #0f766e)',
   },
@@ -33,7 +32,6 @@ const APPS: AppDef[] = [
     id: 'funhay',
     title: 'Fun-Hay',
     desc: 'Çiftlik, Tarla & Hayvan Oyunu',
-    icon: '🌾',
     iconImg: './fun-hay-icon.svg',
     accent: 'linear-gradient(135deg, #d97706, #b91c1c)',
   },
@@ -41,7 +39,6 @@ const APPS: AppDef[] = [
     id: 'jupiter2011',
     title: 'Rocket-Gun',
     desc: 'Dünya, Ay & Jüpiter Roket Macerası',
-    icon: '🚀',
     iconImg: './rocket-gun-icon.svg',
     accent: 'linear-gradient(135deg, #4f46e5, #c2410c)',
   },
@@ -49,7 +46,6 @@ const APPS: AppDef[] = [
     id: 'funball',
     title: 'Fun-Ball',
     desc: 'Mavi Kral Topu · Zıplama & Macera',
-    icon: '👑',
     iconImg: './fun-ball-icon.svg',
     accent: 'linear-gradient(135deg, #2563eb, #16a34a)',
   },
@@ -57,7 +53,6 @@ const APPS: AppDef[] = [
     id: 'funblock',
     title: 'Fun-Block',
     desc: 'Block Blast! · Sürükle, Patlat & Kombo',
-    icon: '🧩',
     iconImg: './fun-ris-icon.svg',
     accent: 'linear-gradient(135deg, #2563eb, #facc15)',
   },
@@ -65,28 +60,24 @@ const APPS: AppDef[] = [
     id: 'paint',
     title: 'Çizim Defteri',
     desc: 'Resim Çiz & Boya',
-    icon: '🎨',
     accent: 'linear-gradient(135deg, #ec4899, #f59e0b)',
   },
   {
     id: 'piano',
     title: 'Mini Piyano',
     desc: 'Müzik Çal & Dinle',
-    icon: '🎹',
     accent: 'linear-gradient(135deg, #6366f1, #06b6d4)',
   },
   {
     id: 'snake',
     title: 'Yılan Oyunu',
     desc: 'Elma Ye & Rekor Kır',
-    icon: '🐍',
     accent: 'linear-gradient(135deg, #22c55e, #65a30d)',
   },
   {
     id: 'notes',
     title: 'Not Defteri',
     desc: 'Notlar & Gizli Kodlar',
-    icon: '📝',
     accent: 'linear-gradient(135deg, #eab308, #f97316)',
   },
 ];
@@ -97,12 +88,12 @@ const NOTES_STORAGE_KEY = 'funcraft_notes_v1';
 const DEFAULT_NOTES: StickyNote[] = [
   {
     id: 'n1',
-    text: '👑 Gizli Dünya Kodu: 1223\nUçuş modu + tek vuruşta avlanma + sınırsız blok!',
+    text: 'Gizli Dünya Kodu: 1223\nUçuş modu + tek vuruşta avlanma + sınırsız blok!',
     color: '#fef08a',
   },
   {
     id: 'n2',
-    text: '🧭 Hızlı Tuşlar: T Sohbet · C Çalışma Masası · M Harita · G Yemek Ye',
+    text: 'Hızlı Tuşlar: T Sohbet · C Çalışma Masası · M Harita · G Yemek Ye',
     color: '#bae6fd',
   },
 ];
@@ -224,7 +215,7 @@ export class AppHub {
         img.alt = app.title;
         iconWrap.appendChild(img);
       } else {
-        iconWrap.textContent = app.icon;
+        iconWrap.innerHTML = appTileSvg(app.id, 34);
       }
 
       const title = document.createElement('div');
@@ -271,7 +262,7 @@ export class AppHub {
     } else if (appId === 'funblock') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
     } else {
-      this.miniHeaderTitle.textContent = `${def.icon} ${def.title}`;
+      this.miniHeaderTitle.innerHTML = `${appTileSvg(def.id, 22)}<span>${def.title}</span>`;
     }
     this.miniBody.innerHTML = '';
     this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock');
@@ -373,7 +364,7 @@ export class AppHub {
     const eraserBtn = document.createElement('button');
     eraserBtn.type = 'button';
     eraserBtn.className = 'mini-btn';
-    eraserBtn.textContent = '🧽 Silgi';
+    eraserBtn.textContent = 'Silgi';
     eraserBtn.addEventListener('click', () => {
       erasing = !erasing;
       eraserBtn.classList.toggle('active', erasing);
@@ -382,12 +373,12 @@ export class AppHub {
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'mini-btn danger';
-    clearBtn.textContent = '🗑️ Temizle';
+    clearBtn.textContent = 'Temizle';
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'mini-btn primary';
-    saveBtn.textContent = '💾 PNG İndir';
+    saveBtn.textContent = 'PNG İndir';
 
     toolsWrap.append(eraserBtn, clearBtn, saveBtn);
     toolbar.append(swatchesWrap, sizesWrap, toolsWrap);
@@ -525,9 +516,9 @@ export class AppHub {
     const waveGroup = document.createElement('div');
     waveGroup.className = 'piano-group';
     const waves: Array<{ id: OscillatorType; label: string }> = [
-      { id: 'triangle', label: '🎹 Piyano' },
-      { id: 'square', label: '👾 8-Bit' },
-      { id: 'sine', label: '🎺 Org' },
+      { id: 'triangle', label: 'Piyano' },
+      { id: 'square', label: '8-Bit' },
+      { id: 'sine', label: 'Org' },
     ];
     const waveBtns: HTMLButtonElement[] = [];
     for (const w of waves) {
@@ -588,7 +579,7 @@ export class AppHub {
     const btnTwinkle = document.createElement('button');
     btnTwinkle.type = 'button';
     btnTwinkle.className = 'mini-btn primary';
-    btnTwinkle.textContent = '⭐ Mini Yıldız';
+    btnTwinkle.textContent = 'Mini Yıldız';
     btnTwinkle.addEventListener('click', () =>
       playMelody([
         [261.63, 'KeyA', 300],
@@ -611,7 +602,7 @@ export class AppHub {
     const btnHappy = document.createElement('button');
     btnHappy.type = 'button';
     btnHappy.className = 'mini-btn primary';
-    btnHappy.textContent = '🎵 Neşeli Melodi';
+    btnHappy.textContent = 'Neşeli Melodi';
     btnHappy.addEventListener('click', () =>
       playMelody([
         [261.63, 'KeyA', 220],
@@ -712,7 +703,7 @@ export class AppHub {
     const restartBtn = document.createElement('button');
     restartBtn.type = 'button';
     restartBtn.className = 'mini-btn primary';
-    restartBtn.textContent = '🔄 Yeniden Başlat';
+    restartBtn.textContent = 'Yeniden Başlat';
     top.append(scoreEl, highEl, restartBtn);
 
     const canvas = document.createElement('canvas');
@@ -733,8 +724,8 @@ export class AppHub {
     };
 
     const updateLabels = () => {
-      scoreEl.textContent = `🍎 Skor: ${score}`;
-      highEl.textContent = `🏆 Rekor: ${highScore}`;
+      scoreEl.textContent = `Skor: ${score}`;
+      highEl.textContent = `Rekor: ${highScore}`;
     };
 
     const resetGame = () => {
@@ -857,10 +848,10 @@ export class AppHub {
     };
     const row1 = document.createElement('div');
     row1.className = 'snake-dpad-row';
-    row1.appendChild(mkDirBtn('⬆️', 0, -1));
+    row1.appendChild(mkDirBtn('↑', 0, -1));
     const row2 = document.createElement('div');
     row2.className = 'snake-dpad-row';
-    row2.append(mkDirBtn('⬅️', -1, 0), mkDirBtn('⬇️', 0, 1), mkDirBtn('➡️', 1, 0));
+    row2.append(mkDirBtn('←', -1, 0), mkDirBtn('↓', 0, 1), mkDirBtn('→', 1, 0));
     dpad.append(row1, row2);
 
     restartBtn.addEventListener('click', resetGame);
@@ -934,7 +925,7 @@ export class AppHub {
     const addBtn = document.createElement('button');
     addBtn.type = 'submit';
     addBtn.className = 'mini-btn primary';
-    addBtn.textContent = '➕ Not Ekle';
+    addBtn.textContent = '+ Not Ekle';
 
     formBottom.append(colorWrap, addBtn);
     form.append(textarea, formBottom);
@@ -955,7 +946,7 @@ export class AppHub {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'note-del-btn';
-        delBtn.textContent = '✖';
+        delBtn.textContent = '×';
         delBtn.title = 'Notu Sil';
         delBtn.addEventListener('click', () => {
           notes = notes.filter((item) => item.id !== n.id);
