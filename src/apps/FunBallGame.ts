@@ -1,4 +1,5 @@
 import { ballHatSvg, ballSkinSvg, iconLock, iconStar, renderHeartsHtml, renderStarsRowHtml } from './customIcons';
+import { awardDotStars } from './dotSystem';
 
 interface PlatformDef {
   x: number;
@@ -1462,6 +1463,7 @@ export function mountFunBallGame(
           st.collected = true;
           collectedStars += 1;
           save.shopStars += 1;
+          awardDotStars(1);
           writeSave(save);
           playNote(880, 0.12);
           spawnBurst(st.x, st.y, '#facc15', 10, '+1');

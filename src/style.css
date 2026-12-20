@@ -5214,3 +5214,196 @@ body,
     height: 31px;
   }
 }
+
+/* ===== Dot (64x64 Pikselli Köşe Karakteri & Market) ===== */
+.corner-dot-btn {
+  border-color: rgba(196, 181, 253, 0.9);
+  color: #f5d0fe;
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.94), rgba(30, 41, 59, 0.94));
+}
+
+.corner-dot-btn:hover {
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+#dot-shop-overlay {
+  z-index: 98;
+}
+
+.dot-modal-card {
+  width: min(680px, 94vw);
+  max-height: 84dvh;
+  overflow-y: auto;
+  border-color: #c084fc;
+}
+
+.dot-shop-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 12px;
+}
+
+.dot-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: #ffffff;
+}
+
+.dot-card.active {
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+}
+
+.dot-card-preview {
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 41, 59, 0.72);
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.dot-card-preview svg {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.dot-card-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.dot-card-desc {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+.dot-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.dot-card-btn.owned {
+  background: #0284c7;
+}
+
+.dot-card-btn.active {
+  background: #16a34a;
+}
+
+.dot-card-btn:disabled {
+  background: #475569;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.dot-shop-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.dot-hide-btn {
+  border: 2px solid rgba(248, 113, 113, 0.7);
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.75);
+  color: #fecaca;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+
+.dot-companion {
+  position: fixed;
+  left: 12px;
+  bottom: 70px;
+  z-index: 88;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  animation: dotIdle 2.2s ease-in-out infinite;
+  touch-action: manipulation;
+}
+
+.dot-companion svg {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.dot-companion.hop {
+  animation: dotHop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes dotIdle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes dotHop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-24px) scale(1.12, 0.92); }
+  75% { transform: translateY(2px) scale(1.08, 0.9); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 640px) {
+  .dot-shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .dot-companion {
+    left: 8px;
+    bottom: 158px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .dot-companion svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .dot-shop-sub {
+    font-size: 11.5px;
+  }
+}

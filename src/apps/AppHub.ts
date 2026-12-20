@@ -2,7 +2,16 @@ import { mountFunHayGame } from './FunHayGame';
 import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
 import { mountFunBlockGame } from './FunBlockGame';
-import { appTileSvg } from './customIcons';
+import { appTileSvg, iconStar } from './customIcons';
+import {
+  DOT_CHARS,
+  awardDotStars,
+  buyOrSelectDot,
+  dotPixelSvg,
+  hideActiveDot,
+  loadDotSave,
+  onDotChange,
+} from './dotSystem';
 
 export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
 
@@ -108,6 +117,13 @@ export interface AppHubOptions {
 export class AppHub {
   private readonly onPauseGame: (paused: boolean) => void;
   private readonly btnHomeScreen = document.getElementById('btn-home-screen') as HTMLButtonElement;
+  private readonly btnDotShop = document.getElementById('btn-dot-shop') as HTMLButtonElement;
+  private readonly dotOverlay = document.getElementById('dot-shop-overlay') as HTMLDivElement;
+  private readonly dotShopTitle = document.getElementById('dot-shop-title') as HTMLHeadingElement;
+  private readonly dotShopGrid = document.getElementById('dot-shop-grid') as HTMLDivElement;
+  private readonly btnDotClose = document.getElementById('btn-dot-close') as HTMLButtonElement;
+  private readonly btnDotHide = document.getElementById('btn-dot-hide') as HTMLButtonElement;
+  private readonly dotCompanion = document.getElementById('dot-companion') as HTMLButtonElement;
   private readonly homeOverlay = document.getElementById('home-funday-overlay') as HTMLDivElement;
   private readonly btnOpenFunDayApp = document.getElementById('btn-open-funday-app') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
@@ -121,17 +137,43 @@ export class AppHub {
   private activeApp: MiniAppId = 'funcraft';
   private homeOpen = true;
   private hubOpen = false;
+  private dotOpen = false;
   private audioCtx: AudioContext | null = null;
   private miniCleanup: (() => void) | null = null;
 
   constructor(options: AppHubOptions) {
     this.onPauseGame = options.onPauseGame;
     this.renderHubGrid();
+    this.renderDotCompanion();
     this.bindGlobalEvents();
     this.syncPauseState();
+    onDotChange(() => {
+      this.renderDotCompanion();
+      if (this.dotOpen) this.renderDotShop();
+    });
   }
 
   private bindGlobalEvents(): void {
+    this.btnDotShop.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.playSimpleChime(587.33, 0.12);
+      this.setDotOpen(!this.dotOpen);
+    });
+    this.btnDotClose.addEventListener('click', () => this.setDotOpen(false));
+    this.dotOverlay.addEventListener('pointerdown', (e) => {
+      if (e.target === this.dotOverlay) this.setDotOpen(false);
+    });
+    this.btnDotHide.addEventListener('click', () => {
+      hideActiveDot();
+      this.playSimpleChime(392, 0.1);
+    });
+    this.dotCompanion.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.playSimpleChime(783.99, 0.1);
+      this.dotCompanion.classList.remove('hop');
+      void this.dotCompanion.offsetWidth;
+      this.dotCompanion.classList.add('hop');
+    });
     this.btnHomeScreen.addEventListener('click', (e) => {
       (e.currentTarget as HTMLButtonElement).blur();
       this.playSimpleChime(523.25, 0.14);
@@ -157,11 +199,85 @@ export class AppHub {
   }
 
   private onWindowKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'Escape' && this.dotOpen) {
+      e.preventDefault();
+      this.setDotOpen(false);
+      return;
+    }
     if (e.code === 'Escape' && this.hubOpen) {
       e.preventDefault();
       this.setHubOpen(false);
     }
   };
+
+  private setDotOpen(open: boolean): void {
+    this.dotOpen = open;
+    this.dotOverlay.classList.toggle('hidden', !open);
+    if (open) {
+      this.hubOpen = false;
+      this.hubOverlay.classList.add('hidden');
+      this.renderDotShop();
+    }
+    this.syncPauseState();
+  }
+
+  private renderDotCompanion(): void {
+    const ds = loadDotSave();
+    if (!ds.selectedId) {
+      this.dotCompanion.classList.add('hidden');
+      this.dotCompanion.innerHTML = '';
+      return;
+    }
+    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 64);
+    this.dotCompanion.classList.remove('hidden');
+  }
+
+  private renderDotShop(): void {
+    const ds = loadDotSave();
+    this.dotShopTitle.innerHTML = `Dot Karakterleri · ${ds.stars} ${iconStar(16)}`;
+    this.btnDotHide.classList.toggle('hidden', !ds.selectedId);
+    this.dotShopGrid.innerHTML = '';
+    for (const def of DOT_CHARS) {
+      const owned = ds.ownedIds.includes(def.id);
+      const active = ds.selectedId === def.id;
+      const card = document.createElement('div');
+      card.className = `dot-card${active ? ' active' : ''}`;
+
+      const preview = document.createElement('div');
+      preview.className = 'dot-card-preview';
+      preview.innerHTML = dotPixelSvg(def.id, 64);
+
+      const name = document.createElement('div');
+      name.className = 'dot-card-name';
+      name.textContent = def.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'dot-card-desc';
+      desc.textContent = def.desc;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `dot-card-btn${active ? ' active' : owned ? ' owned' : ''}`;
+      if (active) {
+        btn.textContent = 'Köşede (Kaldır)';
+      } else if (owned) {
+        btn.textContent = 'Köşeye Ekle';
+      } else {
+        btn.innerHTML = `${def.cost} ${iconStar(12)}`;
+        btn.disabled = ds.stars < def.cost;
+      }
+
+      btn.addEventListener('click', () => {
+        const res = buyOrSelectDot(def.id);
+        if (res.ok) {
+          this.playSimpleChime(res.owned ? 783.99 : 659.25, 0.16);
+        }
+      });
+
+      card.append(preview, name, desc, btn);
+      this.dotShopGrid.appendChild(card);
+    }
+  }
 
   private setHomeOpen(open: boolean): void {
     this.homeOpen = open;
@@ -169,6 +285,8 @@ export class AppHub {
     if (open) {
       this.hubOpen = false;
       this.hubOverlay.classList.add('hidden');
+      this.dotOpen = false;
+      this.dotOverlay.classList.add('hidden');
     }
     this.syncPauseState();
   }
@@ -177,6 +295,8 @@ export class AppHub {
     if (open) {
       this.homeOpen = false;
       this.homeOverlay.classList.add('hidden');
+      this.dotOpen = false;
+      this.dotOverlay.classList.add('hidden');
     }
     this.hubOpen = open;
     this.hubOverlay.classList.toggle('hidden', !open);
@@ -187,9 +307,10 @@ export class AppHub {
   }
 
   private syncPauseState(): void {
-    const shouldPause = this.homeOpen || this.hubOpen || this.activeApp !== 'funcraft';
+    const shouldPause = this.homeOpen || this.hubOpen || this.dotOpen || this.activeApp !== 'funcraft';
     this.onPauseGame(shouldPause);
     this.btnHomeScreen.classList.toggle('hidden', this.homeOpen);
+    this.btnDotShop.classList.toggle('hidden', this.homeOpen);
   }
 
   private renderHubGrid(): void {
@@ -798,6 +919,7 @@ export class AppHub {
       snake.unshift(head);
       if (head.x === food.x && head.y === food.y) {
         score += 1;
+        awardDotStars(1);
         if (score > highScore) {
           highScore = score;
           try {

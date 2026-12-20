@@ -315,11 +315,30 @@
         </div>
       </div>
 
-      <!-- Sağ Üst Köşe Ana Sayfa & Diğer Uygulamalar -->
+      <!-- Sağ Üst Köşe Dot, Ana Sayfa & Diğer Uygulamalar -->
       <div id="app-corner-bar">
+        <button id="btn-dot-shop" type="button" class="corner-app-btn corner-dot-btn" title="Dot Karakterleri">Dot</button>
         <button id="btn-home-screen" type="button" class="corner-app-btn corner-home-btn" title="Ana Sayfa">Ana Sayfa</button>
         <button id="btn-open-hub" type="button" class="corner-app-btn" title="Diğer Uygulamalar">Diğer Uygulamalar</button>
       </div>
+
+      <!-- Dot Karakter Marketi -->
+      <div id="dot-shop-overlay" class="modal-backdrop hidden">
+        <div class="modal-card dot-modal-card">
+          <div class="modal-header">
+            <h3 id="dot-shop-title">Dot Karakterleri</h3>
+            <button id="btn-dot-close" type="button" class="close-btn">×</button>
+          </div>
+          <div id="dot-shop-sub" class="dot-shop-sub">Oyunlardan yıldız kazanıp sol alt köşeye 64 piksellik Dot karakteri ekle!</div>
+          <div id="dot-shop-grid" class="dot-shop-grid"></div>
+          <div class="dot-shop-footer">
+            <button id="btn-dot-hide" type="button" class="dot-hide-btn">Köşeden Gizle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sol Alt Köşe 64px Dot Karakteri -->
+      <button id="dot-companion" type="button" class="dot-companion hidden" title="Dot Karakterin — Tıkla ve Zıplat!" aria-label="Dot Karakteri"></button>
 
       <!-- 6 Uygulama Başlatıcısı (Fun-Hub) -->
       <div id="app-hub-overlay" class="modal-backdrop hidden">

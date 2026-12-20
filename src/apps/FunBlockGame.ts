@@ -1,4 +1,5 @@
 import { iconCrown, iconStar } from './customIcons';
+import { awardDotStars } from './dotSystem';
 
 interface ColorStyle {
   id: string;
@@ -1564,6 +1565,7 @@ export function mountFunBlockGame(
       const earnedStars = totalLines * combo;
       save.stars += earnedStars;
       runStars += earnedStars;
+      awardDotStars(earnedStars);
       persistSave();
 
       const t = FBL_TEXT[lang];

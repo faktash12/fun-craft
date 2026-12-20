@@ -1,4 +1,5 @@
 import { iconStar, renderHeartsHtml, rocketDecoSvg, rocketWeaponSvg } from './customIcons';
+import { awardDotStars } from './dotSystem';
 
 export type ShipId = 'explorer' | 'stormX' | 'goldJupiter';
 export type WeaponId = 'laser' | 'twin' | 'plasma' | 'spread' | 'rocket' | 'hyper' | 'adminMissile' | 'hackerMissile' | 'bonusMissile';
@@ -1875,6 +1876,7 @@ export function mountJupiter2011Game(
         if (dist < 28) {
           save.stars += st.val;
           runStars += st.val;
+          awardDotStars(st.val);
           score += st.val * 5;
           writeSave(save);
           playNote(880, 0.08);
