@@ -8,6 +8,7 @@ export type DotId =
   | 'blue'
   | 'gold'
   | 'pink'
+  | 'farmer'
   | 'mc'
   | 'cat'
   | 'space'
@@ -105,6 +106,42 @@ export const DOT_CHARS: DotDef[] = [
       '..dppppppppppd..',
       '...dppppppppd...',
       '...dddddddddd...',
+      '....dd....dd....',
+      '....ee....ee....',
+      '................',
+    ],
+  },
+  {
+    id: 'farmer',
+    name: 'Çiftçi Dot',
+    cost: 30,
+    desc: 'Hasır şapkalı tatlı çiftçi Dot!',
+    palette: {
+      h: '#facc15',
+      s: '#ca8a04',
+      r: '#dc2626',
+      f: '#fed7aa',
+      e: '#0f172a',
+      p: '#fb7185',
+      b: '#2563eb',
+      d: '#1e3a8a',
+      w: '#fef08a',
+      g: '#22c55e',
+    },
+    grid: [
+      '....hhhhhhhh....',
+      '...hshhhhhhsh...',
+      '...rrrrrrrrrr...',
+      '.hshhhhhhhhhhsh.',
+      '..dddddddddddd..',
+      '...dffffffffd...',
+      '...dfefffeffd...',
+      '...dfefffeffd...',
+      '...dfpffffpfd...',
+      '...dffffffffd.w.',
+      '...dbwbbbbwbd.w.',
+      '...dbbbbbbbbdgg.',
+      '...ddddddddddg..',
       '....dd....dd....',
       '....ee....ee....',
       '................',
