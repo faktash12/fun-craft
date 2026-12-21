@@ -228,7 +228,7 @@ export class AppHub {
       this.dotCompanion.innerHTML = '';
       return;
     }
-    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 64);
+    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100);
     this.dotCompanion.classList.remove('hidden');
   }
 
