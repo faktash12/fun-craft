@@ -140,6 +140,10 @@ export class AppHub {
   private dotOpen = false;
   private audioCtx: AudioContext | null = null;
   private miniCleanup: (() => void) | null = null;
+  private dotX = 0;
+  private dotWalking = false;
+  private dotWalkTimer: number | null = null;
+  private dotStopTimer: number | null = null;
 
   constructor(options: AppHubOptions) {
     this.onPauseGame = options.onPauseGame;
@@ -147,10 +151,41 @@ export class AppHub {
     this.renderDotCompanion();
     this.bindGlobalEvents();
     this.syncPauseState();
+    this.startDotWalkLoop();
     onDotChange(() => {
       this.renderDotCompanion();
       if (this.dotOpen) this.renderDotShop();
     });
+  }
+
+  private startDotWalkLoop(): void {
+    if (this.dotWalkTimer !== null) return;
+    this.dotWalkTimer = window.setInterval(() => {
+      if (this.dotCompanion.classList.contains('hidden') || this.dotWalking) return;
+      // Exactly 50% chance to walk along the bottom edge (still 0px grounded!)
+      if (Math.random() >= 0.5) return;
+      const w = this.dotCompanion.offsetWidth || 100;
+      const maxX = Math.max(0, window.innerWidth - w);
+      if (maxX <= 12) return;
+      const targetX = Math.round(Math.random() * maxX);
+      const dist = Math.abs(targetX - this.dotX);
+      if (dist < 24) return;
+      const durMs = Math.max(900, Math.min(4800, Math.round(dist * 7)));
+      const facing = targetX < this.dotX ? -1 : 1;
+      const svg = this.dotCompanion.querySelector('svg');
+      if (svg) svg.style.transform = facing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+      this.dotWalking = true;
+      this.dotCompanion.style.transition = `left ${durMs}ms linear`;
+      this.dotCompanion.style.left = `${targetX}px`;
+      this.dotCompanion.classList.add('walking');
+      this.dotX = targetX;
+      if (this.dotStopTimer !== null) window.clearTimeout(this.dotStopTimer);
+      this.dotStopTimer = window.setTimeout(() => {
+        this.dotWalking = false;
+        this.dotCompanion.classList.remove('walking');
+        this.dotStopTimer = null;
+      }, durMs + 60);
+    }, 4200);
   }
 
   private bindGlobalEvents(): void {
@@ -225,10 +260,15 @@ export class AppHub {
     const ds = loadDotSave();
     if (!ds.selectedId) {
       this.dotCompanion.classList.add('hidden');
+      this.dotCompanion.classList.remove('walking');
       this.dotCompanion.innerHTML = '';
+      this.dotWalking = false;
+      this.dotX = 0;
+      this.dotCompanion.style.left = '0px';
       return;
     }
     this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100);
+    this.dotCompanion.style.left = `${Math.min(this.dotX, Math.max(0, window.innerWidth - (this.dotCompanion.offsetWidth || 100)))}px`;
     this.dotCompanion.classList.remove('hidden');
   }
 

@@ -1,7 +1,8 @@
 /**
- * Shared Dot companion system (12 cute chunky 10x10 pixel-art characters).
- * Rendered at an exact 10x integer scale (100x100px on desktop) with every
- * character's feet/base resting strictly on the bottom pixel row (row 9, 0px gap).
+ * Shared Dot companion system (10 finely shaded 20x20 miniature-pixel characters).
+ * Rendered at an exact 5x integer scale (100x100px on desktop) with every
+ * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
+ * On a 50% chance roll, the active Dot casually walks along the bottom floor.
  */
 
 export type DotId =
@@ -13,9 +14,7 @@ export type DotId =
   | 'cat'
   | 'space'
   | 'star'
-  | 'admin'
   | 'owl'
-  | 'hacker'
   | 'dog';
 
 export interface DotDef {
@@ -23,9 +22,7 @@ export interface DotDef {
   name: string;
   cost: number;
   desc: string;
-  /** 10x10 pixel grid rows; '.' is transparent, row 9 is strictly grounded (0px bottom gap) */
-  grid: string[];
-  palette: Record<string, string>;
+  draw: (p: PxBuf) => void;
 }
 
 interface DotSaveState {
@@ -36,338 +33,391 @@ interface DotSaveState {
 }
 
 const DOT_SAVE_KEY = 'funday_dot_save_v1';
+const GRID = 20;
+
+/** Lightweight 20x20 integer pixel buffer for crisp, symmetric, shaded dot sprites. */
+class PxBuf {
+  private cells: (string | null)[];
+
+  constructor() {
+    this.cells = new Array<string | null>(GRID * GRID).fill(null);
+  }
+
+  set(x: number, y: number, color: string | null): void {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || ix >= GRID || iy < 0 || iy >= GRID) return;
+    this.cells[iy * GRID + ix] = color;
+  }
+
+  get(x: number, y: number): string | null {
+    if (x < 0 || x >= GRID || y < 0 || y >= GRID) return null;
+    return this.cells[y * GRID + x];
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string): void {
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        this.set(x + dx, y + dy, color);
+      }
+    }
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, color: string): void {
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        const nx = (x + 0.5 - cx) / rx;
+        const ny = (y + 0.5 - cy) / ry;
+        if (nx * nx + ny * ny <= 1.0) {
+          this.set(x, y, color);
+        }
+      }
+    }
+  }
+
+  shadedEllipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    mid: string,
+    light: string,
+    dark: string,
+  ): void {
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        const nx = (x + 0.5 - cx) / rx;
+        const ny = (y + 0.5 - cy) / ry;
+        const d = nx * nx + ny * ny;
+        if (d <= 1.0) {
+          if (nx < -0.18 && ny < -0.18 && d < 0.72) {
+            this.set(x, y, light);
+          } else if (ny > 0.36 || nx > 0.48) {
+            this.set(x, y, dark);
+          } else {
+            this.set(x, y, mid);
+          }
+        }
+      }
+    }
+  }
+
+  outline(color: string): void {
+    const toMark: [number, number][] = [];
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        if (this.get(x, y) !== null) continue;
+        if (
+          this.get(x - 1, y) !== null ||
+          this.get(x + 1, y) !== null ||
+          this.get(x, y - 1) !== null ||
+          this.get(x, y + 1) !== null
+        ) {
+          toMark.push([x, y]);
+        }
+      }
+    }
+    for (const [x, y] of toMark) this.set(x, y, color);
+  }
+
+  glossyEyes(lx: number, rx: number, y: number, eyeCol = '#0f172a'): void {
+    this.rect(lx, y, 2, 3, eyeCol);
+    this.rect(rx, y, 2, 3, eyeCol);
+    this.set(lx, y, '#ffffff');
+    this.set(rx, y, '#ffffff');
+  }
+
+  feet(color: string, dark: string): void {
+    this.rect(5, 17, 3, 2, color);
+    this.rect(12, 17, 3, 2, color);
+    this.rect(5, 18, 3, 1, dark);
+    this.rect(12, 18, 3, 1, dark);
+  }
+
+  /** Shift sprite vertically so its lowest opaque pixel rests strictly on row 19 (0px gap). */
+  snapToFloor(): void {
+    let maxY = -1;
+    for (let y = GRID - 1; y >= 0; y--) {
+      for (let x = 0; x < GRID; x++) {
+        if (this.get(x, y) !== null) {
+          maxY = y;
+          break;
+        }
+      }
+      if (maxY !== -1) break;
+    }
+    if (maxY < 0 || maxY === GRID - 1) return;
+    const shift = GRID - 1 - maxY;
+    for (let y = GRID - 1; y >= 0; y--) {
+      for (let x = 0; x < GRID; x++) {
+        this.cells[y * GRID + x] = y - shift >= 0 ? this.cells[(y - shift) * GRID + x] : null;
+      }
+    }
+  }
+
+  toSvgRects(): string {
+    this.snapToFloor();
+    let out = '';
+    for (let y = 0; y < GRID; y++) {
+      let x = 0;
+      while (x < GRID) {
+        const col = this.cells[y * GRID + x];
+        if (!col) {
+          x++;
+          continue;
+        }
+        let run = 1;
+        while (x + run < GRID && this.cells[y * GRID + x + run] === col) run++;
+        out += `<rect x="${x}" y="${y}" width="${run}" height="1" fill="${col}"/>`;
+        x += run;
+      }
+    }
+    return out;
+  }
+}
 
 export const DOT_CHARS: DotDef[] = [
   {
     id: 'blue',
     name: 'Mavi Dot',
     cost: 5,
-    desc: 'Sevimli mavi pikselli dost!',
-    palette: {
-      o: '#0c4a6e',
-      d: '#0284c7',
-      m: '#38bdf8',
-      l: '#bae6fd',
-      w: '#ffffff',
-      e: '#0f172a',
-      p: '#fb7185',
+    desc: 'Minik pikselli sevimli mavi dost!',
+    draw(p) {
+      p.rect(9, 1, 2, 3, '#0284c7');
+      p.ellipse(10, 1.5, 1.6, 1.2, '#facc15');
+      p.feet('#0284c7', '#0c4a6e');
+      p.shadedEllipse(10, 10.5, 7.2, 6.8, '#38bdf8', '#bae6fd', '#0284c7');
+      p.outline('#0c4a6e');
+      p.glossyEyes(6, 12, 9);
+      p.rect(5, 12, 2, 1, '#fb7185');
+      p.rect(13, 12, 2, 1, '#fb7185');
+      p.rect(9, 12, 2, 1, '#0c4a6e');
     },
-    grid: [
-      '..oooooo..',
-      '.ollmmmmo.',
-      '.olmmmmmo.',
-      'omwmmwmmdo',
-      'omemmemmdo',
-      'ompmmmpmmo',
-      '.odmddmdo.',
-      '.oddddddo.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'gold',
     name: 'Kral Dot',
     cost: 15,
-    desc: 'Altın kral taçlı mutlu Dot!',
-    palette: {
-      o: '#78350f',
-      d: '#d97706',
-      m: '#facc15',
-      l: '#fef9c3',
-      w: '#ffffff',
-      r: '#ef4444',
-      e: '#1c1917',
-      p: '#fb7185',
+    desc: 'Altın taçlı parlak pikselli Dot!',
+    draw(p) {
+      p.feet('#d97706', '#78350f');
+      p.shadedEllipse(10, 11.2, 6.8, 6.2, '#facc15', '#fef9c3', '#d97706');
+      // Crown
+      p.rect(5, 3, 10, 3, '#facc15');
+      p.rect(5, 1, 2, 2, '#facc15');
+      p.rect(9, 1, 2, 2, '#fef08a');
+      p.rect(13, 1, 2, 2, '#facc15');
+      p.rect(9, 4, 2, 1, '#ef4444');
+      p.set(6, 4, '#38bdf8');
+      p.set(13, 4, '#38bdf8');
+      p.outline('#78350f');
+      p.glossyEyes(6, 12, 10);
+      p.rect(5, 13, 2, 1, '#fb7185');
+      p.rect(13, 13, 2, 1, '#fb7185');
+      p.rect(9, 13, 2, 1, '#92400e');
     },
-    grid: [
-      '.m.m..m.m.',
-      '.mmrmmrmm.',
-      '.oolllloo.',
-      'olmmmmmmdo',
-      'omwmmwmmdo',
-      'omemmemmdo',
-      'ompmmmpmmo',
-      '.oddddddo.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'pink',
     name: 'Fiyonklu Dot',
     cost: 25,
-    desc: 'Kurdeleli tatlı pembe Dot!',
-    palette: {
-      o: '#831843',
-      d: '#db2777',
-      m: '#f472b6',
-      l: '#fbcfe8',
-      w: '#ffffff',
-      r: '#e11d48',
-      e: '#1f2937',
+    desc: 'Kadife kurdeleli tatlı pembe Dot!',
+    draw(p) {
+      p.feet('#db2777', '#831843');
+      p.shadedEllipse(10, 11, 7, 6.3, '#f472b6', '#fbcfe8', '#db2777');
+      // Cute ribbon bow on top
+      p.ellipse(7, 4, 2.6, 2.0, '#e11d48');
+      p.ellipse(13, 4, 2.6, 2.0, '#e11d48');
+      p.rect(9, 3, 2, 2, '#fbcfe8');
+      p.outline('#831843');
+      p.glossyEyes(6, 12, 10);
+      p.rect(5, 13, 2, 1, '#fb7185');
+      p.rect(13, 13, 2, 1, '#fb7185');
+      p.rect(9, 13, 2, 1, '#831843');
     },
-    grid: [
-      '..rr..rr..',
-      '..rlrrlr..',
-      '.ollllloo.',
-      'olmmmmmmdo',
-      'omwmmwmmdo',
-      'omemmemmdo',
-      'omrmmmrmmo',
-      '.oddddddo.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'farmer',
     name: 'Çiftçi Dot',
     cost: 30,
-    desc: 'Hasır şapkalı çiftçi Dot!',
-    palette: {
-      h: '#facc15',
-      s: '#ca8a04',
-      r: '#dc2626',
-      o: '#451a03',
-      f: '#fdba74',
-      l: '#fed7aa',
-      e: '#1c1917',
-      p: '#fb7185',
-      b: '#2563eb',
-      k: '#1e3a8a',
-      g: '#16a34a',
-      w: '#fef08a',
+    desc: 'Hasır şapkalı tatlı çiftçi Dot!',
+    draw(p) {
+      // Wheat stalk on right
+      p.rect(17, 7, 1, 10, '#16a34a');
+      p.rect(16, 6, 2, 3, '#facc15');
+      p.set(17, 5, '#fef08a');
+      p.feet('#78350f', '#451a03');
+      // Blue overalls body + skin head
+      p.rect(5, 12, 10, 6, '#2563eb');
+      p.rect(5, 15, 10, 3, '#1d4ed8');
+      p.rect(6, 12, 2, 2, '#1e3a8a');
+      p.rect(12, 12, 2, 2, '#1e3a8a');
+      p.set(7, 13, '#facc15');
+      p.set(12, 13, '#facc15');
+      p.shadedEllipse(10, 9.2, 5.4, 4.4, '#fdba74', '#fed7aa', '#ea580c');
+      // Straw hat
+      p.rect(3, 5, 14, 2, '#eab308');
+      p.rect(5, 2, 10, 3, '#facc15');
+      p.rect(5, 4, 10, 1, '#dc2626');
+      p.rect(6, 2, 4, 1, '#fef08a');
+      p.outline('#451a03');
+      p.glossyEyes(7, 11, 8, '#1c1917');
+      p.set(6, 11, '#fb7185');
+      p.set(13, 11, '#fb7185');
     },
-    grid: [
-      '..hhhhhh..',
-      '.rrrrrrrr.',
-      'hshhhhhhsh',
-      '.olfffflo.',
-      '.ofeffefo.',
-      '.ofpffpfo.',
-      '.obwbbwbo.',
-      '.obbbbbbo.',
-      '..kk..kk..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'mc',
     name: 'Blok Dot',
     cost: 35,
-    desc: 'Gölgeli yeşil blok Dot!',
-    palette: {
-      o: '#052e16',
-      d: '#15803d',
-      m: '#22c55e',
-      l: '#86efac',
-      t: '#4ade80',
-      e: '#0f172a',
+    desc: 'Gölgeli minik pikselli blok dost!',
+    draw(p) {
+      p.rect(4, 15, 4, 3, '#15803d');
+      p.rect(12, 15, 4, 3, '#15803d');
+      // Blocky head
+      p.rect(4, 3, 12, 12, '#22c55e');
+      // Subtle moss pixel texture
+      p.rect(5, 4, 3, 2, '#4ade80');
+      p.rect(10, 5, 3, 2, '#86efac');
+      p.rect(13, 4, 2, 3, '#4ade80');
+      p.rect(5, 11, 3, 2, '#16a34a');
+      p.rect(12, 12, 3, 2, '#15803d');
+      p.rect(8, 13, 4, 2, '#16a34a');
+      // Friendly Creeper-style face
+      p.rect(6, 6, 3, 3, '#052e16');
+      p.rect(11, 6, 3, 3, '#052e16');
+      p.rect(9, 9, 2, 3, '#052e16');
+      p.rect(7, 11, 6, 2, '#052e16');
+      p.rect(7, 13, 2, 1, '#052e16');
+      p.rect(11, 13, 2, 1, '#052e16');
+      p.outline('#052e16');
     },
-    grid: [
-      '.oooooooo.',
-      '.oltmmdto.',
-      '.omeemeeo.',
-      '.omeemeeo.',
-      '.ommmmmmo.',
-      '.omdeedmo.',
-      '.omddddmo.',
-      '.omdeedmo.',
-      '.oooddooo.',
-      '.oo....oo.',
-    ],
   },
   {
     id: 'cat',
     name: 'Kedi Dot',
     cost: 45,
-    desc: 'Kulaklı tatlı turuncu kedi!',
-    palette: {
-      o: '#7c2d12',
-      d: '#c2410c',
-      m: '#fb923c',
-      l: '#fed7aa',
-      w: '#fff7ed',
-      p: '#fb7185',
-      e: '#1c1917',
+    desc: 'Kulaklı, bıyıklı tatlı turuncu kedi!',
+    draw(p) {
+      // Cute curled tail
+      p.rect(16, 13, 2, 4, '#ea580c');
+      p.rect(17, 11, 1, 3, '#fb923c');
+      p.feet('#c2410c', '#7c2d12');
+      p.shadedEllipse(10, 11, 6.8, 6.1, '#fb923c', '#fed7aa', '#ea580c');
+      // Pointy ears
+      p.rect(4, 3, 3, 4, '#fb923c');
+      p.rect(5, 4, 1, 2, '#fda4af');
+      p.rect(13, 3, 3, 4, '#fb923c');
+      p.rect(14, 4, 1, 2, '#fda4af');
+      // Cream muzzle & forehead stripes
+      p.rect(9, 5, 2, 2, '#c2410c');
+      p.ellipse(10, 12.5, 3.2, 2.1, '#fff7ed');
+      p.outline('#7c2d12');
+      p.glossyEyes(6, 12, 9, '#1c1917');
+      p.rect(9, 11, 2, 1, '#fb7185');
+      p.rect(9, 12, 2, 1, '#7c2d12');
+      p.rect(3, 11, 2, 1, '#fff7ed');
+      p.rect(15, 11, 2, 1, '#fff7ed');
     },
-    grid: [
-      '.oo....oo.',
-      '.omo..omo.',
-      '.omooooom.',
-      'olmdmmdmlo',
-      'omeommoeoo',
-      'owwoppowwo',
-      'ommmwwmmmo',
-      '.oddddddo.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'space',
     name: 'Uzay Dot',
     cost: 60,
-    desc: 'Cam vizörlü astronot Dot!',
-    palette: {
-      o: '#1e293b',
-      s: '#94a3b8',
-      w: '#f8fafc',
-      c: '#22d3ee',
-      b: '#0e7490',
-      l: '#cffafe',
-      r: '#f97316',
-      e: '#0f172a',
+    desc: 'Cam vizörlü minik astronot Dot!',
+    draw(p) {
+      p.rect(9, 1, 2, 2, '#f97316');
+      p.rect(9, 3, 2, 1, '#94a3b8');
+      p.feet('#cbd5e1', '#334155');
+      p.shadedEllipse(10, 11, 7.2, 6.5, '#f8fafc', '#ffffff', '#cbd5e1');
+      // Glowing curved cyan glass visor
+      p.ellipse(10, 9.5, 4.9, 3.6, '#06b6d4');
+      p.rect(6, 7, 3, 2, '#cffafe');
+      p.set(7, 6, '#ffffff');
+      p.rect(6, 10, 8, 2, '#0e7490');
+      // Suit control buttons
+      p.rect(7, 14, 2, 1, '#f97316');
+      p.rect(10, 14, 2, 1, '#22c55e');
+      p.outline('#1e293b');
+      p.glossyEyes(7, 11, 8, '#0f172a');
     },
-    grid: [
-      '....rr....',
-      '..oowwoo..',
-      '.owwllccs.',
-      '.owclccbs.',
-      '.owceecbs.',
-      '.owccccbs.',
-      '.owsrrswo.',
-      '.oswwwwso.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'star',
     name: 'Yıldız Dot',
     cost: 70,
-    desc: 'Işıltılı altın yıldız Dot!',
-    palette: {
-      o: '#92400e',
-      d: '#f59e0b',
-      m: '#facc15',
-      l: '#fef9c3',
-      w: '#ffffff',
-      e: '#1c1917',
-      p: '#fb7185',
+    desc: 'Işıltılı altın pikselli yıldız Dot!',
+    draw(p) {
+      // Crisp 5-point chunky star silhouette
+      p.rect(9, 2, 2, 3, '#facc15');
+      p.rect(8, 5, 4, 2, '#facc15');
+      p.rect(2, 7, 16, 2, '#facc15');
+      p.rect(3, 9, 14, 2, '#facc15');
+      p.rect(5, 11, 10, 3, '#facc15');
+      p.rect(4, 14, 4, 3, '#f59e0b');
+      p.rect(12, 14, 4, 3, '#f59e0b');
+      p.rect(3, 17, 3, 2, '#d97706');
+      p.rect(14, 17, 3, 2, '#d97706');
+      // Glossy top-left highlights
+      p.rect(9, 3, 1, 3, '#fef9c3');
+      p.rect(4, 7, 5, 1, '#fef9c3');
+      p.rect(6, 8, 4, 2, '#fef08a');
+      p.outline('#92400e');
+      p.glossyEyes(6, 12, 9, '#1c1917');
+      p.rect(5, 12, 2, 1, '#fb7185');
+      p.rect(13, 12, 2, 1, '#fb7185');
+      p.rect(9, 12, 2, 1, '#92400e');
     },
-    grid: [
-      '....mm....',
-      '...mlmm...',
-      'mmmmmmmmmm',
-      '.olmmmmmo.',
-      '.omwmmwmo.',
-      '.omemmemo.',
-      '..ompmpo..',
-      '.ommmmmmo.',
-      '.omm..mmo.',
-      '.oo....oo.',
-    ],
-  },
-  {
-    id: 'admin',
-    name: 'Admin Dot',
-    cost: 80,
-    desc: 'Kırmızı-altın süper Admin!',
-    palette: {
-      o: '#450a0a',
-      d: '#991b1b',
-      m: '#ef4444',
-      l: '#fca5a5',
-      y: '#facc15',
-      g: '#fef08a',
-      w: '#ffffff',
-      e: '#0f172a',
-    },
-    grid: [
-      '.y.y..y.y.',
-      '.yygyygyy.',
-      '.ooollloo.',
-      'olmmmmmmdo',
-      'omyyyyyymo',
-      'omwgmmgwmo',
-      'omyyyyyymo',
-      'oooddddooo',
-      '..yy..yy..',
-      '..oo..oo..',
-    ],
   },
   {
     id: 'owl',
     name: 'Baykuş Dot',
     cost: 90,
-    desc: 'Kocaman gözlü sevimli baykuş!',
-    palette: {
-      o: '#451a03',
-      d: '#78350f',
-      m: '#b45309',
-      l: '#fde68a',
-      w: '#fffbeb',
-      y: '#f59e0b',
-      e: '#0f172a',
+    desc: 'Kocaman gözlü sevimli baykuş Dot!',
+    draw(p) {
+      p.rect(6, 17, 2, 2, '#f59e0b');
+      p.rect(12, 17, 2, 2, '#f59e0b');
+      // Cozy wings & feathered body
+      p.shadedEllipse(10, 11, 7.1, 6.6, '#b45309', '#d97706', '#78350f');
+      // Little ear tufts
+      p.rect(4, 3, 3, 3, '#92400e');
+      p.rect(13, 3, 3, 3, '#92400e');
+      // Cream tummy feathers
+      p.ellipse(10, 13.8, 3.8, 3.2, '#fde68a');
+      p.set(8, 13, '#d97706');
+      p.set(11, 13, '#d97706');
+      p.set(9, 15, '#d97706');
+      // Big expressive white eye rings
+      p.ellipse(7, 8.8, 2.5, 2.5, '#fffbeb');
+      p.ellipse(13, 8.8, 2.5, 2.5, '#fffbeb');
+      // Golden beak
+      p.rect(9, 10, 2, 2, '#f59e0b');
+      p.outline('#451a03');
+      p.glossyEyes(6, 12, 8, '#0f172a');
     },
-    grid: [
-      '.oo....oo.',
-      '.omoooomo.',
-      'omwwmmwwmo',
-      'omwemmewmo',
-      'omwwyywwmo',
-      'odmllllmdo',
-      'odmlwwlmdo',
-      '.odlllddo.',
-      '..yy..yy..',
-      '..oo..oo..',
-    ],
-  },
-  {
-    id: 'hacker',
-    name: 'Hacker Dot',
-    cost: 100,
-    desc: 'Neon vizörlü havalı Hacker!',
-    palette: {
-      o: '#020617',
-      k: '#0f172a',
-      s: '#1e293b',
-      d: '#15803d',
-      g: '#22c55e',
-      l: '#86efac',
-      w: '#dcfce7',
-    },
-    grid: [
-      '..gggggg..',
-      '.gksssskg.',
-      'gkskkkkskg',
-      'gkkdggdkkg',
-      'gkgwgwgkkg',
-      'gkgllglkkg',
-      'gskkkkkksg',
-      '.gkggggkg.',
-      '..gg..gg..',
-      '..kk..kk..',
-    ],
   },
   {
     id: 'dog',
     name: 'Köpek Dot',
     cost: 120,
-    desc: 'Sarkık kulaklı tatlı köpek!',
-    palette: {
-      o: '#451a03',
-      d: '#92400e',
-      m: '#d97706',
-      l: '#fde68a',
-      w: '#fffbeb',
-      p: '#fb7185',
-      e: '#1c1917',
+    desc: 'Sarkık kulaklı mutlu köpek Dot!',
+    draw(p) {
+      // Cute wagging tail
+      p.rect(16, 12, 2, 3, '#d97706');
+      p.feet('#92400e', '#451a03');
+      // Head & body
+      p.shadedEllipse(10, 11, 6.5, 6.1, '#d97706', '#fde68a', '#b45309');
+      // Floppy puppy ears
+      p.rect(2, 6, 3, 6, '#78350f');
+      p.rect(15, 6, 3, 6, '#78350f');
+      // Cream snout
+      p.ellipse(10, 12.6, 3.4, 2.4, '#fffbeb');
+      // Happy nose & rosy tongue
+      p.rect(9, 11, 2, 1, '#1c1917');
+      p.rect(9, 13, 2, 2, '#fb7185');
+      p.outline('#451a03');
+      p.glossyEyes(6, 12, 8, '#1c1917');
     },
-    grid: [
-      '.oommmmoo.',
-      'oomlmmlmoo',
-      'omlmmmmldo',
-      'omemmmmedo',
-      'omwwllwwdo',
-      'omwweewmdo',
-      '.odwppwdo.',
-      '.oddddddo.',
-      '..oo..oo..',
-      '..oo..oo..',
-    ],
   },
 ];
 
@@ -491,21 +541,21 @@ export function hideActiveDot(): void {
   emitDotChange();
 }
 
+const svgCache = new Map<string, string>();
+
 /**
- * Renders a crisp chunky 10x10 pixel-art SVG for the given Dot character.
- * Scales cleanly to exactly 100x100px (10px per pixel) with 0px bottom gap.
+ * Renders a crisp miniature-pixel 20x20 SVG for the given Dot character.
+ * Scales cleanly to exactly 100x100px (5px per pixel) with 0px bottom gap.
  */
 export function dotPixelSvg(id: DotId, size = 100): string {
+  const key = `${id}:${size}`;
+  const cached = svgCache.get(key);
+  if (cached) return cached;
   const def = DOT_CHARS.find((d) => d.id === id);
   if (!def) return '';
-  let rects = '';
-  for (let y = 0; y < def.grid.length; y++) {
-    const row = def.grid[y];
-    for (let x = 0; x < row.length; x++) {
-      const ch = row[x];
-      if (ch === '.' || !def.palette[ch]) continue;
-      rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${def.palette[ch]}"/>`;
-    }
-  }
-  return `<svg viewBox="0 0 10 10" width="${size}" height="${size}" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${rects}</svg>`;
+  const buf = new PxBuf();
+  def.draw(buf);
+  const svg = `<svg viewBox="0 0 ${GRID} ${GRID}" width="${size}" height="${size}" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${buf.toSvgRects()}</svg>`;
+  svgCache.set(key, svg);
+  return svg;
 }

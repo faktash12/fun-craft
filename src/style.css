@@ -5382,6 +5382,16 @@ body,
   animation: dotSquish 0.28s ease-out;
 }
 
+.dot-companion.walking {
+  animation: dotWaddle 0.36s steps(2, end) infinite;
+}
+
+@keyframes dotWaddle {
+  0% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+  100% { transform: rotate(-2.5deg); }
+}
+
 @keyframes dotSquish {
   0% { transform: scale(1, 1); }
   45% { transform: scale(1.06, 0.92); }
