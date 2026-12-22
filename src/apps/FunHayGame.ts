@@ -1,3 +1,4 @@
+import { farmTextures } from './FunHayTextures';
 import {
   addFarmAnimalAgent,
   createFarmAnimalAgents,
@@ -2302,6 +2303,7 @@ export function mountFunHayGame(
   const canvas = document.createElement('canvas');
   canvas.className = 'fh-canvas';
   const ctx = canvas.getContext('2d')!;
+  const textures = farmTextures(ctx);
 
   // Start Screen Overlay (just like Fun-Craft!)
   const startOverlay = document.createElement('div');
@@ -4391,9 +4393,9 @@ export function mountFunHayGame(
     const skyH = Math.max(h * 0.22, viewTy + 340 * camZoom);
     const seaY = viewTy + 1250 * camZoom;
     const sky = ctx.createLinearGradient(0, 0, 0, Math.min(h, skyH));
-    sky.addColorStop(0, '#38bdf8');
-    sky.addColorStop(0.65, '#bae6fd');
-    sky.addColorStop(1, '#fef9c3');
+    sky.addColorStop(0, '#659fc6');
+    sky.addColorStop(0.65, '#c1e1eb');
+    sky.addColorStop(1, '#fff1c8');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
@@ -4401,9 +4403,9 @@ export function mountFunHayGame(
       const meadowBottom = Math.min(h, Math.max(skyH, seaY + 12));
       if (meadowBottom > skyH - 20) {
         const meadow = ctx.createLinearGradient(0, Math.max(0, skyH - 20), 0, Math.max(h, seaY));
-        meadow.addColorStop(0, '#84cc16');
-        meadow.addColorStop(0.45, '#65a30d');
-        meadow.addColorStop(1, '#4d7c0f');
+        meadow.addColorStop(0, '#a2bc60');
+        meadow.addColorStop(0.45, '#80a44d');
+        meadow.addColorStop(1, '#5b843f');
         ctx.fillStyle = meadow;
         ctx.fillRect(0, Math.max(0, skyH - 20), w, meadowBottom - Math.max(0, skyH - 20));
       }
@@ -4439,7 +4441,11 @@ export function mountFunHayGame(
     ctx.arc(1980, 105, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#a3e635';
+    const hill = ctx.createLinearGradient(0,300,0,365);
+    hill.addColorStop(0,'#95af7f');
+    hill.addColorStop(.4,'#a2bc60');
+    hill.addColorStop(1,'#a2bc6000');
+    ctx.fillStyle = hill;
     ctx.beginPath();
     ctx.moveTo(-800, 355);
     ctx.quadraticCurveTo(100, 270, 950, 340);
@@ -4448,6 +4454,9 @@ export function mountFunHayGame(
     ctx.lineTo(-800, 420);
     ctx.closePath();
     ctx.fill();
+
+    ctx.fillStyle = textures.grass;
+    ctx.fillRect(WORLD_MIN_X, 340, WORLD_W, 910);
 
     const drawCloud = (cx: number, cy: number, sc: number) => {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
@@ -4465,7 +4474,7 @@ export function mountFunHayGame(
     // Wide clickable Fish & Duck Pond
     ctx.save();
     ctx.fillStyle = '#0ea5e9';
-    ctx.strokeStyle = '#d9f99d';
+    ctx.strokeStyle = '#aabc76';
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.ellipse(1595, 290, 215, 76, 0, 0, Math.PI * 2);
@@ -4474,6 +4483,7 @@ export function mountFunHayGame(
 
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
     ctx.lineWidth = 2.5;
+    ctx.drawImage(textures.pond, 1380, 214);
     const rip = Math.sin(tSec * 2.5) * 8;
     ctx.beginPath();
     ctx.ellipse(1565 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
@@ -4547,7 +4557,7 @@ export function mountFunHayGame(
     // Alternating warm cedar deck planks with highlights & nail heads
     for (let i = 0; i < plankCount; i++) {
       const px = pierX + i * plankW;
-      ctx.fillStyle = i % 2 === 0 ? '#d97706' : '#b45309';
+      ctx.fillStyle = i % 2 === 0 ? '#ac774b' : '#b45309';
       ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 2;
       ctx.fillRect(px, deckY, plankW, deckH);
@@ -4650,7 +4660,7 @@ export function mountFunHayGame(
     ctx.fillStyle = '#d97706';
     drawRoundedRect(ctx, -580, 972, 3360, 114, 34);
     ctx.fill();
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#d5a66a';
     drawRoundedRect(ctx, -566, 984, 3332, 90, 28);
     ctx.fill();
     ctx.strokeStyle = 'rgba(120, 53, 15, 0.28)';
@@ -4663,28 +4673,7 @@ export function mountFunHayGame(
     ctx.setLineDash([]);
 
     const drawTree = (tx: number, ty: number, sc = 1) => {
-      ctx.save();
-      ctx.translate(tx, ty);
-      ctx.scale(sc, sc);
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(-9, 0, 18, 42);
-      ctx.fillStyle = '#15803d';
-      ctx.beginPath();
-      ctx.arc(0, -12, 34, 0, Math.PI * 2);
-      ctx.arc(-20, 3, 25, 0, Math.PI * 2);
-      ctx.arc(20, 3, 25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      for (const [ax, ay] of [
-        [-12, -8],
-        [14, 5],
-        [3, -22],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(ax, ay, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+      ctx.drawImage(textures.appleTree, tx-70*sc, ty-60*sc, 140*sc, 120*sc);
     };
     // Left Wing trees
     drawTree(-560, 340, 1.25);
@@ -4815,9 +4804,40 @@ export function mountFunHayGame(
   };
 
   const drawBuildings = (tSec: number, now: number) => {
+    const roofTiles = (x: number, y: number, width: number) => {
+      ctx.save();
+      ctx.clip();
+      for (let row = 0; row < 7; row++) {
+        const top = y - (row+1)*11;
+        ctx.fillStyle = '#321c214d';
+        ctx.fillRect(x,top,width,2);
+        ctx.fillStyle = '#ffefbc36';
+        ctx.fillRect(x,top+2,width,1);
+        for (let left=x+(row%2)*11; left<x+width; left+=22) {
+          ctx.fillRect(left,top,1,11);
+        }
+      }
+      ctx.restore();
+      ctx.fillStyle = '#3d241837';
+      ctx.fillRect(x+17,y+2,width-34,8);
+    };
+    ctx.fillStyle = '#263e2540';
+    for (const cx of [610,910]) {
+      ctx.beginPath();
+      ctx.ellipse(cx,387,128,14,0,0,Math.PI*2);
+      ctx.fill();
+    }
     // 1. Red Barn & Silo
     ctx.save();
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = 'rgba(46,47,25,.28)';
+    ctx.beginPath();
+    ctx.ellipse(276, 393, 166, 17, 0, 0, Math.PI*2);
+    ctx.fill();
+    const metal = ctx.createLinearGradient(368,0,428,0);
+    metal.addColorStop(0, '#667884');
+    metal.addColorStop(.7, '#e4e7de');
+    metal.addColorStop(1, '#a4b3ba');
+    ctx.fillStyle = metal;
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 4;
     drawRoundedRect(ctx, 368, 212, 60, 178, 12);
@@ -4828,14 +4848,24 @@ export function mountFunHayGame(
     ctx.arc(398, 220, 30, Math.PI, 0);
     ctx.fill();
 
-    ctx.fillStyle = '#dc2626';
-    ctx.strokeStyle = '#7f1d1d';
+    const siding = ctx.createLinearGradient(0,260,0,394);
+    siding.addColorStop(0,'#682621');
+    siding.addColorStop(.22,'#b53d30');
+    siding.addColorStop(1,'#97362a');
+    ctx.fillStyle = siding;
+    ctx.strokeStyle = '#692c24';
     ctx.lineWidth = 4;
     drawRoundedRect(ctx, 180, 260, 198, 134, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#991b1b';
+    for (let x=190; x<375; x+=14) {
+      ctx.fillStyle = '#48161070';
+      ctx.fillRect(x,268,2,123);
+      ctx.fillStyle = '#ffbc8350';
+      ctx.fillRect(x+2,268,1,123);
+    }
+    ctx.fillStyle = '#792922';
     ctx.beginPath();
     ctx.moveTo(166, 268);
     ctx.lineTo(279, 194);
@@ -4843,6 +4873,7 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    roofTiles(166, 268, 226);
 
     ctx.fillStyle = '#78350f';
     ctx.strokeStyle = '#fffbeb';
@@ -4883,7 +4914,7 @@ export function mountFunHayGame(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#0284c7';
+    ctx.fillStyle = '#416175';
     ctx.beginPath();
     ctx.moveTo(498, 266);
     ctx.lineTo(620, 196);
@@ -4891,13 +4922,24 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    roofTiles(498, 266, 244);
 
     ctx.fillStyle = '#92400e';
     drawRoundedRect(ctx, 598, 314, 44, 72, 6);
     ctx.fill();
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(536, 294, 38, 38);
-    ctx.fillRect(666, 294, 38, 38);
+    for (const wx of [536,666]) {
+      const glass = ctx.createLinearGradient(wx,294,wx+25,332);
+      glass.addColorStop(0,'#55778b');
+      glass.addColorStop(1,'#c4e1dc');
+      ctx.fillStyle = glass;
+      ctx.fillRect(wx,294,38,38);
+      ctx.strokeRect(wx,294,38,38);
+      ctx.fillStyle = '#fff6d9';
+      ctx.fillRect(wx+17,294,4,38);
+      ctx.fillRect(wx,311,38,4);
+      ctx.fillStyle = '#865433';
+      ctx.fillRect(wx-6,332,50,6);
+    }
     ctx.fillStyle = 'rgba(255, 251, 235, 0.96)';
     drawRoundedRect(ctx, 522, 378, 196, 26, 12);
     ctx.fill();
@@ -4935,6 +4977,7 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    roofTiles(810, 278, 226);
 
     ctx.fillStyle = bakeryBaking || bakeryReadyCount > 0 ? '#f97316' : '#451a03';
     ctx.beginPath();
@@ -5050,14 +5093,11 @@ export function mountFunHayGame(
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(69, 26, 3, 0.45)';
-      ctx.lineWidth = 2;
-      for (let fy = 22; fy <= r.h - 18; fy += 18) {
-        ctx.beginPath();
-        ctx.moveTo(r.x + 12, r.y + fy);
-        ctx.lineTo(r.x + r.w - 12, r.y + fy);
-        ctx.stroke();
-      }
+      ctx.save();
+      ctx.clip();
+      ctx.globalAlpha = isGrowing ? .63 : .94;
+      ctx.drawImage(textures.earth, r.x+2, r.y+2, r.w-4, r.h-4);
+      ctx.restore();
 
       if (!plot.crop) {
         continue;
@@ -5103,14 +5143,16 @@ export function mountFunHayGame(
       const isWorking = slot.unlocked && slot.readyAt > 0 && now < slot.readyAt;
 
       ctx.save();
-      ctx.fillStyle = !slot.unlocked ? 'rgba(120, 113, 108, 0.5)' : isReady ? '#bef264' : '#a3e635';
+      ctx.fillStyle = !slot.unlocked ? 'rgba(120, 113, 108, 0.5)' : isReady ? '#c3d978' : '#98b956';
       ctx.strokeStyle = isReady ? '#fde047' : '#92400e';
       ctx.lineWidth = isReady ? 5 : 4;
       drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 18);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#65a30d';
+      ctx.fillStyle = textures.grass;
+      ctx.fill();
+      ctx.fillStyle = '#578437';
       for (let gx = r.x + 32; gx < r.x + r.w - 28; gx += 62) {
         ctx.beginPath();
         ctx.arc(gx, r.y + 42, 3.5, 0, Math.PI * 2);
