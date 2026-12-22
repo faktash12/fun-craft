@@ -753,7 +753,14 @@ export class AppHub {
         frame.src = './fun-hay-v41.html';
         frame.allow = 'autoplay; fullscreen';
         this.miniBody.appendChild(frame);
-        this.miniCleanup = () => frame.remove();
+        this.miniCleanup = () => {
+          try {
+            const game = frame.contentWindow as (Window & { flushFunHaySave?: () => void }) | null;
+            game?.flushFunHaySave?.();
+          } finally {
+            frame.remove();
+          }
+        };
         break;
       }
       case 'funhay':
