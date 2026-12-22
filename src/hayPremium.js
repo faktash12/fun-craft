@@ -94,6 +94,23 @@ function install(api) {
   function box(x,y,w,d,h,col,side,top) {
     cached('box',[x,y,w,d,h,col].join(),p=>{
       block(p,x+w/2,0,y+d/2,w,h*heightScale,d,col);
+      if(col==='#e84e38') {
+        const H=h*heightScale;
+        // Windshield on the forward face, with a central frame and wipers.
+        block(p,x+w+.022,H*.43,y+d*.5,.045,H*.43,d*.8,'#fff1d2');
+        block(p,x+w+.048,H*.47,y+d*.5,.023,H*.33,d*.69,'#83cce2');
+        block(p,x+w+.064,H*.46,y+d*.5,.014,H*.35,.025,'#fbe4ba');
+        // Side window, painted door, handle and mirror.
+        block(p,x+w*.48,H*.46,y+d+.023,w*.7,H*.4,.045,'#ffe9c4');
+        block(p,x+w*.48,H*.5,y+d+.052,w*.56,H*.29,.023,'#a3e0eb');
+        block(p,x+w*.48,H*.52,y+d+.068,.025,H*.29,.012,'#f5ead2');
+        block(p,x+w*.32,H*.25,y+d+.04,w*.16,.025,.04,'#ffe2b8');
+        block(p,x+w*.94,H*.38,y+d+.12,.06,.025,.16,'#5b6663');
+        block(p,x+w*.98,H*.4,y+d+.19,.08,.1,.04,'#d4eced');
+        // Pale bumper and a pair of headlights.
+        block(p,x+w+.05,.08,y+d*.5,.1,.07,d*.93,'#f9dfb7');
+        for(const dz of [.17,.83])block(p,x+w+.064,H*.19,y+d*dz,.03,.07,.12,'#fff5c3');
+      }
       // Catch light along the top edges of piers, crates and fence posts.
       if(h>12)block(p,x+w/2,h*heightScale-.025,y+d/2,w+.025,.035,d+.025,top||'#ffe7b5');
     });
