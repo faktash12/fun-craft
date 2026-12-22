@@ -5362,11 +5362,16 @@ body,
   background: transparent;
   line-height: 0;
   display: block;
-  cursor: pointer;
+  cursor: grab;
   filter: none;
   animation: none;
-  touch-action: manipulation;
+  touch-action: none;
   transform-origin: bottom center;
+}
+
+.dot-companion.dragging {
+  cursor: grabbing;
+  z-index: 120;
 }
 
 .dot-companion svg {

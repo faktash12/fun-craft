@@ -142,6 +142,7 @@ export class AppHub {
   private miniCleanup: (() => void) | null = null;
   private dotX = 0;
   private dotWalking = false;
+  private dotDragging = false;
   private dotWalkTimer: number | null = null;
   private dotStopTimer: number | null = null;
 
@@ -161,7 +162,7 @@ export class AppHub {
   private startDotWalkLoop(): void {
     if (this.dotWalkTimer !== null) return;
     this.dotWalkTimer = window.setInterval(() => {
-      if (this.dotCompanion.classList.contains('hidden') || this.dotWalking) return;
+      if (this.dotCompanion.classList.contains('hidden') || this.dotWalking || this.dotDragging) return;
       // Exactly 50% chance to walk along the bottom edge (still 0px grounded!)
       if (Math.random() >= 0.5) return;
       const w = this.dotCompanion.offsetWidth || 100;
@@ -202,13 +203,90 @@ export class AppHub {
       hideActiveDot();
       this.playSimpleChime(392, 0.1);
     });
-    this.dotCompanion.addEventListener('click', (e) => {
-      (e.currentTarget as HTMLButtonElement).blur();
-      this.playSimpleChime(783.99, 0.1);
-      this.dotCompanion.classList.remove('hop');
-      void this.dotCompanion.offsetWidth;
-      this.dotCompanion.classList.add('hop');
+    let dragPointerId: number | null = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let dragMoved = false;
+    let lastDragX = 0;
+
+    this.dotCompanion.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.dotCompanion.blur();
+      // Cancel any ongoing auto-walk immediately when grabbed
+      if (this.dotStopTimer !== null) {
+        window.clearTimeout(this.dotStopTimer);
+        this.dotStopTimer = null;
+      }
+      this.dotWalking = false;
+      this.dotDragging = true;
+      dragPointerId = e.pointerId;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      lastDragX = e.clientX;
+      const rect = this.dotCompanion.getBoundingClientRect();
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = window.innerHeight - rect.bottom - (window.innerHeight - e.clientY);
+      this.dotX = rect.left;
+      this.dotCompanion.style.transition = 'none';
+      this.dotCompanion.style.left = `${rect.left}px`;
+      this.dotCompanion.style.bottom = `${Math.max(0, window.innerHeight - rect.bottom)}px`;
+      this.dotCompanion.classList.remove('walking', 'hop');
+      this.dotCompanion.classList.add('dragging');
+      try {
+        this.dotCompanion.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore capture errors
+      }
     });
+
+    this.dotCompanion.addEventListener('pointermove', (e) => {
+      if (!this.dotDragging || e.pointerId !== dragPointerId) return;
+      if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 6) {
+        dragMoved = true;
+      }
+      const w = this.dotCompanion.offsetWidth || 100;
+      const h = this.dotCompanion.offsetHeight || 100;
+      const nextX = Math.max(0, Math.min(window.innerWidth - w, e.clientX - dragOffsetX));
+      const nextBottom = Math.max(0, Math.min(window.innerHeight - h, window.innerHeight - e.clientY + dragOffsetY));
+      if (Math.abs(e.clientX - lastDragX) > 2) {
+        const svg = this.dotCompanion.querySelector('svg');
+        if (svg) svg.style.transform = e.clientX < lastDragX ? 'scaleX(-1)' : 'scaleX(1)';
+        lastDragX = e.clientX;
+      }
+      this.dotX = nextX;
+      this.dotCompanion.style.left = `${nextX}px`;
+      this.dotCompanion.style.bottom = `${nextBottom}px`;
+    });
+
+    const releaseDot = (e: PointerEvent) => {
+      if (!this.dotDragging || e.pointerId !== dragPointerId) return;
+      this.dotDragging = false;
+      dragPointerId = null;
+      this.dotCompanion.classList.remove('dragging');
+      try {
+        this.dotCompanion.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore release errors
+      }
+      // Drop smoothly back onto the bottom floor (0px gap)
+      this.dotCompanion.style.transition = 'bottom 220ms cubic-bezier(0.25, 0.85, 0.4, 1)';
+      this.dotCompanion.style.bottom = '0px';
+      if (!dragMoved) {
+        this.playSimpleChime(783.99, 0.1);
+        this.dotCompanion.classList.remove('hop');
+        void this.dotCompanion.offsetWidth;
+        this.dotCompanion.classList.add('hop');
+      } else {
+        this.playSimpleChime(523.25, 0.08);
+      }
+    };
+    this.dotCompanion.addEventListener('pointerup', releaseDot);
+    this.dotCompanion.addEventListener('pointercancel', releaseDot);
     this.btnHomeScreen.addEventListener('click', (e) => {
       (e.currentTarget as HTMLButtonElement).blur();
       this.playSimpleChime(523.25, 0.14);
@@ -263,8 +341,10 @@ export class AppHub {
       this.dotCompanion.classList.remove('walking');
       this.dotCompanion.innerHTML = '';
       this.dotWalking = false;
+      this.dotDragging = false;
       this.dotX = 0;
       this.dotCompanion.style.left = '0px';
+      this.dotCompanion.style.bottom = '0px';
       return;
     }
     this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100);
