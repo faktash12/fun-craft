@@ -5387,8 +5387,36 @@ body,
   animation: dotSquish 0.28s ease-out;
 }
 
+.dot-companion.plastic-squish {
+  animation: dotPlasticSquish 0.46s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
 .dot-companion.walking {
   animation: dotWaddle 0.36s steps(2, end) infinite;
+}
+
+.dot-companion.lying {
+  transform: translateY(16px) rotate(-90deg);
+  transform-origin: center center;
+  transition: transform 280ms ease;
+}
+
+.dot-companion.climbing-left {
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
+.dot-companion.climbing-right {
+  transform: rotate(-90deg);
+  transform-origin: center center;
+}
+
+@keyframes dotPlasticSquish {
+  0% { transform: scale(1, 1); }
+  22% { transform: scale(1.28, 0.72); }
+  48% { transform: scale(0.92, 1.09); }
+  72% { transform: scale(1.06, 0.94); }
+  100% { transform: scale(1, 1); }
 }
 
 @keyframes dotWaddle {

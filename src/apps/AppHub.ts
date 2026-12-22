@@ -5,6 +5,8 @@ import { mountFunBlockGame } from './FunBlockGame';
 import { appTileSvg, iconStar } from './customIcons';
 import {
   DOT_CHARS,
+  type DotFrame,
+  type DotMood,
   awardDotStars,
   buyOrSelectDot,
   dotPixelSvg,
@@ -153,7 +155,11 @@ export class AppHub {
   private dotWalkTimer: number | null = null;
   private dotStopTimer: number | null = null;
   private dotStepTimer: number | null = null;
-  private dotStepFrame: 0 | 1 | 2 = 0;
+  private dotActionTimer: number | null = null;
+  private dotSleepUntil = 0;
+  private dotReacting = false;
+  private dotStepFrame: DotFrame = 0;
+  private dotMood: DotMood = 'normal';
   private dotFacing: 1 | -1 = 1;
 
   constructor(options: AppHubOptions) {
@@ -169,13 +175,20 @@ export class AppHub {
     });
   }
 
-  private setDotFrame(frame: 0 | 1 | 2): void {
+  private setDotFrame(frame: DotFrame, mood: DotMood = this.dotMood): void {
     const ds = loadDotSave();
     if (!ds.selectedId) return;
     this.dotStepFrame = frame;
-    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100, frame);
+    this.dotMood = mood;
+    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100, frame, mood);
     const svg = this.dotCompanion.querySelector('svg');
     if (svg) svg.style.transform = this.dotFacing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+  }
+
+  private triggerPlasticSquish(): void {
+    this.dotCompanion.classList.remove('hop', 'plastic-squish');
+    void this.dotCompanion.offsetWidth;
+    this.dotCompanion.classList.add('plastic-squish');
   }
 
   private stopDotWalk(): void {
@@ -187,43 +200,220 @@ export class AppHub {
       window.clearInterval(this.dotStepTimer);
       this.dotStepTimer = null;
     }
-    if (this.dotWalking) {
-      this.dotWalking = false;
-      this.dotCompanion.classList.remove('walking');
-      this.setDotFrame(0);
+    if (this.dotActionTimer !== null) {
+      window.clearTimeout(this.dotActionTimer);
+      this.dotActionTimer = null;
+    }
+    this.dotWalking = false;
+    this.dotReacting = false;
+    this.dotCompanion.classList.remove('walking', 'lying', 'climbing-left', 'climbing-right');
+    const keepSleep = Date.now() < this.dotSleepUntil;
+    this.setDotFrame(0, keepSleep ? 'sleep' : 'normal');
+  }
+
+  private runDotReaction(
+    kind: 'lie' | 'jump' | 'climb' | 'blink' | 'sleep' | 'wagRightFoot' | 'happy',
+  ): void {
+    if (this.dotCompanion.classList.contains('hidden') || this.dotDragging) return;
+    this.stopDotWalk();
+    this.dotReacting = true;
+
+    if (kind === 'blink') {
+      // Quick cute double blink!
+      this.setDotFrame(0, 'blink');
+      this.dotActionTimer = window.setTimeout(() => {
+        this.setDotFrame(0, 'normal');
+        this.dotActionTimer = window.setTimeout(() => {
+          this.setDotFrame(0, 'blink');
+          this.dotActionTimer = window.setTimeout(() => {
+            this.dotReacting = false;
+            this.setDotFrame(0, 'normal');
+          }, 160);
+        }, 120);
+      }, 170);
+      return;
+    }
+
+    if (kind === 'sleep') {
+      // Close eyes peacefully for 1 full minute (60,000 ms)!
+      this.dotSleepUntil = Date.now() + 60_000;
+      this.dotReacting = false;
+      this.setDotFrame(0, 'sleep');
+      this.dotActionTimer = window.setTimeout(() => {
+        if (Date.now() >= this.dotSleepUntil && !this.dotDragging) {
+          this.dotSleepUntil = 0;
+          this.setDotFrame(0, 'normal');
+        }
+      }, 60_050);
+      return;
+    }
+
+    if (kind === 'happy') {
+      this.setDotFrame(0, 'happy');
+      this.playSimpleChime(783.99, 0.1);
+      this.dotCompanion.style.transition = 'bottom 180ms cubic-bezier(0.2, 0.9, 0.4, 1)';
+      this.dotCompanion.style.bottom = '36px';
+      this.dotActionTimer = window.setTimeout(() => {
+        this.dotCompanion.style.transition = 'bottom 170ms cubic-bezier(0.55, 0.05, 0.85, 0.3)';
+        this.dotCompanion.style.bottom = '0px';
+        this.dotActionTimer = window.setTimeout(() => {
+          this.triggerPlasticSquish();
+          this.dotActionTimer = window.setTimeout(() => {
+            this.dotReacting = false;
+            this.setDotFrame(0, 'normal');
+          }, 1600);
+        }, 175);
+      }, 200);
+      return;
+    }
+
+    if (kind === 'jump') {
+      this.setDotFrame(0, 'happy');
+      this.playSimpleChime(659.25, 0.12);
+      this.dotCompanion.style.transition = 'bottom 230ms cubic-bezier(0.18, 0.9, 0.38, 1)';
+      this.dotCompanion.style.bottom = '90px';
+      this.dotActionTimer = window.setTimeout(() => {
+        this.dotCompanion.style.transition = 'bottom 210ms cubic-bezier(0.55, 0.05, 0.85, 0.3)';
+        this.dotCompanion.style.bottom = '0px';
+        this.dotActionTimer = window.setTimeout(() => {
+          this.triggerPlasticSquish();
+          this.dotReacting = false;
+          this.setDotFrame(0, 'normal');
+        }, 215);
+      }, 240);
+      return;
+    }
+
+    if (kind === 'lie') {
+      // Lie down sideways right on the bottom edge (0px gap!)
+      this.setDotFrame(0, 'sleep');
+      this.dotCompanion.classList.add('lying');
+      this.dotActionTimer = window.setTimeout(() => {
+        this.dotCompanion.classList.remove('lying');
+        this.dotReacting = false;
+        this.setDotFrame(0, 'normal');
+      }, 4200);
+      return;
+    }
+
+    if (kind === 'wagRightFoot') {
+      let count = 0;
+      this.setDotFrame(3, 'happy');
+      this.dotStepTimer = window.setInterval(() => {
+        count += 1;
+        if (count >= 8 || !this.dotReacting) {
+          this.stopDotWalk();
+          return;
+        }
+        this.setDotFrame(count % 2 === 0 ? 3 : 0, 'happy');
+      }, 220);
+      return;
+    }
+
+    if (kind === 'climb') {
+      // Move to nearest side wall, climb UP, peek, then drop smoothly with plastic-ball squish!
+      const w = this.dotCompanion.offsetWidth || 100;
+      const maxX = Math.max(0, window.innerWidth - w);
+      const goRight = this.dotX > maxX / 2;
+      const wallX = goRight ? maxX : 0;
+      const toWallMs = Math.max(300, Math.min(2000, Math.round(Math.abs(wallX - this.dotX) * 5)));
+      this.dotFacing = goRight ? 1 : -1;
+      this.dotCompanion.style.transition = `left ${toWallMs}ms linear`;
+      this.dotCompanion.style.left = `${wallX}px`;
+      this.dotX = wallX;
+      this.setDotFrame(1, 'normal');
+      this.dotStepTimer = window.setInterval(() => {
+        this.setDotFrame(this.dotStepFrame === 1 ? 2 : 1, 'normal');
+      }, 170);
+      this.dotActionTimer = window.setTimeout(() => {
+        // Climb up the wall!
+        this.dotCompanion.classList.add(goRight ? 'climbing-right' : 'climbing-left');
+        const climbH = Math.max(120, Math.min(240, Math.round(window.innerHeight * 0.28)));
+        this.dotCompanion.style.transition = 'bottom 1600ms linear';
+        this.dotCompanion.style.bottom = `${climbH}px`;
+        this.dotActionTimer = window.setTimeout(() => {
+          // Pause briefly at top, then drop straight back down with plastic-ball squish!
+          if (this.dotStepTimer !== null) {
+            window.clearInterval(this.dotStepTimer);
+            this.dotStepTimer = null;
+          }
+          this.setDotFrame(0, 'happy');
+          this.dotActionTimer = window.setTimeout(() => {
+            this.dotCompanion.classList.remove('climbing-left', 'climbing-right');
+            this.dotCompanion.style.transition = 'bottom 300ms cubic-bezier(0.55, 0.05, 0.85, 0.3)';
+            this.dotCompanion.style.bottom = '0px';
+            this.dotActionTimer = window.setTimeout(() => {
+              this.triggerPlasticSquish();
+              this.dotReacting = false;
+              this.setDotFrame(0, 'normal');
+            }, 310);
+          }, 950);
+        }, 1650);
+      }, toWallMs + 40);
     }
   }
 
   private startDotWalkLoop(): void {
     if (this.dotWalkTimer !== null) return;
     this.dotWalkTimer = window.setInterval(() => {
-      if (this.dotCompanion.classList.contains('hidden') || this.dotWalking || this.dotDragging) return;
+      if (this.dotCompanion.classList.contains('hidden') || this.dotWalking || this.dotDragging || this.dotReacting) {
+        return;
+      }
+      // If currently sleeping for 1 minute, stay calmly asleep until time expires!
+      if (Date.now() < this.dotSleepUntil) {
+        if (this.dotMood !== 'sleep') this.setDotFrame(0, 'sleep');
+        return;
+      }
+      if (this.dotSleepUntil > 0) {
+        this.dotSleepUntil = 0;
+        this.setDotFrame(0, 'normal');
+      }
+
+      const roll = Math.random();
       // Exactly 5% chance to walk along the bottom edge (still 0px grounded!)
-      if (Math.random() >= 0.05) return;
-      const w = this.dotCompanion.offsetWidth || 100;
-      const maxX = Math.max(0, window.innerWidth - w);
-      if (maxX <= 12) return;
-      const targetX = Math.round(Math.random() * maxX);
-      const dist = Math.abs(targetX - this.dotX);
-      if (dist < 24) return;
-      const durMs = Math.max(900, Math.min(4800, Math.round(dist * 7)));
-      this.dotFacing = targetX < this.dotX ? -1 : 1;
-      this.dotWalking = true;
-      this.dotCompanion.style.transition = `left ${durMs}ms linear`;
-      this.dotCompanion.style.left = `${targetX}px`;
-      this.dotCompanion.classList.add('walking');
-      this.dotX = targetX;
-      // Alternate left/right pixel feet while walking!
-      this.setDotFrame(1);
-      if (this.dotStepTimer !== null) window.clearInterval(this.dotStepTimer);
-      this.dotStepTimer = window.setInterval(() => {
-        if (!this.dotWalking) return;
-        this.setDotFrame(this.dotStepFrame === 1 ? 2 : 1);
-      }, 170);
-      if (this.dotStopTimer !== null) window.clearTimeout(this.dotStopTimer);
-      this.dotStopTimer = window.setTimeout(() => {
-        this.stopDotWalk();
-      }, durMs + 60);
+      if (roll < 0.05) {
+        const w = this.dotCompanion.offsetWidth || 100;
+        const maxX = Math.max(0, window.innerWidth - w);
+        if (maxX <= 12) return;
+        const targetX = Math.round(Math.random() * maxX);
+        const dist = Math.abs(targetX - this.dotX);
+        if (dist < 24) return;
+        const durMs = Math.max(900, Math.min(4800, Math.round(dist * 7)));
+        this.dotFacing = targetX < this.dotX ? -1 : 1;
+        this.dotWalking = true;
+        this.dotCompanion.style.transition = `left ${durMs}ms linear`;
+        this.dotCompanion.style.left = `${targetX}px`;
+        this.dotCompanion.classList.add('walking');
+        this.dotX = targetX;
+        // Alternate left/right pixel feet while walking!
+        this.setDotFrame(1, 'normal');
+        if (this.dotStepTimer !== null) window.clearInterval(this.dotStepTimer);
+        this.dotStepTimer = window.setInterval(() => {
+          if (!this.dotWalking) return;
+          this.setDotFrame(this.dotStepFrame === 1 ? 2 : 1, 'normal');
+        }, 170);
+        if (this.dotStopTimer !== null) window.clearTimeout(this.dotStopTimer);
+        this.dotStopTimer = window.setTimeout(() => {
+          this.stopDotWalk();
+        }, durMs + 60);
+        return;
+      }
+
+      // Otherwise ~14% chance for a fun cute reaction!
+      if (roll < 0.19) {
+        const pool: Array<'lie' | 'jump' | 'climb' | 'blink' | 'sleep' | 'wagRightFoot' | 'happy'> = [
+          'lie',
+          'jump',
+          'climb',
+          'blink',
+          'blink',
+          'sleep',
+          'wagRightFoot',
+          'happy',
+        ];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        this.runDotReaction(pick);
+      }
     }, 3000);
   }
 
@@ -308,16 +498,22 @@ export class AppHub {
       } catch {
         // ignore release errors
       }
-      // Drop smoothly back onto the bottom floor (0px gap)
-      this.dotCompanion.style.transition = 'bottom 220ms cubic-bezier(0.25, 0.85, 0.4, 1)';
+      const dropHeight = parseFloat(this.dotCompanion.style.bottom) || 0;
+      // Drop smoothly back onto the bottom floor (0px gap) with soft plastic-ball landing squish!
+      const dropMs = Math.max(150, Math.min(340, Math.round(140 + dropHeight * 0.45)));
+      this.dotCompanion.style.transition = `bottom ${dropMs}ms cubic-bezier(0.55, 0.05, 0.85, 0.3)`;
       this.dotCompanion.style.bottom = '0px';
       if (!dragMoved) {
-        this.playSimpleChime(783.99, 0.1);
-        this.dotCompanion.classList.remove('hop');
-        void this.dotCompanion.offsetWidth;
-        this.dotCompanion.classList.add('hop');
+        // Tapping wakes up a sleeping Dot with a happy bounce!
+        this.dotSleepUntil = 0;
+        this.runDotReaction('happy');
       } else {
         this.playSimpleChime(523.25, 0.08);
+        if (dropHeight > 10) {
+          window.setTimeout(() => this.triggerPlasticSquish(), dropMs);
+        } else {
+          this.triggerPlasticSquish();
+        }
       }
     };
     this.dotCompanion.addEventListener('pointerup', releaseDot);

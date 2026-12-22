@@ -35,12 +35,17 @@ interface DotSaveState {
 const DOT_SAVE_KEY = 'funday_dot_save_v1';
 const GRID = 20;
 
+export type DotMood = 'normal' | 'blink' | 'sleep' | 'happy';
+export type DotFrame = 0 | 1 | 2 | 3;
+
 /** Lightweight 20x20 integer pixel buffer for crisp, symmetric, shaded dot sprites. */
 class PxBuf {
   private cells: (string | null)[];
+  private mood: DotMood;
 
-  constructor() {
+  constructor(mood: DotMood = 'normal') {
     this.cells = new Array<string | null>(GRID * GRID).fill(null);
+    this.mood = mood;
   }
 
   set(x: number, y: number, color: string | null): void {
@@ -121,6 +126,22 @@ class PxBuf {
   }
 
   glossyEyes(lx: number, rx: number, y: number, eyeCol = '#0f172a'): void {
+    if (this.mood === 'blink' || this.mood === 'sleep') {
+      // Soft closed horizontal eye lines
+      this.rect(lx, y + 2, 2, 1, eyeCol);
+      this.rect(rx, y + 2, 2, 1, eyeCol);
+      return;
+    }
+    if (this.mood === 'happy') {
+      // Joyful upturned ^ ^ pixel eyes
+      this.set(lx, y + 1, eyeCol);
+      this.set(lx + 1, y, eyeCol);
+      this.set(lx + 2, y + 1, eyeCol);
+      this.set(rx - 1, y + 1, eyeCol);
+      this.set(rx, y, eyeCol);
+      this.set(rx + 1, y + 1, eyeCol);
+      return;
+    }
     this.rect(lx, y, 2, 3, eyeCol);
     this.rect(rx, y, 2, 3, eyeCol);
     this.set(lx, y, '#ffffff');
@@ -155,10 +176,28 @@ class PxBuf {
     }
   }
 
-  /** Animate left or right foot up/out by 1px for crisp pixel-art walking while planted foot stays on row 19. */
-  applyWalkFrame(frame: 0 | 1 | 2): void {
+  /**
+   * Animate walking feet (1 = left step, 2 = right step) or right-foot kick/wag (3).
+   * The planted foot stays strictly on row 19 (0px gap from bottom edge).
+   */
+  applyWalkFrame(frame: DotFrame): void {
     this.snapToFloor();
     if (frame === 0) return;
+    if (frame === 3) {
+      // Kick/wag RIGHT foot noticeably out & up while left foot holds firm!
+      const footRows: [number, number, string][] = [];
+      for (let y = GRID - 2; y < GRID; y++) {
+        for (let x = 10; x < GRID; x++) {
+          const col = this.cells[y * GRID + x];
+          if (col) footRows.push([x, y, col]);
+          this.cells[y * GRID + x] = null;
+        }
+      }
+      for (const [x, y, col] of footRows) {
+        this.set(x + 2, y - 1, col);
+      }
+      return;
+    }
     const isLeft = frame === 1;
     const startX = isLeft ? 0 : 10;
     const endX = isLeft ? 10 : GRID;
@@ -176,7 +215,7 @@ class PxBuf {
     }
   }
 
-  toSvgRects(walkFrame: 0 | 1 | 2 = 0): string {
+  toSvgRects(walkFrame: DotFrame = 0): string {
     this.applyWalkFrame(walkFrame);
     let out = '';
     for (let y = 0; y < GRID; y++) {
@@ -568,13 +607,18 @@ const svgCache = new Map<string, string>();
  * Renders a crisp miniature-pixel 20x20 SVG for the given Dot character.
  * Scales cleanly to exactly 100x100px (5px per pixel) with 0px bottom gap.
  */
-export function dotPixelSvg(id: DotId, size = 100, walkFrame: 0 | 1 | 2 = 0): string {
-  const key = `${id}:${size}:${walkFrame}`;
+export function dotPixelSvg(
+  id: DotId,
+  size = 100,
+  walkFrame: DotFrame = 0,
+  mood: DotMood = 'normal',
+): string {
+  const key = `${id}:${size}:${walkFrame}:${mood}`;
   const cached = svgCache.get(key);
   if (cached) return cached;
   const def = DOT_CHARS.find((d) => d.id === id);
   if (!def) return '';
-  const buf = new PxBuf();
+  const buf = new PxBuf(mood);
   def.draw(buf);
   const svg = `<svg viewBox="0 0 ${GRID} ${GRID}" width="${size}" height="${size}" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${buf.toSvgRects(walkFrame)}</svg>`;
   svgCache.set(key, svg);
