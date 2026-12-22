@@ -155,8 +155,29 @@ class PxBuf {
     }
   }
 
-  toSvgRects(): string {
+  /** Animate left or right foot up/out by 1px for crisp pixel-art walking while planted foot stays on row 19. */
+  applyWalkFrame(frame: 0 | 1 | 2): void {
     this.snapToFloor();
+    if (frame === 0) return;
+    const isLeft = frame === 1;
+    const startX = isLeft ? 0 : 10;
+    const endX = isLeft ? 10 : GRID;
+    const dx = isLeft ? -1 : 1;
+    const footRows: [number, number, string][] = [];
+    for (let y = GRID - 2; y < GRID; y++) {
+      for (let x = startX; x < endX; x++) {
+        const col = this.cells[y * GRID + x];
+        if (col) footRows.push([x, y, col]);
+        this.cells[y * GRID + x] = null;
+      }
+    }
+    for (const [x, y, col] of footRows) {
+      this.set(x + dx, y - 1, col);
+    }
+  }
+
+  toSvgRects(walkFrame: 0 | 1 | 2 = 0): string {
+    this.applyWalkFrame(walkFrame);
     let out = '';
     for (let y = 0; y < GRID; y++) {
       let x = 0;
@@ -547,15 +568,15 @@ const svgCache = new Map<string, string>();
  * Renders a crisp miniature-pixel 20x20 SVG for the given Dot character.
  * Scales cleanly to exactly 100x100px (5px per pixel) with 0px bottom gap.
  */
-export function dotPixelSvg(id: DotId, size = 100): string {
-  const key = `${id}:${size}`;
+export function dotPixelSvg(id: DotId, size = 100, walkFrame: 0 | 1 | 2 = 0): string {
+  const key = `${id}:${size}:${walkFrame}`;
   const cached = svgCache.get(key);
   if (cached) return cached;
   const def = DOT_CHARS.find((d) => d.id === id);
   if (!def) return '';
   const buf = new PxBuf();
   def.draw(buf);
-  const svg = `<svg viewBox="0 0 ${GRID} ${GRID}" width="${size}" height="${size}" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${buf.toSvgRects()}</svg>`;
+  const svg = `<svg viewBox="0 0 ${GRID} ${GRID}" width="${size}" height="${size}" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${buf.toSvgRects(walkFrame)}</svg>`;
   svgCache.set(key, svg);
   return svg;
 }

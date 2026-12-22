@@ -145,6 +145,9 @@ export class AppHub {
   private dotDragging = false;
   private dotWalkTimer: number | null = null;
   private dotStopTimer: number | null = null;
+  private dotStepTimer: number | null = null;
+  private dotStepFrame: 0 | 1 | 2 = 0;
+  private dotFacing: 1 | -1 = 1;
 
   constructor(options: AppHubOptions) {
     this.onPauseGame = options.onPauseGame;
@@ -159,12 +162,37 @@ export class AppHub {
     });
   }
 
+  private setDotFrame(frame: 0 | 1 | 2): void {
+    const ds = loadDotSave();
+    if (!ds.selectedId) return;
+    this.dotStepFrame = frame;
+    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100, frame);
+    const svg = this.dotCompanion.querySelector('svg');
+    if (svg) svg.style.transform = this.dotFacing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+  }
+
+  private stopDotWalk(): void {
+    if (this.dotStopTimer !== null) {
+      window.clearTimeout(this.dotStopTimer);
+      this.dotStopTimer = null;
+    }
+    if (this.dotStepTimer !== null) {
+      window.clearInterval(this.dotStepTimer);
+      this.dotStepTimer = null;
+    }
+    if (this.dotWalking) {
+      this.dotWalking = false;
+      this.dotCompanion.classList.remove('walking');
+      this.setDotFrame(0);
+    }
+  }
+
   private startDotWalkLoop(): void {
     if (this.dotWalkTimer !== null) return;
     this.dotWalkTimer = window.setInterval(() => {
       if (this.dotCompanion.classList.contains('hidden') || this.dotWalking || this.dotDragging) return;
-      // Exactly 50% chance to walk along the bottom edge (still 0px grounded!)
-      if (Math.random() >= 0.5) return;
+      // Exactly 5% chance to walk along the bottom edge (still 0px grounded!)
+      if (Math.random() >= 0.05) return;
       const w = this.dotCompanion.offsetWidth || 100;
       const maxX = Math.max(0, window.innerWidth - w);
       if (maxX <= 12) return;
@@ -172,21 +200,24 @@ export class AppHub {
       const dist = Math.abs(targetX - this.dotX);
       if (dist < 24) return;
       const durMs = Math.max(900, Math.min(4800, Math.round(dist * 7)));
-      const facing = targetX < this.dotX ? -1 : 1;
-      const svg = this.dotCompanion.querySelector('svg');
-      if (svg) svg.style.transform = facing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+      this.dotFacing = targetX < this.dotX ? -1 : 1;
       this.dotWalking = true;
       this.dotCompanion.style.transition = `left ${durMs}ms linear`;
       this.dotCompanion.style.left = `${targetX}px`;
       this.dotCompanion.classList.add('walking');
       this.dotX = targetX;
+      // Alternate left/right pixel feet while walking!
+      this.setDotFrame(1);
+      if (this.dotStepTimer !== null) window.clearInterval(this.dotStepTimer);
+      this.dotStepTimer = window.setInterval(() => {
+        if (!this.dotWalking) return;
+        this.setDotFrame(this.dotStepFrame === 1 ? 2 : 1);
+      }, 170);
       if (this.dotStopTimer !== null) window.clearTimeout(this.dotStopTimer);
       this.dotStopTimer = window.setTimeout(() => {
-        this.dotWalking = false;
-        this.dotCompanion.classList.remove('walking');
-        this.dotStopTimer = null;
+        this.stopDotWalk();
       }, durMs + 60);
-    }, 4200);
+    }, 3000);
   }
 
   private bindGlobalEvents(): void {
@@ -217,11 +248,7 @@ export class AppHub {
       e.stopPropagation();
       this.dotCompanion.blur();
       // Cancel any ongoing auto-walk immediately when grabbed
-      if (this.dotStopTimer !== null) {
-        window.clearTimeout(this.dotStopTimer);
-        this.dotStopTimer = null;
-      }
-      this.dotWalking = false;
+      this.stopDotWalk();
       this.dotDragging = true;
       dragPointerId = e.pointerId;
       dragMoved = false;
@@ -254,8 +281,9 @@ export class AppHub {
       const nextX = Math.max(0, Math.min(window.innerWidth - w, e.clientX - dragOffsetX));
       const nextBottom = Math.max(0, Math.min(window.innerHeight - h, window.innerHeight - e.clientY + dragOffsetY));
       if (Math.abs(e.clientX - lastDragX) > 2) {
+        this.dotFacing = e.clientX < lastDragX ? -1 : 1;
         const svg = this.dotCompanion.querySelector('svg');
-        if (svg) svg.style.transform = e.clientX < lastDragX ? 'scaleX(-1)' : 'scaleX(1)';
+        if (svg) svg.style.transform = this.dotFacing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
         lastDragX = e.clientX;
       }
       this.dotX = nextX;
@@ -337,17 +365,19 @@ export class AppHub {
   private renderDotCompanion(): void {
     const ds = loadDotSave();
     if (!ds.selectedId) {
+      this.stopDotWalk();
       this.dotCompanion.classList.add('hidden');
       this.dotCompanion.classList.remove('walking');
       this.dotCompanion.innerHTML = '';
-      this.dotWalking = false;
       this.dotDragging = false;
       this.dotX = 0;
       this.dotCompanion.style.left = '0px';
       this.dotCompanion.style.bottom = '0px';
       return;
     }
-    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100);
+    this.dotCompanion.innerHTML = dotPixelSvg(ds.selectedId, 100, this.dotWalking ? this.dotStepFrame : 0);
+    const svg = this.dotCompanion.querySelector('svg');
+    if (svg) svg.style.transform = this.dotFacing < 0 ? 'scaleX(-1)' : 'scaleX(1)';
     this.dotCompanion.style.left = `${Math.min(this.dotX, Math.max(0, window.innerWidth - (this.dotCompanion.offsetWidth || 100)))}px`;
     this.dotCompanion.classList.remove('hidden');
   }
