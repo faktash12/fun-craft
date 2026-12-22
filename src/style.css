@@ -5450,3 +5450,27 @@ body,
     font-size: 11.5px;
   }
 }
+
+/* Standalone Fun-Hay keeps its own layout inside the game frame. */
+#mini-app-stage.funhay-v41-stage {
+  padding: 8px 0 0;
+  background: #c8e7a0;
+}
+.funhay-v41-stage .mini-app-header {
+  min-height: 40px;
+  margin: 0 12px 6px;
+}
+.funhay-v41-stage #mini-app-header-title {
+  color: #355a27;
+  font-size: 18px;
+  text-shadow: none;
+}
+.funhay-v41-stage #mini-app-body {
+  overflow: hidden;
+}
+.funhay-v41-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #c8e7a0;
+}
