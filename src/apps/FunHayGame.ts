@@ -4393,8 +4393,8 @@ export function mountFunHayGame(
     const skyH = Math.max(h * 0.22, viewTy + 340 * camZoom);
     const seaY = viewTy + 1250 * camZoom;
     const sky = ctx.createLinearGradient(0, 0, 0, Math.min(h, skyH));
-    sky.addColorStop(0, '#659fc6');
-    sky.addColorStop(0.65, '#c1e1eb');
+    sky.addColorStop(0, '#82c6ec');
+    sky.addColorStop(0.65, '#d0eef8');
     sky.addColorStop(1, '#fff1c8');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
@@ -4403,9 +4403,9 @@ export function mountFunHayGame(
       const meadowBottom = Math.min(h, Math.max(skyH, seaY + 12));
       if (meadowBottom > skyH - 20) {
         const meadow = ctx.createLinearGradient(0, Math.max(0, skyH - 20), 0, Math.max(h, seaY));
-        meadow.addColorStop(0, '#a2bc60');
-        meadow.addColorStop(0.45, '#80a44d');
-        meadow.addColorStop(1, '#5b843f');
+        meadow.addColorStop(0, '#b8d974');
+        meadow.addColorStop(0.45, '#a2ce62');
+        meadow.addColorStop(1, '#81b54e');
         ctx.fillStyle = meadow;
         ctx.fillRect(0, Math.max(0, skyH - 20), w, meadowBottom - Math.max(0, skyH - 20));
       }
@@ -4442,9 +4442,9 @@ export function mountFunHayGame(
     ctx.fill();
 
     const hill = ctx.createLinearGradient(0,300,0,365);
-    hill.addColorStop(0,'#95af7f');
-    hill.addColorStop(.4,'#a2bc60');
-    hill.addColorStop(1,'#a2bc6000');
+    hill.addColorStop(0,'#a6c87e');
+    hill.addColorStop(.4,'#b8d974');
+    hill.addColorStop(1,'#b8d97400');
     ctx.fillStyle = hill;
     ctx.beginPath();
     ctx.moveTo(-800, 355);
@@ -4809,7 +4809,7 @@ export function mountFunHayGame(
       ctx.clip();
       for (let row = 0; row < 7; row++) {
         const top = y - (row+1)*11;
-        ctx.fillStyle = '#321c214d';
+        ctx.fillStyle = '#53251d39';
         ctx.fillRect(x,top,width,2);
         ctx.fillStyle = '#ffefbc36';
         ctx.fillRect(x,top+2,width,1);
@@ -4821,7 +4821,7 @@ export function mountFunHayGame(
       ctx.fillStyle = '#3d241837';
       ctx.fillRect(x+17,y+2,width-34,8);
     };
-    ctx.fillStyle = '#263e2540';
+    ctx.fillStyle = '#43662b32';
     for (const cx of [610,910]) {
       ctx.beginPath();
       ctx.ellipse(cx,387,128,14,0,0,Math.PI*2);
@@ -4849,9 +4849,9 @@ export function mountFunHayGame(
     ctx.fill();
 
     const siding = ctx.createLinearGradient(0,260,0,394);
-    siding.addColorStop(0,'#682621');
-    siding.addColorStop(.22,'#b53d30');
-    siding.addColorStop(1,'#97362a');
+    siding.addColorStop(0,'#a43e2e');
+    siding.addColorStop(.22,'#e35c43');
+    siding.addColorStop(1,'#c84933');
     ctx.fillStyle = siding;
     ctx.strokeStyle = '#692c24';
     ctx.lineWidth = 4;
@@ -4865,7 +4865,7 @@ export function mountFunHayGame(
       ctx.fillStyle = '#ffbc8350';
       ctx.fillRect(x+2,268,1,123);
     }
-    ctx.fillStyle = '#792922';
+    ctx.fillStyle = '#b84332';
     ctx.beginPath();
     ctx.moveTo(166, 268);
     ctx.lineTo(279, 194);
@@ -4914,7 +4914,7 @@ export function mountFunHayGame(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#416175';
+    ctx.fillStyle = '#5388a5';
     ctx.beginPath();
     ctx.moveTo(498, 266);
     ctx.lineTo(620, 196);
@@ -5073,10 +5073,10 @@ export function mountFunHayGame(
 
   const drawPlots = (tSec: number, now: number) => {
     ctx.save();
-    ctx.fillStyle = 'rgba(120, 53, 15, 0.24)';
+    ctx.fillStyle = 'rgba(164, 53, 15, 0.16)';
     drawRoundedRect(ctx, 134, 440, 834, 434, 24);
     ctx.fill();
-    ctx.strokeStyle = '#92400e';
+    ctx.strokeStyle = '#ad6534';
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -5086,8 +5086,8 @@ export function mountFunHayGame(
       const isReady = plot.crop !== null && now >= plot.readyAt;
       const isGrowing = plot.crop !== null && now < plot.readyAt;
 
-      ctx.fillStyle = isReady ? '#854d0e' : isGrowing ? '#713f12' : '#92400e';
-      ctx.strokeStyle = isReady ? '#fde047' : '#451a03';
+      ctx.fillStyle = isReady ? '#c98a43' : isGrowing ? '#a45e34' : '#ad6534';
+      ctx.strokeStyle = isReady ? '#fde047' : '#814421';
       ctx.lineWidth = isReady ? 3.5 : 2.5;
       drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 12);
       ctx.fill();
@@ -5143,8 +5143,8 @@ export function mountFunHayGame(
       const isWorking = slot.unlocked && slot.readyAt > 0 && now < slot.readyAt;
 
       ctx.save();
-      ctx.fillStyle = !slot.unlocked ? 'rgba(120, 113, 108, 0.5)' : isReady ? '#c3d978' : '#98b956';
-      ctx.strokeStyle = isReady ? '#fde047' : '#92400e';
+      ctx.fillStyle = !slot.unlocked ? 'rgba(164, 158, 128, 0.38)' : isReady ? '#d0ec86' : '#b1d768';
+      ctx.strokeStyle = isReady ? '#fde047' : '#ad6534';
       ctx.lineWidth = isReady ? 5 : 4;
       drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 18);
       ctx.fill();
