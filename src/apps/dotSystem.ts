@@ -1,5 +1,5 @@
 /**
- * Shared Dot companion system (25 finely shaded 20x20 miniature-pixel characters).
+ * Shared Dot companion system (32 finely shaded 20x20 miniature-pixel characters).
  * Rendered at an exact 5x integer scale (100x100px on desktop) with every
  * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
  * On a 5% chance roll, the active Dot casually walks along the bottom floor.
@@ -15,6 +15,7 @@ export type DotId =
   | 'mouse'
   | 'goldfish'
   | 'cat'
+  | 'chocolate'
   | 'corn'
   | 'fire'
   | 'phone'
@@ -24,13 +25,19 @@ export type DotId =
   | 'star'
   | 'camel'
   | 'bear'
+  | 'goldIngot'
   | 'owl'
+  | 'trFlag'
+  | 'euFlag'
   | 'pyramid'
+  | 'usFlag'
   | 'aizonai'
   | 'dog'
   | 'eiffel'
   | 'pagoda'
-  | 'everest';
+  | 'everest'
+  | 'anitkabir'
+  | 'canakkale';
 
 export interface DotDef {
   id: DotId;
@@ -491,6 +498,33 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'chocolate',
+    name: 'Çikolata Dot',
+    cost: 48,
+    desc: 'Kareli sütlü, kırmızı paketli tatlı çikolata Dot!',
+    draw(p) {
+      p.feet('#5c2d16', '#2e1509');
+      // Rich milk-chocolate bar
+      p.rect(4, 3, 12, 14, '#6f3618');
+      // Raised square chocolate blocks on top
+      p.rect(5, 4, 4, 3, '#8c4720');
+      p.rect(5, 4, 4, 1, '#a85b2c');
+      p.rect(11, 4, 4, 3, '#8c4720');
+      p.rect(11, 4, 4, 1, '#a85b2c');
+      // Smooth mid bar for cute face
+      p.rect(5, 8, 10, 4, '#8c4720');
+      // Shiny red foil wrapper on bottom with silver rim
+      p.rect(4, 13, 12, 4, '#dc2626');
+      p.rect(4, 13, 12, 1, '#e5e7eb');
+      p.rect(4, 16, 12, 1, '#b91c1c');
+      p.outline('#2e1509');
+      p.glossyEyes(6, 12, 8, '#0f172a');
+      p.set(5, 11, '#fb7185');
+      p.set(14, 11, '#fb7185');
+      p.rect(9, 11, 2, 1, '#fde68a');
+    },
+  },
+  {
     id: 'corn',
     name: 'Mısır Dot',
     cost: 50,
@@ -753,6 +787,33 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'goldIngot',
+    name: 'Altın Dot',
+    cost: 85,
+    desc: 'Işıltılı parlak külçe altın Dot!',
+    draw(p) {
+      p.feet('#b45309', '#451a03');
+      // Sparkling beveled gold bullion bar
+      p.rect(5, 5, 10, 1, '#fef9c3');
+      p.rect(4, 6, 12, 2, '#fde047');
+      p.rect(3, 8, 14, 6, '#facc15');
+      p.rect(3, 14, 14, 3, '#eab308');
+      p.rect(3, 16, 14, 1, '#ca8a04');
+      // Diagonal metallic white/yellow shine
+      p.rect(5, 8, 2, 5, '#fef08a');
+      p.set(6, 7, '#ffffff');
+      p.set(13, 6, '#fef9c3');
+      p.outline('#78350f');
+      // Floating shine glint pixels
+      p.set(2, 4, '#fef08a');
+      p.set(17, 5, '#fef9c3');
+      p.glossyEyes(6, 12, 9, '#1c1917');
+      p.set(5, 12, '#fb7185');
+      p.set(14, 12, '#fb7185');
+      p.rect(9, 12, 2, 1, '#78350f');
+    },
+  },
+  {
     id: 'owl',
     name: 'Baykuş Dot',
     cost: 90,
@@ -777,6 +838,60 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(9, 10, 2, 2, '#f59e0b');
       p.outline('#451a03');
       p.glossyEyes(6, 12, 8, '#0f172a');
+    },
+  },
+  {
+    id: 'trFlag',
+    name: 'Türk Bayrağı Dot',
+    cost: 95,
+    desc: 'Al yıldızlı, beyaz hilalli şanlı Türk bayrağı Dot!',
+    draw(p) {
+      // Wooden flagpole + gold finial + stand base
+      p.rect(2, 2, 2, 16, '#92400e');
+      p.rect(2, 2, 1, 16, '#d97706');
+      p.rect(2, 1, 2, 1, '#facc15');
+      p.rect(1, 17, 4, 2, '#78350f');
+      // Crimson red flag body
+      p.rect(4, 3, 15, 11, '#dc2626');
+      p.rect(4, 12, 15, 2, '#b91c1c');
+      // Crisp white crescent (hilal)
+      p.ellipse(9.2, 8.2, 2.9, 2.9, '#ffffff');
+      p.ellipse(10.1, 8.2, 2.2, 2.3, '#dc2626');
+      // Crisp white star (yıldız)
+      p.set(14, 7, '#ffffff');
+      p.rect(13, 8, 3, 1, '#ffffff');
+      p.set(14, 9, '#ffffff');
+      p.set(15, 9, '#ffffff');
+      p.outline('#450a0a');
+    },
+  },
+  {
+    id: 'euFlag',
+    name: 'Avrupa Bayrağı Dot',
+    cost: 98,
+    desc: 'Mavi zeminli altın yıldızlı Avrupa bayrağı Dot!',
+    draw(p) {
+      // Wooden flagpole + gold finial + stand base
+      p.rect(2, 2, 2, 16, '#92400e');
+      p.rect(2, 2, 1, 16, '#d97706');
+      p.rect(2, 1, 2, 1, '#facc15');
+      p.rect(1, 17, 4, 2, '#78350f');
+      // Royal blue flag body
+      p.rect(4, 3, 15, 11, '#1d4ed8');
+      p.rect(4, 12, 15, 2, '#1e3a8a');
+      // Circular ring of golden stars
+      const stars: [number, number][] = [
+        [11, 5],
+        [13, 6],
+        [14, 8],
+        [13, 10],
+        [11, 11],
+        [9, 10],
+        [8, 8],
+        [9, 6],
+      ];
+      for (const [sx, sy] of stars) p.set(sx, sy, '#facc15');
+      p.outline('#172554');
     },
   },
   {
@@ -806,6 +921,38 @@ export const DOT_CHARS: DotDef[] = [
       p.glossyEyes(6, 12, 10, '#1c1917');
       p.set(5, 13, '#fb7185');
       p.set(14, 13, '#fb7185');
+    },
+  },
+  {
+    id: 'usFlag',
+    name: 'Amerikan Bayrağı Dot',
+    cost: 105,
+    desc: 'Kırmızı-beyaz çizgili, yıldızlı Amerikan bayrağı Dot!',
+    draw(p) {
+      // Wooden flagpole + gold finial + stand base
+      p.rect(2, 2, 2, 16, '#92400e');
+      p.rect(2, 2, 1, 16, '#d97706');
+      p.rect(2, 1, 2, 1, '#facc15');
+      p.rect(1, 17, 4, 2, '#78350f');
+      // Red & white horizontal stripes
+      for (let y = 3; y <= 13; y++) {
+        p.rect(4, y, 15, 1, y % 2 === 1 ? '#dc2626' : '#f8fafc');
+      }
+      // Dark blue canton + white star dots
+      p.rect(4, 3, 7, 6, '#1e3a8a');
+      for (const [sx, sy] of [
+        [5, 4],
+        [7, 4],
+        [9, 4],
+        [6, 6],
+        [8, 6],
+        [5, 7],
+        [7, 7],
+        [9, 7],
+      ]) {
+        p.set(sx, sy, '#ffffff');
+      }
+      p.outline('#1e293b');
     },
   },
   {
@@ -951,6 +1098,56 @@ export const DOT_CHARS: DotDef[] = [
       p.glossyEyes(6, 12, 12, '#0f172a');
       p.set(5, 15, '#fb7185');
       p.set(14, 15, '#fb7185');
+    },
+  },
+  {
+    id: 'anitkabir',
+    name: 'Anıtkabir Dot',
+    cost: 150,
+    desc: 'Sütunlu mermer anıt mezarı ile Anıtkabir Dot!',
+    draw(p) {
+      // Grand stepped travertine stone base
+      p.rect(1, 17, 18, 2, '#d6d3d1');
+      p.rect(2, 15, 16, 2, '#e7e5e4');
+      // Recessed Hall of Honor interior
+      p.rect(3, 8, 14, 7, '#78716c');
+      // Iconic row of tall slender travertine columns
+      for (const cx of [3, 5, 7, 9, 11, 13, 15]) {
+        p.rect(cx, 8, 1, 7, '#fef3c7');
+      }
+      // Monumental wide flat roof frieze
+      p.rect(2, 5, 16, 3, '#fef3c7');
+      p.rect(2, 5, 16, 1, '#ffffff');
+      p.rect(2, 7, 16, 1, '#d6d3d1');
+      // Subtle relief accents on frieze
+      for (const rx of [4, 8, 12, 15]) p.set(rx, 6, '#d6d3d1');
+      // Warm honor glow at doorway center
+      p.set(10, 14, '#facc15');
+      p.outline('#44403c');
+    },
+  },
+  {
+    id: 'canakkale',
+    name: 'Çanakkale Dot',
+    cost: 155,
+    desc: 'Dört ayak üstünde yükselen Çanakkale Şehitleri Abidesi Dot!',
+    draw(p) {
+      // Grand stepped memorial terrace
+      p.rect(2, 17, 16, 2, '#d6d3d1');
+      p.rect(3, 16, 14, 1, '#f5f5f4');
+      // Monumental open-arch legs
+      p.rect(4, 6, 3, 10, '#f5f5f4');
+      p.rect(6, 6, 1, 10, '#d6d3d1');
+      p.rect(13, 6, 3, 10, '#f5f5f4');
+      p.rect(13, 6, 1, 10, '#d6d3d1');
+      // Honor plaque/flame accent beneath arch
+      p.rect(9, 14, 2, 2, '#dc2626');
+      p.set(9, 13, '#facc15');
+      // Wide overhanging flat canopy roof
+      p.rect(2, 3, 16, 3, '#fef3c7');
+      p.rect(2, 3, 16, 1, '#ffffff');
+      p.rect(3, 6, 14, 1, '#a8a29e');
+      p.outline('#44403c');
     },
   },
 ];
