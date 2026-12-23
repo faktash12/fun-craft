@@ -1,5 +1,5 @@
 /**
- * Shared Dot companion system (12 finely shaded 20x20 miniature-pixel characters).
+ * Shared Dot companion system (13 finely shaded 20x20 miniature-pixel characters).
  * Rendered at an exact 5x integer scale (100x100px on desktop) with every
  * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
  * On a 5% chance roll, the active Dot casually walks along the bottom floor.
@@ -16,6 +16,7 @@ export type DotId =
   | 'fire'
   | 'space'
   | 'star'
+  | 'bear'
   | 'owl'
   | 'dog';
 
@@ -491,6 +492,34 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(5, 12, 2, 1, '#fb7185');
       p.rect(13, 12, 2, 1, '#fb7185');
       p.rect(9, 12, 2, 1, '#92400e');
+    },
+  },
+  {
+    id: 'bear',
+    name: 'Ayı Dot',
+    cost: 80,
+    desc: 'Yuvarlak kulaklı, pofuduk kahverengi ayı Dot!',
+    draw(p) {
+      p.feet('#78350f', '#451a03');
+      // Chubby shaded teddy bear body
+      p.shadedEllipse(10, 11.4, 7.0, 6.2, '#92400e', '#c26d27', '#78350f');
+      // Cozy round teddy ears with soft tan insides
+      p.ellipse(5.2, 4.8, 2.5, 2.4, '#92400e');
+      p.ellipse(14.8, 4.8, 2.5, 2.4, '#92400e');
+      p.ellipse(5.2, 5.0, 1.3, 1.2, '#fde68a');
+      p.ellipse(14.8, 5.0, 1.3, 1.2, '#fde68a');
+      // Warm honey-tan belly patch
+      p.ellipse(10, 15.0, 3.6, 2.2, '#fde68a');
+      // Cream muzzle
+      p.ellipse(10, 11.6, 3.1, 2.1, '#fef3c7');
+      // Dark chocolate outline
+      p.outline('#451a03');
+      // Glossy eyes, rosy cheeks, button nose & tiny smile
+      p.glossyEyes(6, 12, 8, '#0f172a');
+      p.set(5, 11, '#fb7185');
+      p.set(14, 11, '#fb7185');
+      p.rect(9, 10, 2, 1, '#1c1917');
+      p.rect(9, 12, 2, 1, '#451a03');
     },
   },
   {
