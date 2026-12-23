@@ -1,0 +1,1237 @@
+/**
+ * Fun-Music — A cheerful My Singing Monsters-inspired island music game!
+ * - 3 musical islands (Bitki Adası, Buz Adası, Lav Adası) with distinct BPM & harmonies
+ * - 8 unique hand-crafted SVG singing monsters (zero Unicode emojis!)
+ * - Real-time synchronized 16-step Web Audio music loop
+ * - Passive coin generation, bakery treats, monster feeding & leveling up
+ * - Fast kid-friendly breeding & egg hatching structure (+2 Dot stars per hatch!)
+ * - Persistent localStorage save (`funmusic_save_v1`)
+ */
+
+import { awardDotStars } from './dotSystem';
+import { iconStar } from './customIcons';
+
+type IslandId = 'plant' | 'cold' | 'fire';
+type ElementId = 'plant' | 'earth' | 'water' | 'air' | 'rare';
+
+interface MonsterDef {
+  id: string;
+  name: string;
+  role: string;
+  element: ElementId;
+  cost: number;
+  baseCoinRate: number; // coins per 3 seconds at lvl 1
+  color: string;
+  accent: string;
+  steps: number[]; // indices 0..15 where this monster sings/plays
+  notes: number[]; // frequencies in Hz matching active steps
+}
+
+interface PlacedMonster {
+  uid: string;
+  defId: string;
+  island: IslandId;
+  level: number;
+  xp: number;
+  muted: boolean;
+  xPct: number; // 12..88
+  yPct: number; // 24..74
+  pendingCoins: number;
+}
+
+interface IncubatingEgg {
+  uid: string;
+  defId: string;
+  island: IslandId;
+  readyAt: number;
+}
+
+interface FunMusicSave {
+  coins: number;
+  treats: number;
+  unlockedIslands: IslandId[];
+  currentIsland: IslandId;
+  monsters: PlacedMonster[];
+  egg: IncubatingEgg | null;
+  hatchedCount: number;
+}
+
+interface IslandDef {
+  id: IslandId;
+  name: string;
+  cost: number;
+  bpm: number;
+  keyShift: number; // multiplier on frequencies
+  skyTop: string;
+  skyBottom: string;
+  grassTop: string;
+  grassSide: string;
+  accent: string;
+}
+
+const SAVE_KEY = 'funmusic_save_v1';
+const MAX_MONSTERS_PER_ISLAND = 8;
+const HATCH_DURATION_MS = 6000;
+
+const ISLANDS: IslandDef[] = [
+  {
+    id: 'plant',
+    name: 'Bitki Adası',
+    cost: 0,
+    bpm: 112,
+    keyShift: 1.0,
+    skyTop: '#38bdf8',
+    skyBottom: '#bae6fd',
+    grassTop: '#4ade80',
+    grassSide: '#15803d',
+    accent: '#22c55e',
+  },
+  {
+    id: 'cold',
+    name: 'Buz Adası',
+    cost: 120,
+    bpm: 102,
+    keyShift: 0.89,
+    skyTop: '#1d4ed8',
+    skyBottom: '#bfdbfe',
+    grassTop: '#e0f2fe',
+    grassSide: '#0284c7',
+    accent: '#38bdf8',
+  },
+  {
+    id: 'fire',
+    name: 'Lav Adası',
+    cost: 280,
+    bpm: 124,
+    keyShift: 1.12,
+    skyTop: '#9a3412',
+    skyBottom: '#fdba74',
+    grassTop: '#f59e0b',
+    grassSide: '#b45309',
+    accent: '#ef4444',
+  },
+];
+
+const MONSTERS: MonsterDef[] = [
+  {
+    id: 'davulcu',
+    name: 'Davulcu',
+    role: 'Davul Ritim',
+    element: 'earth',
+    cost: 20,
+    baseCoinRate: 3,
+    color: '#d97706',
+    accent: '#fef08a',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [95, 130, 95, 95, 150, 120],
+  },
+  {
+    id: 'titi',
+    name: 'Tıtı',
+    role: 'La-La Vokal',
+    element: 'plant',
+    cost: 20,
+    baseCoinRate: 3,
+    color: '#34d399',
+    accent: '#a7f3d0',
+    steps: [0, 2, 4, 6, 8, 10, 12, 14],
+    notes: [261.63, 329.63, 392.0, 329.63, 349.23, 392.0, 523.25, 392.0],
+  },
+  {
+    id: 'singir',
+    name: 'Şıngır',
+    role: 'Çıngırak Zil',
+    element: 'water',
+    cost: 30,
+    baseCoinRate: 4,
+    color: '#38bdf8',
+    accent: '#e0f2fe',
+    steps: [2, 6, 10, 14],
+    notes: [1046.5, 1318.5, 1174.66, 1567.98],
+  },
+  {
+    id: 'borulu',
+    name: 'Borulu',
+    role: 'Neşeli Boru',
+    element: 'air',
+    cost: 45,
+    baseCoinRate: 5,
+    color: '#facc15',
+    accent: '#fef9c3',
+    steps: [0, 5, 8, 12],
+    notes: [196.0, 261.63, 220.0, 196.0],
+  },
+  {
+    id: 'piyanos',
+    name: 'Piyanoş',
+    role: 'Ksilofon',
+    element: 'plant',
+    cost: 65,
+    baseCoinRate: 7,
+    color: '#a16207',
+    accent: '#fde68a',
+    steps: [1, 3, 5, 7, 9, 11, 13, 15],
+    notes: [523.25, 659.25, 587.33, 783.99, 659.25, 523.25, 440.0, 523.25],
+  },
+  {
+    id: 'citcit',
+    name: 'Çıtçıt',
+    role: 'Alkış & Trampet',
+    element: 'water',
+    cost: 80,
+    baseCoinRate: 8,
+    color: '#a78bfa',
+    accent: '#ede9fe',
+    steps: [4, 12, 15],
+    notes: [320, 320, 420],
+  },
+  {
+    id: 'firtina',
+    name: 'Fırtına',
+    role: 'Yumuşak Koro',
+    element: 'air',
+    cost: 100,
+    baseCoinRate: 10,
+    color: '#f472b6',
+    accent: '#fce7f3',
+    steps: [0, 8],
+    notes: [261.63, 293.66],
+  },
+  {
+    id: 'kralkorosu',
+    name: 'Kral Korosu',
+    role: 'Altın Melodi',
+    element: 'rare',
+    cost: 150,
+    baseCoinRate: 15,
+    color: '#fbbf24',
+    accent: '#fffbeb',
+    steps: [0, 4, 6, 8, 10, 12, 14],
+    notes: [523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 523.25],
+  },
+];
+
+const BREED_RECIPES: Record<string, string> = {
+  'davulcu+titi': 'piyanos',
+  'borulu+singir': 'citcit',
+  'singir+titi': 'firtina',
+  'borulu+davulcu': 'firtina',
+  'citcit+piyanos': 'kralkorosu',
+  'firtina+piyanos': 'kralkorosu',
+  'citcit+firtina': 'kralkorosu',
+  'davulcu+singir': 'citcit',
+  'borulu+titi': 'piyanos',
+};
+
+const SLOT_POSITIONS: Array<[number, number]> = [
+  [26, 48],
+  [50, 38],
+  [74, 48],
+  [36, 63],
+  [64, 63],
+  [18, 60],
+  [82, 60],
+  [50, 56],
+];
+
+const ELEMENT_LABELS: Record<ElementId, string> = {
+  plant: 'Bitki',
+  earth: 'Toprak',
+  water: 'Su',
+  air: 'Hava',
+  rare: 'Ender',
+};
+
+const ELEMENT_COLORS: Record<ElementId, string> = {
+  plant: '#16a34a',
+  earth: '#b45309',
+  water: '#0284c7',
+  air: '#ca8a04',
+  rare: '#9333ea',
+};
+
+function defById(id: string): MonsterDef {
+  return MONSTERS.find((m) => m.id === id) || MONSTERS[0];
+}
+
+function islandById(id: IslandId): IslandDef {
+  return ISLANDS.find((i) => i.id === id) || ISLANDS[0];
+}
+
+function makeUid(): string {
+  return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function breedResult(a: string, b: string): string {
+  const pair = [a, b].sort().join('+');
+  if (BREED_RECIPES[pair]) return BREED_RECIPES[pair];
+  // Fun surprise fallback so kids always get a cool monster!
+  if (a === 'kralkorosu' || b === 'kralkorosu') return 'kralkorosu';
+  return MONSTERS[Math.min(MONSTERS.length - 1, Math.floor(Math.random() * 6) + 2)].id;
+}
+
+/** Hand-crafted crisp vector SVG artwork for each singing monster (zero emojis). */
+function monsterSvg(defId: string, size = 72): string {
+  switch (defId) {
+    case 'davulcu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
+        <rect x="24" y="57" width="10" height="14" rx="5" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+        <rect x="46" y="57" width="10" height="14" rx="5" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+        <rect x="16" y="25" width="48" height="36" rx="14" fill="#d97706" stroke="#451a03" stroke-width="3"/>
+        <ellipse cx="40" cy="27" rx="23" ry="8" fill="#fef08a" stroke="#78350f" stroke-width="2.5"/>
+        <line x1="20" y1="30" x2="29" y2="59" stroke="#fef3c7" stroke-width="2.4"/>
+        <line x1="60" y1="30" x2="51" y2="59" stroke="#fef3c7" stroke-width="2.4"/>
+        <circle cx="31" cy="41" r="4.5" fill="#0f172a"/><circle cx="29.6" cy="39.5" r="1.6" fill="#fff"/>
+        <circle cx="49" cy="41" r="4.5" fill="#0f172a"/><circle cx="47.6" cy="39.5" r="1.6" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="7" ry="4.5" fill="#7f1d1d" stroke="#451a03" stroke-width="2"/>
+      </svg>`;
+    case 'titi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="20" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <ellipse cx="22" cy="23" rx="7" ry="12" transform="rotate(-26 22 23)" fill="#4ade80" stroke="#064e3b" stroke-width="2.6"/>
+        <ellipse cx="58" cy="23" rx="7" ry="12" transform="rotate(26 58 23)" fill="#4ade80" stroke="#064e3b" stroke-width="2.6"/>
+        <ellipse cx="40" cy="46" rx="23" ry="21" fill="#34d399" stroke="#064e3b" stroke-width="3"/>
+        <ellipse cx="33" cy="36" rx="9" ry="6" fill="#a7f3d0" opacity="0.7"/>
+        <rect x="26" y="61" width="9" height="10" rx="4" fill="#059669" stroke="#064e3b" stroke-width="2.3"/>
+        <rect x="45" y="61" width="9" height="10" rx="4" fill="#059669" stroke="#064e3b" stroke-width="2.3"/>
+        <circle cx="31" cy="43" r="4.6" fill="#0f172a"/><circle cx="29.5" cy="41.4" r="1.6" fill="#fff"/>
+        <circle cx="49" cy="43" r="4.6" fill="#0f172a"/><circle cx="47.5" cy="41.4" r="1.6" fill="#fff"/>
+        <ellipse cx="24" cy="50" rx="3.8" ry="2.2" fill="#fb7185"/>
+        <ellipse cx="56" cy="50" rx="3.8" ry="2.2" fill="#fb7185"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="5" fill="#881337" stroke="#064e3b" stroke-width="2"/>
+      </svg>`;
+    case 'singir':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="18" ry="5" fill="rgba(0,0,0,0.2)"/>
+        <path d="M40 12 L59 38 C64 52 54 66 40 66 C26 66 16 52 21 38 Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="32" cy="36" rx="5.5" ry="9" fill="#e0f2fe" opacity="0.75"/>
+        <circle cx="32" cy="45" r="4.4" fill="#0f172a"/><circle cx="30.6" cy="43.5" r="1.5" fill="#fff"/>
+        <circle cx="48" cy="45" r="4.4" fill="#0f172a"/><circle cx="46.6" cy="43.5" r="1.5" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="6" ry="3.8" fill="#0c4a6e"/>
+        <circle cx="63" cy="24" r="4.5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.6"/>
+        <circle cx="17" cy="28" r="3.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.4"/>
+      </svg>`;
+    case 'borulu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="20" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <rect x="27" y="59" width="8" height="12" rx="4" fill="#ca8a04" stroke="#713f12" stroke-width="2.3"/>
+        <rect x="45" y="59" width="8" height="12" rx="4" fill="#ca8a04" stroke="#713f12" stroke-width="2.3"/>
+        <circle cx="40" cy="42" r="22" fill="#facc15" stroke="#713f12" stroke-width="3"/>
+        <ellipse cx="32" cy="31" rx="8" ry="5" fill="#fef9c3" opacity="0.8"/>
+        <path d="M55 44 L73 36 L73 54 Z" fill="#f59e0b" stroke="#713f12" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="32" cy="39" r="4.5" fill="#0f172a"/><circle cx="30.6" cy="37.4" r="1.6" fill="#fff"/>
+        <circle cx="48" cy="39" r="4.5" fill="#0f172a"/><circle cx="46.6" cy="37.4" r="1.6" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="46" cy="50" rx="5.5" ry="4" fill="#78350f"/>
+      </svg>`;
+    case 'piyanos':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="24" ry="6" fill="rgba(0,0,0,0.24)"/>
+        <rect x="14" y="28" width="52" height="36" rx="12" fill="#a16207" stroke="#451a03" stroke-width="3"/>
+        <rect x="20" y="45" width="7" height="14" rx="2" fill="#fef08a" stroke="#78350f" stroke-width="1.5"/>
+        <rect x="29" y="45" width="7" height="14" rx="2" fill="#fde68a" stroke="#78350f" stroke-width="1.5"/>
+        <rect x="38" y="45" width="7" height="14" rx="2" fill="#facc15" stroke="#78350f" stroke-width="1.5"/>
+        <rect x="47" y="45" width="7" height="14" rx="2" fill="#fbbf24" stroke="#78350f" stroke-width="1.5"/>
+        <rect x="56" y="45" width="5" height="14" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="1.5"/>
+        <circle cx="30" cy="36" r="4.3" fill="#0f172a"/><circle cx="28.6" cy="34.6" r="1.5" fill="#fff"/>
+        <circle cx="50" cy="36" r="4.3" fill="#0f172a"/><circle cx="48.6" cy="34.6" r="1.5" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="39" rx="4.5" ry="2.8" fill="#451a03"/>
+      </svg>`;
+    case 'citcit':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <circle cx="27" cy="40" r="15" fill="#a78bfa" stroke="#4c1d95" stroke-width="2.8"/>
+        <circle cx="53" cy="40" r="15" fill="#8b5cf6" stroke="#4c1d95" stroke-width="2.8"/>
+        <rect x="26" y="54" width="28" height="14" rx="6" fill="#7c3aed" stroke="#4c1d95" stroke-width="2.6"/>
+        <circle cx="24" cy="38" r="3.8" fill="#0f172a"/><circle cx="22.8" cy="36.8" r="1.3" fill="#fff"/>
+        <circle cx="56" cy="38" r="3.8" fill="#0f172a"/><circle cx="54.8" cy="36.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="6" ry="3.8" fill="#2e1065"/>
+        <path d="M18 18 L24 23 M62 18 L56 23" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+    case 'firtina':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="23" ry="5.5" fill="rgba(0,0,0,0.18)"/>
+        <g fill="#f472b6" stroke="#831843" stroke-width="2.8">
+          <circle cx="26" cy="46" r="14"/>
+          <circle cx="54" cy="46" r="14"/>
+          <circle cx="40" cy="33" r="17"/>
+          <ellipse cx="40" cy="50" rx="24" ry="14" stroke="none"/>
+        </g>
+        <ellipse cx="40" cy="50" rx="24" ry="14" fill="#f9a8d4" opacity="0.65"/>
+        <circle cx="31" cy="42" r="4.5" fill="#0f172a"/><circle cx="29.6" cy="40.5" r="1.6" fill="#fff"/>
+        <circle cx="49" cy="42" r="4.5" fill="#0f172a"/><circle cx="47.6" cy="40.5" r="1.6" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="4.6" fill="#831843"/>
+      </svg>`;
+    default:
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
+        <path d="M26 26 L23 11 L34 19 L40 8 L46 19 L57 11 L54 26 Z" fill="#facc15" stroke="#92400e" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="22" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
+        <ellipse cx="32" cy="35" rx="8" ry="5" fill="#fef9c3" opacity="0.8"/>
+        <circle cx="31" cy="44" r="4.6" fill="#0f172a"/><circle cx="29.5" cy="42.4" r="1.6" fill="#fff"/>
+        <circle cx="49" cy="44" r="4.6" fill="#0f172a"/><circle cx="47.5" cy="42.4" r="1.6" fill="#fff"/>
+        <ellipse cx="23" cy="50" rx="4" ry="2.2" fill="#fb7185"/>
+        <ellipse cx="57" cy="50" rx="4" ry="2.2" fill="#fb7185"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="8" ry="5" fill="#7f1d1d" stroke="#78350f" stroke-width="2"/>
+      </svg>`;
+  }
+}
+
+function eggSvg(defId: string, size = 48): string {
+  const d = defById(defId);
+  return `<svg viewBox="0 0 48 56" width="${size}" height="${Math.round(size * 1.16)}" aria-hidden="true">
+    <path d="M24 5 C36 5 43 22 43 35 C43 47 35 53 24 53 C13 53 5 47 5 35 C5 22 12 5 24 5 Z" fill="${d.color}" stroke="#0f172a" stroke-width="3"/>
+    <ellipse cx="18" cy="24" rx="5" ry="9" fill="${d.accent}" opacity="0.7"/>
+    <circle cx="30" cy="36" r="4" fill="${d.accent}" opacity="0.65"/>
+  </svg>`;
+}
+
+function noteIconSvg(size = 16): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M9 18 V6 L20 3.5 V15.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="15.5" r="3" fill="currentColor"/></svg>`;
+}
+
+function coinIconSvg(size = 16): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#facc15" stroke="#92400e" stroke-width="2.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fef9c3" stroke-width="1.6"/></svg>`;
+}
+
+function treatIconSvg(size = 16): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M5 13 H19 L17 20 H7 Z" fill="#d97706" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 13 C4 8 8 5 12 5 C16 5 20 8 20 13 Z" fill="#f472b6" stroke="#831843" stroke-width="1.8"/><circle cx="12" cy="4.8" r="2.2" fill="#ef4444"/></svg>`;
+}
+
+function freshSave(): FunMusicSave {
+  return {
+    coins: 60,
+    treats: 10,
+    unlockedIslands: ['plant'],
+    currentIsland: 'plant',
+    monsters: [
+      {
+        uid: makeUid(),
+        defId: 'davulcu',
+        island: 'plant',
+        level: 1,
+        xp: 0,
+        muted: false,
+        xPct: SLOT_POSITIONS[0][0],
+        yPct: SLOT_POSITIONS[0][1],
+        pendingCoins: 5,
+      },
+      {
+        uid: makeUid(),
+        defId: 'titi',
+        island: 'plant',
+        level: 1,
+        xp: 0,
+        muted: false,
+        xPct: SLOT_POSITIONS[1][0],
+        yPct: SLOT_POSITIONS[1][1],
+        pendingCoins: 5,
+      },
+    ],
+    egg: null,
+    hatchedCount: 0,
+  };
+}
+
+function loadSave(): FunMusicSave {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return freshSave();
+    const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
+    if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
+    return {
+      coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 60,
+      treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
+      unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
+      currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
+      monsters: parsed.monsters,
+      egg: parsed.egg || null,
+      hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
+    };
+  } catch {
+    return freshSave();
+  }
+}
+
+function writeSave(save: FunMusicSave): void {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function mountFunMusicGame(
+  container: HTMLElement,
+  _playNote: (freq: number, dur?: number) => void,
+): () => void {
+  let save = loadSave();
+  let isPlaying = true;
+  let stepIdx = 0;
+  let selectedUid: string | null = null;
+  let activeModal: 'none' | 'shop' | 'breed' | 'bakery' | 'islands' = 'none';
+  let breedFirst: string | null = null;
+  let breedSecond: string | null = null;
+  let toastText = '';
+  let toastTimer: number | null = null;
+  let audioCtx: AudioContext | null = null;
+  let beatTimer: number | null = null;
+  let coinTimer: number | null = null;
+  let eggTimer: number | null = null;
+
+  const ensureAudio = (): AudioContext | null => {
+    if (!audioCtx) {
+      try {
+        audioCtx = new AudioContext();
+      } catch {
+        return null;
+      }
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  };
+
+  const playMonsterSound = (def: MonsterDef, freq: number): void => {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+
+    if (def.id === 'davulcu') {
+      // Warm bouncy kick/tom drum
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 1.4, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.2);
+      return;
+    }
+
+    if (def.id === 'citcit') {
+      // Crisp clap / snare burst using oscillator harmonic ping
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.11);
+      return;
+    }
+
+    if (def.id === 'singir' || def.id === 'kralkorosu') {
+      // Sparkling bell chime
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.11 : 0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.3);
+      return;
+    }
+
+    if (def.id === 'firtina') {
+      // Soft dreamy choir chord pad
+      for (const mult of [1, 1.25, 1.5]) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * mult, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.045, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.75);
+      }
+      return;
+    }
+
+    // Melodic bouncy synth vocal / horn / xylophone
+    const osc = ctx.createOscillator();
+    osc.type = def.id === 'borulu' ? 'sawtooth' : def.id === 'piyanos' ? 'triangle' : 'sine';
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = def.id === 'borulu' ? 900 : 1800;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.075 : 0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.16 : 0.24));
+    osc.connect(filter);
+    filter.connect(gain);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  };
+
+  const playCoinPop = (): void => {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(784, now);
+    osc.frequency.setValueAtTime(1046.5, now + 0.06);
+    g.gain.setValueAtTime(0.11, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  };
+
+  const islandMonsters = (): PlacedMonster[] => save.monsters.filter((m) => m.island === save.currentIsland);
+
+  const showToast = (msg: string): void => {
+    toastText = msg;
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('hidden');
+      toastText = '';
+    }, 2200);
+  };
+
+  const placeMonsterOnIsland = (defId: string, island: IslandId): boolean => {
+    const existing = save.monsters.filter((m) => m.island === island);
+    if (existing.length >= MAX_MONSTERS_PER_ISLAND) {
+      showToast('Bu ada doldu! Başka bir ada aç.');
+      return false;
+    }
+    const [xPct, yPct] = SLOT_POSITIONS[existing.length % SLOT_POSITIONS.length];
+    save.monsters.push({
+      uid: makeUid(),
+      defId,
+      island,
+      level: 1,
+      xp: 0,
+      muted: false,
+      xPct,
+      yPct,
+      pendingCoins: 4,
+    });
+    writeSave(save);
+    return true;
+  };
+
+  // DOM skeleton
+  const stage = document.createElement('div');
+  stage.className = 'fm-stage';
+
+  const topHud = document.createElement('div');
+  topHud.className = 'fm-top-hud';
+
+  const islandTitleEl = document.createElement('div');
+  islandTitleEl.className = 'fm-island-pill';
+
+  const coinPill = document.createElement('div');
+  coinPill.className = 'fm-res-pill';
+
+  const treatPill = document.createElement('div');
+  treatPill.className = 'fm-res-pill';
+
+  const countPill = document.createElement('div');
+  countPill.className = 'fm-res-pill';
+
+  topHud.append(islandTitleEl, coinPill, treatPill, countPill);
+
+  const skyArea = document.createElement('div');
+  skyArea.className = 'fm-island-world';
+
+  const floatingIsland = document.createElement('div');
+  floatingIsland.className = 'fm-floating-island';
+  skyArea.appendChild(floatingIsland);
+
+  const eggDock = document.createElement('div');
+  eggDock.className = 'fm-egg-dock hidden';
+  skyArea.appendChild(eggDock);
+
+  const toastEl = document.createElement('div');
+  toastEl.className = 'fm-toast hidden';
+  if (toastText) toastEl.textContent = toastText;
+
+  const beatBar = document.createElement('div');
+  beatBar.className = 'fm-beat-bar';
+  const beatPips: HTMLSpanElement[] = [];
+  for (let i = 0; i < 16; i++) {
+    const pip = document.createElement('span');
+    pip.className = 'fm-beat-pip';
+    beatBar.appendChild(pip);
+    beatPips.push(pip);
+  }
+
+  const popup = document.createElement('div');
+  popup.className = 'fm-monster-popup hidden';
+
+  const dock = document.createElement('div');
+  dock.className = 'fm-dock';
+
+  const mkDockBtn = (label: string, onClick: () => void, cls = 'fm-dock-btn'): HTMLButtonElement => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = cls;
+    btn.innerHTML = label;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      onClick();
+    });
+    return btn;
+  };
+
+  const btnPlay = mkDockBtn('', () => {
+    isPlaying = !isPlaying;
+    syncPlayBtn();
+  }, 'fm-dock-btn fm-dock-play');
+
+  const btnCollectAll = mkDockBtn(`${coinIconSvg(15)}<span>Topla</span>`, () => {
+    let total = 0;
+    for (const m of islandMonsters()) {
+      total += m.pendingCoins;
+      m.pendingCoins = 0;
+    }
+    if (total <= 0) {
+      showToast('Henüz toplanacak altın yok!');
+      return;
+    }
+    save.coins += total;
+    writeSave(save);
+    playCoinPop();
+    showToast(`+${total} altın toplandı!`);
+    renderAll();
+  });
+
+  const btnShop = mkDockBtn(`${noteIconSvg(15)}<span>Market</span>`, () => {
+    activeModal = activeModal === 'shop' ? 'none' : 'shop';
+    selectedUid = null;
+    renderAll();
+  });
+
+  const btnBreed = mkDockBtn(`<span>Eşleştir</span>`, () => {
+    activeModal = activeModal === 'breed' ? 'none' : 'breed';
+    breedFirst = null;
+    breedSecond = null;
+    selectedUid = null;
+    renderAll();
+  });
+
+  const btnBakery = mkDockBtn(`${treatIconSvg(15)}<span>Fırın</span>`, () => {
+    activeModal = activeModal === 'bakery' ? 'none' : 'bakery';
+    selectedUid = null;
+    renderAll();
+  });
+
+  const btnIslands = mkDockBtn(`<span>Adalar</span>`, () => {
+    activeModal = activeModal === 'islands' ? 'none' : 'islands';
+    selectedUid = null;
+    renderAll();
+  });
+
+  dock.append(btnPlay, btnCollectAll, btnShop, btnBreed, btnBakery, btnIslands);
+
+  const modalBackdrop = document.createElement('div');
+  modalBackdrop.className = 'fm-modal-backdrop hidden';
+  modalBackdrop.addEventListener('pointerdown', (e) => {
+    if (e.target === modalBackdrop) {
+      activeModal = 'none';
+      renderAll();
+    }
+  });
+
+  const modalCard = document.createElement('div');
+  modalCard.className = 'fm-modal-card';
+  modalBackdrop.appendChild(modalCard);
+
+  stage.append(topHud, skyArea, toastEl, popup, beatBar, dock, modalBackdrop);
+  container.appendChild(stage);
+
+  const syncPlayBtn = (): void => {
+    btnPlay.innerHTML = isPlaying ? '<span>Durdur</span>' : '<span>Çal</span>';
+    btnPlay.classList.toggle('is-paused', !isPlaying);
+  };
+
+  const renderHud = (): void => {
+    const isl = islandById(save.currentIsland);
+    const list = islandMonsters();
+    islandTitleEl.textContent = isl.name;
+    coinPill.innerHTML = `${coinIconSvg(15)}<span>${save.coins}</span>`;
+    treatPill.innerHTML = `${treatIconSvg(15)}<span>${save.treats}</span>`;
+    countPill.innerHTML = `${noteIconSvg(15)}<span>${list.length}/${MAX_MONSTERS_PER_ISLAND}</span>`;
+    stage.style.setProperty('--fm-sky-top', isl.skyTop);
+    stage.style.setProperty('--fm-sky-bottom', isl.skyBottom);
+    stage.style.setProperty('--fm-grass-top', isl.grassTop);
+    stage.style.setProperty('--fm-grass-side', isl.grassSide);
+    stage.style.setProperty('--fm-accent', isl.accent);
+    syncPlayBtn();
+  };
+
+  const renderIsland = (): void => {
+    floatingIsland.innerHTML = '';
+    const isl = islandById(save.currentIsland);
+    const list = islandMonsters();
+
+    // Cute background island decor (hand-crafted SVG trees/crystals!)
+    const deco = document.createElement('div');
+    deco.className = 'fm-island-deco';
+    if (isl.id === 'plant') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 60 72" width="46" height="56" style="left:6%;top:22%"><rect x="25" y="42" width="10" height="24" rx="4" fill="#78350f"/><circle cx="30" cy="30" r="20" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/><circle cx="23" cy="24" r="9" fill="#4ade80" opacity="0.6"/></svg>
+        <svg viewBox="0 0 60 72" width="40" height="50" style="right:6%;top:24%"><rect x="25" y="42" width="10" height="24" rx="4" fill="#78350f"/><circle cx="30" cy="30" r="19" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/><circle cx="24" cy="24" r="8" fill="#86efac" opacity="0.6"/></svg>
+      `;
+    } else if (isl.id === 'cold') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 56 68" width="42" height="52" style="left:7%;top:20%"><polygon points="28,6 50,52 6,52" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/><polygon points="28,6 39,29 17,29" fill="#ffffff"/></svg>
+        <svg viewBox="0 0 56 68" width="38" height="46" style="right:8%;top:22%"><polygon points="28,10 48,54 8,54" fill="#bae6fd" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      `;
+    } else {
+      deco.innerHTML = `
+        <svg viewBox="0 0 60 66" width="46" height="52" style="left:6%;top:18%"><polygon points="30,8 54,58 6,58" fill="#78350f" stroke="#451a03" stroke-width="2.5"/><polygon points="30,8 38,24 22,24" fill="#f97316"/></svg>
+        <svg viewBox="0 0 60 66" width="42" height="48" style="right:7%;top:20%"><polygon points="30,12 50,58 10,58" fill="#9a3412" stroke="#451a03" stroke-width="2.5"/><polygon points="30,12 37,27 23,27" fill="#facc15"/></svg>
+      `;
+    }
+    floatingIsland.appendChild(deco);
+
+    for (const m of list) {
+      const def = defById(m.defId);
+      const wrap = document.createElement('button');
+      wrap.type = 'button';
+      wrap.className = 'fm-monster-node';
+      wrap.dataset.uid = m.uid;
+      if (m.muted) wrap.classList.add('is-muted');
+      if (selectedUid === m.uid) wrap.classList.add('is-selected');
+      const growScale = Math.min(1.24, 1 + (m.level - 1) * 0.06);
+      wrap.style.left = `${m.xPct}%`;
+      wrap.style.top = `${m.yPct}%`;
+      wrap.style.setProperty('--fm-scale', String(growScale));
+
+      const sprite = document.createElement('div');
+      sprite.className = 'fm-monster-sprite';
+      sprite.innerHTML = monsterSvg(m.defId, 74);
+
+      const tag = document.createElement('div');
+      tag.className = 'fm-monster-tag';
+      tag.textContent = `${def.name} · Sv.${m.level}`;
+
+      wrap.append(sprite, tag);
+
+      if (m.pendingCoins >= 3) {
+        const bubble = document.createElement('span');
+        bubble.className = 'fm-coin-bubble';
+        bubble.innerHTML = `${coinIconSvg(13)}<span>${m.pendingCoins}</span>`;
+        bubble.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ensureAudio();
+          save.coins += m.pendingCoins;
+          const got = m.pendingCoins;
+          m.pendingCoins = 0;
+          writeSave(save);
+          playCoinPop();
+          showToast(`+${got} altın!`);
+          renderAll();
+        });
+        wrap.appendChild(bubble);
+      }
+
+      wrap.addEventListener('click', () => {
+        ensureAudio();
+        if (m.pendingCoins >= 3) {
+          save.coins += m.pendingCoins;
+          m.pendingCoins = 0;
+          playCoinPop();
+        }
+        selectedUid = selectedUid === m.uid ? null : m.uid;
+        writeSave(save);
+        renderAll();
+      });
+
+      floatingIsland.appendChild(wrap);
+    }
+
+    // Incubating egg dock
+    if (save.egg) {
+      eggDock.classList.remove('hidden');
+      const remaining = Math.max(0, Math.ceil((save.egg.readyAt - Date.now()) / 1000));
+      const d = defById(save.egg.defId);
+      if (remaining <= 0) {
+        eggDock.innerHTML = `
+          ${eggSvg(save.egg.defId, 38)}
+          <div class="fm-egg-info"><strong>${d.name} Hazır!</strong><small>Tıkla ve çatlat!</small></div>
+          <button type="button" class="fm-egg-hatch-btn">Çatlat!</button>
+        `;
+        eggDock.querySelector('.fm-egg-hatch-btn')?.addEventListener('click', () => {
+          if (!save.egg) return;
+          ensureAudio();
+          const eggDef = save.egg.defId;
+          const eggIsland = save.egg.island;
+          if (placeMonsterOnIsland(eggDef, eggIsland)) {
+            save.egg = null;
+            save.hatchedCount += 1;
+            awardDotStars(2);
+            writeSave(save);
+            playCoinPop();
+            showToast(`${defById(eggDef).name} yumurtadan çıktı! +2 Dot yıldızı!`);
+            renderAll();
+          }
+        });
+      } else {
+        eggDock.innerHTML = `
+          ${eggSvg(save.egg.defId, 36)}
+          <div class="fm-egg-info"><strong>Kuluçkada: ${d.name}</strong><small>${remaining} saniye kaldı</small></div>
+        `;
+      }
+    } else {
+      eggDock.classList.add('hidden');
+      eggDock.innerHTML = '';
+    }
+  };
+
+  const renderPopup = (): void => {
+    if (!selectedUid || activeModal !== 'none') {
+      popup.classList.add('hidden');
+      return;
+    }
+    const m = save.monsters.find((x) => x.uid === selectedUid);
+    if (!m) {
+      selectedUid = null;
+      popup.classList.add('hidden');
+      return;
+    }
+    const def = defById(m.defId);
+    const feedCost = Math.max(2, m.level * 2);
+    popup.classList.remove('hidden');
+    popup.innerHTML = `
+      <div class="fm-popup-head">
+        <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[def.element]}">${ELEMENT_LABELS[def.element]}</span>
+        <strong>${def.name}</strong>
+        <span class="fm-popup-role">${def.role} · Seviye ${m.level}</span>
+        <button type="button" class="fm-popup-close" aria-label="Kapat">x</button>
+      </div>
+      <div class="fm-popup-actions">
+        <button type="button" class="fm-popup-btn" data-act="mute">${m.muted ? 'Söylet' : 'Sustur'}</button>
+        <button type="button" class="fm-popup-btn is-feed" data-act="feed">${treatIconSvg(14)} Besle (${feedCost} Mama)</button>
+      </div>
+    `;
+    popup.querySelector('.fm-popup-close')?.addEventListener('click', () => {
+      selectedUid = null;
+      renderPopup();
+      renderIsland();
+    });
+    popup.querySelector('[data-act="mute"]')?.addEventListener('click', () => {
+      m.muted = !m.muted;
+      writeSave(save);
+      renderAll();
+    });
+    popup.querySelector('[data-act="feed"]')?.addEventListener('click', () => {
+      if (save.treats < feedCost) {
+        showToast('Yeterli mama yok! Fırından mama pişir.');
+        return;
+      }
+      save.treats -= feedCost;
+      m.level += 1;
+      m.xp += 1;
+      m.pendingCoins += m.level * 2;
+      writeSave(save);
+      playCoinPop();
+      showToast(`${def.name} Seviye ${m.level} oldu!`);
+      renderAll();
+    });
+  };
+
+  const renderModal = (): void => {
+    if (activeModal === 'none') {
+      modalBackdrop.classList.add('hidden');
+      return;
+    }
+    modalBackdrop.classList.remove('hidden');
+
+    if (activeModal === 'shop') {
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Canavar Marketi</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <div class="fm-modal-grid">
+          ${MONSTERS.map(
+            (d) => `
+            <div class="fm-shop-card">
+              <div class="fm-shop-art">${monsterSvg(d.id, 58)}</div>
+              <div class="fm-shop-name">${d.name}</div>
+              <div class="fm-shop-role">${d.role}</div>
+              <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[d.element]}">${ELEMENT_LABELS[d.element]}</span>
+              <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
+            </div>`,
+          ).join('')}
+        </div>
+      `;
+      modalCard.querySelectorAll('[data-buy]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = (el as HTMLButtonElement).dataset.buy!;
+          const d = defById(id);
+          if (save.coins < d.cost) {
+            showToast('Altının yetmiyor! Canavarlardan altın topla.');
+            return;
+          }
+          if (placeMonsterOnIsland(id, save.currentIsland)) {
+            save.coins -= d.cost;
+            writeSave(save);
+            playCoinPop();
+            showToast(`${d.name} adana katıldı!`);
+            activeModal = 'none';
+            renderAll();
+          }
+        });
+      });
+    } else if (activeModal === 'breed') {
+      const list = islandMonsters();
+      const canBreed = list.length >= 2 && !save.egg;
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Eşleştirme (Kuluçka)</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <p class="fm-modal-sub">${
+          save.egg
+            ? 'Şu an bir yumurta kuluçkada! Önce onu çatlat.'
+            : 'Adandan 2 canavar seç, özel yumurta üret!'
+        }</p>
+        <div class="fm-breed-grid">
+          ${list
+            .map((m) => {
+              const d = defById(m.defId);
+              const picked = breedFirst === m.uid || breedSecond === m.uid;
+              return `
+              <button type="button" class="fm-breed-card ${picked ? 'is-picked' : ''}" data-pick="${m.uid}">
+                ${monsterSvg(m.defId, 48)}
+                <span>${d.name}</span>
+              </button>`;
+            })
+            .join('')}
+        </div>
+        <div class="fm-breed-footer">
+          <button type="button" class="fm-breed-go" ${canBreed && breedFirst && breedSecond ? '' : 'disabled'}>
+            Yumurta Üret (6 sn)
+          </button>
+        </div>
+      `;
+      modalCard.querySelectorAll('[data-pick]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const uid = (el as HTMLButtonElement).dataset.pick!;
+          if (breedFirst === uid) breedFirst = null;
+          else if (breedSecond === uid) breedSecond = null;
+          else if (!breedFirst) breedFirst = uid;
+          else breedSecond = uid;
+          renderModal();
+        });
+      });
+      modalCard.querySelector('.fm-breed-go')?.addEventListener('click', () => {
+        if (!breedFirst || !breedSecond || save.egg) return;
+        const m1 = save.monsters.find((x) => x.uid === breedFirst);
+        const m2 = save.monsters.find((x) => x.uid === breedSecond);
+        if (!m1 || !m2) return;
+        const childId = breedResult(m1.defId, m2.defId);
+        save.egg = {
+          uid: makeUid(),
+          defId: childId,
+          island: save.currentIsland,
+          readyAt: Date.now() + HATCH_DURATION_MS,
+        };
+        writeSave(save);
+        playCoinPop();
+        showToast(`Yeni yumurta kuluçkada! 6 sn sonra çatlat!`);
+        activeModal = 'none';
+        renderAll();
+      });
+    } else if (activeModal === 'bakery') {
+      const recipes = [
+        { name: 'Kurabiye', cost: 10, treats: 6 },
+        { name: 'Çilekli Turta', cost: 25, treats: 18 },
+        { name: 'Büyük Ziyafet', cost: 50, treats: 40 },
+      ];
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Mama Fırını</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <p class="fm-modal-sub">Canavarlarını besleyip seviye atlat, daha hızlı altın kazansınlar!</p>
+        <div class="fm-modal-grid">
+          ${recipes
+            .map(
+              (r, idx) => `
+            <div class="fm-shop-card">
+              <div class="fm-shop-art">${treatIconSvg(42)}</div>
+              <div class="fm-shop-name">${r.name}</div>
+              <div class="fm-shop-role">+${r.treats} Mama</div>
+              <button type="button" class="fm-buy-btn" data-bake="${idx}">${coinIconSvg(13)} ${r.cost}</button>
+            </div>`,
+            )
+            .join('')}
+        </div>
+      `;
+      modalCard.querySelectorAll('[data-bake]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const r = recipes[Number((el as HTMLButtonElement).dataset.bake)];
+          if (save.coins < r.cost) {
+            showToast('Altının yetmiyor!');
+            return;
+          }
+          save.coins -= r.cost;
+          save.treats += r.treats;
+          writeSave(save);
+          playCoinPop();
+          showToast(`+${r.treats} mama pişti!`);
+          renderHud();
+        });
+      });
+    } else if (activeModal === 'islands') {
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Müzik Adaları</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <div class="fm-modal-grid">
+          ${ISLANDS.map((isl) => {
+            const unlocked = save.unlockedIslands.includes(isl.id);
+            const active = save.currentIsland === isl.id;
+            return `
+            <div class="fm-shop-card fm-island-card" style="border-color:${isl.accent}">
+              <div class="fm-island-swatch" style="background:linear-gradient(180deg, ${isl.skyTop}, ${isl.grassTop})"></div>
+              <div class="fm-shop-name">${isl.name}</div>
+              <div class="fm-shop-role">${isl.bpm} BPM</div>
+              <button type="button" class="fm-buy-btn" data-isl="${isl.id}">
+                ${active ? 'Buradasın' : unlocked ? 'Git' : `${coinIconSvg(13)} ${isl.cost}`}
+              </button>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="fm-modal-foot">
+          ${iconStar(14)} <span>Kuluçkadan çıkan her canavar +2 Dot yıldızı kazandırır!</span>
+        </div>
+      `;
+      modalCard.querySelectorAll('[data-isl]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = (el as HTMLButtonElement).dataset.isl as IslandId;
+          const isl = islandById(id);
+          if (!save.unlockedIslands.includes(id)) {
+            if (save.coins < isl.cost) {
+              showToast(`${isl.name} için ${isl.cost} altın gerekiyor!`);
+              return;
+            }
+            save.coins -= isl.cost;
+            save.unlockedIslands.push(id);
+            // Starter free Davulcu on newly unlocked island!
+            placeMonsterOnIsland('davulcu', id);
+            showToast(`${isl.name} açıldı!`);
+          }
+          save.currentIsland = id;
+          selectedUid = null;
+          activeModal = 'none';
+          writeSave(save);
+          restartBeatTimer();
+          renderAll();
+        });
+      });
+    }
+
+    modalCard.querySelector('.fm-modal-close')?.addEventListener('click', () => {
+      activeModal = 'none';
+      renderAll();
+    });
+  };
+
+  const renderAll = (): void => {
+    renderHud();
+    renderIsland();
+    renderPopup();
+    renderModal();
+  };
+
+  const tickBeat = (): void => {
+    const isl = islandById(save.currentIsland);
+    const step = stepIdx % 16;
+    stepIdx = (stepIdx + 1) % 16;
+
+    beatPips.forEach((pip, i) => {
+      pip.classList.toggle('is-active', isPlaying && i === step);
+    });
+
+    if (!isPlaying) return;
+
+    const nodes = floatingIsland.querySelectorAll('.fm-monster-node');
+    const list = islandMonsters();
+    for (const m of list) {
+      if (m.muted) continue;
+      const def = defById(m.defId);
+      const pos = def.steps.indexOf(step);
+      if (pos !== -1) {
+        const freq = def.notes[pos % def.notes.length] * isl.keyShift;
+        if (audioCtx && audioCtx.state === 'running') {
+          playMonsterSound(def, freq);
+        }
+        nodes.forEach((n) => {
+          if ((n as HTMLElement).dataset.uid === m.uid) {
+            n.classList.remove('is-singing');
+            void (n as HTMLElement).offsetWidth;
+            n.classList.add('is-singing');
+          }
+        });
+      }
+    }
+  };
+
+  const restartBeatTimer = (): void => {
+    if (beatTimer !== null) window.clearInterval(beatTimer);
+    const isl = islandById(save.currentIsland);
+    const stepMs = Math.round((60_000 / isl.bpm) / 2); // 8th-note steps
+    beatTimer = window.setInterval(tickBeat, stepMs);
+  };
+
+  renderAll();
+  restartBeatTimer();
+
+  // Passive coin generation (every 3 seconds)
+  coinTimer = window.setInterval(() => {
+    let changed = false;
+    for (const m of save.monsters) {
+      const def = defById(m.defId);
+      const cap = 20 + m.level * 12;
+      if (m.pendingCoins < cap) {
+        m.pendingCoins = Math.min(cap, m.pendingCoins + def.baseCoinRate + (m.level - 1));
+        changed = true;
+      }
+    }
+    if (changed) {
+      writeSave(save);
+      renderIsland();
+    }
+  }, 3000);
+
+  // Countdown tick for incubating egg
+  eggTimer = window.setInterval(() => {
+    if (save.egg) {
+      renderIsland();
+    }
+  }, 1000);
+
+  return () => {
+    if (beatTimer !== null) window.clearInterval(beatTimer);
+    if (coinTimer !== null) window.clearInterval(coinTimer);
+    if (eggTimer !== null) window.clearInterval(eggTimer);
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    if (audioCtx) {
+      audioCtx.close().catch(() => {});
+      audioCtx = null;
+    }
+    writeSave(save);
+  };
+}

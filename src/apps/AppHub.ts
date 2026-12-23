@@ -2,6 +2,7 @@ import { mountFunHayGame } from './FunHayGame';
 import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
 import { mountFunBlockGame } from './FunBlockGame';
+import { mountFunMusicGame } from './FunMusicGame';
 import { appTileSvg, iconStar } from './customIcons';
 import {
   DOT_CHARS,
@@ -15,7 +16,7 @@ import {
   onDotChange,
 } from './dotSystem';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'funmusic' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -66,6 +67,13 @@ const APPS: AppDef[] = [
     desc: 'Block Blast! · Sürükle, Patlat & Kombo',
     iconImg: './fun-ris-icon.svg',
     accent: 'linear-gradient(135deg, #2563eb, #facc15)',
+  },
+  {
+    id: 'funmusic',
+    title: 'Fun-Music',
+    desc: 'Canavar Adası · Şarkı, Kuluçka & Besle',
+    iconImg: './fun-music-icon.svg',
+    accent: 'linear-gradient(135deg, #22c55e, #0ea5e9)',
   },
   {
     id: 'paint',
@@ -698,11 +706,13 @@ export class AppHub {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ball-icon.svg" alt="Fun-Ball" /><span>Fun-Ball — Mavi Kral Topu Macerası</span>`;
     } else if (appId === 'funblock') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
+    } else if (appId === 'funmusic') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-music-icon.svg" alt="Fun-Music" /><span>Fun-Music — Canavar Adası</span>`;
     } else {
       this.miniHeaderTitle.innerHTML = `${appTileSvg(def.id, 22)}<span>${def.title}</span>`;
     }
     this.miniBody.innerHTML = '';
-    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock');
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock' || appId === 'funmusic');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
@@ -717,6 +727,9 @@ export class AppHub {
         break;
       case 'funblock':
         this.miniCleanup = mountFunBlockGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+        break;
+      case 'funmusic':
+        this.miniCleanup = mountFunMusicGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
       case 'paint':
         this.mountPaint();

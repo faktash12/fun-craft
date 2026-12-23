@@ -5765,3 +5765,650 @@ body,
     font-size: 13px;
   }
 }
+
+/* ===== Fun-Music (My Singing Monsters esintili müzik adası) ===== */
+.fm-stage {
+  --fm-sky-top: #38bdf8;
+  --fm-sky-bottom: #bae6fd;
+  --fm-grass-top: #4ade80;
+  --fm-grass-side: #15803d;
+  --fm-accent: #22c55e;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--fm-sky-top) 0%, var(--fm-sky-bottom) 100%);
+  user-select: none;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.fm-top-hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 300px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fm-top-hud::-webkit-scrollbar {
+  display: none;
+}
+
+.fm-island-pill {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 251, 235, 0.94);
+  border: 2.5px solid #92400e;
+  color: #532c0a;
+  font-weight: 900;
+  font-size: 14px;
+  box-shadow: 0 3px 0 rgba(120, 53, 15, 0.45);
+}
+
+.fm-res-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  color: #fef9c3;
+  font-weight: 800;
+  font-size: 13.5px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+}
+
+.fm-island-world {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.fm-floating-island {
+  position: relative;
+  width: min(760px, 92vw);
+  height: min(470px, 66vh);
+  border-radius: 50% 50% 48% 48% / 44% 44% 56% 56%;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
+    var(--fm-grass-top);
+  border: 6px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 24px 0 var(--fm-grass-side),
+    0 34px 48px rgba(15, 23, 42, 0.35),
+    inset 0 -18px 28px rgba(0, 0, 0, 0.14);
+}
+
+.fm-island-deco svg {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.2));
+}
+
+.fm-monster-node {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--fm-scale, 1));
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 5;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.fm-monster-node:hover {
+  z-index: 9;
+}
+
+.fm-monster-node.is-muted {
+  opacity: 0.48;
+  filter: grayscale(0.65);
+}
+
+.fm-monster-node.is-selected .fm-monster-sprite {
+  filter: drop-shadow(0 0 12px #fef08a);
+}
+
+.fm-monster-node.is-singing .fm-monster-sprite {
+  animation: fmSingBounce 0.26s ease-out;
+}
+
+.fm-monster-node.is-singing .fm-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmMouthOpen 0.22s ease-out;
+}
+
+@keyframes fmSingBounce {
+  0% { transform: translateY(0) scale(1, 1); }
+  40% { transform: translateY(-10px) scale(1.08, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes fmMouthOpen {
+  0% { transform: scaleY(0.8); }
+  50% { transform: scaleY(1.45); }
+  100% { transform: scaleY(1); }
+}
+
+.fm-monster-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.fm-coin-bubble {
+  position: absolute;
+  top: -16px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef9c3;
+  border: 2px solid #b45309;
+  color: #78350f;
+  font-weight: 900;
+  font-size: 11px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  animation: fmCoinFloat 1.5s ease-in-out infinite;
+}
+
+@keyframes fmCoinFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.fm-egg-dock {
+  position: absolute;
+  right: 16px;
+  bottom: 92px;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 251, 235, 0.96);
+  border: 3px solid #92400e;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.fm-egg-dock.hidden {
+  display: none;
+}
+
+.fm-egg-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #451a03;
+  font-size: 12px;
+}
+
+.fm-egg-info small {
+  color: #92400e;
+  font-weight: 700;
+}
+
+.fm-egg-hatch-btn {
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 2px solid #166534;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fm-toast {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid #facc15;
+  color: #fef9c3;
+  font-weight: 800;
+  font-size: 13px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fm-toast.hidden {
+  display: none;
+}
+
+.fm-monster-popup {
+  position: absolute;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  background: rgba(255, 251, 235, 0.97);
+  border: 3px solid #92400e;
+  border-radius: 16px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.fm-monster-popup.hidden {
+  display: none;
+}
+
+.fm-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #451a03;
+  font-size: 13.5px;
+}
+
+.fm-popup-role {
+  color: #78350f;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-right: auto;
+}
+
+.fm-popup-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid #92400e;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.fm-popup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fm-popup-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 2px solid #92400e;
+  background: #fef3c7;
+  color: #451a03;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.fm-popup-btn.is-feed {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-color: #166534;
+  color: #fff;
+}
+
+.fm-elem-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.fm-beat-bar {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.fm-beat-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: transform 0.08s ease, background 0.08s ease;
+}
+
+.fm-beat-pip.is-active {
+  background: #facc15;
+  transform: scale(1.45);
+  box-shadow: 0 0 8px #fde047;
+}
+
+.fm-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 18px;
+  background: rgba(255, 251, 235, 0.94);
+  border: 3px solid #92400e;
+  box-shadow: 0 6px 0 rgba(120, 53, 15, 0.45), 0 12px 24px rgba(0, 0, 0, 0.28);
+  max-width: 96vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fm-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.fm-dock-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 2px solid #92400e;
+  background: linear-gradient(180deg, #fef9c3, #facc15);
+  color: #451a03;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fm-dock-play {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.fm-dock-play.is-paused {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  border-color: #881337;
+}
+
+.fm-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 23, 42, 0.58);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.fm-modal-backdrop.hidden {
+  display: none;
+}
+
+.fm-modal-card {
+  width: min(640px, 95vw);
+  max-height: 82dvh;
+  overflow-y: auto;
+  background: #fffbeb;
+  border: 4px solid #92400e;
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  color: #451a03;
+}
+
+.fm-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.fm-modal-head h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.fm-modal-close {
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 2px solid #991b1b;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fm-modal-sub {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #78350f;
+}
+
+.fm-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.fm-shop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: #fefce8;
+  border: 2px solid #d97706;
+  text-align: center;
+}
+
+.fm-shop-name {
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.fm-shop-role {
+  font-size: 11px;
+  color: #78350f;
+  font-weight: 700;
+}
+
+.fm-buy-btn {
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 2px solid #166534;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #fff;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fm-island-swatch {
+  width: 84px;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+}
+
+.fm-breed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.fm-breed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid #d97706;
+  background: #fefce8;
+  font-weight: 800;
+  font-size: 11.5px;
+  color: #451a03;
+  cursor: pointer;
+}
+
+.fm-breed-card.is-picked {
+  border-color: #16a34a;
+  background: #dcfce7;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+}
+
+.fm-breed-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.fm-breed-go {
+  padding: 9px 18px;
+  border-radius: 12px;
+  border: 2px solid #6b21a8;
+  background: linear-gradient(180deg, #c084fc, #9333ea);
+  color: #fff;
+  font-weight: 900;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.fm-breed-go:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fm-modal-foot {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #78350f;
+}
+
+@media (max-width: 640px) {
+  .fm-top-hud {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    gap: 5px;
+  }
+
+  .fm-island-pill {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .fm-res-pill {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  .fm-floating-island {
+    width: 94vw;
+    height: min(350px, 50dvh);
+    margin-bottom: 64px;
+  }
+
+  .fm-monster-sprite svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  .fm-monster-tag {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+
+  .fm-egg-dock {
+    right: 8px;
+    bottom: 128px;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .fm-beat-bar {
+    bottom: 108px;
+    gap: 3px;
+    padding: 3px 7px;
+  }
+
+  .fm-beat-pip {
+    width: 6px;
+    height: 6px;
+  }
+
+  .fm-dock {
+    left: 6px;
+    right: 6px;
+    transform: none;
+    bottom: 62px;
+    padding: 5px 6px;
+    gap: 4px;
+    max-width: none;
+    justify-content: space-between;
+  }
+
+  .fm-dock-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+    border-radius: 10px;
+  }
+
+  .fm-monster-popup {
+    bottom: 128px;
+    min-width: 220px;
+    padding: 8px 10px;
+  }
+
+  .fm-modal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
