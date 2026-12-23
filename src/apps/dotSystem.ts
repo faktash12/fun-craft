@@ -1,8 +1,8 @@
 /**
- * Shared Dot companion system (10 finely shaded 20x20 miniature-pixel characters).
+ * Shared Dot companion system (12 finely shaded 20x20 miniature-pixel characters).
  * Rendered at an exact 5x integer scale (100x100px on desktop) with every
  * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
- * On a 50% chance roll, the active Dot casually walks along the bottom floor.
+ * On a 5% chance roll, the active Dot casually walks along the bottom floor.
  */
 
 export type DotId =
@@ -11,6 +11,7 @@ export type DotId =
   | 'pink'
   | 'farmer'
   | 'mc'
+  | 'mouse'
   | 'cat'
   | 'fire'
   | 'space'
@@ -352,6 +353,41 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(7, 13, 2, 1, '#052e16');
       p.rect(11, 13, 2, 1, '#052e16');
       p.outline('#052e16');
+    },
+  },
+  {
+    id: 'mouse',
+    name: 'Fare Dot',
+    cost: 40,
+    desc: 'Fareler gibi minik, kocaman kulaklı sevimli dost!',
+    draw(p) {
+      // Cute curled pink tail (kept above foot rows so walking only moves paws)
+      p.set(15, 16, '#f472b6');
+      p.set(16, 16, '#f9a8d4');
+      p.set(17, 15, '#f9a8d4');
+      p.set(17, 14, '#f472b6');
+      p.set(18, 13, '#f9a8d4');
+      // Petite pink paws
+      p.rect(6, 17, 2, 2, '#f9a8d4');
+      p.rect(12, 17, 2, 2, '#f9a8d4');
+      p.rect(6, 18, 2, 1, '#db2777');
+      p.rect(12, 18, 2, 1, '#db2777');
+      // Plump, low, small gray mouse body (deliberately shorter like a real mouse!)
+      p.shadedEllipse(10, 14.0, 5.4, 3.6, '#9ca3af', '#e5e7eb', '#6b7280');
+      // Soft belly highlight
+      p.ellipse(10, 15.8, 2.5, 1.4, '#f3f4f6');
+      // Big round ears with pink inner centers
+      p.ellipse(6.2, 9.6, 2.3, 2.2, '#9ca3af');
+      p.ellipse(13.8, 9.6, 2.3, 2.2, '#9ca3af');
+      p.ellipse(6.2, 9.8, 1.2, 1.1, '#fda4af');
+      p.ellipse(13.8, 9.8, 1.2, 1.1, '#fda4af');
+      // Dark soft fur outline
+      p.outline('#374151');
+      // Glossy eyes, pink nose, and tiny white whiskers
+      p.glossyEyes(6, 12, 12, '#0f172a');
+      p.rect(9, 14, 2, 1, '#fb7185');
+      p.rect(3, 14, 2, 1, '#f9fafb');
+      p.rect(15, 14, 2, 1, '#f9fafb');
     },
   },
   {
