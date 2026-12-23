@@ -15,7 +15,7 @@ import {
   onDotChange,
 } from './dotSystem';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'funhayv41' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -41,17 +41,10 @@ const APPS: AppDef[] = [
   },
   {
     id: 'funhay',
-    title: 'HayDay',
+    title: 'Fun-Hay',
     desc: 'Çiftlik, Tarla & Hayvan Oyunu',
     iconImg: './fun-hay-icon.svg',
     accent: 'linear-gradient(135deg, #d97706, #b91c1c)',
-  },
-  {
-    id: 'funhayv41',
-    title: 'HayDay v41',
-    desc: 'Ayrı Çiftlik Oyunu · v41',
-    iconImg: './fun-hay-icon.svg',
-    accent: 'linear-gradient(135deg, #95cf4a, #e9bd51)',
   },
   {
     id: 'jupiter2011',
@@ -712,7 +705,7 @@ export class AppHub {
       this.miniCleanup = null;
     }
 
-    this.miniStage.classList.toggle('funhay-v41-stage', appId === 'funhayv41');
+    this.miniStage.classList.remove('funhay-v41-stage');
     this.activeApp = appId;
     this.homeOpen = false;
     this.homeOverlay.classList.add('hidden');
@@ -729,9 +722,7 @@ export class AppHub {
 
     const def = APPS.find((a) => a.id === appId)!;
     if (appId === 'funhay') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="HayDay" /><span>HayDay — Çiftlik Oyunu</span>`;
-    } else if (appId === 'funhayv41') {
-      this.miniHeaderTitle.textContent = 'HayDay v41';
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
     } else if (appId === 'jupiter2011') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else if (appId === 'funball') {
@@ -746,23 +737,6 @@ export class AppHub {
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
-      case 'funhayv41': {
-        const frame = document.createElement('iframe');
-        frame.className = 'funhay-v41-frame';
-        frame.title = 'HayDay v41';
-        frame.src = './fun-hay-v41.html';
-        frame.allow = 'autoplay; fullscreen';
-        this.miniBody.appendChild(frame);
-        this.miniCleanup = () => {
-          try {
-            const game = frame.contentWindow as (Window & { flushFunHaySave?: () => void }) | null;
-            game?.flushFunHaySave?.();
-          } finally {
-            frame.remove();
-          }
-        };
-        break;
-      }
       case 'funhay':
         this.miniCleanup = mountFunHayGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;

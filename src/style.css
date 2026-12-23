@@ -5503,6 +5503,87 @@ body,
   background: #c8e7a0;
 }
 
+.fh-old-version-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 6;
+  pointer-events: auto;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 2px solid #8a4f1b;
+  background: linear-gradient(180deg, #fff5c4, #f2c863);
+  color: #532c0a;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #7b4518, 0 6px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.fh-old-version-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.fh-old-version-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #7b4518;
+}
+
+.fh-v41-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: #c8e7a0;
+}
+
+.fh-v41-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: linear-gradient(90deg, #fff4cb, #e7f0cb);
+  border-bottom: 2px solid #b58c44;
+  flex-shrink: 0;
+}
+
+.fh-v41-back-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid #8a4f1b;
+  background: linear-gradient(180deg, #ffe799, #eab543);
+  color: #4f2a08;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #7b4518;
+  white-space: nowrap;
+}
+
+.fh-v41-back-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #7b4518;
+}
+
+.fh-v41-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #4d3515;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fh-v41-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #c8e7a0;
+}
+
 @media (max-width: 640px) {
   /* HayDay (Fun-Hay) telefon uyumlu üst HUD, alt araç çubuğu, Market ve modallar */
   .fh-top-hud {
@@ -5650,6 +5731,29 @@ body,
   .fh-modal-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
+  }
+
+  .fh-old-version-btn {
+    top: 38px;
+    left: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    border-radius: 9px;
+  }
+
+  .fh-v41-bar {
+    padding: 36px 8px 6px;
+    gap: 8px;
+  }
+
+  .fh-v41-back-btn {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .fh-v41-title {
+    font-size: 12px;
   }
 
   .funhay-v41-stage .mini-app-header {
