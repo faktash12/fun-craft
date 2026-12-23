@@ -1,5 +1,5 @@
 /**
- * Shared Dot companion system (13 finely shaded 20x20 miniature-pixel characters).
+ * Shared Dot companion system (18 finely shaded 20x20 miniature-pixel characters).
  * Rendered at an exact 5x integer scale (100x100px on desktop) with every
  * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
  * On a 5% chance roll, the active Dot casually walks along the bottom floor.
@@ -8,16 +8,21 @@
 export type DotId =
   | 'blue'
   | 'gold'
+  | 'potato'
   | 'pink'
   | 'farmer'
   | 'mc'
   | 'mouse'
   | 'cat'
+  | 'corn'
   | 'fire'
   | 'space'
+  | 'burger'
   | 'star'
+  | 'camel'
   | 'bear'
   | 'owl'
+  | 'pyramid'
   | 'dog';
 
 export interface DotDef {
@@ -281,6 +286,28 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'potato',
+    name: 'Patates Dot',
+    cost: 20,
+    desc: 'Benekli, tombiş ve güleryüzlü patates Dot!',
+    draw(p) {
+      p.feet('#78350f', '#451a03');
+      // Plump golden-brown potato body
+      p.shadedEllipse(10, 11.2, 6.4, 6.1, '#d99b43', '#f3cf86', '#a46825');
+      // Subtle potato dimples/specks
+      p.set(6, 6, '#9c6122');
+      p.set(13, 7, '#9c6122');
+      p.set(14, 13, '#9c6122');
+      p.set(7, 15, '#9c6122');
+      p.set(12, 15, '#9c6122');
+      p.outline('#451a03');
+      p.glossyEyes(6, 12, 9, '#0f172a');
+      p.set(5, 12, '#fb7185');
+      p.set(14, 12, '#fb7185');
+      p.rect(9, 12, 2, 1, '#451a03');
+    },
+  },
+  {
     id: 'pink',
     name: 'Fiyonklu Dot',
     cost: 25,
@@ -419,6 +446,38 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'corn',
+    name: 'Mısır Dot',
+    cost: 50,
+    desc: 'Yeşil yapraklı altın sarısı tatlı mısır Dot!',
+    draw(p) {
+      p.feet('#15803d', '#052e16');
+      // Tall golden corn cob
+      p.shadedEllipse(10, 9.2, 4.9, 7.1, '#facc15', '#fef9c3', '#eab308');
+      // Subtle kernel texture spots
+      p.set(8, 4, '#ca8a04');
+      p.set(11, 4, '#ca8a04');
+      p.set(9, 6, '#ca8a04');
+      p.set(12, 6, '#ca8a04');
+      p.set(8, 12, '#ca8a04');
+      p.set(11, 12, '#ca8a04');
+      // Green leafy husks cradling the bottom & sides
+      p.rect(5, 13, 10, 4, '#22c55e');
+      p.rect(8, 13, 4, 1, '#4ade80');
+      p.rect(4, 10, 2, 5, '#16a34a');
+      p.set(3, 9, '#4ade80');
+      p.rect(4, 12, 1, 2, '#4ade80');
+      p.rect(14, 10, 2, 5, '#16a34a');
+      p.set(16, 9, '#4ade80');
+      p.rect(15, 12, 1, 2, '#4ade80');
+      p.outline('#052e16');
+      p.glossyEyes(6, 12, 8, '#0f172a');
+      p.set(6, 11, '#fb7185');
+      p.set(13, 11, '#fb7185');
+      p.rect(9, 11, 2, 1, '#78350f');
+    },
+  },
+  {
     id: 'fire',
     name: 'Ateş Dot',
     cost: 55,
@@ -468,6 +527,41 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'burger',
+    name: 'Funburger Dot',
+    cost: 65,
+    desc: 'Susamlı, peynirli nefis mini burger Dot!',
+    draw(p) {
+      p.feet('#b45309', '#451a03');
+      // Golden fluffy sesame top bun
+      p.shadedEllipse(10, 7.8, 6.8, 4.4, '#f59e0b', '#fde68a', '#d97706');
+      // Bottom bun
+      p.rect(4, 15, 12, 3, '#d97706');
+      p.rect(5, 17, 10, 1, '#b45309');
+      // Juicy patty
+      p.rect(3, 13, 14, 2, '#78350f');
+      p.rect(4, 13, 12, 1, '#92400e');
+      // Melted cheese wave
+      p.rect(3, 11, 14, 2, '#facc15');
+      p.set(5, 13, '#facc15');
+      p.set(13, 13, '#facc15');
+      // Fresh green lettuce ruffle
+      p.rect(3, 10, 14, 1, '#22c55e');
+      p.set(4, 11, '#4ade80');
+      p.set(9, 11, '#4ade80');
+      p.set(15, 11, '#4ade80');
+      // Sesame seeds on crown
+      p.set(7, 4, '#fef9c3');
+      p.set(10, 4, '#fef9c3');
+      p.set(13, 4, '#fef9c3');
+      p.outline('#451a03');
+      p.glossyEyes(6, 12, 6, '#0f172a');
+      p.set(5, 9, '#fb7185');
+      p.set(14, 9, '#fb7185');
+      p.rect(9, 8, 2, 1, '#78350f');
+    },
+  },
+  {
     id: 'star',
     name: 'Yıldız Dot',
     cost: 70,
@@ -492,6 +586,44 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(5, 12, 2, 1, '#fb7185');
       p.rect(13, 12, 2, 1, '#fb7185');
       p.rect(9, 12, 2, 1, '#92400e');
+    },
+  },
+  {
+    id: 'camel',
+    name: 'Deve Dot',
+    cost: 75,
+    desc: 'Çift hörgüçlü sevimli çöl devesi Dot!',
+    draw(p) {
+      // Sturdy desert legs
+      p.rect(4, 14, 2, 5, '#d97706');
+      p.rect(8, 15, 2, 4, '#b45309');
+      p.rect(12, 14, 2, 5, '#d97706');
+      p.rect(15, 15, 2, 4, '#b45309');
+      p.rect(4, 18, 2, 1, '#78350f');
+      p.rect(8, 18, 2, 1, '#78350f');
+      p.rect(12, 18, 2, 1, '#78350f');
+      p.rect(15, 18, 2, 1, '#78350f');
+      // Plump body
+      p.shadedEllipse(10.5, 12.2, 6.1, 3.2, '#f59e0b', '#fde68a', '#b45309');
+      // Two classic humps
+      p.ellipse(8.2, 8.4, 2.3, 2.5, '#d97706');
+      p.ellipse(7.8, 7.8, 1.2, 1.1, '#fde68a');
+      p.ellipse(13.2, 8.4, 2.3, 2.5, '#d97706');
+      p.ellipse(12.8, 7.8, 1.2, 1.1, '#fde68a');
+      // Cute tail on right
+      p.set(17, 11, '#b45309');
+      p.set(18, 12, '#78350f');
+      // Long neck + friendly camel head on left
+      p.rect(3, 6, 3, 6, '#f59e0b');
+      p.rect(5, 7, 1, 5, '#d97706');
+      p.shadedEllipse(4.2, 5.4, 2.7, 2.0, '#f59e0b', '#fde68a', '#d97706');
+      p.set(5, 2, '#d97706');
+      p.set(6, 3, '#b45309');
+      p.outline('#451a03');
+      // Cute side eye & rosy cheek
+      p.set(3, 5, '#0f172a');
+      p.set(3, 4, '#ffffff');
+      p.set(2, 6, '#fb7185');
     },
   },
   {
@@ -547,6 +679,35 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(9, 10, 2, 2, '#f59e0b');
       p.outline('#451a03');
       p.glossyEyes(6, 12, 8, '#0f172a');
+    },
+  },
+  {
+    id: 'pyramid',
+    name: 'Mısır Piramidi Dot',
+    cost: 100,
+    desc: 'Altın kum taşlı antik piramit Dot!',
+    draw(p) {
+      // Build stepped golden Egyptian pyramid (sunlit left, shaded right)
+      for (let y = 2; y <= 18; y++) {
+        const half = Math.min(8, Math.floor((y - 2) / 2) + 1);
+        for (let x = 10 - half; x < 10 + half; x++) {
+          const isLit = x < 10;
+          const isCourse = y === 6 || y === 10 || y === 14;
+          let col = isLit ? '#facc15' : '#d97706';
+          if (isLit && x === 10 - half) col = '#fef08a';
+          if (!isLit && x === 10 + half - 1) col = '#b45309';
+          if (isCourse) col = isLit ? '#eab308' : '#b45309';
+          p.set(x, y, col);
+        }
+      }
+      // Small arched doorway at base
+      p.rect(9, 15, 2, 4, '#451a03');
+      p.rect(9, 14, 2, 1, '#78350f');
+      p.outline('#451a03');
+      // Friendly cute face on the sunny pyramid wall
+      p.glossyEyes(6, 12, 10, '#1c1917');
+      p.set(5, 13, '#fb7185');
+      p.set(14, 13, '#fb7185');
     },
   },
   {
