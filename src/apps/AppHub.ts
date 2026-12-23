@@ -205,30 +205,30 @@ export class AppHub {
   }
 
   private runDotReaction(
-    kind: 'lie' | 'jump' | 'climb' | 'blink' | 'sleep' | 'wagRightFoot' | 'happy',
+    kind: 'jump' | 'winkRight' | 'sleep' | 'jumpSleep' | 'wagRightFoot' | 'happy',
   ): void {
     if (this.dotCompanion.classList.contains('hidden') || this.dotDragging) return;
     this.stopDotWalk();
     this.dotReacting = true;
 
-    if (kind === 'blink') {
-      // Quick cute double blink!
-      this.setDotFrame(0, 'blink');
+    if (kind === 'winkRight') {
+      // Cute right-eye wink (left eye stays open, right eye winks)!
+      this.setDotFrame(0, 'winkRight');
       this.dotActionTimer = window.setTimeout(() => {
         this.setDotFrame(0, 'normal');
         this.dotActionTimer = window.setTimeout(() => {
-          this.setDotFrame(0, 'blink');
+          this.setDotFrame(0, 'winkRight');
           this.dotActionTimer = window.setTimeout(() => {
             this.dotReacting = false;
             this.setDotFrame(0, 'normal');
-          }, 160);
-        }, 120);
-      }, 170);
+          }, 260);
+        }, 140);
+      }, 280);
       return;
     }
 
     if (kind === 'sleep') {
-      // Close eyes peacefully for 1 full minute (60,000 ms)!
+      // Close both eyes peacefully for 1 full minute (60,000 ms)!
       this.dotSleepUntil = Date.now() + 60_000;
       this.dotReacting = false;
       this.setDotFrame(0, 'sleep');
@@ -238,6 +238,31 @@ export class AppHub {
           this.setDotFrame(0, 'normal');
         }
       }, 60_050);
+      return;
+    }
+
+    if (kind === 'jumpSleep') {
+      // Jump up, land with plastic squish, then close both eyes for 1 full minute!
+      this.setDotFrame(0, 'happy');
+      this.playSimpleChime(659.25, 0.12);
+      this.dotCompanion.style.transition = 'bottom 230ms cubic-bezier(0.18, 0.9, 0.38, 1)';
+      this.dotCompanion.style.bottom = '86px';
+      this.dotActionTimer = window.setTimeout(() => {
+        this.dotCompanion.style.transition = 'bottom 210ms cubic-bezier(0.55, 0.05, 0.85, 0.3)';
+        this.dotCompanion.style.bottom = '0px';
+        this.dotActionTimer = window.setTimeout(() => {
+          this.triggerPlasticSquish();
+          this.dotSleepUntil = Date.now() + 60_000;
+          this.dotReacting = false;
+          this.setDotFrame(0, 'sleep');
+          this.dotActionTimer = window.setTimeout(() => {
+            if (Date.now() >= this.dotSleepUntil && !this.dotDragging) {
+              this.dotSleepUntil = 0;
+              this.setDotFrame(0, 'normal');
+            }
+          }, 60_050);
+        }, 215);
+      }, 240);
       return;
     }
 
@@ -277,18 +302,6 @@ export class AppHub {
       return;
     }
 
-    if (kind === 'lie') {
-      // Lie down sideways right on the bottom edge (0px gap!)
-      this.setDotFrame(0, 'sleep');
-      this.dotCompanion.classList.add('lying');
-      this.dotActionTimer = window.setTimeout(() => {
-        this.dotCompanion.classList.remove('lying');
-        this.dotReacting = false;
-        this.setDotFrame(0, 'normal');
-      }, 4200);
-      return;
-    }
-
     if (kind === 'wagRightFoot') {
       let count = 0;
       this.setDotFrame(3, 'happy');
@@ -300,49 +313,6 @@ export class AppHub {
         }
         this.setDotFrame(count % 2 === 0 ? 3 : 0, 'happy');
       }, 220);
-      return;
-    }
-
-    if (kind === 'climb') {
-      // Move to nearest side wall, climb UP, peek, then drop smoothly with plastic-ball squish!
-      const w = this.dotCompanion.offsetWidth || 100;
-      const maxX = Math.max(0, window.innerWidth - w);
-      const goRight = this.dotX > maxX / 2;
-      const wallX = goRight ? maxX : 0;
-      const toWallMs = Math.max(300, Math.min(2000, Math.round(Math.abs(wallX - this.dotX) * 5)));
-      this.dotFacing = goRight ? 1 : -1;
-      this.dotCompanion.style.transition = `left ${toWallMs}ms linear`;
-      this.dotCompanion.style.left = `${wallX}px`;
-      this.dotX = wallX;
-      this.setDotFrame(1, 'normal');
-      this.dotStepTimer = window.setInterval(() => {
-        this.setDotFrame(this.dotStepFrame === 1 ? 2 : 1, 'normal');
-      }, 170);
-      this.dotActionTimer = window.setTimeout(() => {
-        // Climb up the wall!
-        this.dotCompanion.classList.add(goRight ? 'climbing-right' : 'climbing-left');
-        const climbH = Math.max(120, Math.min(240, Math.round(window.innerHeight * 0.28)));
-        this.dotCompanion.style.transition = 'bottom 1600ms linear';
-        this.dotCompanion.style.bottom = `${climbH}px`;
-        this.dotActionTimer = window.setTimeout(() => {
-          // Pause briefly at top, then drop straight back down with plastic-ball squish!
-          if (this.dotStepTimer !== null) {
-            window.clearInterval(this.dotStepTimer);
-            this.dotStepTimer = null;
-          }
-          this.setDotFrame(0, 'happy');
-          this.dotActionTimer = window.setTimeout(() => {
-            this.dotCompanion.classList.remove('climbing-left', 'climbing-right');
-            this.dotCompanion.style.transition = 'bottom 300ms cubic-bezier(0.55, 0.05, 0.85, 0.3)';
-            this.dotCompanion.style.bottom = '0px';
-            this.dotActionTimer = window.setTimeout(() => {
-              this.triggerPlasticSquish();
-              this.dotReacting = false;
-              this.setDotFrame(0, 'normal');
-            }, 310);
-          }, 950);
-        }, 1650);
-      }, toWallMs + 40);
     }
   }
 
@@ -392,15 +362,14 @@ export class AppHub {
         return;
       }
 
-      // Otherwise ~14% chance for a fun cute reaction!
+      // Otherwise ~14% chance for a fun cute reaction (no lying, no climbing)!
       if (roll < 0.19) {
-        const pool: Array<'lie' | 'jump' | 'climb' | 'blink' | 'sleep' | 'wagRightFoot' | 'happy'> = [
-          'lie',
+        const pool: Array<'jump' | 'winkRight' | 'sleep' | 'jumpSleep' | 'wagRightFoot' | 'happy'> = [
           'jump',
-          'climb',
-          'blink',
-          'blink',
+          'winkRight',
+          'winkRight',
           'sleep',
+          'jumpSleep',
           'wagRightFoot',
           'happy',
         ];

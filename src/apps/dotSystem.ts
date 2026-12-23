@@ -1,5 +1,5 @@
 /**
- * Shared Dot companion system (18 finely shaded 20x20 miniature-pixel characters).
+ * Shared Dot companion system (25 finely shaded 20x20 miniature-pixel characters).
  * Rendered at an exact 5x integer scale (100x100px on desktop) with every
  * character's feet/base resting strictly on row 19 (0px gap from bottom edge).
  * On a 5% chance roll, the active Dot casually walks along the bottom floor.
@@ -13,17 +13,24 @@ export type DotId =
   | 'farmer'
   | 'mc'
   | 'mouse'
+  | 'goldfish'
   | 'cat'
   | 'corn'
   | 'fire'
+  | 'phone'
   | 'space'
+  | 'ice'
   | 'burger'
   | 'star'
   | 'camel'
   | 'bear'
   | 'owl'
   | 'pyramid'
-  | 'dog';
+  | 'aizonai'
+  | 'dog'
+  | 'eiffel'
+  | 'pagoda'
+  | 'everest';
 
 export interface DotDef {
   id: DotId;
@@ -43,7 +50,7 @@ interface DotSaveState {
 const DOT_SAVE_KEY = 'funday_dot_save_v1';
 const GRID = 20;
 
-export type DotMood = 'normal' | 'blink' | 'sleep' | 'happy';
+export type DotMood = 'normal' | 'blink' | 'winkRight' | 'sleep' | 'happy';
 export type DotFrame = 0 | 1 | 2 | 3;
 
 /** Lightweight 20x20 integer pixel buffer for crisp, symmetric, shaded dot sprites. */
@@ -137,6 +144,13 @@ class PxBuf {
     if (this.mood === 'blink' || this.mood === 'sleep') {
       // Soft closed horizontal eye lines
       this.rect(lx, y + 2, 2, 1, eyeCol);
+      this.rect(rx, y + 2, 2, 1, eyeCol);
+      return;
+    }
+    if (this.mood === 'winkRight') {
+      // Left eye stays open & glossy, RIGHT eye winks closed!
+      this.rect(lx, y, 2, 3, eyeCol);
+      this.set(lx, y, '#ffffff');
       this.rect(rx, y + 2, 2, 1, eyeCol);
       return;
     }
@@ -419,6 +433,37 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'goldfish',
+    name: 'Japon Balığı Dot',
+    cost: 42,
+    desc: 'Turuncu pullu, kıvrık kuyruklu tatlı Japon balığı Dot!',
+    draw(p) {
+      // Lower flowing fins resting on floor
+      p.rect(5, 16, 3, 2, '#fdba74');
+      p.rect(10, 16, 3, 2, '#fdba74');
+      // Flowing fan tail on the right
+      p.rect(14, 8, 2, 7, '#fb923c');
+      p.rect(16, 7, 2, 9, '#fdba74');
+      p.set(18, 7, '#ffedd5');
+      p.set(18, 15, '#ffedd5');
+      // Cute dorsal fin on top
+      p.rect(6, 5, 5, 2, '#fb923c');
+      p.rect(7, 4, 3, 1, '#fdba74');
+      // Plump bright orange fish body
+      p.shadedEllipse(8.8, 11.4, 5.8, 4.7, '#f97316', '#fde68a', '#ea580c');
+      // Creamy belly highlight
+      p.ellipse(8.2, 14.0, 3.6, 1.5, '#ffedd5');
+      p.outline('#7c2d12');
+      // Expressive fish face (cute pair of eyes & tiny bubble!)
+      p.glossyEyes(4, 9, 9, '#0f172a');
+      p.set(4, 12, '#fb7185');
+      p.set(10, 12, '#fb7185');
+      // Tiny sky-blue floating water bubble on left
+      p.set(1, 7, '#bae6fd');
+      p.set(2, 6, '#e0f2fe');
+    },
+  },
+  {
     id: 'cat',
     name: 'Kedi Dot',
     cost: 45,
@@ -505,6 +550,33 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'phone',
+    name: 'Telefon Dot',
+    cost: 58,
+    desc: 'Parlak ekranlı, renkli uygulamalı akıllı telefon Dot!',
+    draw(p) {
+      p.feet('#334155', '#0f172a');
+      // Rounded smartphone casing
+      p.rect(4, 2, 12, 15, '#1e293b');
+      p.rect(5, 2, 10, 1, '#475569');
+      // Speaker slot & home button
+      p.rect(8, 3, 4, 1, '#64748b');
+      p.rect(9, 15, 2, 1, '#94a3b8');
+      // Glowing sky-blue screen
+      p.rect(5, 5, 10, 9, '#38bdf8');
+      p.rect(6, 5, 4, 3, '#bae6fd');
+      // Colorful mini app icon dots at bottom of screen
+      p.set(6, 12, '#ef4444');
+      p.set(8, 12, '#22c55e');
+      p.set(10, 12, '#facc15');
+      p.set(12, 12, '#ec4899');
+      p.outline('#0f172a');
+      // Cute face right on the glowing screen!
+      p.glossyEyes(6, 12, 7, '#0f172a');
+      p.rect(9, 10, 2, 1, '#0c4a6e');
+    },
+  },
+  {
     id: 'space',
     name: 'Uzay Dot',
     cost: 60,
@@ -524,6 +596,32 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(10, 14, 2, 1, '#22c55e');
       p.outline('#1e293b');
       p.glossyEyes(7, 11, 8, '#0f172a');
+    },
+  },
+  {
+    id: 'ice',
+    name: 'Buz Dot',
+    cost: 62,
+    desc: 'Pırıl pırıl parlayan soğuk buz küpü Dot!',
+    draw(p) {
+      p.feet('#0284c7', '#0c4a6e');
+      // Sparkling translucent-style ice block
+      p.rect(4, 4, 12, 13, '#38bdf8');
+      p.rect(5, 4, 10, 10, '#7dd3fc');
+      p.rect(4, 14, 12, 3, '#0284c7');
+      // Crisp white diagonal shine streaks
+      p.rect(5, 5, 4, 2, '#e0f2fe');
+      p.set(6, 5, '#ffffff');
+      p.set(5, 7, '#e0f2fe');
+      p.set(13, 6, '#e0f2fe');
+      p.set(12, 7, '#bae6fd');
+      // Frosty sparkle highlight on top-left corner
+      p.set(3, 4, '#e0f2fe');
+      p.outline('#0c4a6e');
+      p.glossyEyes(6, 12, 9, '#0c4a6e');
+      p.set(5, 12, '#fb7185');
+      p.set(14, 12, '#fb7185');
+      p.rect(9, 12, 2, 1, '#0c4a6e');
     },
   },
   {
@@ -711,6 +809,34 @@ export const DOT_CHARS: DotDef[] = [
     },
   },
   {
+    id: 'aizonai',
+    name: 'Aizonai Dot',
+    cost: 110,
+    desc: 'Antik mermer sütunlu ünlü Aizanoi Zeus Tapınağı Dot!',
+    draw(p) {
+      // Stepped stone foundation
+      p.rect(2, 16, 16, 2, '#d6d3d1');
+      p.rect(3, 15, 14, 1, '#e7e5e4');
+      // Dark inner sanctuary behind marble columns
+      p.rect(4, 8, 12, 7, '#57534e');
+      // Four tall fluted ivory marble columns
+      for (const cx of [4, 7, 11, 14]) {
+        p.rect(cx, 8, 2, 7, '#f5f5f4');
+        p.rect(cx + 1, 8, 1, 7, '#d6d3d1');
+      }
+      // Architrave beam above columns
+      p.rect(2, 6, 16, 2, '#fef9c3');
+      p.rect(2, 7, 16, 1, '#d6d3d1');
+      // Classic Greek triangular pediment roof
+      p.rect(4, 5, 12, 1, '#f5f5f4');
+      p.rect(6, 4, 8, 1, '#fef9c3');
+      p.rect(8, 3, 4, 1, '#ffffff');
+      p.outline('#44403c');
+      // Cute friendly eyes peeking out from the temple pediment!
+      p.glossyEyes(6, 12, 10, '#1c1917');
+    },
+  },
+  {
     id: 'dog',
     name: 'Köpek Dot',
     cost: 120,
@@ -731,6 +857,100 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(9, 13, 2, 2, '#fb7185');
       p.outline('#451a03');
       p.glossyEyes(6, 12, 8, '#1c1917');
+    },
+  },
+  {
+    id: 'eiffel',
+    name: 'Eyfel Kulesi Dot',
+    cost: 125,
+    desc: 'Paris simgesi uzun ve zarif Eyfel Kulesi Dot!',
+    draw(p) {
+      // Spire tip
+      p.rect(9, 1, 2, 2, '#d97706');
+      p.set(9, 1, '#fef08a');
+      // Upper lattice tower
+      p.rect(9, 3, 2, 4, '#b45309');
+      // Top observation deck
+      p.rect(7, 7, 6, 1, '#d97706');
+      // Middle tapered iron body
+      p.rect(8, 8, 4, 4, '#b45309');
+      p.rect(7, 10, 6, 2, '#d97706');
+      // Lower observation deck
+      p.rect(6, 12, 8, 2, '#f59e0b');
+      // Iconic sweeping base legs with open arch!
+      p.rect(5, 14, 3, 2, '#b45309');
+      p.rect(12, 14, 3, 2, '#b45309');
+      p.rect(4, 16, 3, 2, '#92400e');
+      p.rect(13, 16, 3, 2, '#92400e');
+      p.rect(3, 17, 3, 1, '#78350f');
+      p.rect(14, 17, 3, 1, '#78350f');
+      p.outline('#451a03');
+      // Cute shiny eyes on the middle deck
+      p.glossyEyes(6, 12, 11, '#1c1917');
+    },
+  },
+  {
+    id: 'pagoda',
+    name: 'Japon İmparator Kulesi Dot',
+    cost: 130,
+    desc: 'Kırmızı duvarlı, katlı Japon imparator kulesi Dot!',
+    draw(p) {
+      // Golden spire finial
+      p.rect(9, 1, 2, 3, '#facc15');
+      p.set(9, 1, '#fef9c3');
+      // Tier 1 (topmost red room & sweeping dark roof)
+      p.rect(7, 4, 6, 1, '#1e293b');
+      p.rect(5, 5, 10, 1, '#334155');
+      p.rect(7, 6, 6, 2, '#dc2626');
+      p.set(9, 6, '#fef08a');
+      // Tier 2 (middle)
+      p.rect(5, 8, 10, 1, '#1e293b');
+      p.rect(3, 9, 14, 1, '#334155');
+      p.rect(6, 10, 8, 2, '#dc2626');
+      p.set(7, 10, '#fef08a');
+      p.set(12, 10, '#fef08a');
+      // Tier 3 (wide lower hall)
+      p.rect(4, 12, 12, 1, '#1e293b');
+      p.rect(2, 13, 16, 1, '#334155');
+      p.rect(5, 14, 10, 3, '#b91c1c');
+      p.rect(5, 14, 10, 1, '#dc2626');
+      // Golden base platform
+      p.rect(4, 17, 12, 1, '#78350f');
+      p.outline('#0f172a');
+      p.glossyEyes(6, 12, 14, '#1c1917');
+    },
+  },
+  {
+    id: 'everest',
+    name: 'Everest Dağı Dot',
+    cost: 140,
+    desc: 'Karlı zirvesi ve bayrağıyla dev Everest Dağı Dot!',
+    draw(p) {
+      // Tiny red summit climber flag!
+      p.rect(10, 1, 1, 3, '#1e293b');
+      p.rect(11, 1, 2, 1, '#ef4444');
+      // Towering mountain triangle silhouette (snow summit + rocky slopes)
+      for (let y = 3; y <= 18; y++) {
+        const half = Math.min(8, Math.floor((y - 3) * 0.56) + 1);
+        for (let x = 10 - half; x < 10 + half; x++) {
+          const isLit = x < 10;
+          const isSnow = y <= 9 || (y === 10 && (x === 7 || x === 9 || x === 11 || x === 12));
+          if (isSnow) {
+            p.set(x, y, isLit ? '#ffffff' : '#bae6fd');
+          } else {
+            p.set(x, y, isLit ? '#64748b' : '#475569');
+          }
+        }
+      }
+      // Subtle icy rock ridges
+      p.set(6, 14, '#334155');
+      p.set(13, 15, '#334155');
+      p.set(14, 16, '#334155');
+      p.outline('#1e293b');
+      // Cute happy glossy eyes on the snowy mountain face
+      p.glossyEyes(6, 12, 12, '#0f172a');
+      p.set(5, 15, '#fb7185');
+      p.set(14, 15, '#fb7185');
     },
   },
 ];
