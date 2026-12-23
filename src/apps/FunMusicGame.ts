@@ -115,27 +115,27 @@ const ISLANDS: IslandDef[] = [
 const MONSTERS: MonsterDef[] = [
   {
     id: 'davulcu',
-    name: 'Davulcu',
-    role: 'Davul Ritim',
+    name: 'Taş Davulu',
+    role: 'Taş Davul',
     element: 'earth',
     cost: 20,
     baseCoinRate: 3,
-    color: '#d97706',
-    accent: '#fef08a',
+    color: '#78716c',
+    accent: '#d6d3d1',
     steps: [0, 3, 6, 8, 11, 14],
-    notes: [95, 130, 95, 95, 150, 120],
+    notes: [130, 175, 130, 130, 195, 155],
   },
   {
     id: 'titi',
-    name: 'Tıtı',
-    role: 'La-La Vokal',
+    name: 'Mamut',
+    role: 'Bum-Bum Vokal',
     element: 'plant',
     cost: 20,
     baseCoinRate: 3,
-    color: '#34d399',
-    accent: '#a7f3d0',
-    steps: [0, 2, 4, 6, 8, 10, 12, 14],
-    notes: [261.63, 329.63, 392.0, 329.63, 349.23, 392.0, 523.25, 392.0],
+    color: '#f8fafc',
+    accent: '#e2e8f0',
+    steps: [0, 4, 8, 12],
+    notes: [130.81, 164.81, 196.0, 146.83],
   },
   {
     id: 'singir',
@@ -274,32 +274,62 @@ function breedResult(a: string, b: string): string {
 function monsterSvg(defId: string, size = 72): string {
   switch (defId) {
     case 'davulcu':
+      // MSM Noggin-inspired chunky stone drum monster ("Taş Davulu")
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
-        <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
-        <rect x="24" y="57" width="10" height="14" rx="5" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
-        <rect x="46" y="57" width="10" height="14" rx="5" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
-        <rect x="16" y="25" width="48" height="36" rx="14" fill="#d97706" stroke="#451a03" stroke-width="3"/>
-        <ellipse cx="40" cy="27" rx="23" ry="8" fill="#fef08a" stroke="#78350f" stroke-width="2.5"/>
-        <line x1="20" y1="30" x2="29" y2="59" stroke="#fef3c7" stroke-width="2.4"/>
-        <line x1="60" y1="30" x2="51" y2="59" stroke="#fef3c7" stroke-width="2.4"/>
-        <circle cx="31" cy="41" r="4.5" fill="#0f172a"/><circle cx="29.6" cy="39.5" r="1.6" fill="#fff"/>
-        <circle cx="49" cy="41" r="4.5" fill="#0f172a"/><circle cx="47.6" cy="39.5" r="1.6" fill="#fff"/>
-        <ellipse class="fm-mouth" cx="40" cy="51" rx="7" ry="4.5" fill="#7f1d1d" stroke="#451a03" stroke-width="2"/>
+        <ellipse cx="40" cy="70" rx="25" ry="6" fill="rgba(0,0,0,0.24)"/>
+        <!-- Sturdy stubby stone legs -->
+        <rect x="23" y="55" width="11" height="15" rx="5" fill="#57534e" stroke="#292524" stroke-width="2.6"/>
+        <rect x="46" y="55" width="11" height="15" rx="5" fill="#57534e" stroke="#292524" stroke-width="2.6"/>
+        <!-- Rocky boulder body -->
+        <path d="M16 40 C16 24 26 17 40 17 C54 17 64 24 64 40 C64 55 55 61 40 61 C25 61 16 55 16 40 Z" fill="#78716c" stroke="#292524" stroke-width="3" stroke-linejoin="round"/>
+        <!-- Flat sunlit rock facets & cracks -->
+        <path d="M22 28 L35 21 L52 22 L57 29 L40 27 Z" fill="#a8a29e" opacity="0.72"/>
+        <path d="M24 29 L29 36 L26 42" fill="none" stroke="#44403c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M55 31 L50 37 L53 43" fill="none" stroke="#44403c" stroke-width="2" stroke-linecap="round"/>
+        <!-- Cute tiny moss tuft on rock shoulder -->
+        <ellipse cx="26" cy="21" rx="6" ry="3.2" fill="#4ade80" stroke="#14532d" stroke-width="1.4"/>
+        <!-- Drumming little rock arms -->
+        <ellipse cx="14" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
+        <ellipse cx="66" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
+        <!-- Expressive warm eyes peeking below rocky brow -->
+        <circle cx="31" cy="41" r="5" fill="#fef9c3" stroke="#292524" stroke-width="1.8"/>
+        <circle cx="31" cy="41" r="2.6" fill="#0f172a"/>
+        <circle cx="29.8" cy="39.8" r="1" fill="#ffffff"/>
+        <circle cx="49" cy="41" r="5" fill="#fef9c3" stroke="#292524" stroke-width="1.8"/>
+        <circle cx="49" cy="41" r="2.6" fill="#0f172a"/>
+        <circle cx="47.8" cy="39.8" r="1" fill="#ffffff"/>
+        <!-- Singing / drumming rocky mouth -->
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="7" ry="4.5" fill="#292524" stroke="#44403c" stroke-width="1.6"/>
       </svg>`;
     case 'titi':
+      // MSM Mammott-inspired fluffy white singing mammoth/yeti ("Mamut")
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
-        <ellipse cx="40" cy="70" rx="20" ry="5.5" fill="rgba(0,0,0,0.22)"/>
-        <ellipse cx="22" cy="23" rx="7" ry="12" transform="rotate(-26 22 23)" fill="#4ade80" stroke="#064e3b" stroke-width="2.6"/>
-        <ellipse cx="58" cy="23" rx="7" ry="12" transform="rotate(26 58 23)" fill="#4ade80" stroke="#064e3b" stroke-width="2.6"/>
-        <ellipse cx="40" cy="46" rx="23" ry="21" fill="#34d399" stroke="#064e3b" stroke-width="3"/>
-        <ellipse cx="33" cy="36" rx="9" ry="6" fill="#a7f3d0" opacity="0.7"/>
-        <rect x="26" y="61" width="9" height="10" rx="4" fill="#059669" stroke="#064e3b" stroke-width="2.3"/>
-        <rect x="45" y="61" width="9" height="10" rx="4" fill="#059669" stroke="#064e3b" stroke-width="2.3"/>
-        <circle cx="31" cy="43" r="4.6" fill="#0f172a"/><circle cx="29.5" cy="41.4" r="1.6" fill="#fff"/>
-        <circle cx="49" cy="43" r="4.6" fill="#0f172a"/><circle cx="47.5" cy="41.4" r="1.6" fill="#fff"/>
-        <ellipse cx="24" cy="50" rx="3.8" ry="2.2" fill="#fb7185"/>
-        <ellipse cx="56" cy="50" rx="3.8" ry="2.2" fill="#fb7185"/>
-        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="5" fill="#881337" stroke="#064e3b" stroke-width="2"/>
+        <ellipse cx="40" cy="70" rx="26" ry="6" fill="rgba(0,0,0,0.2)"/>
+        <!-- Big fluffy white feet -->
+        <ellipse cx="27" cy="64" rx="10" ry="6.5" fill="#e2e8f0" stroke="#334155" stroke-width="2.6"/>
+        <ellipse cx="53" cy="64" rx="10" ry="6.5" fill="#e2e8f0" stroke="#334155" stroke-width="2.6"/>
+        <!-- Chunky fluffy white arms -->
+        <ellipse cx="14" cy="47" rx="6.5" ry="10" transform="rotate(14 14 47)" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+        <ellipse cx="66" cy="47" rx="6.5" ry="10" transform="rotate(-14 66 47)" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+        <!-- Fluffy snow-white shaggy body -->
+        <path d="M18 39 C15 24 25 14 40 14 C55 14 65 24 62 39 C65 50 58 62 40 62 C22 62 15 50 18 39 Z" fill="#f8fafc" stroke="#334155" stroke-width="3" stroke-linejoin="round"/>
+        <!-- Top shaggy fur tufts -->
+        <circle cx="32" cy="15" r="6" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <circle cx="40" cy="13" r="6.5" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <circle cx="48" cy="15" r="6" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+        <!-- Erase inner tuft stroke for seamless fluffy silhouette -->
+        <ellipse cx="40" cy="23" rx="19" ry="10" fill="#f8fafc"/>
+        <!-- Soft icy shadow underside -->
+        <ellipse cx="40" cy="54" rx="16" ry="5.5" fill="#e2e8f0" opacity="0.7"/>
+        <!-- Cute rosy face & dark glossy eyes -->
+        <circle cx="30" cy="36" r="5" fill="#0f172a"/><circle cx="28.3" cy="34.2" r="1.8" fill="#ffffff"/>
+        <circle cx="50" cy="36" r="5" fill="#0f172a"/><circle cx="48.3" cy="34.2" r="1.8" fill="#ffffff"/>
+        <ellipse cx="22" cy="43" rx="4" ry="2.2" fill="#fbcfe8"/>
+        <ellipse cx="58" cy="43" rx="4" ry="2.2" fill="#fbcfe8"/>
+        <!-- Wide joyful singing "Bum-Bum!" mouth with cute teeth -->
+        <ellipse class="fm-mouth" cx="40" cy="48" rx="10" ry="7" fill="#7f1d1d" stroke="#334155" stroke-width="2.4"/>
+        <rect x="33" y="42" width="14" height="3.2" rx="1.4" fill="#ffffff"/>
+        <ellipse cx="40" cy="52" rx="5.5" ry="2.8" fill="#fb7185"/>
       </svg>`;
     case 'singir':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
@@ -501,16 +531,35 @@ export function mountFunMusicGame(
     gain.connect(ctx.destination);
 
     if (def.id === 'davulcu') {
-      // Warm bouncy kick/tom drum
+      // Crisp hollow stone-drum knock ("Taş Davulu" / Noggin style!)
       const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq * 1.4, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 1.9, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.085);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(gain);
       osc.start(now);
-      osc.stop(now + 0.2);
+      osc.stop(now + 0.12);
+      return;
+    }
+
+    if (def.id === 'titi') {
+      // Warm deep booming "Bum-Bum!" bass vocal ("Mamut" / Mammott style!)
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      osc.type = 'sawtooth';
+      filter.type = 'lowpass';
+      filter.frequency.value = 390;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.34);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.2, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(filter);
+      filter.connect(gain);
+      osc.start(now);
+      osc.stop(now + 0.38);
       return;
     }
 
