@@ -288,9 +288,9 @@ function monsterSvg(defId: string, size = 72): string {
         <path d="M55 31 L50 37 L53 43" fill="none" stroke="#44403c" stroke-width="2" stroke-linecap="round"/>
         <!-- Cute tiny moss tuft on rock shoulder -->
         <ellipse cx="26" cy="21" rx="6" ry="3.2" fill="#4ade80" stroke="#14532d" stroke-width="1.4"/>
-        <!-- Drumming little rock arms -->
-        <ellipse cx="14" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
-        <ellipse cx="66" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
+        <!-- Drumming little rock arms (swing up to tap boulder head: "tık-tık!") -->
+        <ellipse class="fm-hand-left" cx="14" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
+        <ellipse class="fm-hand-right" cx="66" cy="44" rx="6" ry="5" fill="#a8a29e" stroke="#292524" stroke-width="2.3"/>
         <!-- Expressive warm eyes peeking below rocky brow -->
         <circle cx="31" cy="41" r="5" fill="#fef9c3" stroke="#292524" stroke-width="1.8"/>
         <circle cx="31" cy="41" r="2.6" fill="#0f172a"/>
@@ -505,6 +505,7 @@ export function mountFunMusicGame(
   let toastText = '';
   let toastTimer: number | null = null;
   let audioCtx: AudioContext | null = null;
+  let noiseBuf: AudioBuffer | null = null;
   let beatTimer: number | null = null;
   let coinTimer: number | null = null;
   let eggTimer: number | null = null;
@@ -520,7 +521,47 @@ export function mountFunMusicGame(
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
+    if (!noiseBuf && audioCtx) {
+      const len = Math.floor(audioCtx.sampleRate * 0.2);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
     return audioCtx;
+  };
+
+  /** Single crisp hollow stone-knock ("tık") for Taş Davulu (Noggin style). */
+  const playStoneKnockHit = (ctx: AudioContext, at: number, baseFreq: number, vol = 0.34): void => {
+    // 1. Hollow stone resonant body knock
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(baseFreq * 3.1, at);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, at + 0.045);
+    og.gain.setValueAtTime(vol, at);
+    og.gain.exponentialRampToValueAtTime(0.001, at + 0.068);
+    osc.connect(og);
+    og.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.075);
+
+    // 2. Crisp hard-rock click transient ("tık!")
+    if (noiseBuf) {
+      const ns = ctx.createBufferSource();
+      ns.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1650 + baseFreq * 2, at);
+      bp.Q.value = 6.5;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.95, at);
+      ng.gain.exponentialRampToValueAtTime(0.001, at + 0.032);
+      ns.connect(bp);
+      bp.connect(ng);
+      ng.connect(ctx.destination);
+      ns.start(at);
+      ns.stop(at + 0.04);
+    }
   };
 
   const playMonsterSound = (def: MonsterDef, freq: number): void => {
@@ -531,49 +572,54 @@ export function mountFunMusicGame(
     gain.connect(ctx.destination);
 
     if (def.id === 'davulcu') {
-      // Crisp hollow stone-drum knock ("Taş Davulu" / Noggin style!)
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq * 1.9, now);
-      osc.frequency.exponentialRampToValueAtTime(68, now + 0.085);
-      gain.gain.setValueAtTime(0.24, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.connect(gain);
-      osc.start(now);
-      osc.stop(now + 0.12);
+      // Double head-tap stone drum knock: "tık - tık!"
+      playStoneKnockHit(ctx, now, freq, 0.34);
+      playStoneKnockHit(ctx, now + 0.095, freq * 1.18, 0.28);
       return;
     }
 
     if (def.id === 'titi') {
-      // Warm deep booming "Bum-Bum!" bass vocal ("Mamut" / Mammott style!)
-      const osc = ctx.createOscillator();
+      // Warm deep booming vocal "Bum-Bum!" ("Mamut" / Mammott style!)
       const filter = ctx.createBiquadFilter();
-      osc.type = 'sawtooth';
-      filter.type = 'lowpass';
-      filter.frequency.value = 390;
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.94, now + 0.34);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(340, now);
+      filter.frequency.linearRampToValueAtTime(580, now + 0.12);
+      filter.frequency.linearRampToValueAtTime(320, now + 0.36);
+      filter.Q.value = 2.6;
+
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.2, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      osc.connect(filter);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
       filter.connect(gain);
-      osc.start(now);
-      osc.stop(now + 0.38);
+
+      for (const detune of [-5, 5]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(now);
+        osc.stop(now + 0.42);
+      }
       return;
     }
 
     if (def.id === 'citcit') {
-      // Crisp clap / snare burst using oscillator harmonic ping
-      const osc = ctx.createOscillator();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      osc.connect(gain);
-      osc.start(now);
-      osc.stop(now + 0.11);
+      // Crisp filtered-noise handclap / snare!
+      if (noiseBuf) {
+        const ns = ctx.createBufferSource();
+        ns.buffer = noiseBuf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.setValueAtTime(1900, now);
+        hp.Q.value = 1.4;
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        ns.connect(hp);
+        hp.connect(gain);
+        ns.start(now);
+        ns.stop(now + 0.12);
+      }
       return;
     }
 
@@ -582,11 +628,11 @@ export function mountFunMusicGame(
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.11 : 0.075, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.18 : 0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
       osc.connect(gain);
       osc.start(now);
-      osc.stop(now + 0.3);
+      osc.stop(now + 0.36);
       return;
     }
 
@@ -598,7 +644,7 @@ export function mountFunMusicGame(
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq * mult, now);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.045, now + 0.08);
+        g.gain.linearRampToValueAtTime(0.085, now + 0.08);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
         osc.connect(g);
         g.connect(ctx.destination);
@@ -608,19 +654,19 @@ export function mountFunMusicGame(
       return;
     }
 
-    // Melodic bouncy synth vocal / horn / xylophone
+    // Melodic bouncy horn / xylophone
     const osc = ctx.createOscillator();
     osc.type = def.id === 'borulu' ? 'sawtooth' : def.id === 'piyanos' ? 'triangle' : 'sine';
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = def.id === 'borulu' ? 900 : 1800;
+    filter.frequency.value = def.id === 'borulu' ? 980 : 2100;
     osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.075 : 0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.16 : 0.24));
+    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.13 : 0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.18 : 0.28));
     osc.connect(filter);
     filter.connect(gain);
     osc.start(now);
-    osc.stop(now + 0.26);
+    osc.stop(now + 0.3);
   };
 
   const playCoinPop = (): void => {
@@ -894,6 +940,9 @@ export function mountFunMusicGame(
 
       wrap.addEventListener('click', () => {
         ensureAudio();
+        // Immediately play this monster's signature voice on tap!
+        const isl = islandById(save.currentIsland);
+        playMonsterSound(def, def.notes[0] * isl.keyShift);
         if (m.pendingCoins >= 3) {
           save.coins += m.pendingCoins;
           m.pendingCoins = 0;
@@ -902,6 +951,12 @@ export function mountFunMusicGame(
         selectedUid = selectedUid === m.uid ? null : m.uid;
         writeSave(save);
         renderAll();
+        // Animate the freshly rendered monster node immediately (e.g. Taş Davulu taps head: "tık-tık!")
+        floatingIsland.querySelectorAll('.fm-monster-node').forEach((n) => {
+          if ((n as HTMLElement).dataset.uid === m.uid) {
+            n.classList.add('is-singing');
+          }
+        });
       });
 
       floatingIsland.appendChild(wrap);
@@ -1245,6 +1300,12 @@ export function mountFunMusicGame(
     beatTimer = window.setInterval(tickBeat, stepMs);
   };
 
+  // Unlock audio immediately (and on any first tap inside Fun-Music) so monsters sing out loud!
+  ensureAudio();
+  const unlockOnPointer = (): void => {
+    ensureAudio();
+  };
+  stage.addEventListener('pointerdown', unlockOnPointer, { passive: true });
   renderAll();
   restartBeatTimer();
 
@@ -1273,6 +1334,7 @@ export function mountFunMusicGame(
   }, 1000);
 
   return () => {
+    stage.removeEventListener('pointerdown', unlockOnPointer);
     if (beatTimer !== null) window.clearInterval(beatTimer);
     if (coinTimer !== null) window.clearInterval(coinTimer);
     if (eggTimer !== null) window.clearInterval(eggTimer);

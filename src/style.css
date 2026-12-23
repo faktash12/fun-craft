@@ -5898,6 +5898,34 @@ body,
   animation: fmMouthOpen 0.22s ease-out;
 }
 
+.fm-monster-node.is-singing .fm-hand-left {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmHandTapL 0.26s ease-out;
+}
+
+.fm-monster-node.is-singing .fm-hand-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmHandTapR 0.26s ease-out;
+}
+
+@keyframes fmHandTapL {
+  0% { transform: translate(0, 0); }
+  28% { transform: translate(12px, -22px) rotate(-25deg); }
+  48% { transform: translate(13px, -17px) rotate(-18deg); }
+  72% { transform: translate(11px, -23px) rotate(-26deg); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes fmHandTapR {
+  0% { transform: translate(0, 0); }
+  28% { transform: translate(-12px, -22px) rotate(25deg); }
+  48% { transform: translate(-13px, -17px) rotate(18deg); }
+  72% { transform: translate(-11px, -23px) rotate(26deg); }
+  100% { transform: translate(0, 0); }
+}
+
 @keyframes fmSingBounce {
   0% { transform: translateY(0) scale(1, 1); }
   40% { transform: translateY(-10px) scale(1.08, 0.94); }
