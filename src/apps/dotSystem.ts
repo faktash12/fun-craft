@@ -12,6 +12,7 @@ export type DotId =
   | 'farmer'
   | 'mc'
   | 'cat'
+  | 'fire'
   | 'space'
   | 'star'
   | 'owl'
@@ -378,6 +379,33 @@ export const DOT_CHARS: DotDef[] = [
       p.rect(9, 12, 2, 1, '#7c2d12');
       p.rect(3, 11, 2, 1, '#fff7ed');
       p.rect(15, 11, 2, 1, '#fff7ed');
+    },
+  },
+  {
+    id: 'fire',
+    name: 'Ateş Dot',
+    cost: 55,
+    desc: 'Parlak alevli sıcak pikselli Dot!',
+    draw(p) {
+      p.feet('#b91c1c', '#7f1d1d');
+      // Layered flame tips on top!
+      p.rect(9, 1, 2, 3, '#ef4444');
+      p.rect(8, 3, 4, 2, '#f97316');
+      p.rect(5, 3, 2, 3, '#ef4444');
+      p.rect(13, 3, 2, 3, '#ef4444');
+      p.rect(6, 5, 2, 2, '#f97316');
+      p.rect(12, 5, 2, 2, '#f97316');
+      // Shaded fiery body
+      p.shadedEllipse(10, 11.4, 7.1, 6.3, '#f97316', '#fde047', '#dc2626');
+      // Bright inner yellow flame belly
+      p.ellipse(10, 12.2, 4.2, 4.1, '#facc15');
+      p.ellipse(10, 13.0, 2.3, 2.3, '#fef9c3');
+      // Soft ember outline
+      p.outline('#7c2d12');
+      p.glossyEyes(6, 12, 9, '#1c1917');
+      p.rect(5, 12, 2, 1, '#fb7185');
+      p.rect(13, 12, 2, 1, '#fb7185');
+      p.rect(9, 12, 2, 1, '#7c2d12');
     },
   },
   {

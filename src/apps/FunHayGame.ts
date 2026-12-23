@@ -2314,10 +2314,10 @@ export function mountFunHayGame(
   const startLogo = document.createElement('img');
   startLogo.className = 'fh-start-logo';
   startLogo.src = './fun-hay-icon.svg';
-  startLogo.alt = 'Fun-Hay Logo';
+  startLogo.alt = 'HayDay Logo';
   const startTitle = document.createElement('h1');
   startTitle.className = 'fh-start-title';
-  startTitle.textContent = 'Fun-Hay';
+  startTitle.textContent = 'HayDay';
   const startTopRow = document.createElement('div');
   startTopRow.className = 'fh-start-title-row';
   startTopRow.append(startLogo, startTitle);

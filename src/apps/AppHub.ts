@@ -41,14 +41,14 @@ const APPS: AppDef[] = [
   },
   {
     id: 'funhay',
-    title: 'Fun-Hay',
+    title: 'HayDay',
     desc: 'Çiftlik, Tarla & Hayvan Oyunu',
     iconImg: './fun-hay-icon.svg',
     accent: 'linear-gradient(135deg, #d97706, #b91c1c)',
   },
   {
     id: 'funhayv41',
-    title: 'Fun-Hay v41',
+    title: 'HayDay v41',
     desc: 'Ayrı Çiftlik Oyunu · v41',
     iconImg: './fun-hay-icon.svg',
     accent: 'linear-gradient(135deg, #95cf4a, #e9bd51)',
@@ -729,9 +729,9 @@ export class AppHub {
 
     const def = APPS.find((a) => a.id === appId)!;
     if (appId === 'funhay') {
-      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="HayDay" /><span>HayDay — Çiftlik Oyunu</span>`;
     } else if (appId === 'funhayv41') {
-      this.miniHeaderTitle.textContent = 'Fun-Hay v41';
+      this.miniHeaderTitle.textContent = 'HayDay v41';
     } else if (appId === 'jupiter2011') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./rocket-gun-icon.svg" alt="Rocket-Gun" /><span>Rocket-Gun — Uzay Macerası</span>`;
     } else if (appId === 'funball') {
@@ -749,7 +749,7 @@ export class AppHub {
       case 'funhayv41': {
         const frame = document.createElement('iframe');
         frame.className = 'funhay-v41-frame';
-        frame.title = 'Fun-Hay v41';
+        frame.title = 'HayDay v41';
         frame.src = './fun-hay-v41.html';
         frame.allow = 'autoplay; fullscreen';
         this.miniBody.appendChild(frame);

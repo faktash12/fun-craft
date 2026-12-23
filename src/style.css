@@ -5502,3 +5502,162 @@ body,
   border: 0;
   background: #c8e7a0;
 }
+
+@media (max-width: 640px) {
+  /* HayDay (Fun-Hay) telefon uyumlu üst HUD, alt araç çubuğu, Market ve modallar */
+  .fh-top-hud {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .fh-top-hud::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fh-top-hud > * {
+    flex-shrink: 0;
+  }
+
+  .fh-star-badge {
+    padding: 3px 8px 3px 4px;
+    gap: 5px;
+    border-width: 2px;
+  }
+
+  .fh-star-circle {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .fh-farm-name {
+    font-size: 10.5px;
+    max-width: 82px;
+  }
+
+  .fh-xp-label {
+    font-size: 9.5px;
+  }
+
+  .fh-xp-bar {
+    width: 52px;
+    height: 5px;
+  }
+
+  .fh-res-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-width: 2px;
+    gap: 3px;
+  }
+
+  .fh-wood-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-width: 1.5px;
+  }
+
+  .fh-dock {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    max-width: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 5px 6px;
+    gap: 4px;
+    border-width: 2px;
+    border-radius: 14px;
+    scrollbar-width: none;
+  }
+
+  .fh-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fh-tool-btn {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .fh-market-btn {
+    right: 8px;
+    bottom: 58px;
+    padding: 7px 13px;
+    font-size: 12px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+
+  .fh-zoom-controls {
+    right: 8px;
+    bottom: 100px;
+    gap: 4px;
+  }
+
+  .fh-zoom-btn {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+
+  .fh-start-top {
+    margin-top: 34px;
+  }
+
+  .fh-start-logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .fh-start-title {
+    font-size: 36px;
+  }
+
+  .fh-start-sub {
+    font-size: 11.5px;
+    padding: 3px 10px;
+    text-align: center;
+  }
+
+  .fh-start-dock {
+    padding: 10px 12px;
+    gap: 7px;
+    margin-bottom: 62px;
+  }
+
+  .fh-start-play-btn {
+    font-size: 17px;
+    padding: 9px 14px;
+  }
+
+  .fh-modal-card {
+    width: 95vw;
+    max-height: 82dvh;
+    padding: 12px;
+  }
+
+  .fh-modal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .funhay-v41-stage .mini-app-header {
+    margin: 34px 8px 4px;
+    min-height: 30px;
+  }
+
+  .funhay-v41-stage #mini-app-header-title {
+    font-size: 13px;
+  }
+}
