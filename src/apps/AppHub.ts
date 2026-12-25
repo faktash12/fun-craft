@@ -682,7 +682,6 @@ export class AppHub {
       this.miniCleanup = null;
     }
 
-    this.miniStage.classList.remove('funhay-v41-stage');
     this.activeApp = appId;
     this.homeOpen = false;
     this.homeOverlay.classList.add('hidden');

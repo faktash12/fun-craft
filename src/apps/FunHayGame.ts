@@ -2370,68 +2370,9 @@ export function mountFunHayGame(
     renderModalContent();
   });
 
-  const startOldVersionBtn = document.createElement('button');
-  startOldVersionBtn.type = 'button';
-  startOldVersionBtn.className = 'fh-old-version-btn';
-
-  let legacyOverlay: HTMLDivElement | null = null;
-  let legacyFrame: HTMLIFrameElement | null = null;
-  const closeLegacyV41 = (): void => {
-    if (legacyFrame) {
-      try {
-        const win = legacyFrame.contentWindow as (Window & { flushFunHaySave?: () => void }) | null;
-        win?.flushFunHaySave?.();
-      } catch {
-        // ignore cross-origin or teardown errors
-      }
-      legacyFrame.remove();
-      legacyFrame = null;
-    }
-    if (legacyOverlay) {
-      legacyOverlay.remove();
-      legacyOverlay = null;
-    }
-  };
-  const openLegacyV41 = (): void => {
-    if (legacyOverlay) return;
-    legacyOverlay = document.createElement('div');
-    legacyOverlay.className = 'fh-v41-overlay';
-
-    const bar = document.createElement('div');
-    bar.className = 'fh-v41-bar';
-
-    const backBtn = document.createElement('button');
-    backBtn.type = 'button';
-    backBtn.className = 'fh-v41-back-btn';
-    backBtn.textContent = tr('< Geri', '< Back', '< Back');
-    backBtn.addEventListener('click', () => {
-      playNote(520, 0.08);
-      closeLegacyV41();
-    });
-
-    const titleEl = document.createElement('span');
-    titleEl.className = 'fh-v41-title';
-    titleEl.textContent = tr('Fun-Hay v41 (Eski Sürüm)', 'Fun-Hay v41 (Old Version)', 'Fun-Hay v41 (Old Version)');
-
-    bar.append(backBtn, titleEl);
-
-    legacyFrame = document.createElement('iframe');
-    legacyFrame.className = 'fh-v41-frame';
-    legacyFrame.title = 'Fun-Hay v41';
-    legacyFrame.src = './fun-hay-v41.html';
-    legacyFrame.allow = 'autoplay; fullscreen';
-
-    legacyOverlay.append(bar, legacyFrame);
-    stage.appendChild(legacyOverlay);
-  };
-  startOldVersionBtn.addEventListener('click', () => {
-    playNote(560, 0.09);
-    openLegacyV41();
-  });
-
   startLangRow.append(startBtnTr, startBtnEn, startBtnAu);
   startDock.append(startNameInput, startLangRow, startPlayBtn, startResetBtn);
-  startOverlay.append(startOldVersionBtn, startTop, startDock);
+  startOverlay.append(startTop, startDock);
 
   // Gameplay Top HUD
   const topHud = document.createElement('div');
@@ -2699,7 +2640,6 @@ export function mountFunHayGame(
     startBtnAu.classList.toggle('active', state.lang === 'au');
     startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
     startResetBtn.textContent = tr('Sıfırla (Hesabı Sil)', 'Reset (Delete Account)', 'Reset Account');
-    startOldVersionBtn.textContent = tr('Eski Sürüm', 'Old Version', 'Old Version');
 
     starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
     starCircle.textContent = String(state.level);
@@ -6429,7 +6369,6 @@ export function mountFunHayGame(
   rafId = requestAnimationFrame(loop);
 
   return () => {
-    closeLegacyV41();
     cancelAnimationFrame(rafId);
     window.removeEventListener('resize', resizeCanvas);
     window.removeEventListener('beforeunload', handleBeforeUnload);
