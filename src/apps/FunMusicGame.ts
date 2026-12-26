@@ -2105,7 +2105,6 @@ export function mountFunMusicGame(
 
   const eggDock = document.createElement('div');
   eggDock.className = 'fm-egg-dock hidden';
-  skyArea.appendChild(eggDock);
 
   const toastEl = document.createElement('div');
   toastEl.className = 'fm-toast hidden';
@@ -2133,7 +2132,11 @@ export function mountFunMusicGame(
     btn.className = cls;
     btn.innerHTML = label;
     btn.addEventListener('click', () => {
-      ensureAudio();
+      try {
+        ensureAudio();
+      } catch {
+        // never block UI buttons if audio fails
+      }
       onClick();
     });
     return btn;
@@ -2210,7 +2213,7 @@ export function mountFunMusicGame(
   modalCard.className = 'fm-modal-card';
   modalBackdrop.appendChild(modalCard);
 
-  stage.append(topHud, skyArea, toastEl, popup, beatBar, dock, modalBackdrop);
+  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, dock, modalBackdrop);
   container.appendChild(stage);
 
   const syncPlayBtn = (): void => {

@@ -4167,6 +4167,7 @@ body,
   height: 100%;
   display: block;
   cursor: grab;
+  pointer-events: auto;
   touch-action: none;
 }
 
@@ -5652,7 +5653,9 @@ body,
   top: 12px;
   left: 14px;
   right: 300px;
-  z-index: 12;
+  z-index: 30;
+  pointer-events: auto;
+  transform: translateZ(0);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -5699,6 +5702,8 @@ body,
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  z-index: 1;
+  isolation: isolate;
   perspective: 1150px;
   perspective-origin: 50% 42%;
 }
@@ -5736,6 +5741,7 @@ body,
   border-radius: 50% 50% 48% 48% / 44% 44% 56% 56%;
   transform-style: preserve-3d;
   transform: rotateX(18deg) translateY(-6px);
+  pointer-events: none;
   animation: fmIslandFloat 5.2s ease-in-out infinite;
   background:
     radial-gradient(ellipse at 34% 28%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 38%, transparent 64%),
@@ -5779,6 +5785,7 @@ body,
   border: none;
   padding: 0;
   cursor: grab;
+  pointer-events: auto;
   touch-action: none;
   display: flex;
   flex-direction: column;
@@ -5967,7 +5974,9 @@ body,
   position: absolute;
   right: 16px;
   bottom: 92px;
-  z-index: 14;
+  z-index: 32;
+  pointer-events: auto;
+  transform: translateZ(0);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -6010,8 +6019,9 @@ body,
   position: absolute;
   top: 60px;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
+  transform: translateX(-50%) translateZ(0);
+  z-index: 45;
+  pointer-events: none;
   padding: 8px 16px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.9);
@@ -6031,8 +6041,9 @@ body,
   position: absolute;
   bottom: 92px;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 16;
+  transform: translateX(-50%) translateZ(0);
+  z-index: 40;
+  pointer-events: auto;
   background: rgba(255, 251, 235, 0.97);
   border: 3px solid #92400e;
   border-radius: 16px;
@@ -6128,8 +6139,9 @@ body,
   position: absolute;
   bottom: 64px;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 11;
+  transform: translateX(-50%) translateZ(0);
+  z-index: 25;
+  pointer-events: none;
   display: flex;
   gap: 4px;
   padding: 4px 10px;
@@ -6155,8 +6167,9 @@ body,
   position: absolute;
   bottom: 12px;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 15;
+  transform: translateX(-50%) translateZ(0);
+  z-index: 35;
+  pointer-events: auto;
   display: flex;
   gap: 8px;
   padding: 7px 10px;
@@ -6203,7 +6216,9 @@ body,
 .fm-modal-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 60;
+  pointer-events: auto;
+  transform: translateZ(0);
   background: rgba(15, 23, 42, 0.58);
   display: grid;
   place-items: center;
