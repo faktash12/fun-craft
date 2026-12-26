@@ -366,120 +366,44 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'singir') {
-    // Playful crystal-water monster singing "şşşlll-iiiilllllggglllşşş-şllllllll"
-    // Shimmery /ʃ/ ("şşş") noise bursts, bright /i/ & liquid /l/ formants,
-    // and a bubbly voiced "ggg" water-bounce in the middle (zero text bubble!).
-    const durSec = 0.78;
+    // Realistic bubbly water sound: crisp water droplets ("blop-plop") + gentle splash trickle!
+    const durSec = 0.52;
     const out = new Float32Array(Math.floor(durSec * sampleRate));
-    const vocalBase = Math.max(360, Math.min(620, baseFreq * 0.5));
 
-    const bpSh1 = makeBiquadBp(2850, 2.4);
-    const bpSh2 = makeBiquadBp(4700, 2.8);
-    const bpF1 = makeBiquadBp(320, 5.2);
-    const bpF2 = makeBiquadBp(2250, 6.8);
-    const bpF3 = makeBiquadBp(3200, 8.5);
-    const bpG = makeBiquadBp(480, 4.0);
+    const addDrop = (startSec: number, startFreq: number, riseMult: number, dropDur: number, amp: number) => {
+      const start = Math.floor(startSec * sampleRate);
+      const len = Math.floor(dropDur * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / dropDur;
+        // Real Minnaert water-bubble acoustics: frequency sweeps upward as the bubble closes!
+        const f = startFreq * (1 + riseMult * u * u);
+        ph += (2 * Math.PI * f) / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-u * 5.2);
+        out[start + i] += amp * env * Math.sin(ph);
+      }
+    };
 
-    let ph = 0;
-    let phSparkle = 0;
+    // Slight pitch variation per island note while keeping it authentically watery
+    const ratio = Math.max(0.82, Math.min(1.25, baseFreq / 1174.66));
+    addDrop(0.01, 460 * ratio, 1.55, 0.085, 0.85);
+    addDrop(0.095, 620 * ratio, 1.45, 0.075, 0.72);
+    addDrop(0.185, 390 * ratio, 1.7, 0.095, 0.78);
+    addDrop(0.285, 720 * ratio, 1.35, 0.07, 0.62);
+    addDrop(0.365, 530 * ratio, 1.5, 0.09, 0.52);
 
+    // Gentle filtered water splash / trickle bed underneath
+    const bpSplash1 = makeBiquadBp(1350, 1.6);
+    const bpSplash2 = makeBiquadBp(2800, 2.0);
     for (let i = 0; i < out.length; i++) {
       const t = i / sampleRate;
+      const u = t / durSec;
       const noise = Math.random() * 2 - 1;
-
-      // Phrase timing:
-      // 0.00-0.095s: "şşş"  (shimmering sibilant)
-      // 0.080-0.210s: "lll" (warm liquid glide)
-      // 0.210-0.330s: "iiii" (bright sparkling high vowel)
-      // 0.330-0.415s: "lllllggg" (liquid dip + bubbly velar "ggg" wobble)
-      // 0.415-0.475s: "lll" (liquid rebound)
-      // 0.475-0.560s: "şşş" (crisp sibilant swoosh)
-      // 0.560-0.610s: "ş"   (quick splash)
-      // 0.595-0.780s: "llllllll" (long glistening liquid shimmer tail)
-      let shAmt = 0;
-      let vocAmt = 0;
-      let gAmt = 0;
-      let f1 = 320;
-      let f2 = 2200;
-      let pitchMult = 1.0;
-
-      if (t < 0.095) {
-        const s = t / 0.095;
-        shAmt = Math.sin(s * Math.PI) * 0.9;
-        vocAmt = Math.max(0, (s - 0.72) / 0.28) * 0.65;
-        f1 = 360;
-        f2 = 2100;
-        pitchMult = 0.96;
-      } else if (t < 0.21) {
-        const l = (t - 0.095) / 0.115;
-        shAmt = l < 0.15 ? (1 - l / 0.15) * 0.25 : 0;
-        vocAmt = 0.85;
-        f1 = 360 - 50 * l;
-        f2 = 2100 + 250 * l;
-        pitchMult = 1.0 + 0.06 * l;
-      } else if (t < 0.33) {
-        const ii = (t - 0.21) / 0.12;
-        vocAmt = 1.0;
-        f1 = 290;
-        f2 = 2480;
-        pitchMult = 1.19 + 0.03 * Math.sin(ii * Math.PI * 3);
-      } else if (t < 0.415) {
-        const gg = (t - 0.33) / 0.085;
-        vocAmt = 0.65;
-        gAmt = Math.sin(gg * Math.PI) * 0.95;
-        const bounce = Math.sin(gg * Math.PI * 6) * 0.14;
-        f1 = 340 + 180 * Math.sin(gg * Math.PI);
-        f2 = 2150 - 700 * Math.sin(gg * Math.PI);
-        pitchMult = 1.05 - 0.22 * Math.sin(gg * Math.PI) + bounce;
-      } else if (t < 0.475) {
-        const l2 = (t - 0.415) / 0.06;
-        vocAmt = 0.88;
-        f1 = 350;
-        f2 = 2220;
-        pitchMult = 1.12 + 0.08 * l2;
-      } else if (t < 0.56) {
-        const s2 = (t - 0.475) / 0.085;
-        shAmt = Math.sin(s2 * Math.PI) * 0.85;
-        vocAmt = 0.22;
-        pitchMult = 1.18;
-      } else if (t < 0.61) {
-        const s3 = (t - 0.56) / 0.05;
-        shAmt = Math.sin(s3 * Math.PI) * 0.92;
-        vocAmt = s3 * 0.7;
-        f1 = 340;
-        f2 = 2300;
-        pitchMult = 1.25;
-      } else {
-        const tail = (t - 0.61) / (durSec - 0.61);
-        shAmt = tail < 0.12 ? (1 - tail / 0.12) * 0.2 : 0;
-        const shimmer = 1 + 0.12 * Math.sin(2 * Math.PI * 16 * t);
-        vocAmt = Math.max(0, 1 - Math.pow(tail, 1.35)) * 0.92 * shimmer;
-        f1 = 335;
-        f2 = 2320 - 160 * tail;
-        pitchMult = 1.25 - 0.06 * tail + 0.015 * Math.sin(2 * Math.PI * 7.5 * t);
-      }
-
-      const freq = vocalBase * pitchMult;
-      ph += (2 * Math.PI * freq) / sampleRate;
-      phSparkle += (2 * Math.PI * baseFreq * pitchMult * 0.92) / sampleRate;
-
-      const glot =
-        Math.sin(ph) * 0.55 +
-        Math.sin(2 * ph) * 0.34 +
-        Math.sin(3 * ph) * 0.2 +
-        Math.sin(4 * ph) * 0.12 +
-        Math.sin(5 * ph) * 0.07;
-
-      const sh = bpSh1.step(noise) * 0.72 + bpSh2.step(noise) * 0.52;
-      const voc =
-        bpF1.step(glot, f1, 5.2) * 0.92 +
-        bpF2.step(glot, f2, 6.8) * 0.78 +
-        bpF3.step(glot, 3200, 8.5) * 0.28 +
-        Math.sin(phSparkle) * 0.22;
-      const gBurst =
-        bpG.step(glot * 1.4 + noise * 0.35, 420 + 240 * Math.sin(2 * Math.PI * 34 * t), 4.0) * 1.05;
-
-      out[i] = sh * shAmt + voc * vocAmt + gBurst * gAmt;
+      const ripple = 0.55 + 0.45 * Math.sin(2 * Math.PI * 14 * t);
+      const env = Math.min(1, t / 0.015) * Math.pow(Math.max(0, 1 - u), 1.35);
+      const splash = bpSplash1.step(noise) * 0.28 + bpSplash2.step(noise) * 0.14;
+      out[i] += splash * env * ripple;
     }
 
     let peak = 0;
@@ -488,7 +412,7 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
       if (a > peak) peak = a;
     }
     if (peak > 0.001) {
-      const gain = 0.9 / peak;
+      const gain = 0.92 / peak;
       for (let i = 0; i < out.length; i++) out[i] *= gain;
     }
     return out;
@@ -603,7 +527,7 @@ const MONSTERS: MonsterDef[] = [
   {
     id: 'singir',
     name: 'Şıngır',
-    role: 'Şşş-İii-Şll Vokal',
+    role: 'Su Sesi',
     element: 'water',
     cost: 30,
     baseCoinRate: 4,
