@@ -4676,7 +4676,15 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = textures.grass;
+    if (state.graphicsMode === 'real') {
+      ctx.fillStyle = textures.grass;
+    } else {
+      const grassGrad = ctx.createLinearGradient(0, 340, 0, 1250);
+      grassGrad.addColorStop(0, '#84cc16');
+      grassGrad.addColorStop(0.5, '#65a30d');
+      grassGrad.addColorStop(1, '#4d7c0f');
+      ctx.fillStyle = grassGrad;
+    }
     ctx.fillRect(WORLD_MIN_X, 340, WORLD_W, 910);
 
     const drawCloud = (cx: number, cy: number, sc: number) => {
@@ -4704,7 +4712,9 @@ export function mountFunHayGame(
 
     ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
     ctx.lineWidth = 2.5;
-    ctx.drawImage(textures.pond, 1380, 214);
+    if (state.graphicsMode === 'real') {
+      ctx.drawImage(textures.pond, 1380, 214);
+    }
     const rip = Math.sin(tSec * 2.5) * 8;
     ctx.beginPath();
     ctx.ellipse(1565 + rip, 280, 52, 13, 0, 0, Math.PI * 2);
@@ -4894,7 +4904,39 @@ export function mountFunHayGame(
     ctx.setLineDash([]);
 
     const drawTree = (tx: number, ty: number, sc = 1) => {
-      ctx.drawImage(textures.appleTree, tx-70*sc, ty-60*sc, 140*sc, 120*sc);
+      if (state.graphicsMode === 'real') {
+        ctx.drawImage(textures.appleTree, tx - 70 * sc, ty - 60 * sc, 140 * sc, 120 * sc);
+        return;
+      }
+      // Classic bright cartoon tree (original Fun-Hay look!)
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(20, 83, 45, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(0, 42, 30, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-8, 12, 16, 30);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(-18, 0, 22, 0, Math.PI * 2);
+      ctx.arc(18, 2, 22, 0, Math.PI * 2);
+      ctx.arc(0, -14, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(-16, -5, 16, 0, Math.PI * 2);
+      ctx.arc(14, -4, 16, 0, Math.PI * 2);
+      ctx.arc(-3, -19, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      for (const [ax, ay] of [[-14, -4], [12, -8], [2, -20], [18, 6]]) {
+        ctx.beginPath();
+        ctx.arc(ax, ay, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     };
     // Left Wing trees
     drawTree(-560, 340, 1.25);
@@ -5316,8 +5358,20 @@ export function mountFunHayGame(
 
       ctx.save();
       ctx.clip();
-      ctx.globalAlpha = isGrowing ? .63 : .94;
-      ctx.drawImage(textures.earth, r.x+2, r.y+2, r.w-4, r.h-4);
+      if (state.graphicsMode === 'real') {
+        ctx.globalAlpha = isGrowing ? 0.63 : 0.94;
+        ctx.drawImage(textures.earth, r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+      } else {
+        // Classic crisp cartoon furrow rows (original Fun-Hay look!)
+        ctx.strokeStyle = isGrowing ? 'rgba(120, 53, 15, 0.38)' : 'rgba(120, 53, 15, 0.52)';
+        ctx.lineWidth = 4;
+        for (let fy = r.y + 18; fy < r.y + r.h - 10; fy += 18) {
+          ctx.beginPath();
+          ctx.moveTo(r.x + 12, fy);
+          ctx.lineTo(r.x + r.w - 12, fy);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
 
       if (!plot.crop) {
@@ -5371,8 +5425,10 @@ export function mountFunHayGame(
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = textures.grass;
-      ctx.fill();
+      if (state.graphicsMode === 'real') {
+        ctx.fillStyle = textures.grass;
+        ctx.fill();
+      }
       ctx.fillStyle = '#578437';
       for (let gx = r.x + 32; gx < r.x + r.w - 28; gx += 62) {
         ctx.beginPath();
