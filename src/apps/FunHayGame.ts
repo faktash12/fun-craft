@@ -147,7 +147,7 @@ export type ModalKind =
   | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 export type FarmSeason = 'spring' | 'summer' | 'autumn' | 'winter';
-export type FarmGraphicsMode = 'cartoon' | 'real';
+export type FarmGraphicsMode = 'cartoon' | 'real' | 'charcoal';
 export type FarmDimension = '1d' | '2d' | '3d' | '4d';
 
 interface GoodMeta {
@@ -1620,7 +1620,10 @@ function loadState(): FunHaySaveState {
         parsed.season === 'summer' || parsed.season === 'autumn' || parsed.season === 'winter'
           ? parsed.season
           : 'spring',
-      graphicsMode: parsed.graphicsMode === 'real' ? 'real' : 'cartoon',
+      graphicsMode:
+        parsed.graphicsMode === 'real' || parsed.graphicsMode === 'charcoal'
+          ? parsed.graphicsMode
+          : 'cartoon',
       dimension:
         parsed.dimension === '1d' || parsed.dimension === '3d' || parsed.dimension === '4d'
           ? parsed.dimension
@@ -2671,6 +2674,7 @@ export function mountFunHayGame(
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
     stage.classList.toggle('fh-realistic', state.graphicsMode === 'real');
+    stage.classList.toggle('fh-charcoal', state.graphicsMode === 'charcoal');
     const curDim: FarmDimension = state.dimension ?? '2d';
     stage.classList.remove('fh-dim-1d', 'fh-dim-2d', 'fh-dim-3d', 'fh-dim-4d');
     stage.classList.add(`fh-dim-${curDim}`);
@@ -3182,8 +3186,12 @@ export function mountFunHayGame(
       const modes: Array<{ id: FarmGraphicsMode; tr: string; en: string }> = [
         { id: 'cartoon', tr: 'Çizgi Film', en: 'Cartoon' },
         { id: 'real', tr: 'Gerçek', en: 'Realistic' },
+        { id: 'charcoal', tr: 'Kara Boya', en: 'Charcoal' },
       ];
-      const curMode: FarmGraphicsMode = state.graphicsMode === 'real' ? 'real' : 'cartoon';
+      const curMode: FarmGraphicsMode =
+        state.graphicsMode === 'real' || state.graphicsMode === 'charcoal'
+          ? state.graphicsMode
+          : 'cartoon';
       for (const m of modes) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -3193,11 +3201,13 @@ export function mountFunHayGame(
           state.graphicsMode = m.id;
           saveState(state);
           syncHud();
-          playNote(m.id === 'real' ? 659.25 : 523.25, 0.14);
+          playNote(m.id === 'real' ? 659.25 : m.id === 'charcoal' ? 440 : 523.25, 0.14);
           showToast(
             m.id === 'real'
               ? tr('Gerçek görünüm açıldı!', 'Realistic look enabled!', 'Realistic look enabled!')
-              : tr('Çizgi film görünümü açıldı!', 'Cartoon look enabled!', 'Cartoon look enabled!'),
+              : m.id === 'charcoal'
+                ? tr('Kara boya görünümü açıldı!', 'Charcoal look enabled!', 'Charcoal look enabled!')
+                : tr('Çizgi film görünümü açıldı!', 'Cartoon look enabled!', 'Cartoon look enabled!'),
           );
           renderModalContent();
         });
@@ -6726,6 +6736,30 @@ export function mountFunHayGame(
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (state.graphicsMode === 'charcoal') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Soft charcoal crosshatch shading strokes
+      ctx.strokeStyle = 'rgba(15, 15, 15, 0.08)';
+      ctx.lineWidth = 1.1;
+      for (let x = -screenH; x < screenW + screenH; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + screenH * 0.42, screenH);
+        ctx.stroke();
+      }
+      // Subtle paper edge vignette
+      const cg = ctx.createRadialGradient(
+        screenW * 0.5,
+        screenH * 0.5,
+        Math.min(screenW, screenH) * 0.34,
+        screenW * 0.5,
+        screenH * 0.5,
+        Math.max(screenW, screenH) * 0.74,
+      );
+      cg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      cg.addColorStop(1, 'rgba(15, 15, 15, 0.36)');
+      ctx.fillStyle = cg;
+      ctx.fillRect(0, 0, screenW, screenH);
     }
 
     // Subtle seasonal atmosphere tint (controlled in Ayarlar!)

@@ -6423,6 +6423,12 @@ body,
   transition: filter 0.35s ease;
 }
 
+/* Gerçekçilik: "Kara Boya" modu — yüksek kontrastlı karakalem / kara boya eskiz görünümü */
+.fh-stage.fh-charcoal .fh-canvas {
+  filter: grayscale(1) contrast(1.42) brightness(1.06);
+  transition: filter 0.35s ease;
+}
+
 .fh-stage .fh-canvas {
   transition: filter 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
   transform-origin: center center;
