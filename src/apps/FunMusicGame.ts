@@ -567,6 +567,141 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'aycicegi') {
+    // 2-element (Bitki + Hava): sunny sweet pan-flute chirp
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.38;
+      const f = baseFreq * (1 + 0.025 * Math.sin(2 * Math.PI * 6 * t));
+      const env = Math.min(1, t / 0.02) * Math.pow(Math.max(0, 1 - u), 1.3);
+      out[i] = (Math.sin(2 * Math.PI * f * t) * 0.72 + Math.sin(4 * Math.PI * f * t) * 0.22) * env * 0.85;
+    }
+    return out;
+  }
+
+  if (defId === 'buzdavul') {
+    // 2-element (Buz + Toprak): crisp frosty ice-tom hit
+    const out = new Float32Array(Math.floor(0.3 * sampleRate));
+    let ph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const f = Math.max(120, baseFreq) * (1 + 1.8 * Math.exp(-t * 46));
+      ph += (2 * Math.PI * f) / sampleRate;
+      const env = Math.min(1, t / 0.003) * Math.exp(-t * 17);
+      const ice = Math.sin(2 * Math.PI * Math.max(900, baseFreq * 5) * t) * Math.exp(-t * 36) * 0.25;
+      out[i] = (Math.sin(ph) * 0.8 + ice) * env * 0.92;
+    }
+    return out;
+  }
+
+  if (defId === 'mercanzir') {
+    // 3-element (Su + Toprak + Hava): bright coral marimba double-chime
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    const freqs = [baseFreq, baseFreq * 1.33];
+    freqs.forEach((f, idx) => {
+      const start = Math.floor(idx * 0.09 * sampleRate);
+      const len = Math.floor(0.24 * sampleRate);
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-t * 12);
+        out[start + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.72 + Math.sin(6 * Math.PI * f * t) * 0.2);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'ayyildiz') {
+    // 3-element (Buz + Su + Hava): dreamy celestial bell shimmer
+    const out = new Float32Array(Math.floor(0.58 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.01) * Math.exp(-t * 4.8);
+      const bell =
+        Math.sin(2 * Math.PI * baseFreq * t) * 0.58 +
+        Math.sin(2 * Math.PI * baseFreq * 1.5 * t) * 0.28 +
+        Math.sin(2 * Math.PI * baseFreq * 2.0 * t) * 0.24;
+      out[i] = bell * env * 0.76;
+    }
+    return out;
+  }
+
+  if (defId === 'volkandev') {
+    // 4-element (Toprak + Lav + Bitki + Su): deep booming volcanic bass horn
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.62;
+      const f = Math.max(85, baseFreq * 0.5);
+      const env = Math.min(1, t / 0.025) * Math.pow(Math.max(0, 1 - u), 1.25);
+      const horn =
+        Math.sin(2 * Math.PI * f * t) * 0.64 +
+        Math.sin(4 * Math.PI * f * t) * 0.36 +
+        Math.sin(6 * Math.PI * f * t) * 0.2;
+      out[i] = Math.tanh(horn * 1.2) * env * 0.9;
+    }
+    return out;
+  }
+
+  if (defId === 'gokkusagi') {
+    // 4-element (Bitki + Hava + Buz + Su): ascending 4-note rainbow harp!
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.25, baseFreq * 1.5, baseFreq * 2.0];
+    notes.forEach((f, idx) => {
+      const start = Math.floor(idx * 0.07 * sampleRate);
+      const len = Math.floor(0.3 * sampleRate);
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-t * 9.5);
+        out[start + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.52 + Math.sin(4 * Math.PI * f * t) * 0.18);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'kristalkral') {
+    // 5-element QUINT: majestic shimmering royal crystal choir chord!
+    const out = new Float32Array(Math.floor(0.82 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.82;
+      const vib = 1 + 0.015 * Math.sin(2 * Math.PI * 5.2 * t);
+      const f = baseFreq * vib;
+      const env = Math.min(1, t / 0.05) * Math.pow(Math.max(0, 1 - u), 1.08);
+      const chord =
+        Math.sin(2 * Math.PI * f * t) * 0.45 +
+        Math.sin(2 * Math.PI * f * 1.25 * t) * 0.34 +
+        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.32 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.24 +
+        Math.sin(2 * Math.PI * f * 0.5 * t) * 0.28;
+      out[i] = chord * env * 0.72;
+    }
+    return out;
+  }
+
+  if (defId === 'galaksiejder') {
+    // 5-element QUINT: cosmic sweeping galaxy synth-organ finale!
+    const out = new Float32Array(Math.floor(0.92 * sampleRate));
+    let ph1 = 0;
+    let ph2 = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.92;
+      const sweep = 1 + 0.18 * Math.sin(u * Math.PI);
+      const f = baseFreq * sweep;
+      ph1 += (2 * Math.PI * f) / sampleRate;
+      ph2 += (2 * Math.PI * f * 1.498) / sampleRate;
+      const env = Math.min(1, t / 0.055) * Math.pow(Math.max(0, 1 - u), 1.05);
+      const cosmic =
+        Math.sin(ph1 * 0.5) * 0.46 +
+        Math.sin(ph1) * 0.42 +
+        Math.sin(ph2) * 0.34 +
+        Math.sin(ph1 * 2) * 0.22;
+      out[i] = Math.tanh(cosmic * 1.15) * env * 0.88;
+    }
+    return out;
+  }
+
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -853,6 +988,122 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 10],
     notes: [220.0, 261.63],
   },
+  // More 2-Element Monsters (30+ Elmas!)
+  {
+    id: 'aycicegi',
+    name: 'Ayçiçeği',
+    role: 'Güneş Flütü',
+    element: 'plant',
+    elements: ['plant', 'air'],
+    cost: 75,
+    diamondCost: 38,
+    baseCoinRate: 9,
+    color: '#facc15',
+    accent: '#22c55e',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 440.0, 523.25, 440.0],
+  },
+  {
+    id: 'buzdavul',
+    name: 'Buz Davulu',
+    role: 'Kristal Tom',
+    element: 'cold',
+    elements: ['cold', 'earth'],
+    cost: 85,
+    diamondCost: 42,
+    baseCoinRate: 11,
+    color: '#7dd3fc',
+    accent: '#94a3b8',
+    steps: [0, 3, 6, 8, 12],
+    notes: [165, 210, 180, 165, 230],
+  },
+  // More 3-Element Monsters (55+ Elmas!)
+  {
+    id: 'mercanzir',
+    name: 'Mercan Zir',
+    role: 'Mercan Marimba',
+    element: 'water',
+    elements: ['water', 'earth', 'air'],
+    cost: 150,
+    diamondCost: 58,
+    baseCoinRate: 17,
+    color: '#fb7185',
+    accent: '#38bdf8',
+    steps: [2, 6, 10, 14],
+    notes: [329.63, 392.0, 440.0, 523.25],
+  },
+  {
+    id: 'ayyildiz',
+    name: 'Ay Yıldız',
+    role: 'Gece Çanı',
+    element: 'cold',
+    elements: ['cold', 'water', 'air'],
+    cost: 170,
+    diamondCost: 62,
+    baseCoinRate: 19,
+    color: '#818cf8',
+    accent: '#fef08a',
+    steps: [0, 4, 8, 12],
+    notes: [523.25, 493.88, 440.0, 392.0],
+  },
+  // More 4-Element Monsters (80+ Elmas!)
+  {
+    id: 'volkandev',
+    name: 'Volkan Dev',
+    role: 'Volkan Borusu',
+    element: 'earth',
+    elements: ['earth', 'fire', 'plant', 'water'],
+    cost: 260,
+    diamondCost: 82,
+    baseCoinRate: 26,
+    color: '#b45309',
+    accent: '#ef4444',
+    steps: [0, 6, 12],
+    notes: [196.0, 220.0, 164.81],
+  },
+  {
+    id: 'gokkusagi',
+    name: 'Gökkuşağı',
+    role: 'Renkli Arp',
+    element: 'air',
+    elements: ['plant', 'air', 'cold', 'water'],
+    cost: 280,
+    diamondCost: 88,
+    baseCoinRate: 28,
+    color: '#ec4899',
+    accent: '#38bdf8',
+    steps: [2, 10],
+    notes: [392.0, 523.25],
+  },
+  // 5-Element (QUINT!) Monsters (120+ Elmas!)
+  {
+    id: 'kristalkral',
+    name: 'Kristal Kral',
+    role: '5 Element Korosu',
+    element: 'rare',
+    elements: ['plant', 'cold', 'air', 'water', 'earth'],
+    cost: 420,
+    diamondCost: 120,
+    baseCoinRate: 40,
+    color: '#38bdf8',
+    accent: '#facc15',
+    steps: [0, 8],
+    notes: [261.63, 329.63],
+  },
+  {
+    id: 'galaksiejder',
+    name: 'Galaksi Ejder',
+    role: 'Kozmik Finale',
+    element: 'rare',
+    elements: ['plant', 'cold', 'air', 'earth', 'fire'],
+    cost: 500,
+    diamondCost: 140,
+    baseCoinRate: 50,
+    color: '#4c1d95',
+    accent: '#f472b6',
+    steps: [4, 12],
+    notes: [220.0, 293.66],
+  },
 ];
 
 interface DecoShopItem {
@@ -923,6 +1174,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [0, 6, 12], notes: [392.0, 440.0, 523.25] },
     guneskoro: { steps: [0, 8], notes: [329.63, 392.0] },
     ejderkorosu: { steps: [0, 10], notes: [220.0, 261.63] },
+    aycicegi: { steps: [1, 5, 9, 13], notes: [392.0, 440.0, 523.25, 440.0] },
+    buzdavul: { steps: [0, 3, 6, 8, 12], notes: [165, 210, 180, 165, 230] },
+    mercanzir: { steps: [2, 6, 10, 14], notes: [329.63, 392.0, 440.0, 523.25] },
+    ayyildiz: { steps: [0, 4, 8, 12], notes: [523.25, 493.88, 440.0, 392.0] },
+    volkandev: { steps: [0, 6, 12], notes: [196.0, 220.0, 164.81] },
+    gokkusagi: { steps: [2, 10], notes: [392.0, 523.25] },
+    kristalkral: { steps: [0, 8], notes: [261.63, 329.63] },
+    galaksiejder: { steps: [4, 12], notes: [220.0, 293.66] },
   },
   // Buz Adası — Dreamy shimmering A-minor winter lullaby (92 BPM)
   cold: {
@@ -943,6 +1202,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [4, 12], notes: [329.63, 392.0] },
     guneskoro: { steps: [4, 12], notes: [293.66, 329.63] },
     ejderkorosu: { steps: [0, 8], notes: [196.0, 220.0] },
+    aycicegi: { steps: [2, 6, 10, 14], notes: [329.63, 392.0, 440.0, 329.63] },
+    buzdavul: { steps: [0, 6, 12], notes: [130, 170, 145] },
+    mercanzir: { steps: [4, 8, 12], notes: [440.0, 392.0, 329.63] },
+    ayyildiz: { steps: [2, 6, 10, 14], notes: [659.25, 587.33, 523.25, 440.0] },
+    volkandev: { steps: [0, 8], notes: [164.81, 146.83] },
+    gokkusagi: { steps: [4, 12], notes: [440.0, 329.63] },
+    kristalkral: { steps: [2, 10], notes: [220.0, 261.63] },
+    galaksiejder: { steps: [0, 8], notes: [196.0, 220.0] },
   },
   // Hava Adası — Breezy uplifting G-major sky-cloud waltz (118 BPM)
   air: {
@@ -963,6 +1230,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [2, 8, 14], notes: [493.88, 587.33, 392.0] },
     guneskoro: { steps: [0, 6, 12], notes: [392.0, 440.0, 493.88] },
     ejderkorosu: { steps: [2, 10], notes: [246.94, 293.66] },
+    aycicegi: { steps: [0, 4, 8, 12], notes: [493.88, 587.33, 659.25, 493.88] },
+    buzdavul: { steps: [2, 6, 10, 14], notes: [185, 220, 195, 240] },
+    mercanzir: { steps: [1, 5, 9, 13], notes: [392.0, 493.88, 587.33, 493.88] },
+    ayyildiz: { steps: [2, 8, 14], notes: [587.33, 659.25, 783.99] },
+    volkandev: { steps: [4, 12], notes: [246.94, 196.0] },
+    gokkusagi: { steps: [0, 8], notes: [493.88, 587.33] },
+    kristalkral: { steps: [0, 8], notes: [293.66, 392.0] },
+    galaksiejder: { steps: [4, 12], notes: [246.94, 293.66] },
   },
   // Su Adası — Sparkling underwater F-major bubble groove (104 BPM) — Şıngır's special island!
   water: {
@@ -983,6 +1258,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [0, 6, 12], notes: [349.23, 440.0, 523.25] },
     guneskoro: { steps: [2, 10], notes: [349.23, 440.0] },
     ejderkorosu: { steps: [0, 8], notes: [174.61, 220.0] },
+    aycicegi: { steps: [2, 6, 10, 14], notes: [349.23, 392.0, 440.0, 523.25] },
+    buzdavul: { steps: [0, 5, 10, 14], notes: [150, 190, 165, 200] },
+    mercanzir: { steps: [0, 4, 8, 12], notes: [349.23, 440.0, 523.25, 440.0] },
+    ayyildiz: { steps: [2, 10], notes: [698.46, 523.25] },
+    volkandev: { steps: [0, 8], notes: [174.61, 220.0] },
+    gokkusagi: { steps: [2, 10], notes: [349.23, 523.25] },
+    kristalkral: { steps: [0, 8], notes: [261.63, 349.23] },
+    galaksiejder: { steps: [4, 12], notes: [174.61, 261.63] },
   },
   // Toprak Adası — Bold E-minor canyon rock beat (122 BPM)
   earth: {
@@ -1003,6 +1286,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [4, 12], notes: [392.0, 493.88] },
     guneskoro: { steps: [0, 8], notes: [329.63, 392.0] },
     ejderkorosu: { steps: [4, 12], notes: [164.81, 196.0] },
+    aycicegi: { steps: [1, 5, 9, 13], notes: [329.63, 392.0, 493.88, 392.0] },
+    buzdavul: { steps: [0, 2, 6, 10, 14], notes: [140, 180, 155, 195, 165] },
+    mercanzir: { steps: [2, 6, 10, 14], notes: [493.88, 392.0, 329.63, 493.88] },
+    ayyildiz: { steps: [0, 8], notes: [493.88, 659.25] },
+    volkandev: { steps: [0, 4, 8, 12], notes: [164.81, 196.0, 164.81, 146.83] },
+    gokkusagi: { steps: [4, 12], notes: [329.63, 493.88] },
+    kristalkral: { steps: [0, 8], notes: [246.94, 329.63] },
+    galaksiejder: { steps: [4, 12], notes: [196.0, 246.94] },
   },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
@@ -1023,6 +1314,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [0, 8], notes: [440.0, 587.33] },
     guneskoro: { steps: [0, 6, 12], notes: [293.66, 369.99, 440.0] },
     ejderkorosu: { steps: [0, 8], notes: [146.83, 220.0] },
+    aycicegi: { steps: [2, 6, 10, 14], notes: [369.99, 440.0, 311.13, 293.66] },
+    buzdavul: { steps: [0, 2, 5, 8, 11, 14], notes: [175, 215, 190, 230, 180, 245] },
+    mercanzir: { steps: [1, 5, 9, 13], notes: [440.0, 369.99, 311.13, 293.66] },
+    ayyildiz: { steps: [0, 8], notes: [587.33, 440.0] },
+    volkandev: { steps: [0, 4, 8, 12], notes: [146.83, 185.0, 155.56, 146.83] },
+    gokkusagi: { steps: [2, 10], notes: [440.0, 587.33] },
+    kristalkral: { steps: [0, 8], notes: [293.66, 369.99] },
+    galaksiejder: { steps: [4, 12], notes: [220.0, 293.66] },
   },
   // Altın Ada — Grand sparkling royal Bb-major celebration anthem (126 BPM)
   gold: {
@@ -1043,6 +1342,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [2, 8, 14], notes: [466.16, 587.33, 698.46] },
     guneskoro: { steps: [0, 6, 12], notes: [349.23, 466.16, 392.0] },
     ejderkorosu: { steps: [0, 8], notes: [233.08, 174.61] },
+    aycicegi: { steps: [1, 5, 9, 13], notes: [466.16, 523.25, 587.33, 698.46] },
+    buzdavul: { steps: [0, 4, 8, 12, 14], notes: [165, 210, 180, 225, 195] },
+    mercanzir: { steps: [2, 6, 10, 14], notes: [466.16, 587.33, 698.46, 587.33] },
+    ayyildiz: { steps: [0, 4, 8, 12], notes: [587.33, 698.46, 783.99, 932.33] },
+    volkandev: { steps: [0, 6, 12], notes: [233.08, 196.0, 174.61] },
+    gokkusagi: { steps: [2, 10], notes: [466.16, 698.46] },
+    kristalkral: { steps: [0, 8], notes: [233.08, 349.23] },
+    galaksiejder: { steps: [4, 12], notes: [293.66, 392.0] },
   },
 };
 
@@ -1065,6 +1372,14 @@ const BREED_RECIPES: Record<string, string> = {
   'kaktusdavul+yildizyaprak': 'ejderkorosu',
   'buharsaz+karbulutu': 'guneskoro',
   'guneskoro+yildizyaprak': 'ejderkorosu',
+  'borulu+piyanos': 'aycicegi',
+  'citcit+titi': 'buzdavul',
+  'mercanzir+yildizyaprak': 'gokkusagi',
+  'buharsaz+davulcu': 'volkandev',
+  'aycicegi+singir': 'mercanzir',
+  'karbulutu+singir': 'ayyildiz',
+  'ejderkorosu+guneskoro': 'kristalkral',
+  'gokkusagi+volkandev': 'galaksiejder',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -1112,6 +1427,10 @@ const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
 const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
 
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
+  // Altın Ada welcomes EVERY monster!
+  if (currentIsland === 'gold') {
+    return { island: 'gold', moved: false };
+  }
   if (def.id === 'singir') {
     return { island: 'water', moved: currentIsland !== 'water' };
   }
@@ -1125,6 +1444,8 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
 }
 
 function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
+  // Altın Ada welcomes EVERY monster in the game!
+  if (island === 'gold') return true;
   if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(island)) return false;
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
   return true;
@@ -1357,6 +1678,86 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="31" cy="39" r="4.4" fill="#fef08a"/><circle cx="31" cy="39" r="2.2" fill="#0f172a"/>
         <circle cx="49" cy="39" r="4.4" fill="#fef08a"/><circle cx="49" cy="39" r="2.2" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="52" rx="7" ry="4" fill="#450a0a"/>
+      </svg>`;
+    case 'aycicegi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="20" ry="5" fill="rgba(0,0,0,0.2)"/>
+        <rect x="37" y="48" width="6" height="20" rx="3" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+        <circle cx="40" cy="36" r="24" fill="#facc15" stroke="#a16207" stroke-width="2.6"/>
+        <circle cx="40" cy="36" r="15" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+        <circle cx="34" cy="33" r="3.6" fill="#fef08a"/><circle cx="34" cy="33" r="1.7" fill="#0f172a"/>
+        <circle cx="46" cy="33" r="3.6" fill="#fef08a"/><circle cx="46" cy="33" r="1.7" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="42" rx="5.5" ry="3.2" fill="#fde68a"/>
+      </svg>`;
+    case 'buzdavul':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="22" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <rect x="18" y="34" width="44" height="32" rx="10" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="2.8"/>
+        <ellipse cx="40" cy="34" rx="22" ry="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.6"/>
+        <circle cx="31" cy="48" r="4" fill="#0f172a"/><circle cx="29.8" cy="46.8" r="1.3" fill="#fff"/>
+        <circle cx="49" cy="48" r="4" fill="#0f172a"/><circle cx="47.8" cy="46.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="57" rx="6" ry="3.5" fill="#0c4a6e"/>
+      </svg>`;
+    case 'mercanzir':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="22" ry="5.5" fill="rgba(0,0,0,0.2)"/>
+        <path d="M22 44 C14 30 16 14 26 22 C30 26 32 34 32 42" fill="#fb7185" stroke="#9f1239" stroke-width="2.4"/>
+        <path d="M58 44 C66 30 64 14 54 22 C50 26 48 34 48 42" fill="#38bdf8" stroke="#075985" stroke-width="2.4"/>
+        <circle cx="40" cy="47" r="20" fill="#f43f5e" stroke="#881337" stroke-width="2.8"/>
+        <circle cx="32" cy="44" r="4" fill="#0f172a"/><circle cx="30.8" cy="42.8" r="1.3" fill="#fff"/>
+        <circle cx="48" cy="44" r="4" fill="#0f172a"/><circle cx="46.8" cy="42.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6" ry="3.6" fill="#4c0519"/>
+      </svg>`;
+    case 'ayyildiz':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="21" ry="5" fill="rgba(0,0,0,0.18)"/>
+        <path d="M44 16 A24 24 0 1 0 60 56 A18 18 0 1 1 44 16 Z" fill="#818cf8" stroke="#312e81" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="56,16 59,23 66,23 60,27 62,34 56,30 50,34 52,27 46,23 53,23" fill="#fef08a" stroke="#a16207" stroke-width="1.6"/>
+        <circle cx="29" cy="41" r="3.8" fill="#0f172a"/><circle cx="28" cy="39.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="34" cy="51" rx="5" ry="3" fill="#1e1b4b"/>
+      </svg>`;
+    case 'volkandev':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
+        <path d="M12 66 L26 22 L54 22 L68 66 Z" fill="#78350f" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round"/>
+        <ellipse cx="40" cy="22" rx="14" ry="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M30 22 L28 38 L34 32 L40 44 L46 31 L52 37 L50 22 Z" fill="#fb923c"/>
+        <circle cx="32" cy="48" r="4.2" fill="#fef08a"/><circle cx="32" cy="48" r="2" fill="#0f172a"/>
+        <circle cx="48" cy="48" r="4.2" fill="#fef08a"/><circle cx="48" cy="48" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="59" rx="7.5" ry="4" fill="#450a0a"/>
+      </svg>`;
+    case 'gokkusagi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="24" ry="5.5" fill="rgba(0,0,0,0.18)"/>
+        <path d="M14 54 A26 26 0 0 1 66 54" fill="none" stroke="#ef4444" stroke-width="6"/>
+        <path d="M20 54 A20 20 0 0 1 60 54" fill="none" stroke="#facc15" stroke-width="6"/>
+        <path d="M26 54 A14 14 0 0 1 54 54" fill="none" stroke="#38bdf8" stroke-width="6"/>
+        <circle cx="20" cy="54" r="10" fill="#fff" stroke="#64748b" stroke-width="2"/>
+        <circle cx="60" cy="54" r="10" fill="#fff" stroke="#64748b" stroke-width="2"/>
+        <circle cx="33" cy="44" r="3.6" fill="#0f172a"/>
+        <circle cx="47" cy="44" r="3.6" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="5.5" ry="3.2" fill="#9d174d"/>
+      </svg>`;
+    case 'kristalkral':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
+        <path d="M22 26 L18 8 L32 18 L40 4 L48 18 L62 8 L58 26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="40,18 62,38 54,66 26,66 18,38" fill="#38bdf8" stroke="#0c4a6e" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="40,18 52,38 40,64 28,38" fill="#e0f2fe" opacity="0.65"/>
+        <circle cx="31" cy="42" r="4.2" fill="#0f172a"/><circle cx="29.8" cy="40.8" r="1.4" fill="#fff"/>
+        <circle cx="49" cy="42" r="4.2" fill="#0f172a"/><circle cx="47.8" cy="40.8" r="1.4" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="4" fill="#1e3a8a"/>
+      </svg>`;
+    case 'galaksiejder':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="26" ry="6" fill="rgba(0,0,0,0.3)"/>
+        <path d="M18 36 L2 16 L14 48 Z" fill="#a855f7" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M62 36 L78 16 L66 48 Z" fill="#ec4899" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="40" cy="44" r="23" fill="#4c1d95" stroke="#0f172a" stroke-width="3"/>
+        <ellipse cx="40" cy="44" rx="30" ry="7" fill="none" stroke="#facc15" stroke-width="2.6" transform="rotate(-14 40 44)"/>
+        <circle cx="30" cy="39" r="4.4" fill="#38bdf8"/><circle cx="30" cy="39" r="2" fill="#fff"/>
+        <circle cx="50" cy="39" r="4.4" fill="#f472b6"/><circle cx="50" cy="39" r="2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="7" ry="4" fill="#fde047"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
