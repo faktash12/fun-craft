@@ -5699,47 +5699,124 @@ body,
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  perspective: 1150px;
+  perspective-origin: 50% 42%;
+}
+
+.fm-island-world::before {
+  content: '';
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(860px, 110vw);
+  height: min(460px, 65vh);
+  background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.14) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.fm-island-world::after {
+  content: '';
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, 78vw);
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.42) 0%, transparent 72%);
+  filter: blur(8px);
+  pointer-events: none;
 }
 
 .fm-floating-island {
   position: relative;
-  width: min(760px, 92vw);
-  height: min(470px, 66vh);
+  width: min(780px, 92vw);
+  height: min(480px, 66vh);
   border-radius: 50% 50% 48% 48% / 44% 44% 56% 56%;
+  transform-style: preserve-3d;
+  transform: rotateX(18deg) translateY(-6px);
+  animation: fmIslandFloat 5.2s ease-in-out infinite;
   background:
-    radial-gradient(ellipse at 50% 34%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
+    radial-gradient(ellipse at 34% 28%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 38%, transparent 64%),
+    radial-gradient(ellipse at 68% 72%, rgba(15, 23, 42, 0.16) 0%, transparent 56%),
     var(--fm-grass-top);
-  border: 6px solid rgba(255, 255, 255, 0.45);
+  border: 6px solid rgba(255, 255, 255, 0.56);
   box-shadow:
-    0 24px 0 var(--fm-grass-side),
-    0 34px 48px rgba(15, 23, 42, 0.35),
-    inset 0 -18px 28px rgba(0, 0, 0, 0.14);
+    0 10px 0 color-mix(in srgb, var(--fm-grass-side) 92%, #ffffff 8%),
+    0 22px 0 var(--fm-grass-side),
+    0 34px 0 color-mix(in srgb, var(--fm-grass-side) 78%, #0f172a 22%),
+    0 46px 0 color-mix(in srgb, var(--fm-grass-side) 60%, #0f172a 40%),
+    0 64px 72px rgba(15, 23, 42, 0.52),
+    inset 0 14px 24px rgba(255, 255, 255, 0.28),
+    inset 0 -22px 32px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes fmIslandFloat {
+  0%, 100% {
+    transform: rotateX(18deg) translateY(-6px);
+  }
+  50% {
+    transform: rotateX(18deg) translateY(-16px);
+  }
 }
 
 .fm-island-deco svg {
   position: absolute;
   pointer-events: none;
-  opacity: 0.92;
-  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.2));
+  opacity: 0.96;
+  transform: rotateX(-18deg) translateY(-10px);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 8px 6px rgba(15, 23, 42, 0.34));
 }
 
 .fm-monster-node {
   position: absolute;
-  transform: translate(-50%, -50%) scale(var(--fm-scale, 1));
+  transform: translate(-50%, -62%) rotateX(-18deg) scale(var(--fm-scale, 1));
+  transform-origin: center 78%;
+  transform-style: preserve-3d;
   background: transparent;
   border: none;
   padding: 0;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   z-index: 5;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: filter 0.14s ease, transform 0.14s ease;
+}
+
+.fm-monster-node::after {
+  content: '';
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.42) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
 
 .fm-monster-node:hover {
-  z-index: 9;
+  z-index: 60;
+}
+
+.fm-monster-node.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  transform: translate(-50%, -78%) rotateX(-18deg) scale(calc(var(--fm-scale, 1) * 1.12));
+  filter: drop-shadow(0 18px 18px rgba(15, 23, 42, 0.42));
+}
+
+.fm-monster-node.is-dragging::after {
+  transform: translateX(-50%) translateY(16px) scale(0.75);
+  opacity: 0.45;
 }
 
 .fm-monster-node.is-muted {
@@ -5748,11 +5825,12 @@ body,
 }
 
 .fm-monster-node.is-selected .fm-monster-sprite {
-  filter: drop-shadow(0 0 12px #fef08a);
+  filter: drop-shadow(0 0 14px #fef08a) drop-shadow(0 10px 8px rgba(15, 23, 42, 0.35));
 }
 
 .fm-monster-sprite {
   position: relative;
+  filter: drop-shadow(0 8px 6px rgba(15, 23, 42, 0.32));
 }
 
 .fm-sound-ring {

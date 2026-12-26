@@ -1671,9 +1671,11 @@ export function mountFunMusicGame(
       if (m.muted) wrap.classList.add('is-muted');
       if (selectedUid === m.uid) wrap.classList.add('is-selected');
       const growScale = Math.min(1.24, 1 + (m.level - 1) * 0.06);
+      const depthScale = 0.86 + ((m.yPct - 24) / 52) * 0.24;
       wrap.style.left = `${m.xPct}%`;
       wrap.style.top = `${m.yPct}%`;
-      wrap.style.setProperty('--fm-scale', String(growScale));
+      wrap.style.zIndex = String(10 + Math.round(m.yPct));
+      wrap.style.setProperty('--fm-scale', String((growScale * depthScale).toFixed(3)));
 
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
@@ -1703,7 +1705,79 @@ export function mountFunMusicGame(
         wrap.appendChild(bubble);
       }
 
+      let dragMoved = false;
+      let dragging = false;
+      let startClientX = 0;
+      let startClientY = 0;
+
+      const clampToOval = (xPctRaw: number, yPctRaw: number): [number, number] => {
+        const cx = 50;
+        const cy = 50;
+        let dx = (xPctRaw - cx) / 38;
+        let dy = (yPctRaw - cy) / 28;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 1) {
+          const d = Math.sqrt(distSq);
+          dx /= d;
+          dy /= d;
+        }
+        return [
+          Math.max(12, Math.min(88, Math.round((cx + dx * 38) * 10) / 10)),
+          Math.max(24, Math.min(76, Math.round((cy + dy * 28) * 10) / 10)),
+        ];
+      };
+
+      wrap.addEventListener('pointerdown', (e) => {
+        if ((e.target as HTMLElement)?.closest('.fm-coin-bubble')) return;
+        dragging = true;
+        dragMoved = false;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        wrap.setPointerCapture(e.pointerId);
+      });
+
+      wrap.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dist = Math.hypot(e.clientX - startClientX, e.clientY - startClientY);
+        if (dist > 8) {
+          dragMoved = true;
+          wrap.classList.add('is-dragging');
+        }
+        if (!dragMoved) return;
+        const rect = floatingIsland.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const xPctRaw = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPctRaw = ((e.clientY - rect.top) / rect.height) * 100;
+        const [nx, ny] = clampToOval(xPctRaw, yPctRaw);
+        m.xPct = nx;
+        m.yPct = ny;
+        wrap.style.left = `${nx}%`;
+        wrap.style.top = `${ny}%`;
+        wrap.style.zIndex = '90';
+        const dScale = 0.86 + ((ny - 24) / 52) * 0.24;
+        wrap.style.setProperty('--fm-scale', String((growScale * dScale).toFixed(3)));
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        wrap.classList.remove('is-dragging');
+        wrap.style.zIndex = String(10 + Math.round(m.yPct));
+        if (dragMoved) {
+          writeSave(save);
+          playNote(587.33, 0.08);
+          showToast(`${def.name} yeni yerine taşındı!`);
+        }
+      };
+
+      wrap.addEventListener('pointerup', endDrag);
+      wrap.addEventListener('pointercancel', endDrag);
+
       wrap.addEventListener('click', () => {
+        if (dragMoved) {
+          dragMoved = false;
+          return;
+        }
         ensureAudio();
         audioUnlocked = true;
         // Immediately play this monster's signature WAV/PCM voice on tap!
