@@ -4639,7 +4639,7 @@ void main() {
         `,re.querySelector(`.fm-egg-hatch-btn`)?.addEventListener(`click`,()=>{if(!r.egg)return;S();let e=r.egg.defId,t=$m(e),n=Zm(t,r.egg.island);n.island===`water`&&!r.unlockedIslands.includes(`water`)&&r.unlockedIslands.push(`water`),D(e,n.island)&&(r.egg=null,r.hatchedCount+=1,n.moved&&(r.currentIsland=n.island,ge()),Hp(2),uh(r),w(),E(n.moved?`${t.name} ${eh(n.island).name}'na gitti! +2 Dot yıldızı!`:`${t.name} yumurtadan çıktı! +2 Dot yıldızı!`),V())})):re.innerHTML=`
           ${ih(r.egg.defId,36)}
           <div class="fm-egg-info"><strong>Kuluçkada: ${t.name}</strong><small>${e} saniye kaldı</small></div>
-        `}else re.classList.add(`hidden`),re.innerHTML=``},he=()=>{if(!o||s!==`none`){ae.classList.add(`hidden`);return}let e=r.monsters.find(e=>e.uid===o);if(!e){o=null,ae.classList.add(`hidden`);return}let t=$m(e.defId),n=Math.max(2,e.level*2);ae.classList.remove(`hidden`),ae.innerHTML=`
+        `}else re.classList.add(`hidden`),re.innerHTML=``},he=()=>{if(!o||s!==`none`){ae.classList.add(`hidden`);return}let e=r.monsters.find(e=>e.uid===o);if(!e){o=null,ae.classList.add(`hidden`);return}let t=$m(e.defId),n=Math.max(2,e.level*2),i=Math.max(10,Math.round(t.cost*.75)+(e.level-1)*8)+e.pendingCoins;ae.classList.remove(`hidden`),ae.innerHTML=`
       <div class="fm-popup-head">
         ${Jm(t)}
         <strong>${t.name}</strong>
@@ -4649,8 +4649,9 @@ void main() {
       <div class="fm-popup-actions">
         <button type="button" class="fm-popup-btn" data-act="mute">${e.muted?`Söylet`:`Sustur`}</button>
         <button type="button" class="fm-popup-btn is-feed" data-act="feed">${sh(14)} Besle (${n} Mama)</button>
+        <button type="button" class="fm-popup-btn is-sell" data-act="sell">${oh(13)} Sat (+${i})</button>
       </div>
-    `,ae.querySelector(`.fm-popup-close`)?.addEventListener(`click`,()=>{o=null,he(),me()}),ae.querySelector(`[data-act="mute"]`)?.addEventListener(`click`,()=>{e.muted=!e.muted,uh(r),V()}),ae.querySelector(`[data-act="feed"]`)?.addEventListener(`click`,()=>{r.treats<n?E(`Yeterli mama yok! Fırından mama pişir.`):(r.treats-=n,e.level+=1,e.xp+=1,e.pendingCoins+=e.level*2,uh(r),w(),E(`${t.name} Seviye ${e.level} oldu!`),V())})},B=()=>{if(s===`none`)ue.classList.add(`hidden`);else{if(ue.classList.remove(`hidden`),s===`shop`)de.innerHTML=`
+    `,ae.querySelector(`.fm-popup-close`)?.addEventListener(`click`,()=>{o=null,he(),me()}),ae.querySelector(`[data-act="sell"]`)?.addEventListener(`click`,()=>{r.monsters=r.monsters.filter(t=>t.uid!==e.uid),r.coins+=i,o=null,uh(r),w(),E(`${t.name} satıldı! +${i} altın!`),V()}),ae.querySelector(`[data-act="mute"]`)?.addEventListener(`click`,()=>{e.muted=!e.muted,uh(r),V()}),ae.querySelector(`[data-act="feed"]`)?.addEventListener(`click`,()=>{r.treats<n?E(`Yeterli mama yok! Fırından mama pişir.`):(r.treats-=n,e.level+=1,e.xp+=1,e.pendingCoins+=e.level*2,uh(r),w(),E(`${t.name} Seviye ${e.level} oldu!`),V())})},B=()=>{if(s===`none`)ue.classList.add(`hidden`);else{if(ue.classList.remove(`hidden`),s===`shop`)de.innerHTML=`
         <div class="fm-modal-head">
           <h3>Canavar Marketi</h3>
           <button type="button" class="fm-modal-close">Kapat</button>
