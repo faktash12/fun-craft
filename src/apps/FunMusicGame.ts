@@ -105,6 +105,40 @@ function encodeWavUrl(samples: Float32Array, sampleRate = WAV_RATE): string {
 
 /** Generate crisp, loud, realistic PCM waveform samples for each singing monster. */
 function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_RATE): Float32Array {
+  const makeBiquadBp = (fc: number, q: number) => {
+    const w0 = (2 * Math.PI * Math.min(fc, sampleRate * 0.45)) / sampleRate;
+    const cosW0 = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * q);
+    const invA0 = 1 / (1 + alpha);
+    let x1 = 0;
+    let x2 = 0;
+    let y1 = 0;
+    let y2 = 0;
+    return {
+      step(x: number, nextFc?: number, nextQ?: number) {
+        let a = alpha;
+        let c = cosW0;
+        let iA0 = invA0;
+        if (nextFc !== undefined) {
+          const nw0 = (2 * Math.PI * Math.min(Math.max(80, nextFc), sampleRate * 0.45)) / sampleRate;
+          c = Math.cos(nw0);
+          a = Math.sin(nw0) / (2 * (nextQ ?? q));
+          iA0 = 1 / (1 + a);
+        }
+        const b0 = a * iA0;
+        const b2 = -a * iA0;
+        const a1 = -2 * c * iA0;
+        const a2 = (1 - a) * iA0;
+        const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1;
+        x1 = x;
+        y2 = y1;
+        y1 = y;
+        return y;
+      },
+    };
+  };
+
   const addStoneTap = (out: Float32Array, startSec: number, freq: number, amp: number) => {
     const start = Math.floor(startSec * sampleRate);
     const dur = Math.floor(0.11 * sampleRate);
@@ -132,43 +166,6 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     // Uses sweeping bilabial /b/ -> open /a/ (F1=780, F2=1280) -> closed nasal /m/ formants
     // so it clearly sings "bam bam" instead of a flat "ı ı" hum.
     const out = new Float32Array(Math.floor(0.49 * sampleRate));
-
-    const makeBiquadBp = (fc: number, q: number) => {
-      const w0 = (2 * Math.PI * Math.min(fc, sampleRate * 0.45)) / sampleRate;
-      const cosW0 = Math.cos(w0);
-      const alpha = Math.sin(w0) / (2 * q);
-      const invA0 = 1 / (1 + alpha);
-      let x1 = 0;
-      let x2 = 0;
-      let y1 = 0;
-      let y2 = 0;
-      return {
-        setFreq(nextFc: number, nextQ = q) {
-          const nw0 = (2 * Math.PI * Math.min(Math.max(80, nextFc), sampleRate * 0.45)) / sampleRate;
-          const nc = Math.cos(nw0);
-          const na = Math.sin(nw0) / (2 * nextQ);
-          return [na, nc, 1 / (1 + na)];
-        },
-        step(x: number, nextFc?: number, nextQ?: number) {
-          let a = alpha;
-          let c = cosW0;
-          let iA0 = invA0;
-          if (nextFc !== undefined) {
-            [a, c, iA0] = this.setFreq(nextFc, nextQ ?? q);
-          }
-          const b0 = a * iA0;
-          const b2 = -a * iA0;
-          const a1 = -2 * c * iA0;
-          const a2 = (1 - a) * iA0;
-          const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
-          x2 = x1;
-          x1 = x;
-          y2 = y1;
-          y1 = y;
-          return y;
-        },
-      };
-    };
 
     const addBam = (startSec: number, durSec: number, freq: number, amp: number) => {
       const start = Math.floor(startSec * sampleRate);
@@ -273,15 +270,109 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
-  if (defId === 'singir' || defId === 'kralkorosu') {
+  if (defId === 'kralkorosu') {
+    // Royal choir monster singing "uuuuuu-wuuuuuuhuuuuuuu!"
+    // Smooth /u/ formants (F1=310, F2=660) with a rounded "w" dip-glide and airy "h" breath puff.
+    const durSec = 1.18;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(290, Math.min(480, baseFreq));
+
+    const bp1 = makeBiquadBp(310, 4.8);
+    const bp2 = makeBiquadBp(660, 6.0);
+    const bp3 = makeBiquadBp(2350, 8.0);
+    const bpH = makeBiquadBp(1020, 2.0);
+    let ph1 = 0;
+    let ph2 = 0;
+    let ph3 = 0;
+
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / durSec;
+
+      // Phrase contour:
+      // 0.00-0.36s: "uuuuuu" (warm steady note)
+      // 0.36-0.72s: "-wuuuuuu" (rounded lip dip then joyful glide up)
+      // 0.72-1.18s: "huuuuuuu" (airy "h" breath puff, soaring peak, gentle royal settle)
+      let pitchMult = 1.0;
+      let f1 = 310;
+      let f2 = 660;
+      let env = 1.0;
+      let breathH = 0;
+
+      if (t < 0.36) {
+        const s = t / 0.36;
+        pitchMult = 0.96 + 0.04 * Math.sin(s * Math.PI * 0.5);
+        env = Math.min(1, t / 0.055) * (s > 0.85 ? 1 - ((s - 0.85) / 0.15) * 0.36 : 1);
+        f1 = 310;
+        f2 = 660;
+      } else if (t < 0.72) {
+        const w = (t - 0.36) / 0.36;
+        const glide = 1 - Math.exp(-w * 6.5);
+        pitchMult = 0.98 + 0.27 * glide;
+        // Rounded /w/ constriction at start of second syllable
+        const wDip = Math.exp(-w * 11);
+        f1 = 315 - 95 * wDip;
+        f2 = 680 - 190 * wDip;
+        env = (0.64 + 0.36 * Math.min(1, w / 0.18)) * (w > 0.88 ? 1 - ((w - 0.88) / 0.12) * 0.32 : 1);
+      } else {
+        const h = (t - 0.72) / (durSec - 0.72);
+        // Gentle airy "h" breath right at the transition into "huuuuuuu"
+        if (h < 0.16) {
+          const bt = h / 0.16;
+          breathH = bpH.step((Math.random() * 2 - 1) * Math.sin(bt * Math.PI)) * 0.42;
+        }
+        pitchMult = 1.25 + 0.1 * Math.sin(Math.min(1, h * 2.2) * Math.PI) - 0.2 * Math.pow(h, 1.35);
+        f1 = 325 - 25 * h;
+        f2 = 700 - 60 * h;
+        env = (0.68 + 0.32 * Math.min(1, h / 0.12)) * Math.max(0, 1 - Math.pow(Math.max(0, h - 0.55) / 0.45, 1.5));
+      }
+
+      const vib = 1 + (0.008 + 0.014 * Math.min(1, u * 1.6)) * Math.sin(2 * Math.PI * 5.6 * t);
+      const freq = root * pitchMult * vib;
+      ph1 += (2 * Math.PI * freq) / sampleRate;
+      ph2 += (2 * Math.PI * freq * 1.004) / sampleRate; // subtle second choir voice detune
+      ph3 += (2 * Math.PI * freq * 0.5) / sampleRate; // warm soft sub-octave bass choir
+
+      // Soft rich vocal glottal source (smooth roll-off for round "u" choir)
+      const g1 =
+        Math.sin(ph1) * 0.6 +
+        Math.sin(2 * ph1) * 0.34 +
+        Math.sin(3 * ph1) * 0.18 +
+        Math.sin(4 * ph1) * 0.1 +
+        Math.sin(5 * ph1) * 0.05;
+      const g2 = Math.sin(ph2) * 0.42 + Math.sin(2 * ph2) * 0.22 + Math.sin(3 * ph2) * 0.1;
+      const src = g1 + g2;
+
+      const uVowel =
+        bp1.step(src, f1, 4.8) * 1.15 +
+        bp2.step(src, f2, 6.0) * 0.55 +
+        bp3.step(src, 2350, 8.0) * 0.08 +
+        Math.sin(ph1) * 0.28 +
+        Math.sin(ph3) * 0.16;
+
+      out[i] = (uVowel + breathH) * env;
+    }
+
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 0.001) {
+      const gain = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= gain;
+    }
+    return out;
+  }
+
+  if (defId === 'singir') {
     const out = new Float32Array(Math.floor(0.38 * sampleRate));
     for (let i = 0; i < out.length; i++) {
       const t = i / sampleRate;
       const env = Math.min(1, t / 0.006) * Math.exp(-t * 8.5);
       const bell =
         Math.sin(2 * Math.PI * baseFreq * t) * 0.65 +
-        Math.sin(2 * Math.PI * baseFreq * 2.0 * t) * 0.28 +
-        (defId === 'kralkorosu' ? Math.sin(2 * Math.PI * baseFreq * 1.5 * t) * 0.25 : 0);
+        Math.sin(2 * Math.PI * baseFreq * 2.0 * t) * 0.28;
       out[i] = bell * env * 0.72;
     }
     return out;
@@ -456,14 +547,14 @@ const MONSTERS: MonsterDef[] = [
   {
     id: 'kralkorosu',
     name: 'Kral Korosu',
-    role: 'Altın Melodi',
+    role: 'Uuu-Wuuu Koro',
     element: 'rare',
     cost: 150,
     baseCoinRate: 15,
     color: '#fbbf24',
     accent: '#fffbeb',
-    steps: [0, 4, 6, 8, 10, 12, 14],
-    notes: [523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 523.25],
+    steps: [0, 8],
+    notes: [392.0, 440.0],
   },
 ];
 
@@ -1138,7 +1229,11 @@ export function mountFunMusicGame(
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
       const lyricHtml =
-        m.defId === 'titi' ? '<span class="fm-lyric-bubble">BAM! BAM!</span>' : '';
+        m.defId === 'titi'
+          ? '<span class="fm-lyric-bubble">BAM! BAM!</span>'
+          : m.defId === 'kralkorosu'
+            ? '<span class="fm-lyric-bubble fm-lyric-choir">uuuuuu-wuuuuuuhuuuuuuu</span>'
+            : '';
       sprite.innerHTML = `<span class="fm-sound-ring"></span>${lyricHtml}${monsterSvg(m.defId, 74)}`;
 
       const tag = document.createElement('div');

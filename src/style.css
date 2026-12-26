@@ -5792,6 +5792,16 @@ body,
   animation: fmLyricPop 0.56s ease-out;
 }
 
+.fm-lyric-bubble.fm-lyric-choir {
+  font-size: 9px;
+  background: linear-gradient(180deg, #fffbeb, #fde047);
+  border-color: #a16207;
+}
+
+.fm-monster-node.is-singing .fm-lyric-bubble.fm-lyric-choir {
+  animation: fmLyricPop 1.15s ease-out;
+}
+
 @keyframes fmLyricPop {
   0% { transform: translate(-50%, 6px) scale(0.65); opacity: 0; }
   20% { transform: translate(-50%, -6px) scale(1.08); opacity: 1; }
