@@ -1117,6 +1117,103 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'peach': {
+      // Soft fuzzy golden-peach fruit with rosy blush and green leaf
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = '#c2410c';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy + 4, 15, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy + 4, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(cx - 7, cy + 1, 8, 9, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 9, cy - 12, 10, 4.5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 1.5, cy - 16, 3, 8);
+      break;
+    }
+
+    case 'cherry': {
+      // Twin glossy ruby cherries on arching green stems
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 16);
+      ctx.quadraticCurveTo(cx - 6, cy - 4, cx - 12, cy + 6);
+      ctx.moveTo(cx, cy - 16);
+      ctx.quadraticCurveTo(cx + 6, cy - 4, cx + 12, cy + 6);
+      ctx.stroke();
+      for (const [bx, by] of [[cx - 12, cy + 8], [cx + 12, cy + 8]]) {
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(bx, by, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fecaca';
+        ctx.beginPath();
+        ctx.arc(bx - 3.5, by - 3.5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'tangerine': {
+      // Plump bright winter mandarin/tangerine with green stem leaf
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 4, 19, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fdba74';
+      ctx.beginPath();
+      ctx.ellipse(cx - 7, cy - 2, 7, 5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.ellipse(cx + 8, cy - 11, 9, 4.2, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx - 1.5, cy - 15, 3, 6);
+      break;
+    }
+
+    case 'pomegranate': {
+      // Jewel-red winter pomegranate with royal crown calyx & ruby seeds
+      ctx.fillStyle = '#be123c';
+      ctx.strokeStyle = '#881337';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 5, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#9f1239';
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, cy - 11);
+      ctx.lineTo(cx - 5, cy - 18);
+      ctx.lineTo(cx, cy - 14);
+      ctx.lineTo(cx + 5, cy - 18);
+      ctx.lineTo(cx + 7, cy - 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      for (const [sx, sy] of [[cx - 5, cy + 2], [cx + 4, cy + 3], [cx - 1, cy + 9]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
     case 'egg': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#92400e';

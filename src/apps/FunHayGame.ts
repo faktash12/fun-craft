@@ -49,7 +49,11 @@ export type CropId =
   | 'cabbage'
   | 'redCabbage'
   | 'quince'
-  | 'dragonFruit';
+  | 'dragonFruit'
+  | 'peach'
+  | 'cherry'
+  | 'tangerine'
+  | 'pomegranate';
 export type GoodId =
   | CropId
   | 'egg'
@@ -166,6 +170,7 @@ interface CropDef extends GoodMeta {
   growMs: number;
   yieldCount: number;
   xp: number;
+  seasonOnly?: 'summer' | 'winter';
 }
 
 interface DecoDef {
@@ -350,6 +355,10 @@ const CROPS: CropDef[] = [
   { id: 'quince', nameTr: 'Ayva', nameEn: 'Quince', nameAu: 'Golden Quince', unlockLevel: 7, seedCost: 0, growMs: 17000, yieldCount: 2, sellPrice: 64, xp: 27 },
   { id: 'kiwi', nameTr: 'Kivi', nameEn: 'Kiwi', nameAu: 'Aussie Kiwi', unlockLevel: 8, seedCost: 0, growMs: 18000, yieldCount: 2, sellPrice: 72, xp: 30 },
   { id: 'dragonFruit', nameTr: 'Ejder Meyvesi', nameEn: 'Dragon Fruit', nameAu: 'Pitaya', unlockLevel: 8, seedCost: 0, growMs: 18500, yieldCount: 2, sellPrice: 78, xp: 31 },
+  { id: 'peach', nameTr: 'Şeftali', nameEn: 'Peach', nameAu: 'Summer Peach', unlockLevel: 1, seedCost: 0, growMs: 9000, yieldCount: 2, sellPrice: 36, xp: 16, seasonOnly: 'summer' },
+  { id: 'cherry', nameTr: 'Kiraz', nameEn: 'Cherry', nameAu: 'Sweet Cherry', unlockLevel: 1, seedCost: 0, growMs: 7500, yieldCount: 3, sellPrice: 28, xp: 14, seasonOnly: 'summer' },
+  { id: 'tangerine', nameTr: 'Mandalina', nameEn: 'Tangerine', nameAu: 'Winter Mandarin', unlockLevel: 1, seedCost: 0, growMs: 8500, yieldCount: 2, sellPrice: 38, xp: 17, seasonOnly: 'winter' },
+  { id: 'pomegranate', nameTr: 'Nar', nameEn: 'Pomegranate', nameAu: 'Ruby Pomegranate', unlockLevel: 1, seedCost: 0, growMs: 10000, yieldCount: 2, sellPrice: 44, xp: 19, seasonOnly: 'winter' },
   { id: 'watermelon', nameTr: 'Karpuz', nameEn: 'Watermelon', nameAu: 'Juicy Melon', unlockLevel: 9, seedCost: 0, growMs: 19000, yieldCount: 2, sellPrice: 80, xp: 32 },
   { id: 'papaya', nameTr: 'Papaya', nameEn: 'Papaya', nameAu: 'Bush Pawpaw', unlockLevel: 10, seedCost: 0, growMs: 20000, yieldCount: 2, sellPrice: 88, xp: 34 },
   { id: 'pineapple', nameTr: 'Ananas', nameEn: 'Pineapple', nameAu: 'Qld Pine', unlockLevel: 11, seedCost: 0, growMs: 21000, yieldCount: 2, sellPrice: 96, xp: 36 },
@@ -395,6 +404,10 @@ const GOODS: Record<GoodId, GoodMeta> = {
   redCabbage: { id: 'redCabbage', nameTr: 'Mor Lahana', nameEn: 'Purple Cabbage', nameAu: 'Red Cabbage', sellPrice: 52 },
   quince: { id: 'quince', nameTr: 'Ayva', nameEn: 'Quince', nameAu: 'Golden Quince', sellPrice: 64 },
   dragonFruit: { id: 'dragonFruit', nameTr: 'Ejder Meyvesi', nameEn: 'Dragon Fruit', nameAu: 'Pitaya', sellPrice: 78 },
+  peach: { id: 'peach', nameTr: 'Şeftali', nameEn: 'Peach', nameAu: 'Summer Peach', sellPrice: 36 },
+  cherry: { id: 'cherry', nameTr: 'Kiraz', nameEn: 'Cherry', nameAu: 'Sweet Cherry', sellPrice: 28 },
+  tangerine: { id: 'tangerine', nameTr: 'Mandalina', nameEn: 'Tangerine', nameAu: 'Winter Mandarin', sellPrice: 38 },
+  pomegranate: { id: 'pomegranate', nameTr: 'Nar', nameEn: 'Pomegranate', nameAu: 'Ruby Pomegranate', sellPrice: 44 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
@@ -484,6 +497,10 @@ const ALL_GOOD_IDS: GoodId[] = [
   'redCabbage',
   'quince',
   'dragonFruit',
+  'peach',
+  'cherry',
+  'tangerine',
+  'pomegranate',
   'egg',
   'milk',
   'wool',
@@ -1350,6 +1367,10 @@ function createDefaultState(): FunHaySaveState {
       redCabbage: 0,
       quince: 0,
       dragonFruit: 0,
+      peach: 0,
+      cherry: 0,
+      tangerine: 0,
+      pomegranate: 0,
       egg: 0,
       milk: 0,
       wool: 0,
@@ -2216,6 +2237,76 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.stroke();
       ctx.fillStyle = '#84cc16';
       ctx.fillRect(dx - 1 + sway * 0.3, dy - 8, 2, 3);
+    }
+  } else if (cropId === 'peach') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 16, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [px, py] of [[-9, 2], [9, 2]]) {
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = '#c2410c';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(px + sway * 0.3, py, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.arc(px - 2 + sway * 0.3, py - 2, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (cropId === 'cherry') {
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0 + sway * 0.3, -10);
+    ctx.lineTo(-9 + sway * 0.2, 2);
+    ctx.moveTo(0 + sway * 0.3, -10);
+    ctx.lineTo(9 + sway * 0.2, 2);
+    ctx.stroke();
+    for (const [cx, cy] of [[-9, 3], [0, 6], [9, 3]]) {
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx + sway * 0.2, cy, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fecaca';
+      ctx.fillRect(cx - 2 + sway * 0.2, cy - 2.5, 2, 2);
+    }
+  } else if (cropId === 'tangerine') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 15, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [tx, ty] of [[-9, 2], [9, 2]]) {
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(tx + sway * 0.3, ty, 6.4, 5.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(tx - 1.5 + sway * 0.3, ty - 6.5, 3, 2.5);
+    }
+  } else if (cropId === 'pomegranate') {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [px, py] of [[-9, 2], [9, 2]]) {
+      ctx.fillStyle = '#be123c';
+      ctx.strokeStyle = '#881337';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(px + sway * 0.3, py, 6.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#9f1239';
+      ctx.fillRect(px - 2 + sway * 0.3, py - 8.5, 4, 3);
     }
   } else {
     ctx.fillStyle = '#15803d';
@@ -3576,18 +3667,42 @@ export function mountFunHayGame(
     }
 
     if (openModal === 'cropPicker') {
+      const curSeason: FarmSeason = state.season ?? 'spring';
       modalTitle.textContent = tr('Tarlaya Ne Ekelim? (Meyve & Sebze Seç)', 'Choose a Fruit or Crop to Plant');
+      const seasonNote = document.createElement('div');
+      seasonNote.className = 'fh-crate-sub';
+      seasonNote.style.marginBottom = '10px';
+      seasonNote.style.fontWeight = '800';
+      seasonNote.style.textAlign = 'center';
+      if (curSeason === 'summer') {
+        seasonNote.textContent = tr('Yaz Mevsimi Açık: Şeftali ve Kiraz ekebilirsin!', 'Summer Season: Peach & Cherry available!');
+      } else if (curSeason === 'winter') {
+        seasonNote.textContent = tr('Kış Mevsimi Açık: Mandalina ve Nar ekebilirsin!', 'Winter Season: Tangerine & Pomegranate available!');
+      } else {
+        seasonNote.textContent = tr(
+          'İlkbahar ve Sonbahar: Mevsim meyvesi yok. Yaz veya Kış seçerek özel meyveleri aç!',
+          'Spring & Autumn: No seasonal fruits. Pick Summer or Winter in Settings!',
+        );
+      }
+      modalBody.appendChild(seasonNote);
+
       const grid = document.createElement('div');
       grid.className = 'fh-modal-grid';
 
-      for (const def of CROPS) {
+      const visibleCrops = CROPS.filter((c) => !c.seasonOnly || c.seasonOnly === curSeason);
+      // Put active seasonal fruits right at the front so they're easy to spot!
+      visibleCrops.sort((a, b) => (b.seasonOnly ? 1 : 0) - (a.seasonOnly ? 1 : 0));
+
+      for (const def of visibleCrops) {
         const unlocked = state.level >= def.unlockLevel;
         const card = document.createElement('div');
         card.className = `fh-crate-card${unlocked ? ' ready' : ' locked'}`;
 
         const t = document.createElement('div');
         t.className = 'fh-crate-title';
-        t.textContent = goodName(def.id);
+        t.textContent = def.seasonOnly
+          ? `${goodName(def.id)} · ${def.seasonOnly === 'summer' ? tr('Yaz', 'Summer') : tr('Kış', 'Winter')}`
+          : goodName(def.id);
 
         const preview = createItemPreview(def.id);
 
