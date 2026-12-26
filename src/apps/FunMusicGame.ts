@@ -635,8 +635,9 @@ function writeSave(save: FunMusicSave): void {
 
 export function mountFunMusicGame(
   container: HTMLElement,
-  _playNote: (freq: number, dur?: number) => void,
+  playNote: (freq: number, dur?: number) => void,
 ): () => void {
+  const isLocalAudioHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   let save = loadSave();
   let isPlaying = true;
   let stepIdx = 0;
@@ -656,6 +657,12 @@ export function mountFunMusicGame(
 
   const syncAudioBtn = (): void => {
     if (!audioBtn) return;
+    if (!isLocalAudioHost) {
+      audioBtn.textContent = 'Ses: Localhost';
+      audioBtn.disabled = true;
+      audioBtn.classList.remove('is-on');
+      return;
+    }
     const isOn = audioUnlocked || (!!audioCtx && audioCtx.state === 'running');
     audioBtn.textContent = isOn ? 'Ses Açık' : 'Sesi Aç';
     audioBtn.classList.toggle('is-on', isOn);
@@ -672,16 +679,21 @@ export function mountFunMusicGame(
   };
 
   const playHtmlWav = (defId: string, freq: number, vol = 1.0): void => {
+    if (!isLocalAudioHost) return;
     try {
       const a = new Audio(getWavUrl(defId, freq));
       a.volume = Math.max(0, Math.min(1, vol));
-      void a.play().catch(() => {});
+      void a.play().catch((err: unknown) => {
+        const msg = err instanceof Error ? err.name : 'blocked';
+        showToast(`Ses engellendi (${msg})`);
+      });
     } catch {
       // ignore autoplay blocks
     }
   };
 
   const ensureAudio = (): AudioContext | null => {
+    if (!isLocalAudioHost) return null;
     if (!audioCtx) {
       try {
         const AudioCtor =
@@ -712,6 +724,7 @@ export function mountFunMusicGame(
   };
 
   const playMonsterSound = (def: MonsterDef, freq: number, forceHtmlFallback = false): void => {
+    if (!isLocalAudioHost) return;
     const ctx = ensureAudio();
     if (ctx && ctx.state === 'running') {
       try {
@@ -739,6 +752,7 @@ export function mountFunMusicGame(
   };
 
   const playCoinPop = (): void => {
+    if (!isLocalAudioHost) return;
     const ctx = ensureAudio();
     if (ctx && ctx.state === 'running') {
       try {
@@ -819,17 +833,22 @@ export function mountFunMusicGame(
   const audioBtn = document.createElement('button');
   audioBtn.type = 'button';
   audioBtn.className = 'fm-audio-btn';
-  audioBtn.textContent = 'Sesi Aç';
+  audioBtn.textContent = isLocalAudioHost ? 'Sesi Aç' : 'Ses: Localhost';
   audioBtn.addEventListener('click', () => {
-    ensureAudio();
+    if (!isLocalAudioHost) {
+      showToast('Ses sadece localhost üzerinde çalışır.');
+      return;
+    }
+    const ctx = ensureAudio();
     audioUnlocked = true;
     isPlaying = true;
     syncPlayBtn();
     syncAudioBtn();
-    // Play via BOTH Web Audio AND HTML5 <audio> WAV so it is 100% audible everywhere!
+    // Play shared AppHub chime + both Web Audio & HTML5 <audio> WAV!
+    playNote(523.25, 0.14);
     playMonsterSound(defById('davulcu'), 130, true);
     window.setTimeout(() => playMonsterSound(defById('titi'), 130.81, true), 340);
-    showToast('Ses açıldı! Cihaz sesini açık tut.');
+    showToast(`Localhost ses: ${ctx ? ctx.state : 'yok'}`);
   });
 
   topHud.append(islandTitleEl, coinPill, treatPill, countPill, audioBtn);
