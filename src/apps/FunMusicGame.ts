@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare';
 
 interface MonsterDef {
@@ -655,6 +655,18 @@ const ISLANDS: IslandDef[] = [
     grassSide: '#b45309',
     accent: '#ef4444',
   },
+  {
+    id: 'gold',
+    name: 'Altın Ada',
+    cost: 400,
+    bpm: 126,
+    keyShift: 1.0,
+    skyTop: '#78350f',
+    skyBottom: '#fef08a',
+    grassTop: '#facc15',
+    grassSide: '#a16207',
+    accent: '#ffffff',
+  },
 ];
 
 const MONSTERS: MonsterDef[] = [
@@ -1011,6 +1023,26 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     yildizyaprak: { steps: [0, 8], notes: [440.0, 587.33] },
     guneskoro: { steps: [0, 6, 12], notes: [293.66, 369.99, 440.0] },
     ejderkorosu: { steps: [0, 8], notes: [146.83, 220.0] },
+  },
+  // Altın Ada — Grand sparkling royal Bb-major celebration anthem (126 BPM)
+  gold: {
+    davulcu: { steps: [0, 4, 6, 8, 12, 14], notes: [146, 196, 165, 146, 210, 175] },
+    titi: { steps: [0, 4, 8, 12], notes: [116.54, 146.83, 174.61, 130.81] },
+    singir: { steps: [2, 6, 10, 14], notes: [1396.91, 1567.98, 1864.66, 1396.91] },
+    borulu: { steps: [0, 3, 6, 10, 14], notes: [233.08, 293.66, 349.23, 392.0, 466.16] },
+    piyanos: {
+      steps: [0, 2, 4, 7, 8, 10, 12, 15],
+      notes: [466.16, 587.33, 698.46, 783.99, 932.33, 783.99, 698.46, 587.33],
+    },
+    citcit: { steps: [4, 12, 15], notes: [360, 390, 450] },
+    firtina: { steps: [0, 8], notes: [233.08, 293.66] },
+    kralkorosu: { steps: [0, 8], notes: [466.16, 392.0] },
+    kaktusdavul: { steps: [2, 6, 10, 14], notes: [185.0, 220.0, 196.0, 233.08] },
+    karbulutu: { steps: [1, 5, 9, 13], notes: [587.33, 698.46, 783.99, 698.46] },
+    buharsaz: { steps: [0, 4, 8, 12], notes: [233.08, 349.23, 293.66, 233.08] },
+    yildizyaprak: { steps: [2, 8, 14], notes: [466.16, 587.33, 698.46] },
+    guneskoro: { steps: [0, 6, 12], notes: [349.23, 466.16, 392.0] },
+    ejderkorosu: { steps: [0, 8], notes: [233.08, 174.61] },
   },
 };
 
@@ -1852,6 +1884,21 @@ export function mountFunMusicGame(
         <svg viewBox="0 0 64 64" width="42" height="42" style="right:7%;top:22%">
           <polygon points="12,56 22,22 44,20 52,56" fill="#b45309" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
           <polygon points="22,22 44,20 40,34 18,36" fill="#f59e0b"/>
+        </svg>
+      `;
+    } else if (isl.id === 'gold') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 64 72" width="48" height="54" style="left:6%;top:16%">
+          <rect x="20" y="20" width="24" height="44" rx="3" fill="#fef08a" stroke="#a16207" stroke-width="2.6"/>
+          <rect x="14" y="14" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
+          <rect x="14" y="60" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
+          <polygon points="32,2 35,9 42,9 36,13 38,20 32,16 26,20 28,13 22,9 29,9" fill="#ffffff" stroke="#a16207" stroke-width="1.6"/>
+        </svg>
+        <svg viewBox="0 0 64 72" width="46" height="52" style="right:6%;top:18%">
+          <rect x="20" y="22" width="24" height="42" rx="3" fill="#fde047" stroke="#a16207" stroke-width="2.6"/>
+          <rect x="14" y="16" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
+          <rect x="14" y="60" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
+          <circle cx="32" cy="8" r="6" fill="#fffbeb" stroke="#ca8a04" stroke-width="2"/>
         </svg>
       `;
     } else {
