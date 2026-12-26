@@ -138,6 +138,7 @@ export type ModalKind =
   | 'shop'
   | 'market'
   | 'farmName'
+  | 'settings'
   | 'cropPicker'
   | 'tractorHelp'
   | 'ship'
@@ -145,6 +146,7 @@ export type ModalKind =
   | 'resetConfirm'
   | null;
 export type FarmLang = 'tr' | 'en' | 'au';
+export type FarmSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 
 interface GoodMeta {
   id: GoodId;
@@ -286,6 +288,9 @@ interface FunHaySaveState {
   orders: FarmOrder[];
   shipOrders: FarmOrder[];
   customPrices: Partial<Record<GoodId, number>>;
+  soundEnabled?: boolean;
+  effectsEnabled?: boolean;
+  season?: FarmSeason;
 }
 
 interface Particle {
@@ -1453,6 +1458,9 @@ function createDefaultState(): FunHaySaveState {
     orders: [],
     shipOrders: [],
     customPrices: {},
+    soundEnabled: true,
+    effectsEnabled: true,
+    season: 'spring',
   };
   for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
     const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
@@ -1600,6 +1608,12 @@ function loadState(): FunHaySaveState {
       tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
       restoredNormalV2: true,
+      soundEnabled: parsed.soundEnabled !== false,
+      effectsEnabled: parsed.effectsEnabled !== false,
+      season:
+        parsed.season === 'summer' || parsed.season === 'autumn' || parsed.season === 'winter'
+          ? parsed.season
+          : 'spring',
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -2240,10 +2254,15 @@ function drawCustomSickle(ctx: CanvasRenderingContext2D, x: number, y: number): 
  */
 export function mountFunHayGame(
   container: HTMLElement,
-  playNote: (freq: number, dur?: number) => void,
+  rawPlayNote: (freq: number, dur?: number) => void,
 ): () => void {
   let state = loadState();
   saveState(state);
+
+  const playNote = (freq: number, dur?: number): void => {
+    if (state.soundEnabled === false) return;
+    rawPlayNote(freq, dur);
+  };
 
   let isPlaying = false;
   let openModal: ModalKind = null;
@@ -2370,8 +2389,17 @@ export function mountFunHayGame(
     renderModalContent();
   });
 
+  const startSettingsBtn = document.createElement('button');
+  startSettingsBtn.type = 'button';
+  startSettingsBtn.className = 'fh-wood-btn fh-start-settings-btn';
+  startSettingsBtn.addEventListener('click', () => {
+    openModal = 'settings';
+    modalBackdrop.classList.remove('hidden');
+    renderModalContent();
+  });
+
   startLangRow.append(startBtnTr, startBtnEn, startBtnAu);
-  startDock.append(startNameInput, startLangRow, startPlayBtn, startResetBtn);
+  startDock.append(startNameInput, startLangRow, startPlayBtn, startSettingsBtn, startResetBtn);
   startOverlay.append(startTop, startDock);
 
   // Gameplay Top HUD
@@ -2415,6 +2443,8 @@ export function mountFunHayGame(
   const btnBakery = mkHudBtn('bakery');
   const btnShop = mkHudBtn('shop');
 
+  const btnSettings = mkHudBtn('settings');
+
   const btnMenu = document.createElement('button');
   btnMenu.type = 'button';
   btnMenu.className = 'fh-wood-btn';
@@ -2429,7 +2459,7 @@ export function mountFunHayGame(
   btnReset.className = 'fh-btn-red';
   btnReset.addEventListener('click', () => showModal('resetConfirm'));
 
-  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnMenu, btnReset);
+  topHud.append(starBadge, coinPill, diamondPill, btnBarn, btnOrders, btnBakery, btnShop, btnSettings, btnMenu, btnReset);
 
   // Camera zoom controls
   const zoomControls = document.createElement('div');
@@ -2639,6 +2669,7 @@ export function mountFunHayGame(
     startBtnEn.classList.toggle('active', state.lang === 'en');
     startBtnAu.classList.toggle('active', state.lang === 'au');
     startPlayBtn.textContent = tr('OYNA', 'PLAY', 'PLAY, MATE!');
+    startSettingsBtn.textContent = tr('Ayarlar', 'Settings', 'Settings');
     startResetBtn.textContent = tr('Sıfırla (Hesabı Sil)', 'Reset (Delete Account)', 'Reset Account');
 
     starBadge.title = tr('Çiftliğine isim ver veya ismini değiştir', 'Name or rename your farm', 'Name or rename your station');
@@ -2653,6 +2684,7 @@ export function mountFunHayGame(
     btnOrders.textContent = tr('Siparişler', 'Orders', 'Trucking');
     btnBakery.textContent = tr('Fırın', 'Bakery', 'Outback Bakery');
     btnShop.textContent = tr('Tezgah', 'Shop', 'Farm Shop');
+    btnSettings.textContent = tr('Ayarlar', 'Settings', 'Settings');
     btnMenu.textContent = tr('Menü', 'Menu', 'Menu');
     btnReset.textContent = tr('Sıfırla', 'Reset', 'Reset');
     modalClose.textContent = tr('Kapat', 'Close', 'Close');
@@ -2976,6 +3008,156 @@ export function mountFunHayGame(
       row.append(cancelBtn, confirmBtn);
       box.append(wTitle, wBody, row);
       modalBody.appendChild(box);
+      return;
+    }
+
+    if (openModal === 'settings') {
+      modalTitle.textContent = tr('Ayarlar', 'Settings', 'Settings');
+      const wrap = document.createElement('div');
+      wrap.className = 'fh-settings-grid';
+
+      // 1. Farm name row
+      const nameCard = document.createElement('div');
+      nameCard.className = 'fh-settings-card';
+      const nameLbl = document.createElement('div');
+      nameLbl.className = 'fh-settings-label';
+      nameLbl.textContent = tr('Çiftlik İsmi', 'Farm Name', 'Station Name');
+      const nameForm = document.createElement('form');
+      nameForm.className = 'fh-settings-inline';
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'fh-name-input';
+      nameInput.maxLength = 28;
+      nameInput.value = state.farmName;
+      nameInput.placeholder = tr('Çiftlik ismi...', 'Farm name...', 'Station name...');
+      const nameSave = document.createElement('button');
+      nameSave.type = 'submit';
+      nameSave.className = 'fh-btn-green';
+      nameSave.textContent = tr('Kaydet', 'Save', 'Save');
+      nameForm.append(nameInput, nameSave);
+      nameForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cleaned = nameInput.value.trim();
+        if (!cleaned) return;
+        state.farmName = cleaned.slice(0, 28);
+        saveState(state);
+        syncHud();
+        playNote(659.25, 0.18);
+        showToast(tr(`Çiftlik adı: ${state.farmName}`, `Farm name: ${state.farmName}`, `Station name: ${state.farmName}`));
+      });
+      nameCard.append(nameLbl, nameForm);
+
+      // 2. Language selector
+      const langCard = document.createElement('div');
+      langCard.className = 'fh-settings-card';
+      const langLbl = document.createElement('div');
+      langLbl.className = 'fh-settings-label';
+      langLbl.textContent = tr('Dil', 'Language', 'Language');
+      const langRow = document.createElement('div');
+      langRow.className = 'fh-settings-btn-row';
+      const langs: Array<{ id: FarmLang; label: string }> = [
+        { id: 'tr', label: 'Türkçe' },
+        { id: 'en', label: 'English' },
+        { id: 'au', label: 'Avustralya' },
+      ];
+      for (const l of langs) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `fh-settings-chip ${state.lang === l.id ? 'active' : ''}`;
+        b.textContent = l.label;
+        b.addEventListener('click', () => setLang(l.id));
+        langRow.appendChild(b);
+      }
+      langCard.append(langLbl, langRow);
+
+      // 3. Sound toggle + test sound button
+      const soundCard = document.createElement('div');
+      soundCard.className = 'fh-settings-card';
+      const soundLbl = document.createElement('div');
+      soundLbl.className = 'fh-settings-label';
+      soundLbl.textContent = tr('Ses', 'Sound', 'Sound');
+      const soundRow = document.createElement('div');
+      soundRow.className = 'fh-settings-btn-row';
+      const soundToggle = document.createElement('button');
+      soundToggle.type = 'button';
+      const sOn = state.soundEnabled !== false;
+      soundToggle.className = `fh-settings-chip ${sOn ? 'active' : ''}`;
+      soundToggle.textContent = sOn
+        ? tr('Ses: Açık', 'Sound: On', 'Sound: On')
+        : tr('Ses: Kapalı', 'Sound: Off', 'Sound: Off');
+      soundToggle.addEventListener('click', () => {
+        state.soundEnabled = !(state.soundEnabled !== false);
+        saveState(state);
+        if (state.soundEnabled) rawPlayNote(659.25, 0.16);
+        renderModalContent();
+      });
+      const soundTest = document.createElement('button');
+      soundTest.type = 'button';
+      soundTest.className = 'fh-wood-btn';
+      soundTest.textContent = tr('Sesi Dene', 'Test Sound', 'Test Sound');
+      soundTest.addEventListener('click', () => {
+        rawPlayNote(523.25, 0.12);
+        window.setTimeout(() => rawPlayNote(659.25, 0.16), 120);
+      });
+      soundRow.append(soundToggle, soundTest);
+      soundCard.append(soundLbl, soundRow);
+
+      // 4. Season selector
+      const seasonCard = document.createElement('div');
+      seasonCard.className = 'fh-settings-card';
+      const seasonLbl = document.createElement('div');
+      seasonLbl.className = 'fh-settings-label';
+      seasonLbl.textContent = tr('Mevsim', 'Season', 'Season');
+      const seasonRow = document.createElement('div');
+      seasonRow.className = 'fh-settings-btn-row';
+      const seasons: Array<{ id: FarmSeason; tr: string; en: string }> = [
+        { id: 'spring', tr: 'İlkbahar', en: 'Spring' },
+        { id: 'summer', tr: 'Yaz', en: 'Summer' },
+        { id: 'autumn', tr: 'Sonbahar', en: 'Autumn' },
+        { id: 'winter', tr: 'Kış', en: 'Winter' },
+      ];
+      const curSeason: FarmSeason = state.season ?? 'spring';
+      for (const s of seasons) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `fh-settings-chip ${curSeason === s.id ? 'active' : ''}`;
+        b.textContent = tr(s.tr, s.en, s.en);
+        b.addEventListener('click', () => {
+          state.season = s.id;
+          saveState(state);
+          playNote(587.33, 0.12);
+          renderModalContent();
+        });
+        seasonRow.appendChild(b);
+      }
+      seasonCard.append(seasonLbl, seasonRow);
+
+      // 5. Particle effects toggle
+      const fxCard = document.createElement('div');
+      fxCard.className = 'fh-settings-card';
+      const fxLbl = document.createElement('div');
+      fxLbl.className = 'fh-settings-label';
+      fxLbl.textContent = tr('Efektler', 'Effects', 'Effects');
+      const fxRow = document.createElement('div');
+      fxRow.className = 'fh-settings-btn-row';
+      const fxToggle = document.createElement('button');
+      fxToggle.type = 'button';
+      const fxOn = state.effectsEnabled !== false;
+      fxToggle.className = `fh-settings-chip ${fxOn ? 'active' : ''}`;
+      fxToggle.textContent = fxOn
+        ? tr('Efektler: Açık', 'Effects: On', 'Effects: On')
+        : tr('Efektler: Kapalı', 'Effects: Off', 'Effects: Off');
+      fxToggle.addEventListener('click', () => {
+        state.effectsEnabled = !(state.effectsEnabled !== false);
+        saveState(state);
+        playNote(523.25, 0.1);
+        renderModalContent();
+      });
+      fxRow.appendChild(fxToggle);
+      fxCard.append(fxLbl, fxRow);
+
+      wrap.append(nameCard, langCard, soundCard, seasonCard, fxCard);
+      modalBody.appendChild(wrap);
       return;
     }
 
@@ -6360,7 +6542,31 @@ export function mountFunHayGame(
     for (const pet of petAgents) {
       drawCustomPet(ctx, pet, now, tSec);
     }
-    drawEffects();
+    if (state.effectsEnabled !== false) {
+      drawEffects();
+    }
+
+    // Subtle seasonal atmosphere tint (controlled in Ayarlar!)
+    const curSeason: FarmSeason = state.season ?? 'spring';
+    if (curSeason !== 'spring') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (curSeason === 'summer') {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.08)';
+        ctx.fillRect(0, 0, screenW, screenH);
+      } else if (curSeason === 'autumn') {
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.12)';
+        ctx.fillRect(0, 0, screenW, screenH);
+      } else if (curSeason === 'winter') {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+        ctx.fillRect(0, 0, screenW, screenH);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        for (let i = 0; i < 36; i++) {
+          const sx = ((i * 97 + tSec * (24 + (i % 5) * 6)) % (screenW + 40)) - 20;
+          const sy = ((i * 61 + tSec * (38 + (i % 4) * 10)) % (screenH + 40)) - 20;
+          ctx.fillRect(sx, sy, 3 + (i % 2), 3 + (i % 2));
+        }
+      }
+    }
 
     rafId = requestAnimationFrame(loop);
   };
