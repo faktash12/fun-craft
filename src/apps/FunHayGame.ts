@@ -4869,7 +4869,13 @@ export function mountFunHayGame(
     ctx.closePath();
     ctx.fill();
 
-    if (state.graphicsMode === 'real') {
+    if (state.season === 'winter') {
+      const snowGrad = ctx.createLinearGradient(0, 340, 0, 1250);
+      snowGrad.addColorStop(0, '#f8fafc');
+      snowGrad.addColorStop(0.55, '#e0f2fe');
+      snowGrad.addColorStop(1, '#dbeafe');
+      ctx.fillStyle = snowGrad;
+    } else if (state.graphicsMode === 'real') {
       ctx.fillStyle = textures.grass;
     } else {
       const grassGrad = ctx.createLinearGradient(0, 340, 0, 1250);
@@ -5097,6 +5103,52 @@ export function mountFunHayGame(
     ctx.setLineDash([]);
 
     const drawTree = (tx: number, ty: number, sc = 1) => {
+      if (state.season === 'winter') {
+        // Snowy white winter tree with thick fluffy snow blanket on top!
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.scale(sc, sc);
+        // Soft icy shadow & ground snow mound
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 43, 33, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(0, 41, 24, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Frosty wooden trunk
+        ctx.fillStyle = '#785540';
+        ctx.fillRect(-8, 12, 16, 30);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-8, 12, 4, 28);
+        // Cool frosty shadowed underside canopy
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(-18, 2, 22, 0, Math.PI * 2);
+        ctx.arc(18, 4, 22, 0, Math.PI * 2);
+        ctx.arc(0, -12, 27, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright icy white mid canopy
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(-17, -2, 20, 0, Math.PI * 2);
+        ctx.arc(17, -1, 20, 0, Math.PI * 2);
+        ctx.arc(-1, -16, 25, 0, Math.PI * 2);
+        ctx.fill();
+        // Thick plump pure-white snow blanket covering the top!
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-16, -7, 16, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.arc(15, -6, 16, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.arc(0, -21, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 24, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
       if (state.graphicsMode === 'real') {
         ctx.drawImage(textures.appleTree, tx - 70 * sc, ty - 60 * sc, 140 * sc, 120 * sc);
         return;
