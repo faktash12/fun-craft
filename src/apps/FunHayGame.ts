@@ -136,6 +136,7 @@ export type ModalKind =
   | 'bakery'
   | 'orders'
   | 'shop'
+  | 'tom'
   | 'market'
   | 'farmName'
   | 'settings'
@@ -295,6 +296,7 @@ interface FunHaySaveState {
   season?: FarmSeason;
   graphicsMode?: FarmGraphicsMode;
   dimension?: FarmDimension;
+  tomCooldownUntil?: number;
 }
 
 interface Particle {
@@ -1134,6 +1136,8 @@ const RECT_TRUCK: HitRect = { x: 380, y: 950, w: 220, h: 105 };
 const RECT_TRACTOR: HitRect = { x: 760, y: 952, w: 175, h: 105 };
 const RECT_WELL: HitRect = { x: 1180, y: 865, w: 180, h: 120 };
 const RECT_SHOP: HitRect = { x: 1700, y: 910, w: 260, h: 140 };
+const RECT_TOM: HitRect = { x: 1978, y: 922, w: 108, h: 128 };
+const TOM_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
 const RECT_SHIP: HitRect = { x: 880, y: 1230, w: 440, h: 255 };
 
 const SHIP_UNLOCK_LEVEL = 18;
@@ -1467,6 +1471,7 @@ function createDefaultState(): FunHaySaveState {
     season: 'spring',
     graphicsMode: 'cartoon',
     dimension: '2d',
+    tomCooldownUntil: 0,
   };
   for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
     const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
@@ -1628,6 +1633,7 @@ function loadState(): FunHaySaveState {
         parsed.dimension === '1d' || parsed.dimension === '3d' || parsed.dimension === '4d'
           ? parsed.dimension
           : '2d',
+      tomCooldownUntil: Number.isFinite(parsed.tomCooldownUntil) ? Math.max(0, Number(parsed.tomCooldownUntil)) : 0,
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -2284,6 +2290,8 @@ export function mountFunHayGame(
   let activeStationId: StationId = 'bbq';
   let selectedPlotIdx: number | null = null;
   let pendingEmptyPlotIdx: number | null = null;
+  let tomSelectedGood: GoodId = 'wheat';
+  let tomSelectedQty = 3;
   let lastTractorNoteLevel = 1;
   let lastTractorHarvested = 0;
 
@@ -3249,6 +3257,134 @@ export function mountFunHayGame(
 
       wrap.append(nameCard, langCard, soundCard, seasonCard, gfxCard, dimCard, fxCard);
       modalBody.appendChild(wrap);
+      return;
+    }
+
+    if (openModal === 'tom') {
+      const now = Date.now();
+      const cooldownUntil = state.tomCooldownUntil ?? 0;
+      const remMs = Math.max(0, cooldownUntil - now);
+      modalTitle.textContent = tr('Yardımcı Tom', 'Helper Tom', 'Helper Tom');
+
+      if (remMs > 0) {
+        const remSec = Math.ceil(remMs / 1000);
+        const mm = Math.floor(remSec / 60);
+        const ss = String(remSec % 60).padStart(2, '0');
+        const restCard = document.createElement('div');
+        restCard.className = 'fh-crate-card fh-tom-rest-card';
+        const rTitle = document.createElement('div');
+        rTitle.className = 'fh-crate-title';
+        rTitle.textContent = tr('Tom Şu An Dinleniyor', 'Tom Is Resting', 'Tom Is Resting');
+        const rTime = document.createElement('div');
+        rTime.className = 'fh-tom-timer';
+        rTime.textContent = `${mm}:${ss}`;
+        const rSub = document.createElement('div');
+        rSub.className = 'fh-crate-sub';
+        rSub.textContent = tr(
+          'Bir şey getirdikten sonra 5 dakika dinlenir. Süre bitince tekrar isteyebilirsin!',
+          'After bringing an item, Tom rests for 5 minutes before the next request.',
+        );
+        restCard.append(rTitle, rTime, rSub);
+        modalBody.appendChild(restCard);
+        return;
+      }
+
+      const topBar = document.createElement('div');
+      topBar.className = 'fh-tom-controls';
+
+      const pickedInfo = document.createElement('div');
+      pickedInfo.className = 'fh-tom-picked';
+      const pickedPrev = createItemPreview(tomSelectedGood);
+      const pickedText = document.createElement('div');
+      pickedText.innerHTML = `<strong>${goodName(tomSelectedGood)}</strong><small>${tr('Seçilen ürün', 'Selected item')}</small>`;
+      pickedInfo.append(pickedPrev, pickedText);
+
+      const qtyRow = document.createElement('div');
+      qtyRow.className = 'fh-tom-qty-row';
+      const minusBtn = document.createElement('button');
+      minusBtn.type = 'button';
+      minusBtn.className = 'fh-wood-btn';
+      minusBtn.textContent = '-';
+      const qtyNum = document.createElement('span');
+      qtyNum.className = 'fh-tom-qty-num';
+      qtyNum.textContent = String(tomSelectedQty);
+      const plusBtn = document.createElement('button');
+      plusBtn.type = 'button';
+      plusBtn.className = 'fh-wood-btn';
+      plusBtn.textContent = '+';
+      minusBtn.addEventListener('click', () => {
+        tomSelectedQty = Math.max(1, tomSelectedQty - 1);
+        renderModalContent();
+      });
+      plusBtn.addEventListener('click', () => {
+        tomSelectedQty = Math.min(9, tomSelectedQty + 1);
+        renderModalContent();
+      });
+      qtyRow.append(minusBtn, qtyNum, plusBtn);
+
+      for (const preset of [1, 3, 5, 9]) {
+        const pb = document.createElement('button');
+        pb.type = 'button';
+        pb.className = `fh-settings-chip ${tomSelectedQty === preset ? 'active' : ''}`;
+        pb.textContent = `${preset}`;
+        pb.addEventListener('click', () => {
+          tomSelectedQty = preset;
+          renderModalContent();
+        });
+        qtyRow.appendChild(pb);
+      }
+
+      const sendBtn = document.createElement('button');
+      sendBtn.type = 'button';
+      sendBtn.className = 'fh-btn-green fh-tom-send-btn';
+      sendBtn.textContent = tr(
+        `Tom, Getir! (+${tomSelectedQty} ${goodName(tomSelectedGood)})`,
+        `Fetch! (+${tomSelectedQty} ${goodName(tomSelectedGood)})`,
+      );
+      sendBtn.addEventListener('click', () => {
+        state.barn[tomSelectedGood] = (state.barn[tomSelectedGood] || 0) + tomSelectedQty;
+        state.tomCooldownUntil = Date.now() + TOM_COOLDOWN_MS;
+        saveState(state);
+        syncHud();
+        playNote(587.33, 0.14);
+        window.setTimeout(() => playNote(783.99, 0.18), 110);
+        spawnBurst(
+          RECT_TOM.x + RECT_TOM.w / 2,
+          RECT_TOM.y + 44,
+          '#facc15',
+          16,
+          `+${tomSelectedQty} ${goodName(tomSelectedGood)}`,
+        );
+        showToast(
+          tr(
+            `Tom hızlıca +${tomSelectedQty} ${goodName(tomSelectedGood)} getirdi! 5 dk sonra tekrar isteyebilirsin.`,
+            `Tom delivered +${tomSelectedQty} ${goodName(tomSelectedGood)}! Ready again in 5 min.`,
+          ),
+        );
+        showModal(null);
+      });
+
+      topBar.append(pickedInfo, qtyRow, sendBtn);
+
+      const grid = document.createElement('div');
+      grid.className = 'fh-modal-grid fh-tom-grid';
+      for (const id of ALL_GOOD_IDS) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `fh-tom-item ${tomSelectedGood === id ? 'active' : ''}`;
+        const prev = createItemPreview(id);
+        const nm = document.createElement('span');
+        nm.textContent = goodName(id);
+        card.append(prev, nm);
+        card.addEventListener('click', () => {
+          tomSelectedGood = id;
+          playNote(523.25, 0.08);
+          renderModalContent();
+        });
+        grid.appendChild(card);
+      }
+
+      modalBody.append(topBar, grid);
       return;
     }
 
@@ -4599,6 +4735,11 @@ export function mountFunHayGame(
       showModal('shop');
       return;
     }
+    if (hitTest(RECT_TOM, vx, vy)) {
+      playNote(587.33, 0.12);
+      showModal('tom');
+      return;
+    }
     if (hitTest(RECT_SHIP, vx, vy)) {
       playNote(440, 0.14);
       showModal('ship');
@@ -5718,6 +5859,143 @@ export function mountFunHayGame(
     ctx.fillText(tr('Satış Tezgahı', 'Roadside Shop'), 1829, 1020);
     ctx.restore();
 
+    // 4b. Helper Tom right beside the Roadside Shop!
+    {
+      const tx = RECT_TOM.x + RECT_TOM.w / 2;
+      const ty = RECT_TOM.y + 84;
+      const tomRemMs = Math.max(0, (state.tomCooldownUntil ?? 0) - now);
+      const tomReady = tomRemMs <= 0;
+      const bob = tomReady ? Math.sin(tSec * 4.5) * 3 : 0;
+
+      ctx.save();
+      // Ground shadow
+      ctx.fillStyle = 'rgba(20, 83, 45, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(tx, ty + 20, 34, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Small delivery crate beside Tom
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.4;
+      drawRoundedRect(ctx, tx + 18, ty - 2, 26, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(tx + 21, ty + 3, 20, 3);
+
+      // Boots / legs
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(tx - 12, ty + 2 + bob, 9, 16);
+      ctx.fillRect(tx + 3, ty + 2 + bob, 9, 16);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(tx - 14, ty + 14 + bob, 12, 6);
+      ctx.fillRect(tx + 2, ty + 14 + bob, 12, 6);
+
+      // Yellow shirt & blue Hay Day overalls
+      ctx.fillStyle = '#fef08a';
+      drawRoundedRect(ctx, tx - 14, ty - 24 + bob, 28, 28, 8);
+      ctx.fill();
+      ctx.fillStyle = '#2563eb';
+      drawRoundedRect(ctx, tx - 13, ty - 14 + bob, 26, 20, 6);
+      ctx.fill();
+      ctx.fillRect(tx - 10, ty - 22 + bob, 5, 10);
+      ctx.fillRect(tx + 5, ty - 22 + bob, 5, 10);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(tx - 7.5, ty - 12 + bob, 2.2, 0, Math.PI * 2);
+      ctx.arc(tx + 7.5, ty - 12 + bob, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Waving arms (waves happily when ready!)
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (tomReady) {
+        const wave = Math.sin(tSec * 7.5) * 6;
+        ctx.moveTo(tx - 14, ty - 18 + bob);
+        ctx.lineTo(tx - 26, ty - 34 + wave + bob);
+        ctx.moveTo(tx + 14, ty - 18 + bob);
+        ctx.lineTo(tx + 22, ty - 8 + bob);
+      } else {
+        ctx.moveTo(tx - 14, ty - 18 + bob);
+        ctx.lineTo(tx - 19, ty - 6);
+        ctx.moveTo(tx + 14, ty - 18 + bob);
+        ctx.lineTo(tx + 19, ty - 6);
+      }
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#fed7aa';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(tx, ty - 38 + bob, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Signature red Tom cap
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 42 + bob, 16, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b91c1c';
+      drawRoundedRect(ctx, tx - 14, ty - 44 + bob, 32, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Eyes & smile (or sleepy closed eyes + Zzz when resting!)
+      if (tomReady) {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(tx - 5.5, ty - 37 + bob, 2.2, 0, Math.PI * 2);
+        ctx.arc(tx + 5.5, ty - 37 + bob, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(tx - 9, ty - 32 + bob, 2.4, 0, Math.PI * 2);
+        ctx.arc(tx + 9, ty - 32 + bob, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(tx, ty - 33 + bob, 4.5, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tx - 8, ty - 36);
+        ctx.lineTo(tx - 3, ty - 36);
+        ctx.moveTo(tx + 3, ty - 36);
+        ctx.lineTo(tx + 8, ty - 36);
+        ctx.stroke();
+        const zOff = (tSec * 14) % 18;
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Zzz', tx + 22, ty - 48 - zOff);
+      }
+
+      // Status pill beneath Tom
+      const badgeText = tomReady
+        ? tr('Tom · Hazır!', 'Tom · Ready!')
+        : `Tom · ${Math.floor(Math.ceil(tomRemMs / 1000) / 60)}:${String(Math.ceil(tomRemMs / 1000) % 60).padStart(2, '0')}`;
+      ctx.fillStyle = tomReady ? '#fef08a' : 'rgba(255, 251, 235, 0.95)';
+      ctx.strokeStyle = tomReady ? '#b45309' : '#64748b';
+      ctx.lineWidth = 2.2;
+      drawRoundedRect(ctx, tx - 52, ty + 20, 104, 24, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#451a03';
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeText, tx, ty + 36);
+      ctx.restore();
+    }
+
     // 5. Interactive Water Well (100 Coins unlock -> tap for sellable Water)
     ctx.save();
     const wx = RECT_WELL.x + RECT_WELL.w / 2;
@@ -6668,7 +6946,12 @@ export function mountFunHayGame(
     });
     updatePetAgents(petAgents, dt, now);
 
-    if ((openModal === 'bakery' || openModal === 'station') && ts - lastModalRefreshAt > 450) {
+    if (
+      (openModal === 'bakery' ||
+        openModal === 'station' ||
+        (openModal === 'tom' && (state.tomCooldownUntil ?? 0) > Date.now())) &&
+      ts - lastModalRefreshAt > 450
+    ) {
       lastModalRefreshAt = ts;
       renderModalContent();
     }
