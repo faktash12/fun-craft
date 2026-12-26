@@ -128,21 +128,135 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'titi') {
-    // Loud warm deep singing "BUU-UUM!" ("Mamut" / Mammott style!)
-    const out = new Float32Array(Math.floor(0.46 * sampleRate));
-    let ph = 0;
+    // Formant-synthesized double singing "BAM! BAM!" for Mamut (Mammott style!)
+    // Uses sweeping bilabial /b/ -> open /a/ (F1=780, F2=1280) -> closed nasal /m/ formants
+    // so it clearly sings "bam bam" instead of a flat "ı ı" hum.
+    const out = new Float32Array(Math.floor(0.49 * sampleRate));
+
+    const makeBiquadBp = (fc: number, q: number) => {
+      const w0 = (2 * Math.PI * Math.min(fc, sampleRate * 0.45)) / sampleRate;
+      const cosW0 = Math.cos(w0);
+      const alpha = Math.sin(w0) / (2 * q);
+      const invA0 = 1 / (1 + alpha);
+      let x1 = 0;
+      let x2 = 0;
+      let y1 = 0;
+      let y2 = 0;
+      return {
+        setFreq(nextFc: number, nextQ = q) {
+          const nw0 = (2 * Math.PI * Math.min(Math.max(80, nextFc), sampleRate * 0.45)) / sampleRate;
+          const nc = Math.cos(nw0);
+          const na = Math.sin(nw0) / (2 * nextQ);
+          return [na, nc, 1 / (1 + na)];
+        },
+        step(x: number, nextFc?: number, nextQ?: number) {
+          let a = alpha;
+          let c = cosW0;
+          let iA0 = invA0;
+          if (nextFc !== undefined) {
+            [a, c, iA0] = this.setFreq(nextFc, nextQ ?? q);
+          }
+          const b0 = a * iA0;
+          const b2 = -a * iA0;
+          const a1 = -2 * c * iA0;
+          const a2 = (1 - a) * iA0;
+          const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1;
+          x1 = x;
+          y2 = y1;
+          y1 = y;
+          return y;
+        },
+      };
+    };
+
+    const addBam = (startSec: number, durSec: number, freq: number, amp: number) => {
+      const start = Math.floor(startSec * sampleRate);
+      const len = Math.floor(durSec * sampleRate);
+      const bp1 = makeBiquadBp(780, 5.8);
+      const bp2 = makeBiquadBp(1280, 7.2);
+      const bp3 = makeBiquadBp(2500, 9.0);
+      const bpPop = makeBiquadBp(520, 2.2);
+      const bpM = makeBiquadBp(265, 4.2);
+
+      let ph = 0;
+      const maxHarm = Math.min(18, Math.floor((sampleRate * 0.42) / Math.max(80, freq)));
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / durSec;
+
+        // Slight energetic bass pitch bounce on the /b/ release
+        const pitchCurve = 1 + 0.12 * Math.exp(-t * 42) - 0.05 * u;
+        const vib = 1 + 0.012 * Math.sin(2 * Math.PI * 5.8 * t);
+        ph += (2 * Math.PI * freq * pitchCurve * vib) / sampleRate;
+
+        // Warm glottal vocal source (rich enough to excite /a/ formants cleanly)
+        let glot = 0;
+        for (let h = 1; h <= maxHarm; h++) {
+          glot += (Math.sin(h * ph) / Math.pow(h, 0.85)) * 0.52;
+        }
+
+        // Bilabial /b/ burst + upward formant sweep into open /a/, then close into nasal /m/
+        let f1 = 780;
+        let f2 = 1280;
+        let mMix = 0;
+        let env = 1;
+        let pop = 0;
+
+        if (t < 0.014) {
+          // Very brief closed-lip voicing before burst
+          env = (t / 0.014) * 0.35;
+          f1 = 290;
+          f2 = 760;
+          mMix = 0.8;
+        } else if (t < 0.05) {
+          // /b/ plosive release sweeping rapidly into open /a/
+          const r = (t - 0.014) / 0.036;
+          env = 0.55 + 0.45 * r;
+          f1 = 300 + (780 - 300) * r;
+          f2 = 740 + (1280 - 740) * r;
+          mMix = (1 - r) * 0.25;
+          if (t < 0.028) {
+            const bt = (t - 0.014) / 0.014;
+            pop = bpPop.step((Math.random() * 2 - 1) * Math.sin(bt * Math.PI)) * 0.85;
+          }
+        } else if (u < 0.62) {
+          // Strong, unmistakable open /a/ vowel ("BA-")
+          env = 1.0;
+          f1 = 780;
+          f2 = 1280;
+          mMix = 0.0;
+        } else {
+          // Smooth lip closure into warm humming "-M"
+          const c = (u - 0.62) / 0.38;
+          f1 = 780 + (260 - 780) * c;
+          f2 = 1280 + (920 - 1280) * c;
+          mMix = Math.min(1, c * 1.15);
+          env = (1 - c * 0.65) * Math.max(0, 1 - Math.max(0, c - 0.68) / 0.32);
+        }
+
+        const openA =
+          bp1.step(glot, f1, 5.8) * 1.18 +
+          bp2.step(glot, f2, 7.2) * 0.88 +
+          bp3.step(glot, 2500, 9.0) * 0.22;
+        const nasalM = bpM.step(glot, 265, 4.2) * 0.85 + Math.sin(ph) * 0.42;
+        const vocal = openA * (1 - mMix) + nasalM * mMix + pop + Math.sin(ph) * 0.14;
+        out[start + i] += amp * env * vocal;
+      }
+    };
+
+    const bass = Math.max(105, Math.min(185, baseFreq));
+    addBam(0.0, 0.195, bass, 0.9);
+    addBam(0.24, 0.215, bass * 1.06, 0.96);
+
+    let peak = 0;
     for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const env = Math.min(1, t / 0.025) * Math.exp(-Math.max(0, t - 0.1) * 6.5);
-      const vib = 1 + 0.015 * Math.sin(2 * Math.PI * 5.2 * t);
-      const f = baseFreq * vib * (1 - 0.04 * (t / 0.46));
-      ph += (2 * Math.PI * f) / sampleRate;
-      const vocal =
-        Math.sin(ph) * 0.62 +
-        Math.sin(2 * ph) * 0.3 +
-        Math.sin(3 * ph) * 0.16 +
-        Math.sin(4 * ph) * 0.07;
-      out[i] = vocal * env * 0.88;
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 0.001) {
+      const gain = 0.94 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= gain;
     }
     return out;
   }
@@ -270,7 +384,7 @@ const MONSTERS: MonsterDef[] = [
   {
     id: 'titi',
     name: 'Mamut',
-    role: 'Bum-Bum Vokal',
+    role: 'Bam-Bam Vokal',
     element: 'plant',
     cost: 20,
     baseCoinRate: 3,
@@ -1023,7 +1137,9 @@ export function mountFunMusicGame(
 
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
-      sprite.innerHTML = `<span class="fm-sound-ring"></span>${monsterSvg(m.defId, 74)}`;
+      const lyricHtml =
+        m.defId === 'titi' ? '<span class="fm-lyric-bubble">BAM! BAM!</span>' : '';
+      sprite.innerHTML = `<span class="fm-sound-ring"></span>${lyricHtml}${monsterSvg(m.defId, 74)}`;
 
       const tag = document.createElement('div');
       tag.className = 'fm-monster-tag';
