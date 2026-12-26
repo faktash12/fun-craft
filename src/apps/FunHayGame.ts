@@ -337,6 +337,8 @@ const WORLD_W = WORLD_MAX_X - WORLD_MIN_X;
 const WORLD_CENTER_X = (WORLD_MIN_X + WORLD_MAX_X) / 2;
 const VH = 1560;
 const PLOT_COUNT = 24;
+const MAX_EXTRA_PLOTS = 10;
+const EXTRA_PLOT_COST = 50;
 
 const CROPS: CropDef[] = [
   { id: 'wheat', nameTr: 'Buğday', nameEn: 'Wheat', nameAu: 'Aussie Wheat', unlockLevel: 1, seedCost: 0, growMs: 4000, yieldCount: 2, sellPrice: 6, xp: 4 },
@@ -1189,6 +1191,17 @@ function hitTest(r: HitRect, x: number, y: number): boolean {
 }
 
 function getPlotRect(idx: number): HitRect {
+  if (idx >= PLOT_COUNT) {
+    const ex = idx - PLOT_COUNT;
+    const col = ex % 2;
+    const row = Math.floor(ex / 2);
+    return {
+      x: 2520 + col * 134,
+      y: 348 + row * 102,
+      w: 120,
+      h: 88,
+    };
+  }
   const col = idx % 6;
   const row = Math.floor(idx / 6);
   return {
@@ -1516,7 +1529,8 @@ function loadState(): FunHaySaveState {
     const parsedLevel = typeof parsed.level === 'number' && parsed.level >= 1 ? parsed.level : def.level;
 
     const rawPlots = Array.isArray(parsed.plots) ? parsed.plots : [];
-    const plots: PlotState[] = Array.from({ length: PLOT_COUNT }, (_, i) => {
+    const targetPlotLen = Math.max(PLOT_COUNT, Math.min(PLOT_COUNT + MAX_EXTRA_PLOTS, rawPlots.length));
+    const plots: PlotState[] = Array.from({ length: targetPlotLen }, (_, i) => {
       const p = rawPlots[i];
       if (p && typeof p === 'object') {
         const cropCandidate = (p as PlotState).crop;
@@ -3929,6 +3943,7 @@ export function mountFunHayGame(
           | 'fertilizer'
           | 'feedPack'
           | 'bakery'
+          | 'wheat'
           | StationId
           | PetKind
           | DecoId,
@@ -4084,6 +4099,39 @@ export function mountFunHayGame(
         }
         modalBody.appendChild(grid);
         return;
+      }
+
+      // Buy extra Farm Field (Tarla)!
+      {
+        const extraOwned = Math.max(0, state.plots.length - PLOT_COUNT);
+        const maxed = extraOwned >= MAX_EXTRA_PLOTS;
+        mkMarketCard(
+          tr(`Tarla (+1) · ${extraOwned}/${MAX_EXTRA_PLOTS}`, `Farm Field (+1) · ${extraOwned}/${MAX_EXTRA_PLOTS}`),
+          'wheat',
+          tr(
+            `Çiftliğine 1 yeni boş tarla ekler (toplam ${state.plots.length} tarla, +10 XP).`,
+            `Add 1 new empty farm field (total ${state.plots.length} fields, +10 XP).`,
+          ),
+          maxed
+            ? tr(`Dolu (${MAX_EXTRA_PLOTS}/${MAX_EXTRA_PLOTS})`, `Full (${MAX_EXTRA_PLOTS}/${MAX_EXTRA_PLOTS})`)
+            : tr(`Satın Al (${EXTRA_PLOT_COST} Altın)`, `Buy (${EXTRA_PLOT_COST} Coins)`, `Buy (${EXTRA_PLOT_COST} Gold)`),
+          EXTRA_PLOT_COST,
+          maxed,
+          () => {
+            if (state.plots.length >= PLOT_COUNT + MAX_EXTRA_PLOTS || state.coins < EXTRA_PLOT_COST) return;
+            state.coins -= EXTRA_PLOT_COST;
+            const newIdx = state.plots.length;
+            state.plots.push({ crop: null, plantedAt: 0, readyAt: 0 });
+            const r = getPlotRect(newIdx);
+            addXp(10);
+            playNote(659.25, 0.22);
+            spawnBurst(r.x + r.w / 2, r.y + r.h / 2, '#facc15', 14, tr('+1 Tarla!', '+1 Field!'));
+            showToast(tr('Yeni tarla eklendi! Sağ tarafa bakabilirsin.', 'New farm field added on the east side!'));
+            saveState(state);
+            syncHud();
+            renderModalContent();
+          },
+        );
       }
 
       // 5 Production Buildings (Barbekü, Mandıra, Tatlıcı, Pastane, Maden) + Fırın
@@ -4678,14 +4726,14 @@ export function mountFunHayGame(
   const touchedPlotsInStroke = new Set<number>();
 
   const findPlotAt = (vx: number, vy: number): number | null => {
-    for (let i = 0; i < PLOT_COUNT; i++) {
+    for (let i = 0; i < state.plots.length; i++) {
       if (hitTest(getPlotRect(i), vx, vy)) return i;
     }
     return null;
   };
 
   const swipePlotAt = (vx: number, vy: number) => {
-    for (let i = 0; i < PLOT_COUNT; i++) {
+    for (let i = 0; i < state.plots.length; i++) {
       if (touchedPlotsInStroke.has(i)) continue;
       if (!hitTest(getPlotRect(i), vx, vy)) continue;
       touchedPlotsInStroke.add(i);
@@ -5703,7 +5751,7 @@ export function mountFunHayGame(
     ctx.lineWidth = 5;
     ctx.stroke();
 
-    for (let i = 0; i < PLOT_COUNT; i++) {
+    for (let i = 0; i < state.plots.length; i++) {
       const r = getPlotRect(i);
       const plot = state.plots[i];
       const isReady = plot.crop !== null && now >= plot.readyAt;
