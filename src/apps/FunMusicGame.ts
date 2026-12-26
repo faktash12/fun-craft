@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'fire';
+type IslandId = 'plant' | 'cold' | 'air' | 'water' | 'earth' | 'fire';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'rare';
 
 interface MonsterDef {
@@ -498,6 +498,30 @@ const ISLANDS: IslandDef[] = [
     accent: '#fbbf24',
   },
   {
+    id: 'water',
+    name: 'Su Adası',
+    cost: 240,
+    bpm: 104,
+    keyShift: 1.0,
+    skyTop: '#0369a1',
+    skyBottom: '#7dd3fc',
+    grassTop: '#bae6fd',
+    grassSide: '#0284c7',
+    accent: '#06b6d4',
+  },
+  {
+    id: 'earth',
+    name: 'Toprak Adası',
+    cost: 260,
+    bpm: 122,
+    keyShift: 1.0,
+    skyTop: '#92400e',
+    skyBottom: '#fde68a',
+    grassTop: '#d6d3d1',
+    grassSide: '#78350f',
+    accent: '#f59e0b',
+  },
+  {
     id: 'fire',
     name: 'Lav Adası',
     cost: 280,
@@ -654,6 +678,34 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     firtina: { steps: [0, 6, 12], notes: [392.0, 293.66, 329.63] },
     kralkorosu: { steps: [2, 10], notes: [392.0, 493.88] },
   },
+  // Su Adası — Sparkling underwater F-major bubble groove (104 BPM) — Şıngır's special island!
+  water: {
+    davulcu: { steps: [0, 4, 7, 10, 14], notes: [138, 172, 138, 185, 155] },
+    titi: { steps: [0, 8], notes: [174.61, 130.81] },
+    singir: { steps: [0, 2, 5, 8, 11, 14], notes: [1046.5, 1318.5, 1396.91, 1567.98, 1396.91, 1046.5] },
+    borulu: { steps: [3, 7, 11, 15], notes: [261.63, 349.23, 329.63, 293.66] },
+    piyanos: {
+      steps: [1, 3, 6, 8, 10, 13, 15],
+      notes: [349.23, 440.0, 523.25, 698.46, 587.33, 523.25, 440.0],
+    },
+    citcit: { steps: [4, 12], notes: [300, 340] },
+    firtina: { steps: [2, 10], notes: [349.23, 261.63] },
+    kralkorosu: { steps: [0, 8], notes: [349.23, 440.0] },
+  },
+  // Toprak Adası — Bold E-minor canyon rock beat (122 BPM)
+  earth: {
+    davulcu: { steps: [0, 2, 6, 8, 10, 12, 14], notes: [120, 165, 140, 120, 175, 145, 185] },
+    titi: { steps: [0, 4, 10, 12], notes: [164.81, 123.47, 146.83, 164.81] },
+    singir: { steps: [3, 7, 11, 15], notes: [1318.5, 1174.66, 987.77, 1318.5] },
+    borulu: { steps: [0, 6, 9, 13], notes: [246.94, 293.66, 329.63, 246.94] },
+    piyanos: {
+      steps: [0, 3, 5, 8, 11, 14],
+      notes: [329.63, 392.0, 493.88, 659.25, 587.33, 493.88],
+    },
+    citcit: { steps: [4, 8, 12, 15], notes: [310, 350, 310, 390] },
+    firtina: { steps: [0, 8], notes: [329.63, 246.94] },
+    kralkorosu: { steps: [4, 12], notes: [329.63, 392.0] },
+  },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
     davulcu: { steps: [0, 2, 4, 5, 8, 10, 12, 13, 15], notes: [165, 220, 180, 240, 165, 210, 180, 250, 200] },
@@ -715,23 +767,22 @@ const ELEMENT_COLORS: Record<ElementId, string> = {
   rare: '#9333ea',
 };
 
-function homeIslandForElement(element: ElementId): IslandId {
-  switch (element) {
-    case 'plant':
-    case 'rare':
-      return 'plant';
-    case 'cold':
-    case 'water':
-      return 'cold';
-    case 'air':
-      return 'air';
-    case 'earth':
-      return 'fire';
+const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
+
+function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
+  if (def.id === 'singir') {
+    return { island: 'water', moved: currentIsland !== 'water' };
   }
+  if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(currentIsland)) {
+    return { island: 'plant', moved: true };
+  }
+  return { island: currentIsland, moved: false };
 }
 
-function homeIslandForMonster(def: MonsterDef): IslandId {
-  return homeIslandForElement(def.element);
+function marketIslandHint(def: MonsterDef): string {
+  if (def.id === 'titi') return 'Bitki · Toprak · Hava · Buz';
+  if (def.id === 'singir') return 'Su Adası';
+  return '';
 }
 
 function defById(id: string): MonsterDef {
@@ -912,38 +963,16 @@ function treatIconSvg(size = 16): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M5 13 H19 L17 20 H7 Z" fill="#d97706" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 13 C4 8 8 5 12 5 C16 5 20 8 20 13 Z" fill="#f472b6" stroke="#831843" stroke-width="1.8"/><circle cx="12" cy="4.8" r="2.2" fill="#ef4444"/></svg>`;
 }
 
-function migrateMonstersToElementIslands(save: FunMusicSave): FunMusicSave {
-  const counts: Record<IslandId, number> = { plant: 0, cold: 0, air: 0, fire: 0 };
-  const unlocked = new Set<IslandId>(save.unlockedIslands);
-  unlocked.add('plant');
-  for (const m of save.monsters) {
-    const def = defById(m.defId);
-    const home = homeIslandForMonster(def);
-    m.island = home;
-    const idx = counts[home];
-    counts[home] = idx + 1;
-    const [xPct, yPct] = SLOT_POSITIONS[idx % SLOT_POSITIONS.length];
-    m.xPct = xPct;
-    m.yPct = yPct;
-    unlocked.add(home);
-  }
-  save.unlockedIslands = Array.from(unlocked);
-  if (!save.unlockedIslands.includes(save.currentIsland)) {
-    save.currentIsland = save.unlockedIslands[0] || 'plant';
-  }
-  return save;
-}
-
 function freshSave(): FunMusicSave {
   return {
     coins: 60,
     treats: 10,
-    unlockedIslands: ['plant', 'cold', 'fire'],
+    unlockedIslands: ['plant'],
     currentIsland: 'plant',
     monsters: [
       {
         uid: makeUid(),
-        defId: 'piyanos',
+        defId: 'davulcu',
         island: 'plant',
         level: 1,
         xp: 0,
@@ -955,23 +984,12 @@ function freshSave(): FunMusicSave {
       {
         uid: makeUid(),
         defId: 'titi',
-        island: 'cold',
+        island: 'plant',
         level: 1,
         xp: 0,
         muted: false,
-        xPct: SLOT_POSITIONS[0][0],
-        yPct: SLOT_POSITIONS[0][1],
-        pendingCoins: 5,
-      },
-      {
-        uid: makeUid(),
-        defId: 'davulcu',
-        island: 'fire',
-        level: 1,
-        xp: 0,
-        muted: false,
-        xPct: SLOT_POSITIONS[0][0],
-        yPct: SLOT_POSITIONS[0][1],
+        xPct: SLOT_POSITIONS[1][0],
+        yPct: SLOT_POSITIONS[1][1],
         pendingCoins: 5,
       },
     ],
@@ -986,7 +1004,7 @@ function loadSave(): FunMusicSave {
     if (!raw) return freshSave();
     const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
     if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
-    const loaded: FunMusicSave = {
+    return {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 60,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
       unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
@@ -995,7 +1013,6 @@ function loadSave(): FunMusicSave {
       egg: parsed.egg || null,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
-    return migrateMonstersToElementIslands(loaded);
   } catch {
     return freshSave();
   }
@@ -1387,6 +1404,30 @@ export function mountFunMusicGame(
           <path d="M36 46c10-3 18 2 28-2" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
       `;
+    } else if (isl.id === 'water') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 64 64" width="46" height="46" style="left:6%;top:18%">
+          <path d="M22 52c0-14-10-18-6-28 3-7 9-4 10 5 2-12 10-18 13-10 3 8-5 15-4 33" fill="#06b6d4" stroke="#0c4a6e" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+          <circle cx="48" cy="18" r="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+        </svg>
+        <svg viewBox="0 0 64 64" width="44" height="44" style="right:6%;top:20%">
+          <path d="M10 40c8-10 14 10 22 0s14 10 22 0" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="24" cy="20" r="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <circle cx="42" cy="14" r="4.5" fill="#cffafe" stroke="#0891b2" stroke-width="2"/>
+        </svg>
+      `;
+    } else if (isl.id === 'earth') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 64 64" width="46" height="46" style="left:6%;top:18%">
+          <polygon points="10,56 18,18 36,14 48,28 54,56" fill="#a8a29e" stroke="#44403c" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="18,18 36,14 34,32 14,34" fill="#d6d3d1"/>
+        </svg>
+        <svg viewBox="0 0 64 64" width="42" height="42" style="right:7%;top:22%">
+          <polygon points="12,56 22,22 44,20 52,56" fill="#b45309" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="22,22 44,20 40,34 18,36" fill="#f59e0b"/>
+        </svg>
+      `;
     } else {
       deco.innerHTML = `
         <svg viewBox="0 0 60 66" width="46" height="52" style="left:6%;top:18%"><polygon points="30,8 54,58 6,58" fill="#78350f" stroke="#451a03" stroke-width="2.5"/><polygon points="30,8 38,24 22,24" fill="#f97316"/></svg>
@@ -1477,19 +1518,25 @@ export function mountFunMusicGame(
           ensureAudio();
           const eggDef = save.egg.defId;
           const childDef = defById(eggDef);
-          const targetIsland = homeIslandForMonster(childDef);
-          if (!save.unlockedIslands.includes(targetIsland)) {
-            save.unlockedIslands.push(targetIsland);
+          const resolved = resolveTargetIsland(childDef, save.egg.island);
+          if (resolved.island === 'water' && !save.unlockedIslands.includes('water')) {
+            save.unlockedIslands.push('water');
           }
-          if (placeMonsterOnIsland(eggDef, targetIsland)) {
+          if (placeMonsterOnIsland(eggDef, resolved.island)) {
             save.egg = null;
             save.hatchedCount += 1;
-            save.currentIsland = targetIsland;
+            if (resolved.moved) {
+              save.currentIsland = resolved.island;
+              restartBeatTimer();
+            }
             awardDotStars(2);
             writeSave(save);
-            restartBeatTimer();
             playCoinPop();
-            showToast(`${childDef.name} ${islandById(targetIsland).name}'na gitti! +2 Dot yıldızı!`);
+            showToast(
+              resolved.moved
+                ? `${childDef.name} ${islandById(resolved.island).name}'na gitti! +2 Dot yıldızı!`
+                : `${childDef.name} yumurtadan çıktı! +2 Dot yıldızı!`,
+            );
             renderAll();
           }
         });
@@ -1573,12 +1620,12 @@ export function mountFunMusicGame(
         <div class="fm-modal-grid">
           ${MONSTERS.map(
             (d) => {
-              const homeIsl = islandById(homeIslandForMonster(d));
+              const hint = marketIslandHint(d);
               return `
             <div class="fm-shop-card">
               <div class="fm-shop-art">${monsterSvg(d.id, 58)}</div>
               <div class="fm-shop-name">${d.name}</div>
-              <div class="fm-shop-role">${d.role} · ${homeIsl.name}</div>
+              <div class="fm-shop-role">${hint ? `${d.role} · ${hint}` : d.role}</div>
               <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[d.element]}">${ELEMENT_LABELS[d.element]}</span>
               <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
             </div>`;
@@ -1594,24 +1641,34 @@ export function mountFunMusicGame(
             showToast('Altının yetmiyor! Canavarlardan altın topla.');
             return;
           }
-          const targetIsland = homeIslandForMonster(d);
-          if (!save.unlockedIslands.includes(targetIsland)) {
-            save.unlockedIslands.push(targetIsland);
+          if (d.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(save.currentIsland)) {
+            showToast('Mamut sadece Bitki, Toprak, Hava ve Buz adalarına gidebilir!');
+            return;
           }
-          if (placeMonsterOnIsland(id, targetIsland)) {
+          const resolved = resolveTargetIsland(d, save.currentIsland);
+          if (resolved.island === 'water' && !save.unlockedIslands.includes('water')) {
+            save.unlockedIslands.push('water');
+          }
+          if (placeMonsterOnIsland(id, resolved.island)) {
             save.coins -= d.cost;
-            save.currentIsland = targetIsland;
+            if (resolved.moved) {
+              save.currentIsland = resolved.island;
+              restartBeatTimer();
+            }
             writeSave(save);
-            restartBeatTimer();
             playCoinPop();
-            showToast(`${d.name} ${islandById(targetIsland).name}'na gitti!`);
+            showToast(
+              resolved.moved
+                ? `${d.name} ${islandById(resolved.island).name}'na gitti!`
+                : `${d.name} adana katıldı!`,
+            );
             activeModal = 'none';
             renderAll();
           }
         });
       });
     } else if (activeModal === 'breed') {
-      const list = save.monsters;
+      const list = islandMonsters();
       const canBreed = list.length >= 2 && !save.egg;
       modalCard.innerHTML = `
         <div class="fm-modal-head">
@@ -1621,7 +1678,7 @@ export function mountFunMusicGame(
         <p class="fm-modal-sub">${
           save.egg
             ? 'Şu an bir yumurta kuluçkada! Önce onu çatlat.'
-            : 'Adalarından 2 canavar seç, yeni canavar kendi element adasına gitsin!'
+            : 'Adandan 2 canavar seç, özel yumurta üret!'
         }</p>
         <div class="fm-breed-grid">
           ${list
