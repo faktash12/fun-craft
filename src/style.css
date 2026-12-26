@@ -6023,6 +6023,14 @@ body,
   color: #fff;
 }
 
+.fm-elem-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .fm-elem-chip {
   display: inline-block;
   padding: 2px 7px;

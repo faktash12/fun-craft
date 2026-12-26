@@ -12,13 +12,14 @@ import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
 type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire';
-type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'rare';
+type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare';
 
 interface MonsterDef {
   id: string;
   name: string;
   role: string;
   element: ElementId;
+  elements?: ElementId[]; // optional dual-element list (e.g. ['plant', 'earth'])
   cost: number;
   baseCoinRate: number; // coins per 3 seconds at lvl 1
   color: string;
@@ -445,6 +446,78 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'kaktusdavul') {
+    // 2-element (Bitki + Toprak): warm hollow woody bongo double-pop!
+    const out = new Float32Array(Math.floor(0.32 * sampleRate));
+    const addBongo = (startSec: number, freq: number, amp: number) => {
+      const start = Math.floor(startSec * sampleRate);
+      const len = Math.floor(0.13 * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const f = freq * (1 + 1.3 * Math.exp(-t * 48));
+        ph += (2 * Math.PI * f) / sampleRate;
+        const env = Math.min(1, t / 0.003) * Math.exp(-t * 24);
+        out[start + i] += amp * env * (Math.sin(ph) * 0.8 + Math.sin(2 * ph) * 0.22);
+      }
+    };
+    addBongo(0.0, Math.max(150, baseFreq * 0.9), 0.86);
+    addBongo(0.13, Math.max(195, baseFreq * 1.18), 0.78);
+    return out;
+  }
+
+  if (defId === 'karbulutu') {
+    // 2-element (Buz + Hava): dreamy airy snow-flute whisper!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const bpAir = makeBiquadBp(baseFreq * 1.5, 3.2);
+    let ph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.46;
+      const vib = 1 + 0.018 * Math.sin(2 * Math.PI * 6.0 * t);
+      ph += (2 * Math.PI * baseFreq * vib) / sampleRate;
+      const env = Math.min(1, t / 0.045) * Math.pow(Math.max(0, 1 - u), 1.4);
+      const breath = bpAir.step(Math.random() * 2 - 1) * 0.28;
+      out[i] = (Math.sin(ph) * 0.68 + Math.sin(2 * ph) * 0.16 + breath) * env * 0.84;
+    }
+    return out;
+  }
+
+  if (defId === 'buharsaz') {
+    // 2-element (Su + Lav): bouncy metallic plucked string + light steam puff!
+    const out = new Float32Array(Math.floor(0.36 * sampleRate));
+    const bpSteam = makeBiquadBp(2400, 1.8);
+    let ph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      ph += (2 * Math.PI * baseFreq) / sampleRate;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 9.5);
+      const pluck =
+        Math.sin(ph) * 0.56 +
+        Math.sin(2 * ph) * 0.3 * Math.exp(-t * 14) +
+        Math.sin(3 * ph) * 0.18 * Math.exp(-t * 20);
+      const steam = t < 0.06 ? bpSteam.step(Math.random() * 2 - 1) * 0.22 * (1 - t / 0.06) : 0;
+      out[i] = (pluck * env + steam) * 0.9;
+    }
+    return out;
+  }
+
+  if (defId === 'yildizyaprak') {
+    // 2-element (Bitki + Su): twinkling 3-note crystal harp arpeggio!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const chord = [baseFreq, baseFreq * 1.25, baseFreq * 1.5];
+    chord.forEach((f, idx) => {
+      const start = Math.floor(idx * 0.075 * sampleRate);
+      const len = Math.floor(0.28 * sampleRate);
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.005) * Math.exp(-t * 10);
+        out[start + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.62 + Math.sin(4 * Math.PI * f * t) * 0.2);
+      }
+    });
+    return out;
+  }
+
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -632,6 +705,59 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [392.0, 440.0],
   },
+  // 2-Element Monsters!
+  {
+    id: 'kaktusdavul',
+    name: 'Kaktüs Davul',
+    role: 'Bongo Ritim',
+    element: 'plant',
+    elements: ['plant', 'earth'],
+    cost: 55,
+    baseCoinRate: 6,
+    color: '#22c55e',
+    accent: '#b45309',
+    steps: [1, 5, 9, 13],
+    notes: [174.61, 196.0, 174.61, 220.0],
+  },
+  {
+    id: 'karbulutu',
+    name: 'Kar Bulutu',
+    role: 'Kar Flütü',
+    element: 'cold',
+    elements: ['cold', 'air'],
+    cost: 70,
+    baseCoinRate: 7,
+    color: '#bae6fd',
+    accent: '#e0e7ff',
+    steps: [2, 6, 10, 14],
+    notes: [523.25, 659.25, 587.33, 783.99],
+  },
+  {
+    id: 'buharsaz',
+    name: 'Buhar Saz',
+    role: 'Buharlı Saz',
+    element: 'water',
+    elements: ['water', 'fire'],
+    cost: 85,
+    baseCoinRate: 9,
+    color: '#14b8a6',
+    accent: '#fb923c',
+    steps: [0, 3, 6, 10, 12, 15],
+    notes: [293.66, 349.23, 392.0, 349.23, 293.66, 440.0],
+  },
+  {
+    id: 'yildizyaprak',
+    name: 'Yıldız Yaprak',
+    role: 'Kristal Arp',
+    element: 'plant',
+    elements: ['plant', 'water'],
+    cost: 95,
+    baseCoinRate: 10,
+    color: '#10b981',
+    accent: '#fde047',
+    steps: [0, 6, 12],
+    notes: [392.0, 440.0, 523.25],
+  },
 ];
 
 // Each island has its own completely unique song (different rhythm steps AND melodies!)
@@ -649,6 +775,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [4, 12, 15], notes: [320, 320, 420] },
     firtina: { steps: [0, 8], notes: [261.63, 293.66] },
     kralkorosu: { steps: [0, 8], notes: [392.0, 440.0] },
+    kaktusdavul: { steps: [1, 5, 9, 13], notes: [174.61, 196.0, 174.61, 220.0] },
+    karbulutu: { steps: [2, 6, 10, 14], notes: [523.25, 659.25, 587.33, 783.99] },
+    buharsaz: { steps: [0, 3, 6, 10, 12], notes: [261.63, 329.63, 392.0, 329.63, 261.63] },
+    yildizyaprak: { steps: [0, 6, 12], notes: [392.0, 440.0, 523.25] },
   },
   // Buz Adası — Dreamy shimmering A-minor winter lullaby (92 BPM)
   cold: {
@@ -663,6 +793,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [6, 14], notes: [280, 340] },
     firtina: { steps: [4, 12], notes: [220.0, 196.0] },
     kralkorosu: { steps: [2, 10], notes: [329.63, 293.66] },
+    kaktusdavul: { steps: [2, 8, 14], notes: [155.56, 174.61, 146.83] },
+    karbulutu: { steps: [0, 4, 8, 12], notes: [659.25, 587.33, 523.25, 440.0] },
+    buharsaz: { steps: [2, 6, 10, 14], notes: [220.0, 261.63, 293.66, 220.0] },
+    yildizyaprak: { steps: [4, 12], notes: [329.63, 392.0] },
   },
   // Hava Adası — Breezy uplifting G-major sky-cloud waltz (118 BPM)
   air: {
@@ -677,6 +811,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [3, 9, 15], notes: [360, 410, 360] },
     firtina: { steps: [0, 6, 12], notes: [392.0, 293.66, 329.63] },
     kralkorosu: { steps: [2, 10], notes: [392.0, 493.88] },
+    kaktusdavul: { steps: [2, 6, 10, 14], notes: [185.0, 220.0, 196.0, 246.94] },
+    karbulutu: { steps: [1, 5, 9, 13], notes: [587.33, 783.99, 659.25, 587.33] },
+    buharsaz: { steps: [0, 4, 8, 12], notes: [293.66, 392.0, 329.63, 293.66] },
+    yildizyaprak: { steps: [2, 8, 14], notes: [493.88, 587.33, 392.0] },
   },
   // Su Adası — Sparkling underwater F-major bubble groove (104 BPM) — Şıngır's special island!
   water: {
@@ -691,6 +829,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [4, 12], notes: [300, 340] },
     firtina: { steps: [2, 10], notes: [349.23, 261.63] },
     kralkorosu: { steps: [0, 8], notes: [349.23, 440.0] },
+    kaktusdavul: { steps: [2, 6, 10, 14], notes: [165.0, 195.0, 175.0, 210.0] },
+    karbulutu: { steps: [0, 5, 10, 15], notes: [698.46, 587.33, 523.25, 440.0] },
+    buharsaz: { steps: [1, 4, 8, 12], notes: [349.23, 440.0, 392.0, 349.23] },
+    yildizyaprak: { steps: [0, 6, 12], notes: [349.23, 440.0, 523.25] },
   },
   // Toprak Adası — Bold E-minor canyon rock beat (122 BPM)
   earth: {
@@ -705,6 +847,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [4, 8, 12, 15], notes: [310, 350, 310, 390] },
     firtina: { steps: [0, 8], notes: [329.63, 246.94] },
     kralkorosu: { steps: [4, 12], notes: [329.63, 392.0] },
+    kaktusdavul: { steps: [0, 3, 6, 9, 12, 15], notes: [164.81, 196.0, 185.0, 220.0, 164.81, 246.94] },
+    karbulutu: { steps: [2, 10], notes: [493.88, 659.25] },
+    buharsaz: { steps: [1, 5, 9, 13], notes: [329.63, 392.0, 440.0, 329.63] },
+    yildizyaprak: { steps: [4, 12], notes: [392.0, 493.88] },
   },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
@@ -719,6 +865,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [2, 7, 10, 14, 15], notes: [380, 460, 380, 500, 420] },
     firtina: { steps: [0, 6, 12], notes: [293.66, 311.13, 220.0] },
     kralkorosu: { steps: [4, 12], notes: [440.0, 369.99] },
+    kaktusdavul: { steps: [1, 4, 7, 10, 13], notes: [195.0, 220.0, 185.0, 240.0, 210.0] },
+    karbulutu: { steps: [2, 6, 10, 14], notes: [587.33, 739.99, 622.25, 587.33] },
+    buharsaz: { steps: [0, 2, 5, 8, 11, 14], notes: [293.66, 311.13, 369.99, 440.0, 369.99, 293.66] },
+    yildizyaprak: { steps: [0, 8], notes: [440.0, 587.33] },
   },
 };
 
@@ -727,15 +877,18 @@ function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; note
 }
 
 const BREED_RECIPES: Record<string, string> = {
-  'davulcu+titi': 'piyanos',
+  'davulcu+titi': 'kaktusdavul',
+  'borulu+titi': 'karbulutu',
+  'citcit+firtina': 'buharsaz',
+  'piyanos+singir': 'yildizyaprak',
+  'davulcu+piyanos': 'kaktusdavul',
   'borulu+singir': 'citcit',
-  'singir+titi': 'firtina',
+  'singir+titi': 'karbulutu',
   'borulu+davulcu': 'firtina',
   'citcit+piyanos': 'kralkorosu',
   'firtina+piyanos': 'kralkorosu',
-  'citcit+firtina': 'kralkorosu',
-  'davulcu+singir': 'citcit',
-  'borulu+titi': 'piyanos',
+  'davulcu+singir': 'buharsaz',
+  'kaktusdavul+yildizyaprak': 'kralkorosu',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -755,6 +908,7 @@ const ELEMENT_LABELS: Record<ElementId, string> = {
   earth: 'Toprak',
   water: 'Su',
   air: 'Hava',
+  fire: 'Lav',
   rare: 'Ender',
 };
 
@@ -764,10 +918,22 @@ const ELEMENT_COLORS: Record<ElementId, string> = {
   earth: '#b45309',
   water: '#0284c7',
   air: '#ca8a04',
+  fire: '#dc2626',
   rare: '#9333ea',
 };
 
+function monsterElements(def: MonsterDef): ElementId[] {
+  return def.elements && def.elements.length > 0 ? def.elements : [def.element];
+}
+
+function renderElementChips(def: MonsterDef): string {
+  return `<div class="fm-elem-row">${monsterElements(def)
+    .map((el) => `<span class="fm-elem-chip" style="background:${ELEMENT_COLORS[el]}">${ELEMENT_LABELS[el]}</span>`)
+    .join('')}</div>`;
+}
+
 const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
+const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
 
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
   if (def.id === 'singir') {
@@ -776,12 +942,16 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(currentIsland)) {
     return { island: 'plant', moved: true };
   }
+  if (WATER_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'water') {
+    return { island: 'plant', moved: true };
+  }
   return { island: currentIsland, moved: false };
 }
 
 function marketIslandHint(def: MonsterDef): string {
   if (def.id === 'titi') return 'Bitki · Toprak · Hava · Buz';
   if (def.id === 'singir') return 'Su Adası';
+  if (WATER_FORBIDDEN_MONSTERS.has(def.id)) return 'Su Adası hariç';
   return '';
 }
 
@@ -927,6 +1097,58 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="42" r="4.5" fill="#0f172a"/><circle cx="47.6" cy="40.5" r="1.6" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="4.6" fill="#831843"/>
       </svg>`;
+    case 'kaktusdavul':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="5.5" fill="rgba(0,0,0,0.2)"/>
+        <path d="M22 50 L58 50 L52 68 L28 68 Z" fill="#b45309" stroke="#451a03" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="20" y="45" width="40" height="7" rx="3" fill="#d97706" stroke="#451a03" stroke-width="2.4"/>
+        <rect x="28" y="18" width="24" height="29" rx="12" fill="#22c55e" stroke="#14532d" stroke-width="2.6"/>
+        <path d="M20 33 C14 33 14 23 21 23 L28 28 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.2"/>
+        <path d="M60 33 C66 33 66 23 59 23 L52 28 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.2"/>
+        <circle cx="34" cy="30" r="3.8" fill="#0f172a"/><circle cx="32.8" cy="28.8" r="1.2" fill="#fff"/>
+        <circle cx="46" cy="30" r="3.8" fill="#0f172a"/><circle cx="44.8" cy="28.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="38" rx="5.5" ry="3.2" fill="#14532d"/>
+        <circle cx="40" cy="14" r="4" fill="#f43f5e" stroke="#881337" stroke-width="1.8"/>
+      </svg>`;
+    case 'karbulutu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="5" fill="rgba(0,0,0,0.16)"/>
+        <g fill="#e0f2fe" stroke="#0369a1" stroke-width="2.6">
+          <circle cx="24" cy="46" r="13"/>
+          <circle cx="56" cy="46" r="13"/>
+          <circle cx="40" cy="34" r="18"/>
+          <ellipse cx="40" cy="49" rx="24" ry="13" stroke="none"/>
+        </g>
+        <ellipse cx="40" cy="49" rx="23" ry="12" fill="#f0f9ff" opacity="0.8"/>
+        <path d="M40 12 L40 20 M36 16 L44 16" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="32" cy="42" r="4" fill="#0f172a"/><circle cx="30.8" cy="40.8" r="1.3" fill="#fff"/>
+        <circle cx="48" cy="42" r="4" fill="#0f172a"/><circle cx="46.8" cy="40.8" r="1.3" fill="#fff"/>
+        <ellipse cx="25" cy="47" rx="3.8" ry="2" fill="#93c5fd"/>
+        <ellipse cx="55" cy="47" rx="3.8" ry="2" fill="#93c5fd"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.8" fill="#0c4a6e"/>
+      </svg>`;
+    case 'buharsaz':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="5.5" fill="rgba(0,0,0,0.2)"/>
+        <path d="M54 34 L66 26" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="67" cy="20" r="5" fill="#fef9c3" opacity="0.85"/>
+        <circle cx="40" cy="45" r="21" fill="#14b8a6" stroke="#134e4a" stroke-width="2.8"/>
+        <path d="M23 50 A21 21 0 0 0 57 50 Z" fill="#fb923c"/>
+        <rect x="33" y="20" width="14" height="7" rx="3" fill="#facc15" stroke="#78350f" stroke-width="2"/>
+        <circle cx="32" cy="41" r="4" fill="#0f172a"/><circle cx="30.8" cy="39.8" r="1.3" fill="#fff"/>
+        <circle cx="48" cy="41" r="4" fill="#0f172a"/><circle cx="46.8" cy="39.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.5" fill="#7c2d12"/>
+      </svg>`;
+    case 'yildizyaprak':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="20" ry="5" fill="rgba(0,0,0,0.18)"/>
+        <path d="M40 16 C20 22 14 48 40 65 C66 48 60 22 40 16 Z" fill="#10b981" stroke="#065f46" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M40 20 L40 62" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="40,5 43,12 50,12 44,16 46,23 40,19 34,23 36,16 30,12 37,12" fill="#facc15" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="31" cy="41" r="4.1" fill="#0f172a"/><circle cx="29.8" cy="39.8" r="1.3" fill="#fff"/>
+        <circle cx="49" cy="41" r="4.1" fill="#0f172a"/><circle cx="47.8" cy="39.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.6" fill="#064e3b"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -1004,12 +1226,16 @@ function loadSave(): FunMusicSave {
     if (!raw) return freshSave();
     const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
     if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
+    // Ensure Piyanoş & Kral Korosu never sit on Su Adası
+    const monsters = parsed.monsters.map((m) =>
+      WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
+    );
     return {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 60,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
       unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
-      monsters: parsed.monsters,
+      monsters,
       egg: parsed.egg || null,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
@@ -1568,7 +1794,7 @@ export function mountFunMusicGame(
     popup.classList.remove('hidden');
     popup.innerHTML = `
       <div class="fm-popup-head">
-        <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[def.element]}">${ELEMENT_LABELS[def.element]}</span>
+        ${renderElementChips(def)}
         <strong>${def.name}</strong>
         <span class="fm-popup-role">${def.role} · Seviye ${m.level}</span>
         <button type="button" class="fm-popup-close" aria-label="Kapat">x</button>
@@ -1626,7 +1852,7 @@ export function mountFunMusicGame(
               <div class="fm-shop-art">${monsterSvg(d.id, 58)}</div>
               <div class="fm-shop-name">${d.name}</div>
               <div class="fm-shop-role">${hint ? `${d.role} · ${hint}` : d.role}</div>
-              <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[d.element]}">${ELEMENT_LABELS[d.element]}</span>
+              ${renderElementChips(d)}
               <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
             </div>`;
             },
@@ -1643,6 +1869,10 @@ export function mountFunMusicGame(
           }
           if (d.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(save.currentIsland)) {
             showToast('Mamut sadece Bitki, Toprak, Hava ve Buz adalarına gidebilir!');
+            return;
+          }
+          if (WATER_FORBIDDEN_MONSTERS.has(d.id) && save.currentIsland === 'water') {
+            showToast(`${d.name} Su Adası'nda yaşamaz!`);
             return;
           }
           const resolved = resolveTargetIsland(d, save.currentIsland);
