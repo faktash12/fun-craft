@@ -6101,6 +6101,12 @@ body,
   color: #fff;
 }
 
+.fm-popup-btn.is-sell {
+  background: linear-gradient(180deg, #fb7185, #dc2626);
+  border-color: #7f1d1d;
+  color: #fff;
+}
+
 .fm-elem-row {
   display: inline-flex;
   align-items: center;

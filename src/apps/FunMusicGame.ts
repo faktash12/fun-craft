@@ -1865,6 +1865,7 @@ export function mountFunMusicGame(
     }
     const def = defById(m.defId);
     const feedCost = Math.max(2, m.level * 2);
+    const sellPrice = Math.max(10, Math.round(def.cost * 0.75) + (m.level - 1) * 8) + m.pendingCoins;
     popup.classList.remove('hidden');
     popup.innerHTML = `
       <div class="fm-popup-head">
@@ -1876,12 +1877,22 @@ export function mountFunMusicGame(
       <div class="fm-popup-actions">
         <button type="button" class="fm-popup-btn" data-act="mute">${m.muted ? 'Söylet' : 'Sustur'}</button>
         <button type="button" class="fm-popup-btn is-feed" data-act="feed">${treatIconSvg(14)} Besle (${feedCost} Mama)</button>
+        <button type="button" class="fm-popup-btn is-sell" data-act="sell">${coinIconSvg(13)} Sat (+${sellPrice})</button>
       </div>
     `;
     popup.querySelector('.fm-popup-close')?.addEventListener('click', () => {
       selectedUid = null;
       renderPopup();
       renderIsland();
+    });
+    popup.querySelector('[data-act="sell"]')?.addEventListener('click', () => {
+      save.monsters = save.monsters.filter((x) => x.uid !== m.uid);
+      save.coins += sellPrice;
+      selectedUid = null;
+      writeSave(save);
+      playCoinPop();
+      showToast(`${def.name} satıldı! +${sellPrice} altın!`);
+      renderAll();
     });
     popup.querySelector('[data-act="mute"]')?.addEventListener('click', () => {
       m.muted = !m.muted;
