@@ -82,6 +82,41 @@ interface IslandDef {
 }
 
 const SAVE_KEY = 'funmusic_save_v1';
+const ISLANDS_KEY = 'funmusic_unlocked_islands_v1';
+const VALID_ISLAND_IDS = new Set<IslandId>([
+  'plant',
+  'cold',
+  'air',
+  'earth',
+  'water',
+  'fire',
+  'gold',
+  'sugabush',
+]);
+
+function readPermanentIslands(): IslandId[] {
+  try {
+    const raw = localStorage.getItem(ISLANDS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter((x): x is IslandId => typeof x === 'string' && VALID_ISLAND_IDS.has(x as IslandId));
+  } catch {
+    return [];
+  }
+}
+
+function mergePermanentIslands(base: IslandId[], monsters: PlacedMonster[] = []): IslandId[] {
+  const set = new Set<IslandId>(['plant']);
+  for (const id of readPermanentIslands()) set.add(id);
+  for (const id of base) {
+    if (VALID_ISLAND_IDS.has(id)) set.add(id);
+  }
+  for (const m of monsters) {
+    if (VALID_ISLAND_IDS.has(m.island)) set.add(m.island);
+  }
+  return Array.from(set);
+}
 const MAX_MONSTERS_PER_ISLAND = 8;
 const HATCH_DURATION_MS = 6000;
 const WAV_RATE = 22050;
@@ -1822,22 +1857,35 @@ function freshSave(): FunMusicSave {
 
 function loadSave(): FunMusicSave {
   try {
+    const permIslands = readPermanentIslands();
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return freshSave();
+    if (!raw) {
+      const fresh = freshSave();
+      fresh.unlockedIslands = mergePermanentIslands(fresh.unlockedIslands);
+      return fresh;
+    }
     const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
-    if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
+    if (!Array.isArray(parsed.monsters)) {
+      const fresh = freshSave();
+      fresh.unlockedIslands = mergePermanentIslands(fresh.unlockedIslands);
+      return fresh;
+    }
     // Ensure Piyanoş & Kral Korosu never sit on Su Adası, and remove deleted Galaksi Ejder
     const monsters = parsed.monsters
       .filter((m) => m.defId !== 'galaksiejder')
       .map((m) =>
         WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
       );
+    const savedIslands: IslandId[] = Array.isArray(parsed.unlockedIslands)
+      ? parsed.unlockedIslands.filter((x): x is IslandId => typeof x === 'string' && VALID_ISLAND_IDS.has(x as IslandId))
+      : ['plant'];
+    const unlockedIslands = mergePermanentIslands([...savedIslands, ...permIslands], monsters);
     return {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 90,
       diamonds: Number.isFinite(parsed.diamonds) ? Math.max(0, Math.floor(parsed.diamonds!)) : 40,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
       hasBakery: Boolean(parsed.hasBakery),
-      unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
+      unlockedIslands,
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
       monsters,
       decorations: Array.isArray(parsed.decorations) ? parsed.decorations : [],
@@ -1845,12 +1893,17 @@ function loadSave(): FunMusicSave {
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
   } catch {
-    return freshSave();
+    const fresh = freshSave();
+    fresh.unlockedIslands = mergePermanentIslands(fresh.unlockedIslands);
+    return fresh;
   }
 }
 
 function writeSave(save: FunMusicSave): void {
   try {
+    // Never shrink the list of permanently unlocked islands!
+    save.unlockedIslands = mergePermanentIslands(save.unlockedIslands, save.monsters);
+    localStorage.setItem(ISLANDS_KEY, JSON.stringify(save.unlockedIslands));
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
     // ignore quota errors
@@ -2906,7 +2959,7 @@ export function mountFunMusicGame(
           }).join('')}
         </div>
         <div class="fm-modal-foot">
-          ${iconStar(14)} <span>Kuluçkadan çıkan her canavar +2 Dot yıldızı kazandırır!</span>
+          ${iconStar(14)} <span>Açtığın adalar kalıcı olarak kaydedilir, hiç silinmez!</span>
         </div>
       `;
       modalCard.querySelectorAll('[data-isl]').forEach((el) => {
@@ -2996,6 +3049,11 @@ export function mountFunMusicGame(
   document.addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true });
   document.addEventListener('touchstart', unlockOnGesture, { capture: true, passive: true });
   document.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
+  const persistNow = (): void => {
+    writeSave(save);
+  };
+  window.addEventListener('beforeunload', persistNow);
+  window.addEventListener('pagehide', persistNow);
   renderAll();
   restartBeatTimer();
 
@@ -3027,6 +3085,8 @@ export function mountFunMusicGame(
     document.removeEventListener('pointerdown', unlockOnGesture, { capture: true });
     document.removeEventListener('touchstart', unlockOnGesture, { capture: true });
     document.removeEventListener('keydown', unlockOnGesture, { capture: true });
+    window.removeEventListener('beforeunload', persistNow);
+    window.removeEventListener('pagehide', persistNow);
     if (beatTimer !== null) window.clearInterval(beatTimer);
     if (coinTimer !== null) window.clearInterval(coinTimer);
     if (eggTimer !== null) window.clearInterval(eggTimer);
