@@ -6284,6 +6284,38 @@ body,
   font-weight: 700;
 }
 
+.fm-shop-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fm-shop-tab {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid #92400e;
+  background: #fef3c7;
+  color: #78350f;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fm-shop-tab.is-active {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #451a03;
+  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.25);
+}
+
+.fm-placed-deco {
+  position: absolute;
+  transform: translate(-50%, -62%) rotateX(-18deg);
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 8px 6px rgba(15, 23, 42, 0.34));
+}
+
 .fm-buy-btn {
   margin-top: 2px;
   display: inline-flex;
@@ -6297,6 +6329,11 @@ body,
   font-weight: 900;
   font-size: 12px;
   cursor: pointer;
+}
+
+.fm-buy-btn.is-diamond {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  border-color: #0c4a6e;
 }
 
 .fm-island-swatch {

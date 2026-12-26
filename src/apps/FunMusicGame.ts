@@ -19,8 +19,9 @@ interface MonsterDef {
   name: string;
   role: string;
   element: ElementId;
-  elements?: ElementId[]; // optional dual-element list (e.g. ['plant', 'earth'])
+  elements?: ElementId[]; // optional multi-element list (2, 3, or 4 elements)
   cost: number;
+  diamondCost?: number; // if set (>30 for 2/3/4-element), sold for Diamonds instead of Coins!
   baseCoinRate: number; // coins per 3 seconds at lvl 1
   color: string;
   accent: string;
@@ -47,12 +48,22 @@ interface IncubatingEgg {
   readyAt: number;
 }
 
+interface PlacedDeco {
+  id: string;
+  island: IslandId;
+  xPct: number;
+  yPct: number;
+}
+
 interface FunMusicSave {
   coins: number;
+  diamonds: number;
   treats: number;
+  hasBakery: boolean;
   unlockedIslands: IslandId[];
   currentIsland: IslandId;
   monsters: PlacedMonster[];
+  decorations: PlacedDeco[];
   egg: IncubatingEgg | null;
   hatchedCount: number;
 }
@@ -518,6 +529,44 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'guneskoro') {
+    // 3-element (Bitki + Hava + Lav): sunny soaring choral fanfare triad!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.62;
+      const env = Math.min(1, t / 0.04) * Math.pow(Math.max(0, 1 - u), 1.15);
+      const vib = 1 + 0.014 * Math.sin(2 * Math.PI * 5.8 * t);
+      const f = baseFreq * vib;
+      const triad =
+        Math.sin(2 * Math.PI * f * t) * 0.5 +
+        Math.sin(2 * Math.PI * f * 1.25 * t) * 0.36 +
+        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.3 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.14;
+      out[i] = triad * env * 0.68;
+    }
+    return out;
+  }
+
+  if (defId === 'ejderkorosu') {
+    // 4-element (Bitki + Buz + Su + Lav): mighty royal dragon-organ bass chord!
+    const out = new Float32Array(Math.floor(0.76 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.76;
+      const env = Math.min(1, t / 0.03) * Math.pow(Math.max(0, 1 - u), 1.1);
+      const f = baseFreq * (1 + 0.04 * Math.exp(-t * 18));
+      const epic =
+        Math.sin(2 * Math.PI * (f * 0.5) * t) * 0.5 +
+        Math.sin(2 * Math.PI * f * t) * 0.44 +
+        Math.sin(2 * Math.PI * f * 1.2 * t) * 0.28 +
+        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.32 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.18;
+      out[i] = Math.tanh(epic * 1.15) * env * 0.86;
+    }
+    return out;
+  }
+
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -705,7 +754,7 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [392.0, 440.0],
   },
-  // 2-Element Monsters!
+  // 2-Element Monsters (30+ Elmas!)
   {
     id: 'kaktusdavul',
     name: 'Kaktüs Davul',
@@ -713,7 +762,8 @@ const MONSTERS: MonsterDef[] = [
     element: 'plant',
     elements: ['plant', 'earth'],
     cost: 55,
-    baseCoinRate: 6,
+    diamondCost: 35,
+    baseCoinRate: 8,
     color: '#22c55e',
     accent: '#b45309',
     steps: [1, 5, 9, 13],
@@ -726,7 +776,8 @@ const MONSTERS: MonsterDef[] = [
     element: 'cold',
     elements: ['cold', 'air'],
     cost: 70,
-    baseCoinRate: 7,
+    diamondCost: 40,
+    baseCoinRate: 10,
     color: '#bae6fd',
     accent: '#e0e7ff',
     steps: [2, 6, 10, 14],
@@ -739,7 +790,8 @@ const MONSTERS: MonsterDef[] = [
     element: 'water',
     elements: ['water', 'fire'],
     cost: 85,
-    baseCoinRate: 9,
+    diamondCost: 45,
+    baseCoinRate: 12,
     color: '#14b8a6',
     accent: '#fb923c',
     steps: [0, 3, 6, 10, 12, 15],
@@ -752,13 +804,91 @@ const MONSTERS: MonsterDef[] = [
     element: 'plant',
     elements: ['plant', 'water'],
     cost: 95,
-    baseCoinRate: 10,
+    diamondCost: 50,
+    baseCoinRate: 14,
     color: '#10b981',
     accent: '#fde047',
     steps: [0, 6, 12],
     notes: [392.0, 440.0, 523.25],
   },
+  // 3-Element Monster (65 Elmas!)
+  {
+    id: 'guneskoro',
+    name: 'Güneş Koro',
+    role: 'Güneş Korosu',
+    element: 'fire',
+    elements: ['plant', 'air', 'fire'],
+    cost: 180,
+    diamondCost: 65,
+    baseCoinRate: 20,
+    color: '#fb923c',
+    accent: '#fef08a',
+    steps: [0, 8],
+    notes: [329.63, 392.0],
+  },
+  // 4-Element Monster (95 Elmas!)
+  {
+    id: 'ejderkorosu',
+    name: 'Ejder Korosu',
+    role: 'Efsane Akor',
+    element: 'rare',
+    elements: ['plant', 'cold', 'water', 'fire'],
+    cost: 300,
+    diamondCost: 95,
+    baseCoinRate: 30,
+    color: '#7c3aed',
+    accent: '#facc15',
+    steps: [0, 10],
+    notes: [220.0, 261.63],
+  },
 ];
+
+interface DecoShopItem {
+  id: string;
+  name: string;
+  cost: number;
+  desc: string;
+  xPct: number;
+  yPct: number;
+}
+
+const DECO_SHOP_ITEMS: DecoShopItem[] = [
+  { id: 'cicekYolu', name: 'Çiçekli Taş', cost: 35, desc: 'Adanı renkli çiçekli taşlarla süsler.', xPct: 20, yPct: 30 },
+  { id: 'muzikFeneri', name: 'Müzik Feneri', cost: 50, desc: 'Parlayan 3D fener ekler.', xPct: 78, yPct: 31 },
+  { id: 'kristalKule', name: 'Kristal Kule', cost: 65, desc: 'Işıltılı mavi kristal kule.', xPct: 24, yPct: 70 },
+  { id: 'altinSahnem', name: 'Altın Nota', cost: 90, desc: 'Büyük altın nota heykeli.', xPct: 74, yPct: 68 },
+];
+
+function decoSvg(id: string, size = 44): string {
+  switch (id) {
+    case 'cicekYolu':
+      return `<svg viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="30" cy="44" rx="22" ry="9" fill="#9ca3af" stroke="#374151" stroke-width="2.4"/>
+        <circle cx="18" cy="30" r="8" fill="#f43f5e"/><circle cx="18" cy="30" r="3.2" fill="#fde047"/>
+        <circle cx="32" cy="22" r="9" fill="#ec4899"/><circle cx="32" cy="22" r="3.4" fill="#fef08a"/>
+        <circle cx="44" cy="32" r="7.5" fill="#fb923c"/><circle cx="44" cy="32" r="3" fill="#fff"/>
+      </svg>`;
+    case 'muzikFeneri':
+      return `<svg viewBox="0 0 60 64" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="27" y="28" width="6" height="30" rx="2" fill="#78350f"/>
+        <circle cx="30" cy="22" r="14" fill="#fef08a" opacity="0.45"/>
+        <rect x="20" y="14" width="20" height="18" rx="4" fill="#fbbf24" stroke="#78350f" stroke-width="2.4"/>
+        <polygon points="16,14 30,4 44,14" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+      </svg>`;
+    case 'kristalKule':
+      return `<svg viewBox="0 0 60 64" width="${size}" height="${size}" aria-hidden="true">
+        <polygon points="30,6 44,32 38,56 22,56 16,32" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="30,6 36,32 30,54 24,32" fill="#bae6fd" opacity="0.8"/>
+      </svg>`;
+    default:
+      return `<svg viewBox="0 0 60 64" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="30" cy="54" rx="18" ry="6" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+        <path d="M26 44 V14 L46 9 V36" fill="none" stroke="#facc15" stroke-width="5.5" stroke-linejoin="round"/>
+        <circle cx="21" cy="44" r="7" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
+        <circle cx="41" cy="36" r="7" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
+      </svg>`;
+  }
+}
 
 // Each island has its own completely unique song (different rhythm steps AND melodies!)
 const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: number[] }>> = {
@@ -779,6 +909,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [2, 6, 10, 14], notes: [523.25, 659.25, 587.33, 783.99] },
     buharsaz: { steps: [0, 3, 6, 10, 12], notes: [261.63, 329.63, 392.0, 329.63, 261.63] },
     yildizyaprak: { steps: [0, 6, 12], notes: [392.0, 440.0, 523.25] },
+    guneskoro: { steps: [0, 8], notes: [329.63, 392.0] },
+    ejderkorosu: { steps: [0, 10], notes: [220.0, 261.63] },
   },
   // Buz Adası — Dreamy shimmering A-minor winter lullaby (92 BPM)
   cold: {
@@ -797,6 +929,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [0, 4, 8, 12], notes: [659.25, 587.33, 523.25, 440.0] },
     buharsaz: { steps: [2, 6, 10, 14], notes: [220.0, 261.63, 293.66, 220.0] },
     yildizyaprak: { steps: [4, 12], notes: [329.63, 392.0] },
+    guneskoro: { steps: [4, 12], notes: [293.66, 329.63] },
+    ejderkorosu: { steps: [0, 8], notes: [196.0, 220.0] },
   },
   // Hava Adası — Breezy uplifting G-major sky-cloud waltz (118 BPM)
   air: {
@@ -815,6 +949,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [1, 5, 9, 13], notes: [587.33, 783.99, 659.25, 587.33] },
     buharsaz: { steps: [0, 4, 8, 12], notes: [293.66, 392.0, 329.63, 293.66] },
     yildizyaprak: { steps: [2, 8, 14], notes: [493.88, 587.33, 392.0] },
+    guneskoro: { steps: [0, 6, 12], notes: [392.0, 440.0, 493.88] },
+    ejderkorosu: { steps: [2, 10], notes: [246.94, 293.66] },
   },
   // Su Adası — Sparkling underwater F-major bubble groove (104 BPM) — Şıngır's special island!
   water: {
@@ -833,6 +969,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [0, 5, 10, 15], notes: [698.46, 587.33, 523.25, 440.0] },
     buharsaz: { steps: [1, 4, 8, 12], notes: [349.23, 440.0, 392.0, 349.23] },
     yildizyaprak: { steps: [0, 6, 12], notes: [349.23, 440.0, 523.25] },
+    guneskoro: { steps: [2, 10], notes: [349.23, 440.0] },
+    ejderkorosu: { steps: [0, 8], notes: [174.61, 220.0] },
   },
   // Toprak Adası — Bold E-minor canyon rock beat (122 BPM)
   earth: {
@@ -851,6 +989,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [2, 10], notes: [493.88, 659.25] },
     buharsaz: { steps: [1, 5, 9, 13], notes: [329.63, 392.0, 440.0, 329.63] },
     yildizyaprak: { steps: [4, 12], notes: [392.0, 493.88] },
+    guneskoro: { steps: [0, 8], notes: [329.63, 392.0] },
+    ejderkorosu: { steps: [4, 12], notes: [164.81, 196.0] },
   },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
@@ -869,6 +1009,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     karbulutu: { steps: [2, 6, 10, 14], notes: [587.33, 739.99, 622.25, 587.33] },
     buharsaz: { steps: [0, 2, 5, 8, 11, 14], notes: [293.66, 311.13, 369.99, 440.0, 369.99, 293.66] },
     yildizyaprak: { steps: [0, 8], notes: [440.0, 587.33] },
+    guneskoro: { steps: [0, 6, 12], notes: [293.66, 369.99, 440.0] },
+    ejderkorosu: { steps: [0, 8], notes: [146.83, 220.0] },
   },
 };
 
@@ -888,7 +1030,9 @@ const BREED_RECIPES: Record<string, string> = {
   'citcit+piyanos': 'kralkorosu',
   'firtina+piyanos': 'kralkorosu',
   'davulcu+singir': 'buharsaz',
-  'kaktusdavul+yildizyaprak': 'kralkorosu',
+  'kaktusdavul+yildizyaprak': 'ejderkorosu',
+  'buharsaz+karbulutu': 'guneskoro',
+  'guneskoro+yildizyaprak': 'ejderkorosu',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -1153,6 +1297,35 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="41" r="4.1" fill="#0f172a"/><circle cx="47.8" cy="39.8" r="1.3" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.6" fill="#064e3b"/>
       </svg>`;
+    case 'guneskoro':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="70" rx="22" ry="5.5" fill="rgba(0,0,0,0.2)"/>
+        <g stroke="#9a3412" stroke-width="2.2" fill="#facc15">
+          <polygon points="40,6 45,18 35,18"/>
+          <polygon points="14,32 26,28 24,38"/>
+          <polygon points="66,32 54,28 56,38"/>
+          <polygon points="20,16 30,22 23,28"/>
+          <polygon points="60,16 50,22 57,28"/>
+        </g>
+        <circle cx="40" cy="43" r="22" fill="#fb923c" stroke="#7c2d12" stroke-width="2.8"/>
+        <circle cx="40" cy="42" r="14" fill="#fde047" opacity="0.55"/>
+        <circle cx="32" cy="40" r="4.2" fill="#0f172a"/><circle cx="30.8" cy="38.8" r="1.4" fill="#fff"/>
+        <circle cx="48" cy="40" r="4.2" fill="#0f172a"/><circle cx="46.8" cy="38.8" r="1.4" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="7" ry="4.5" fill="#7c2d12"/>
+      </svg>`;
+    case 'ejderkorosu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="24" ry="6" fill="rgba(0,0,0,0.26)"/>
+        <path d="M18 38 L4 22 L12 46 Z" fill="#38bdf8" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M62 38 L76 22 L68 46 Z" fill="#fb923c" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M26 24 L20 10 L32 20 Z" fill="#facc15" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M54 24 L60 10 L48 20 Z" fill="#facc15" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="40" cy="45" r="22" fill="#7c3aed" stroke="#2e1065" stroke-width="3"/>
+        <ellipse cx="40" cy="53" rx="13" ry="10" fill="#10b981" opacity="0.85"/>
+        <circle cx="31" cy="39" r="4.4" fill="#fef08a"/><circle cx="31" cy="39" r="2.2" fill="#0f172a"/>
+        <circle cx="49" cy="39" r="4.4" fill="#fef08a"/><circle cx="49" cy="39" r="2.2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="7" ry="4" fill="#450a0a"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -1185,14 +1358,20 @@ function coinIconSvg(size = 16): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#facc15" stroke="#92400e" stroke-width="2.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fef9c3" stroke-width="1.6"/></svg>`;
 }
 
+function diamondIconSvg(size = 16): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><polygon points="12,2 21,9 12,22 3,9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2" stroke-linejoin="round"/><polygon points="12,2 16,9 12,22 8,9" fill="#bae6fd" opacity="0.72"/></svg>`;
+}
+
 function treatIconSvg(size = 16): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M5 13 H19 L17 20 H7 Z" fill="#d97706" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 13 C4 8 8 5 12 5 C16 5 20 8 20 13 Z" fill="#f472b6" stroke="#831843" stroke-width="1.8"/><circle cx="12" cy="4.8" r="2.2" fill="#ef4444"/></svg>`;
 }
 
 function freshSave(): FunMusicSave {
   return {
-    coins: 60,
+    coins: 90,
+    diamonds: 40,
     treats: 10,
+    hasBakery: false,
     unlockedIslands: ['plant'],
     currentIsland: 'plant',
     monsters: [
@@ -1219,6 +1398,7 @@ function freshSave(): FunMusicSave {
         pendingCoins: 5,
       },
     ],
+    decorations: [],
     egg: null,
     hatchedCount: 0,
   };
@@ -1235,11 +1415,14 @@ function loadSave(): FunMusicSave {
       WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
     );
     return {
-      coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 60,
+      coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 90,
+      diamonds: Number.isFinite(parsed.diamonds) ? Math.max(0, Math.floor(parsed.diamonds!)) : 40,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
+      hasBakery: Boolean(parsed.hasBakery),
       unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
       monsters,
+      decorations: Array.isArray(parsed.decorations) ? parsed.decorations : [],
       egg: parsed.egg || null,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
@@ -1266,6 +1449,7 @@ export function mountFunMusicGame(
   let stepIdx = 0;
   let selectedUid: string | null = null;
   let activeModal: 'none' | 'shop' | 'breed' | 'bakery' | 'islands' = 'none';
+  let marketTab: 'monsters' | 'items' | 'deco' = 'monsters';
   let breedFirst: string | null = null;
   let breedSecond: string | null = null;
   let toastText = '';
@@ -1447,6 +1631,9 @@ export function mountFunMusicGame(
   const coinPill = document.createElement('div');
   coinPill.className = 'fm-res-pill';
 
+  const diamondPill = document.createElement('div');
+  diamondPill.className = 'fm-res-pill';
+
   const treatPill = document.createElement('div');
   treatPill.className = 'fm-res-pill';
 
@@ -1474,7 +1661,7 @@ export function mountFunMusicGame(
     showToast(`Localhost ses: ${ctx ? ctx.state : 'yok'}`);
   });
 
-  topHud.append(islandTitleEl, coinPill, treatPill, countPill, audioBtn);
+  topHud.append(islandTitleEl, coinPill, diamondPill, treatPill, countPill, audioBtn);
 
   const skyArea = document.createElement('div');
   skyArea.className = 'fm-island-world';
@@ -1556,6 +1743,14 @@ export function mountFunMusicGame(
   });
 
   const btnBakery = mkDockBtn(`${treatIconSvg(15)}<span>Fırın</span>`, () => {
+    if (!save.hasBakery) {
+      marketTab = 'items';
+      activeModal = 'shop';
+      selectedUid = null;
+      showToast('Fırını önce Market > Eşya bölümünden al!');
+      renderAll();
+      return;
+    }
     activeModal = activeModal === 'bakery' ? 'none' : 'bakery';
     selectedUid = null;
     renderAll();
@@ -1595,6 +1790,7 @@ export function mountFunMusicGame(
     const list = islandMonsters();
     islandTitleEl.textContent = isl.name;
     coinPill.innerHTML = `${coinIconSvg(15)}<span>${save.coins}</span>`;
+    diamondPill.innerHTML = `${diamondIconSvg(15)}<span>${save.diamonds}</span>`;
     treatPill.innerHTML = `${treatIconSvg(15)}<span>${save.treats}</span>`;
     countPill.innerHTML = `${noteIconSvg(15)}<span>${list.length}/${MAX_MONSTERS_PER_ISLAND}</span>`;
     stage.style.setProperty('--fm-sky-top', isl.skyTop);
@@ -1665,6 +1861,17 @@ export function mountFunMusicGame(
       `;
     }
     floatingIsland.appendChild(deco);
+
+    // Render purchased island decorations right on the 3D island!
+    for (const dItem of save.decorations) {
+      if (dItem.island !== save.currentIsland) continue;
+      const el = document.createElement('div');
+      el.className = 'fm-placed-deco';
+      el.style.left = `${dItem.xPct}%`;
+      el.style.top = `${dItem.yPct}%`;
+      el.innerHTML = decoSvg(dItem.id, 46);
+      floatingIsland.appendChild(el);
+    }
 
     for (const m of list) {
       const def = defById(m.defId);
@@ -1834,12 +2041,13 @@ export function mountFunMusicGame(
               restartBeatTimer();
             }
             awardDotStars(2);
+            save.diamonds += 2;
             writeSave(save);
             playCoinPop();
             showToast(
               resolved.moved
-                ? `${childDef.name} ${islandById(resolved.island).name}'na gitti! +2 Dot yıldızı!`
-                : `${childDef.name} yumurtadan çıktı! +2 Dot yıldızı!`,
+                ? `${childDef.name} ${islandById(resolved.island).name}'na gitti! +2 Elmas!`
+                : `${childDef.name} yumurtadan çıktı! +2 Elmas!`,
             );
             renderAll();
           }
@@ -1912,9 +2120,10 @@ export function mountFunMusicGame(
       m.level += 1;
       m.xp += 1;
       m.pendingCoins += m.level * 2;
+      save.diamonds += 1;
       writeSave(save);
       playCoinPop();
-      showToast(`${def.name} Seviye ${m.level} oldu!`);
+      showToast(`${def.name} Seviye ${m.level} oldu! +1 Elmas!`);
       renderAll();
     });
   };
@@ -1927,41 +2136,104 @@ export function mountFunMusicGame(
     modalBackdrop.classList.remove('hidden');
 
     if (activeModal === 'shop') {
-      modalCard.innerHTML = `
-        <div class="fm-modal-head">
-          <h3>Canavar Marketi</h3>
-          <button type="button" class="fm-modal-close">Kapat</button>
+      const tabsHtml = `
+        <div class="fm-shop-tabs">
+          <button type="button" class="fm-shop-tab ${marketTab === 'monsters' ? 'is-active' : ''}" data-mtab="monsters">Canavarlar</button>
+          <button type="button" class="fm-shop-tab ${marketTab === 'items' ? 'is-active' : ''}" data-mtab="items">Eşya</button>
+          <button type="button" class="fm-shop-tab ${marketTab === 'deco' ? 'is-active' : ''}" data-mtab="deco">Dekorasyon</button>
         </div>
-        <div class="fm-modal-grid">
+      `;
+
+      let bodyHtml = '';
+      if (marketTab === 'monsters') {
+        bodyHtml = `<div class="fm-modal-grid">
           ${MONSTERS.filter((d) => isMonsterAllowedOnIsland(d, save.currentIsland))
             .map((d) => {
               const hint = marketIslandHint(d);
+              const isDia = Boolean(d.diamondCost);
+              const priceHtml = isDia
+                ? `${diamondIconSvg(13)} ${d.diamondCost}`
+                : `${coinIconSvg(13)} ${d.cost}`;
               return `
             <div class="fm-shop-card">
               <div class="fm-shop-art">${monsterSvg(d.id, 58)}</div>
               <div class="fm-shop-name">${d.name}</div>
               <div class="fm-shop-role">${hint ? `${d.role} · ${hint}` : d.role}</div>
               ${renderElementChips(d)}
-              <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
+              <button type="button" class="fm-buy-btn ${isDia ? 'is-diamond' : ''}" data-buy="${d.id}">${priceHtml}</button>
             </div>`;
             })
             .join('')}
+        </div>`;
+      } else if (marketTab === 'items') {
+        bodyHtml = `<div class="fm-modal-grid">
+          <div class="fm-shop-card">
+            <div class="fm-shop-art">${treatIconSvg(46)}</div>
+            <div class="fm-shop-name">Mama Fırını</div>
+            <div class="fm-shop-role">${save.hasBakery ? 'Satın alındı!' : 'Mama pişirmek için fırın'}</div>
+            <button type="button" class="fm-buy-btn" data-buy-item="bakery" ${save.hasBakery ? 'disabled' : ''}>
+              ${save.hasBakery ? 'Açık' : `${coinIconSvg(13)} 40`}
+            </button>
+          </div>
+          <div class="fm-shop-card">
+            <div class="fm-shop-art">${treatIconSvg(42)}</div>
+            <div class="fm-shop-name">Mama Paketi</div>
+            <div class="fm-shop-role">+15 Mama anında</div>
+            <button type="button" class="fm-buy-btn" data-buy-item="treatPack">${coinIconSvg(13)} 35</button>
+          </div>
+          <div class="fm-shop-card">
+            <div class="fm-shop-art">${diamondIconSvg(40)}</div>
+            <div class="fm-shop-name">Hızlı Kuluçka</div>
+            <div class="fm-shop-role">${save.egg ? 'Yumurtayı hemen hazırla' : 'Önce yumurta üret'}</div>
+            <button type="button" class="fm-buy-btn is-diamond" data-buy-item="speedEgg" ${save.egg ? '' : 'disabled'}>
+              ${diamondIconSvg(13)} 5
+            </button>
+          </div>
+        </div>`;
+      } else {
+        bodyHtml = `<div class="fm-modal-grid">
+          ${DECO_SHOP_ITEMS.map((item) => {
+            const owned = save.decorations.some((x) => x.id === item.id && x.island === save.currentIsland);
+            return `
+            <div class="fm-shop-card">
+              <div class="fm-shop-art">${decoSvg(item.id, 48)}</div>
+              <div class="fm-shop-name">${item.name}</div>
+              <div class="fm-shop-role">${owned ? 'Adanda kurulu' : item.desc}</div>
+              <button type="button" class="fm-buy-btn" data-buy-deco="${item.id}" ${owned ? 'disabled' : ''}>
+                ${owned ? 'Kurulu' : `${coinIconSvg(13)} ${item.cost}`}
+              </button>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }
+
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Market</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
         </div>
+        ${tabsHtml}
+        ${bodyHtml}
       `;
+
+      modalCard.querySelectorAll('[data-mtab]').forEach((el) => {
+        el.addEventListener('click', () => {
+          marketTab = (el as HTMLButtonElement).dataset.mtab as 'monsters' | 'items' | 'deco';
+          renderModal();
+        });
+      });
+
       modalCard.querySelectorAll('[data-buy]').forEach((el) => {
         el.addEventListener('click', () => {
           const id = (el as HTMLButtonElement).dataset.buy!;
           const d = defById(id);
-          if (save.coins < d.cost) {
+          if (d.diamondCost) {
+            if (save.diamonds < d.diamondCost) {
+              showToast(`Elmasın yetmiyor! (${d.diamondCost} Elmas gerekli)`);
+              return;
+            }
+          } else if (save.coins < d.cost) {
             showToast('Altının yetmiyor! Canavarlardan altın topla.');
-            return;
-          }
-          if (d.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(save.currentIsland)) {
-            showToast('Mamut sadece Bitki, Toprak, Hava ve Buz adalarına gidebilir!');
-            return;
-          }
-          if (WATER_FORBIDDEN_MONSTERS.has(d.id) && save.currentIsland === 'water') {
-            showToast(`${d.name} Su Adası'nda yaşamaz!`);
             return;
           }
           const resolved = resolveTargetIsland(d, save.currentIsland);
@@ -1969,7 +2241,11 @@ export function mountFunMusicGame(
             save.unlockedIslands.push('water');
           }
           if (placeMonsterOnIsland(id, resolved.island)) {
-            save.coins -= d.cost;
+            if (d.diamondCost) {
+              save.diamonds -= d.diamondCost;
+            } else {
+              save.coins -= d.cost;
+            }
             if (resolved.moved) {
               save.currentIsland = resolved.island;
               restartBeatTimer();
@@ -1984,6 +2260,73 @@ export function mountFunMusicGame(
             activeModal = 'none';
             renderAll();
           }
+        });
+      });
+
+      modalCard.querySelectorAll('[data-buy-item]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const item = (el as HTMLButtonElement).dataset.buyItem!;
+          if (item === 'bakery') {
+            if (save.hasBakery) return;
+            if (save.coins < 40) {
+              showToast('Fırın için 40 altın lazım!');
+              return;
+            }
+            save.coins -= 40;
+            save.hasBakery = true;
+            writeSave(save);
+            playCoinPop();
+            showToast('Mama Fırını alındı! Artık Fırın tuşunu kullanabilirsin!');
+            renderAll();
+          } else if (item === 'treatPack') {
+            if (save.coins < 35) {
+              showToast('Mama Paketi için 35 altın lazım!');
+              return;
+            }
+            save.coins -= 35;
+            save.treats += 15;
+            writeSave(save);
+            playCoinPop();
+            showToast('+15 Mama eklendi!');
+            renderAll();
+          } else if (item === 'speedEgg') {
+            if (!save.egg) return;
+            if (save.diamonds < 5) {
+              showToast('Hızlı Kuluçka için 5 elmas lazım!');
+              return;
+            }
+            save.diamonds -= 5;
+            save.egg.readyAt = Date.now() - 1000;
+            writeSave(save);
+            playCoinPop();
+            showToast('Yumurta hazır! Hemen çatlatabilirsin!');
+            activeModal = 'none';
+            renderAll();
+          }
+        });
+      });
+
+      modalCard.querySelectorAll('[data-buy-deco]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const id = (el as HTMLButtonElement).dataset.buyDeco!;
+          const item = DECO_SHOP_ITEMS.find((x) => x.id === id);
+          if (!item) return;
+          if (save.decorations.some((x) => x.id === id && x.island === save.currentIsland)) return;
+          if (save.coins < item.cost) {
+            showToast(`${item.name} için ${item.cost} altın lazım!`);
+            return;
+          }
+          save.coins -= item.cost;
+          save.decorations.push({
+            id: item.id,
+            island: save.currentIsland,
+            xPct: item.xPct,
+            yPct: item.yPct,
+          });
+          writeSave(save);
+          playCoinPop();
+          showToast(`${item.name} adana kuruldu!`);
+          renderAll();
         });
       });
     } else if (activeModal === 'breed') {
