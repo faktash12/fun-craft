@@ -60,6 +60,8 @@ interface FunMusicSave {
   diamonds: number;
   treats: number;
   hasBakery: boolean;
+  castleLevel?: number;
+  structurePositions?: Record<string, { xPct: number; yPct: number }>;
   unlockedIslands: IslandId[];
   currentIsland: IslandId;
   monsters: PlacedMonster[];
@@ -1163,6 +1165,72 @@ function decoSvg(id: string, size = 44): string {
   }
 }
 
+// Hand-crafted MSM island structure SVGs (zero Unicode emojis!)
+function castleSvg(size = 76): string {
+  return `<svg viewBox="0 0 84 82" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="42" cy="74" rx="30" ry="6.5" fill="rgba(0,0,0,0.28)"/>
+    <rect x="20" y="34" width="44" height="38" rx="4" fill="#cbd5e1" stroke="#334155" stroke-width="2.6"/>
+    <rect x="12" y="22" width="16" height="50" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2.5"/>
+    <rect x="56" y="22" width="16" height="50" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2.5"/>
+    <polygon points="10,22 20,6 30,22" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
+    <polygon points="54,22 64,6 74,22" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
+    <polygon points="28,34 42,10 56,34" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M33 72 V54 A9 9 0 0 1 51 54 V72 Z" fill="#451a03" stroke="#1e293b" stroke-width="2"/>
+    <circle cx="42" cy="39" r="5" fill="#fef08a" stroke="#92400e" stroke-width="1.8"/>
+    <path d="M42 10 V2 L51 5 L42 8" fill="#facc15" stroke="#92400e" stroke-width="1.4"/>
+  </svg>`;
+}
+
+function breedingSvg(size = 64): string {
+  return `<svg viewBox="0 0 76 74" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="38" cy="66" rx="26" ry="6" fill="rgba(0,0,0,0.24)"/>
+    <rect x="20" y="34" width="36" height="30" rx="8" fill="#92400e" stroke="#451a03" stroke-width="2.6"/>
+    <ellipse cx="38" cy="34" rx="24" ry="12" fill="#f472b6" stroke="#9d174d" stroke-width="2.6"/>
+    <path d="M38 40 C30 34 28 24 34 24 C36.5 24 38 26.5 38 26.5 C38 26.5 39.5 24 42 24 C48 24 46 34 38 40 Z" fill="#fff" stroke="#be185d" stroke-width="1.8"/>
+    <circle cx="24" cy="28" r="4" fill="#fde047"/>
+    <circle cx="52" cy="28" r="4" fill="#fde047"/>
+  </svg>`;
+}
+
+function nurserySvg(size = 60, hasEgg = false): string {
+  return `<svg viewBox="0 0 74 68" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="37" cy="60" rx="24" ry="6" fill="rgba(0,0,0,0.22)"/>
+    <ellipse cx="37" cy="46" rx="24" ry="12" fill="#b45309" stroke="#451a03" stroke-width="2.6"/>
+    <ellipse cx="37" cy="44" rx="18" ry="8" fill="#fef3c7" stroke="#92400e" stroke-width="1.8"/>
+    ${
+      hasEgg
+        ? `<path d="M37 16 C45 16 49 28 49 36 C49 44 44 48 37 48 C30 48 25 44 25 36 C25 28 29 16 37 16 Z" fill="#f472b6" stroke="#831843" stroke-width="2.4"/>
+           <circle cx="33" cy="28" r="3" fill="#fef08a"/>`
+        : `<path d="M24 44 Q37 32 50 44" fill="none" stroke="#d97706" stroke-width="2.2"/>`
+    }
+  </svg>`;
+}
+
+function bakerySvg(size = 64): string {
+  return `<svg viewBox="0 0 76 74" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="38" cy="66" rx="26" ry="6" fill="rgba(0,0,0,0.25)"/>
+    <rect x="46" y="14" width="12" height="22" rx="2" fill="#78716c" stroke="#292524" stroke-width="2.2"/>
+    <circle cx="52" cy="9" r="5" fill="#e2e8f0" opacity="0.85"/>
+    <path d="M16 64 V38 A22 22 0 0 1 60 38 V64 Z" fill="#d97706" stroke="#451a03" stroke-width="2.8"/>
+    <path d="M18 46 Q38 30 58 46" fill="none" stroke="#fde68a" stroke-width="3" opacity="0.8"/>
+    <path d="M26 64 V50 A12 12 0 0 1 50 50 V64 Z" fill="#7f1d1d" stroke="#451a03" stroke-width="2.4"/>
+    <ellipse cx="38" cy="59" rx="9" ry="4" fill="#fb923c"/>
+    <circle cx="38" cy="57" r="3.5" fill="#fef08a"/>
+  </svg>`;
+}
+
+function cartIconSvg(size = 15): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M3 4h2.5l2.2 10.5h9.8l2-7.5H6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.8" fill="currentColor"/><circle cx="16.5" cy="19" r="1.8" fill="currentColor"/></svg>`;
+}
+
+function mapIconSvg(size = 15): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><polygon points="3,6 9,4 15,6 21,4 21,18 15,20 9,18 3,20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+
+function bookIconSvg(size = 15): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v17H6.5A2.5 2.5 0 0 0 4 22.5V5.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M8 7h7M8 11h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
 // Each island has its own completely unique song (different rhythm steps AND melodies!)
 const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: number[] }>> = {
   // Bitki Adası — Sunny happy C-major adventure song (112 BPM)
@@ -1885,6 +1953,11 @@ function loadSave(): FunMusicSave {
       diamonds: Number.isFinite(parsed.diamonds) ? Math.max(0, Math.floor(parsed.diamonds!)) : 40,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
       hasBakery: Boolean(parsed.hasBakery),
+      castleLevel: Number.isFinite(parsed.castleLevel) ? Math.max(1, Math.floor(parsed.castleLevel!)) : 1,
+      structurePositions:
+        parsed.structurePositions && typeof parsed.structurePositions === 'object'
+          ? { ...parsed.structurePositions }
+          : {},
       unlockedIslands,
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
       monsters,
@@ -1919,7 +1992,7 @@ export function mountFunMusicGame(
   let isPlaying = true;
   let stepIdx = 0;
   let selectedUid: string | null = null;
-  let activeModal: 'none' | 'shop' | 'breed' | 'bakery' | 'islands' = 'none';
+  let activeModal: 'none' | 'shop' | 'breed' | 'bakery' | 'islands' | 'castle' | 'book' = 'none';
   let marketTab: 'monsters' | 'items' | 'deco' = 'monsters';
   let breedFirst: string | null = null;
   let breedSecond: string | null = null;
@@ -2069,8 +2142,9 @@ export function mountFunMusicGame(
 
   const placeMonsterOnIsland = (defId: string, island: IslandId): boolean => {
     const existing = save.monsters.filter((m) => m.island === island);
-    if (existing.length >= MAX_MONSTERS_PER_ISLAND) {
-      showToast('Bu ada doldu! Başka bir ada aç.');
+    const maxBeds = MAX_MONSTERS_PER_ISLAND + ((save.castleLevel ?? 1) - 1) * 4;
+    if (existing.length >= maxBeds) {
+      showToast('Bu adadaki yataklar doldu! Kaleye dokunup yükselt!');
       return false;
     }
     const [xPct, yPct] = SLOT_POSITIONS[existing.length % SLOT_POSITIONS.length];
@@ -2202,41 +2276,26 @@ export function mountFunMusicGame(
     renderAll();
   });
 
-  const btnShop = mkDockBtn(`${noteIconSvg(15)}<span>Market</span>`, () => {
+  const btnShop = mkDockBtn(`${cartIconSvg(15)}<span>Market</span>`, () => {
     activeModal = activeModal === 'shop' ? 'none' : 'shop';
     selectedUid = null;
     renderAll();
   });
 
-  const btnBreed = mkDockBtn(`<span>Eşleştir</span>`, () => {
-    activeModal = activeModal === 'breed' ? 'none' : 'breed';
-    breedFirst = null;
-    breedSecond = null;
+  const btnBook = mkDockBtn(`${bookIconSvg(15)}<span>Koleksiyon</span>`, () => {
+    activeModal = activeModal === 'book' ? 'none' : 'book';
     selectedUid = null;
     renderAll();
   });
 
-  const btnBakery = mkDockBtn(`${treatIconSvg(15)}<span>Fırın</span>`, () => {
-    if (!save.hasBakery) {
-      marketTab = 'items';
-      activeModal = 'shop';
-      selectedUid = null;
-      showToast('Fırını önce Market > Eşya bölümünden al!');
-      renderAll();
-      return;
-    }
-    activeModal = activeModal === 'bakery' ? 'none' : 'bakery';
-    selectedUid = null;
-    renderAll();
-  });
-
-  const btnIslands = mkDockBtn(`<span>Adalar</span>`, () => {
+  const btnIslands = mkDockBtn(`${mapIconSvg(15)}<span>Harita</span>`, () => {
     activeModal = activeModal === 'islands' ? 'none' : 'islands';
     selectedUid = null;
     renderAll();
   });
 
-  dock.append(btnPlay, btnCollectAll, btnShop, btnBreed, btnBakery, btnIslands);
+  // Real MSM bottom dock: NO Fırın button here! Fırın sits directly on the 3D island.
+  dock.append(btnPlay, btnCollectAll, btnBook, btnIslands, btnShop);
 
   const modalBackdrop = document.createElement('div');
   modalBackdrop.className = 'fm-modal-backdrop hidden';
@@ -2266,7 +2325,8 @@ export function mountFunMusicGame(
     coinPill.innerHTML = `${coinIconSvg(15)}<span>${save.coins}</span>`;
     diamondPill.innerHTML = `${diamondIconSvg(15)}<span>${save.diamonds}</span>`;
     treatPill.innerHTML = `${treatIconSvg(15)}<span>${save.treats}</span>`;
-    countPill.innerHTML = `${noteIconSvg(15)}<span>${list.length}/${MAX_MONSTERS_PER_ISLAND}</span>`;
+    const maxBeds = MAX_MONSTERS_PER_ISLAND + ((save.castleLevel ?? 1) - 1) * 4;
+    countPill.innerHTML = `${noteIconSvg(15)}<span>${list.length}/${maxBeds}</span>`;
     stage.style.setProperty('--fm-sky-top', isl.skyTop);
     stage.style.setProperty('--fm-sky-bottom', isl.skyBottom);
     stage.style.setProperty('--fm-grass-top', isl.grassTop);
@@ -2369,14 +2429,220 @@ export function mountFunMusicGame(
     }
     floatingIsland.appendChild(deco);
 
-    // Render purchased island decorations right on the 3D island!
+    // Shared 3D oval drag-and-drop helper for decorations, structures, and monsters!
+    const clampToOval = (xPctRaw: number, yPctRaw: number): [number, number] => {
+      const cx = 50;
+      const cy = 50;
+      let dx = (xPctRaw - cx) / 39;
+      let dy = (yPctRaw - cy) / 29;
+      const distSq = dx * dx + dy * dy;
+      if (distSq > 1) {
+        const d = Math.sqrt(distSq);
+        dx /= d;
+        dy /= d;
+      }
+      return [
+        Math.max(11, Math.min(89, Math.round((cx + dx * 39) * 10) / 10)),
+        Math.max(20, Math.min(78, Math.round((cy + dy * 29) * 10) / 10)),
+      ];
+    };
+
+    const bindDraggable = (
+      el: HTMLElement,
+      onPos: (nx: number, ny: number) => void,
+      onDone: (moved: boolean, nx: number, ny: number) => void,
+    ) => {
+      let dragging = false;
+      let moved = false;
+      let sx = 0;
+      let sy = 0;
+      let lastX = 50;
+      let lastY = 50;
+
+      el.addEventListener('pointerdown', (e) => {
+        if ((e.target as HTMLElement)?.closest('.fm-coin-bubble')) return;
+        dragging = true;
+        moved = false;
+        sx = e.clientX;
+        sy = e.clientY;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        if (Math.hypot(e.clientX - sx, e.clientY - sy) > 7) {
+          moved = true;
+          el.classList.add('is-dragging');
+        }
+        if (!moved) return;
+        const rect = floatingIsland.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const [nx, ny] = clampToOval(
+          ((e.clientX - rect.left) / rect.width) * 100,
+          ((e.clientY - rect.top) / rect.height) * 100,
+        );
+        lastX = nx;
+        lastY = ny;
+        el.style.left = `${nx}%`;
+        el.style.top = `${ny}%`;
+        el.style.zIndex = '90';
+        onPos(nx, ny);
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        el.classList.remove('is-dragging');
+        onDone(moved, lastX, lastY);
+      };
+      el.addEventListener('pointerup', finish);
+      el.addEventListener('pointercancel', finish);
+    };
+
+    const getStructPos = (key: string, defX: number, defY: number): { xPct: number; yPct: number } => {
+      const fullKey = `${save.currentIsland}:${key}`;
+      return save.structurePositions?.[fullKey] ?? { xPct: defX, yPct: defY };
+    };
+    const saveStructPos = (key: string, xPct: number, yPct: number) => {
+      if (!save.structurePositions) save.structurePositions = {};
+      save.structurePositions[`${save.currentIsland}:${key}`] = { xPct, yPct };
+      writeSave(save);
+    };
+
+    // Real MSM Island Structures — ALL draggable & clickable right on the 3D island!
+    const structureDefs: Array<{
+      key: string;
+      label: string;
+      defX: number;
+      defY: number;
+      svg: string;
+      onTap: () => void;
+    }> = [
+      {
+        key: 'castle',
+        label: 'Kale',
+        defX: 50,
+        defY: 22,
+        svg: castleSvg(74),
+        onTap: () => {
+          activeModal = 'castle';
+          selectedUid = null;
+          renderAll();
+        },
+      },
+      {
+        key: 'breed',
+        label: 'Eşleştirme',
+        defX: 20,
+        defY: 36,
+        svg: breedingSvg(60),
+        onTap: () => {
+          activeModal = 'breed';
+          breedFirst = null;
+          breedSecond = null;
+          selectedUid = null;
+          renderAll();
+        },
+      },
+      {
+        key: 'nursery',
+        label: save.egg ? 'Kuluçka!' : 'Kuluçka',
+        defX: 80,
+        defY: 36,
+        svg: nurserySvg(58, Boolean(save.egg)),
+        onTap: () => {
+          if (save.egg && Date.now() >= save.egg.readyAt) {
+            const btn = eggDock.querySelector('.fm-egg-hatch-btn') as HTMLButtonElement | null;
+            if (btn) btn.click();
+          } else if (save.egg) {
+            const rem = Math.max(1, Math.ceil((save.egg.readyAt - Date.now()) / 1000));
+            showToast(`Yumurtanın çıkmasına ${rem} sn kaldı!`);
+          } else {
+            showToast('Yumurta üretmek için Eşleştirme yapısına dokun!');
+          }
+        },
+      },
+    ];
+    if (save.hasBakery) {
+      structureDefs.push({
+        key: 'bakery',
+        label: 'Fırın',
+        defX: 78,
+        defY: 66,
+        svg: bakerySvg(62),
+        onTap: () => {
+          activeModal = 'bakery';
+          selectedUid = null;
+          renderAll();
+        },
+      });
+    }
+
+    for (const sDef of structureDefs) {
+      const pos = getStructPos(sDef.key, sDef.defX, sDef.defY);
+      const sEl = document.createElement('button');
+      sEl.type = 'button';
+      sEl.className = 'fm-structure-node';
+      sEl.style.left = `${pos.xPct}%`;
+      sEl.style.top = `${pos.yPct}%`;
+      sEl.style.zIndex = String(8 + Math.round(pos.yPct));
+      sEl.innerHTML = `<div class="fm-structure-art">${sDef.svg}</div><span class="fm-monster-tag">${sDef.label}</span>`;
+      let sMoved = false;
+      bindDraggable(
+        sEl,
+        () => {},
+        (moved, nx, ny) => {
+          sMoved = moved;
+          if (moved) {
+            saveStructPos(sDef.key, nx, ny);
+            sEl.style.zIndex = String(8 + Math.round(ny));
+            playNote(523.25, 0.08);
+            showToast(`${sDef.label} yeni yerine taşındı!`);
+          } else {
+            sEl.style.zIndex = String(8 + Math.round(pos.yPct));
+          }
+        },
+      );
+      sEl.addEventListener('click', () => {
+        if (sMoved) {
+          sMoved = false;
+          return;
+        }
+        try {
+          ensureAudio();
+        } catch {
+          // ignore
+        }
+        sDef.onTap();
+      });
+      floatingIsland.appendChild(sEl);
+    }
+
+    // Render purchased island decorations right on the 3D island (NOW DRAGGABLE!)
     for (const dItem of save.decorations) {
       if (dItem.island !== save.currentIsland) continue;
       const el = document.createElement('div');
       el.className = 'fm-placed-deco';
       el.style.left = `${dItem.xPct}%`;
       el.style.top = `${dItem.yPct}%`;
-      el.innerHTML = decoSvg(dItem.id, 46);
+      el.style.zIndex = String(8 + Math.round(dItem.yPct));
+      el.innerHTML = decoSvg(dItem.id, 48);
+      bindDraggable(
+        el,
+        (nx, ny) => {
+          dItem.xPct = nx;
+          dItem.yPct = ny;
+        },
+        (moved, nx, ny) => {
+          if (moved) {
+            dItem.xPct = nx;
+            dItem.yPct = ny;
+            writeSave(save);
+            playNote(587.33, 0.08);
+            const meta = DECO_SHOP_ITEMS.find((x) => x.id === dItem.id);
+            showToast(`${meta?.name ?? 'Dekorasyon'} yeni yerine taşındı!`);
+          }
+          el.style.zIndex = String(8 + Math.round(dItem.yPct));
+        },
+      );
       floatingIsland.appendChild(el);
     }
 
@@ -2985,6 +3251,54 @@ export function mountFunMusicGame(
           renderAll();
         });
       });
+    } else if (activeModal === 'castle') {
+      const cLevel = save.castleLevel ?? 1;
+      const maxBeds = MAX_MONSTERS_PER_ISLAND + (cLevel - 1) * 4;
+      const usedBeds = islandMonsters().length;
+      const upgradeCost = 80 + cLevel * 50;
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Kale · Seviye ${cLevel}</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <p class="fm-modal-sub">Bu adada ${usedBeds} / ${maxBeds} yatak dolu. Kaleni yükseltip daha fazla canavar yerleştir!</p>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 0;">
+          ${castleSvg(96)}
+          <button type="button" class="fm-buy-btn" id="fm-upgrade-castle">${coinIconSvg(14)} Yükselt (+4 Yatak · ${upgradeCost})</button>
+        </div>
+      `;
+      modalCard.querySelector('#fm-upgrade-castle')?.addEventListener('click', () => {
+        if (save.coins < upgradeCost) {
+          showToast(`Kale yükseltmek için ${upgradeCost} altın gerekli!`);
+          return;
+        }
+        save.coins -= upgradeCost;
+        save.castleLevel = cLevel + 1;
+        writeSave(save);
+        playCoinPop();
+        showToast(`Kale Seviye ${save.castleLevel} oldu! +4 Yatak!`);
+        renderAll();
+      });
+    } else if (activeModal === 'book') {
+      const ownedSet = new Set(save.monsters.map((m) => m.defId));
+      modalCard.innerHTML = `
+        <div class="fm-modal-head">
+          <h3>Canavar Koleksiyonu (${ownedSet.size}/${MONSTERS.length})</h3>
+          <button type="button" class="fm-modal-close">Kapat</button>
+        </div>
+        <div class="fm-modal-grid">
+          ${MONSTERS.map((d) => {
+            const has = ownedSet.has(d.id);
+            return `
+            <div class="fm-shop-card" style="opacity:${has ? '1' : '0.45'}">
+              <div class="fm-shop-art">${monsterSvg(d.id, 52)}</div>
+              <div class="fm-shop-name">${d.name}</div>
+              <div class="fm-shop-role">${has ? 'Koleksiyonunda' : 'Henüz yok'}</div>
+              ${renderElementChips(d)}
+            </div>`;
+          }).join('')}
+        </div>
+      `;
     }
 
     modalCard.querySelector('.fm-modal-close')?.addEventListener('click', () => {
