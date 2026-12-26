@@ -72,6 +72,148 @@ interface IslandDef {
 const SAVE_KEY = 'funmusic_save_v1';
 const MAX_MONSTERS_PER_ISLAND = 8;
 const HATCH_DURATION_MS = 6000;
+const WAV_RATE = 22050;
+
+/** Encode mono Float32 samples (-1..1) into a standard 16-bit PCM WAV data URL for universal playback. */
+function encodeWavUrl(samples: Float32Array, sampleRate = WAV_RATE): string {
+  const len = samples.length;
+  const buf = new ArrayBuffer(44 + len * 2);
+  const view = new DataView(buf);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + len * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  const blob = new Blob([buf], { type: 'audio/wav' });
+  return URL.createObjectURL(blob);
+}
+
+/** Generate crisp, loud, realistic PCM waveform samples for each singing monster. */
+function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_RATE): Float32Array {
+  const addStoneTap = (out: Float32Array, startSec: number, freq: number, amp: number) => {
+    const start = Math.floor(startSec * sampleRate);
+    const dur = Math.floor(0.11 * sampleRate);
+    let phase = 0;
+    for (let i = 0; i < dur && start + i < out.length; i++) {
+      const t = i / sampleRate;
+      const f = freq * (1 + 2.1 * Math.exp(-t * 58));
+      phase += (2 * Math.PI * f) / sampleRate;
+      const body = Math.sin(phase) * Math.exp(-t * 36);
+      const click = (Math.random() * 2 - 1) * Math.sin(2 * Math.PI * 1900 * t) * Math.exp(-t * 110);
+      out[start + i] += amp * (body * 0.78 + click * 0.55);
+    }
+  };
+
+  if (defId === 'davulcu') {
+    // Unmistakable double hollow stone-drum head tap: "tık - tık!"
+    const out = new Float32Array(Math.floor(0.32 * sampleRate));
+    addStoneTap(out, 0.0, Math.max(210, baseFreq * 2.2), 0.92);
+    addStoneTap(out, 0.115, Math.max(260, baseFreq * 2.75), 0.85);
+    return out;
+  }
+
+  if (defId === 'titi') {
+    // Loud warm deep singing "BUU-UUM!" ("Mamut" / Mammott style!)
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    let ph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.025) * Math.exp(-Math.max(0, t - 0.1) * 6.5);
+      const vib = 1 + 0.015 * Math.sin(2 * Math.PI * 5.2 * t);
+      const f = baseFreq * vib * (1 - 0.04 * (t / 0.46));
+      ph += (2 * Math.PI * f) / sampleRate;
+      const vocal =
+        Math.sin(ph) * 0.62 +
+        Math.sin(2 * ph) * 0.3 +
+        Math.sin(3 * ph) * 0.16 +
+        Math.sin(4 * ph) * 0.07;
+      out[i] = vocal * env * 0.88;
+    }
+    return out;
+  }
+
+  if (defId === 'citcit') {
+    // Crisp snappy handclap / snare!
+    const out = new Float32Array(Math.floor(0.18 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const burst = Math.exp(-t * 30);
+      const snap = Math.exp(-t * 95) * (t < 0.015 ? 1 : 0.4);
+      out[i] = (Math.random() * 2 - 1) * (burst * 0.62 + snap * 0.45);
+    }
+    return out;
+  }
+
+  if (defId === 'singir' || defId === 'kralkorosu') {
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.006) * Math.exp(-t * 8.5);
+      const bell =
+        Math.sin(2 * Math.PI * baseFreq * t) * 0.65 +
+        Math.sin(2 * Math.PI * baseFreq * 2.0 * t) * 0.28 +
+        (defId === 'kralkorosu' ? Math.sin(2 * Math.PI * baseFreq * 1.5 * t) * 0.25 : 0);
+      out[i] = bell * env * 0.72;
+    }
+    return out;
+  }
+
+  if (defId === 'firtina') {
+    const out = new Float32Array(Math.floor(0.65 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.06) * Math.exp(-Math.max(0, t - 0.16) * 4.2);
+      const chord =
+        Math.sin(2 * Math.PI * baseFreq * t) +
+        Math.sin(2 * Math.PI * baseFreq * 1.25 * t) +
+        Math.sin(2 * Math.PI * baseFreq * 1.5 * t);
+      out[i] = (chord / 3) * env * 0.7;
+    }
+    return out;
+  }
+
+  if (defId === 'piyanos') {
+    const out = new Float32Array(Math.floor(0.24 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 14);
+      const marimba =
+        Math.sin(2 * Math.PI * baseFreq * t) * 0.72 +
+        Math.sin(2 * Math.PI * baseFreq * 3.0 * t) * 0.24;
+      out[i] = marimba * env * 0.85;
+    }
+    return out;
+  }
+
+  // Cheerful warm brass horn ("Borulu")
+  const out = new Float32Array(Math.floor(0.32 * sampleRate));
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sampleRate;
+    const env = Math.min(1, t / 0.02) * Math.exp(-Math.max(0, t - 0.08) * 7.5);
+    const horn =
+      Math.sin(2 * Math.PI * baseFreq * t) * 0.55 +
+      Math.sin(2 * Math.PI * baseFreq * 2 * t) * 0.32 +
+      Math.sin(2 * Math.PI * baseFreq * 3 * t) * 0.18 +
+      Math.sin(2 * Math.PI * baseFreq * 4 * t) * 0.08;
+    out[i] = horn * env * 0.72;
+  }
+  return out;
+}
 
 const ISLANDS: IslandDef[] = [
   {
@@ -505,17 +647,38 @@ export function mountFunMusicGame(
   let toastText = '';
   let toastTimer: number | null = null;
   let audioCtx: AudioContext | null = null;
-  let masterGain: GainNode | null = null;
-  let noiseBuf: AudioBuffer | null = null;
+  const pcmCache = new Map<string, AudioBuffer>();
+  const wavCache = new Map<string, string>();
   let beatTimer: number | null = null;
   let coinTimer: number | null = null;
   let eggTimer: number | null = null;
+  let audioUnlocked = false;
 
   const syncAudioBtn = (): void => {
     if (!audioBtn) return;
-    const isOn = !!audioCtx && audioCtx.state === 'running';
+    const isOn = audioUnlocked || (!!audioCtx && audioCtx.state === 'running');
     audioBtn.textContent = isOn ? 'Ses Açık' : 'Sesi Aç';
     audioBtn.classList.toggle('is-on', isOn);
+  };
+
+  const getWavUrl = (defId: string, freq: number): string => {
+    const key = `${defId}_${Math.round(freq)}`;
+    let url = wavCache.get(key);
+    if (!url) {
+      url = encodeWavUrl(buildMonsterSamples(defId, freq));
+      wavCache.set(key, url);
+    }
+    return url;
+  };
+
+  const playHtmlWav = (defId: string, freq: number, vol = 1.0): void => {
+    try {
+      const a = new Audio(getWavUrl(defId, freq));
+      a.volume = Math.max(0, Math.min(1, vol));
+      void a.play().catch(() => {});
+    } catch {
+      // ignore autoplay blocks
+    }
   };
 
   const ensureAudio = (): AudioContext | null => {
@@ -525,205 +688,78 @@ export function mountFunMusicGame(
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         audioCtx = new AudioCtor();
-        const comp = audioCtx.createDynamicsCompressor();
-        comp.threshold.value = -14;
-        comp.knee.value = 18;
-        comp.ratio.value = 4;
-        comp.attack.value = 0.005;
-        comp.release.value = 0.14;
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 1.65;
-        masterGain.connect(comp);
-        comp.connect(audioCtx.destination);
-        audioCtx.onstatechange = syncAudioBtn;
+        audioCtx.onstatechange = () => {
+          if (audioCtx?.state === 'running') audioUnlocked = true;
+          syncAudioBtn();
+        };
       } catch {
         return null;
       }
     }
     if (audioCtx.state === 'suspended' || (audioCtx.state as string) === 'interrupted') {
-      audioCtx.resume().then(syncAudioBtn).catch(() => syncAudioBtn());
-    }
-    if (!noiseBuf && audioCtx) {
-      const len = Math.floor(audioCtx.sampleRate * 0.25);
-      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = noiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      audioCtx
+        .resume()
+        .then(() => {
+          if (audioCtx?.state === 'running') audioUnlocked = true;
+          syncAudioBtn();
+        })
+        .catch(() => syncAudioBtn());
+    } else if (audioCtx.state === 'running') {
+      audioUnlocked = true;
     }
     syncAudioBtn();
     return audioCtx;
   };
 
-  const outNode = (ctx: AudioContext): AudioNode => masterGain || ctx.destination;
-
-  /** Single crisp hollow stone-knock ("tık") for Taş Davulu (Noggin style). */
-  const playStoneKnockHit = (ctx: AudioContext, at: number, baseFreq: number, vol = 0.55): void => {
-    const dest = outNode(ctx);
-    // 1. Hollow woody-stone resonant body knock
-    const osc = ctx.createOscillator();
-    const og = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(baseFreq * 3.8, at);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, at + 0.05);
-    og.gain.setValueAtTime(vol, at);
-    og.gain.exponentialRampToValueAtTime(0.001, at + 0.085);
-    osc.connect(og);
-    og.connect(dest);
-    osc.start(at);
-    osc.stop(at + 0.09);
-
-    // 2. Crisp hard-rock click transient ("tık!")
-    if (noiseBuf) {
-      const ns = ctx.createBufferSource();
-      ns.buffer = noiseBuf;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1850 + baseFreq * 2.2, at);
-      bp.Q.value = 5.0;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(vol * 1.05, at);
-      ng.gain.exponentialRampToValueAtTime(0.001, at + 0.042);
-      ns.connect(bp);
-      bp.connect(ng);
-      ng.connect(dest);
-      ns.start(at);
-      ns.stop(at + 0.048);
-    }
-  };
-
-  const playMonsterSound = (def: MonsterDef, freq: number): void => {
+  const playMonsterSound = (def: MonsterDef, freq: number, forceHtmlFallback = false): void => {
     const ctx = ensureAudio();
-    if (!ctx) return;
-    const dest = outNode(ctx);
-    const now = ctx.currentTime;
-    const gain = ctx.createGain();
-    gain.connect(dest);
-
-    if (def.id === 'davulcu') {
-      // Double head-tap stone drum knock: "tık - tık!"
-      playStoneKnockHit(ctx, now, freq, 0.58);
-      playStoneKnockHit(ctx, now + 0.1, freq * 1.22, 0.48);
-      return;
-    }
-
-    if (def.id === 'titi') {
-      // Loud, warm, friendly booming vocal "BUU-UM!" ("Mamut" / Mammott style!)
-      const subOsc = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      subOsc.type = 'sine';
-      subOsc.frequency.setValueAtTime(freq, now);
-      subOsc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.36);
-      subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.45, now + 0.035);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      subOsc.connect(subGain);
-      subGain.connect(dest);
-      subOsc.start(now);
-      subOsc.stop(now + 0.44);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420, now);
-      filter.frequency.linearRampToValueAtTime(920, now + 0.12);
-      filter.frequency.linearRampToValueAtTime(380, now + 0.38);
-      filter.Q.value = 3.2;
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.32, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-      filter.connect(gain);
-
-      for (const detune of [-6, 6]) {
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.detune.value = detune;
-        osc.connect(filter);
-        osc.start(now);
-        osc.stop(now + 0.44);
-      }
-      return;
-    }
-
-    if (def.id === 'citcit') {
-      // Crisp filtered-noise handclap / snare!
-      if (noiseBuf) {
-        const ns = ctx.createBufferSource();
-        ns.buffer = noiseBuf;
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'bandpass';
-        hp.frequency.setValueAtTime(1900, now);
-        hp.Q.value = 1.3;
-        gain.gain.setValueAtTime(0.48, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-        ns.connect(hp);
-        hp.connect(gain);
-        ns.start(now);
-        ns.stop(now + 0.14);
-      }
-      return;
-    }
-
-    if (def.id === 'singir' || def.id === 'kralkorosu') {
-      // Sparkling bell chime
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.32 : 0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      osc.connect(gain);
-      osc.start(now);
-      osc.stop(now + 0.38);
-      return;
-    }
-
-    if (def.id === 'firtina') {
-      // Soft dreamy choir chord pad
-      for (const mult of [1, 1.25, 1.5]) {
-        const osc = ctx.createOscillator();
+    if (ctx && ctx.state === 'running') {
+      try {
+        const key = `${def.id}_${Math.round(freq)}`;
+        let buf = pcmCache.get(key);
+        if (!buf) {
+          const samples = buildMonsterSamples(def.id, freq, ctx.sampleRate);
+          buf = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+          buf.getChannelData(0).set(samples);
+          pcmCache.set(key, buf);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
         const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq * mult, now);
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.16, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-        osc.connect(g);
-        g.connect(dest);
-        osc.start(now);
-        osc.stop(now + 0.75);
+        g.gain.value = 0.95;
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start(0);
+        if (!forceHtmlFallback) return;
+      } catch {
+        // fall through to HTML5 WAV
       }
-      return;
     }
-
-    // Melodic bouncy horn / xylophone
-    const osc = ctx.createOscillator();
-    osc.type = def.id === 'borulu' ? 'sawtooth' : def.id === 'piyanos' ? 'triangle' : 'sine';
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = def.id === 'borulu' ? 1100 : 2400;
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.22 : 0.34, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.2 : 0.3));
-    osc.connect(filter);
-    filter.connect(gain);
-    osc.start(now);
-    osc.stop(now + 0.32);
+    playHtmlWav(def.id, freq, 0.95);
   };
 
   const playCoinPop = (): void => {
     const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(784, now);
-    osc.frequency.setValueAtTime(1046.5, now + 0.06);
-    g.gain.setValueAtTime(0.24, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(g);
-    g.connect(outNode(ctx));
-    osc.start(now);
-    osc.stop(now + 0.22);
+    if (ctx && ctx.state === 'running') {
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(784, now);
+        osc.frequency.setValueAtTime(1046.5, now + 0.06);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+        return;
+      } catch {
+        // ignore
+      }
+    }
+    playHtmlWav('singir', 1046.5, 0.7);
   };
 
   const islandMonsters = (): PlacedMonster[] => save.monsters.filter((m) => m.island === save.currentIsland);
@@ -785,18 +821,15 @@ export function mountFunMusicGame(
   audioBtn.className = 'fm-audio-btn';
   audioBtn.textContent = 'Sesi Aç';
   audioBtn.addEventListener('click', () => {
-    const ctx = ensureAudio();
+    ensureAudio();
+    audioUnlocked = true;
     isPlaying = true;
     syncPlayBtn();
-    if (ctx) {
-      ctx.resume().then(() => {
-        syncAudioBtn();
-        // Play a cheerful welcome duet right away so the player hears BOTH monsters!
-        playMonsterSound(defById('davulcu'), 130);
-        window.setTimeout(() => playMonsterSound(defById('titi'), 130.81), 220);
-        showToast('Canavarların sesi açıldı!');
-      }).catch(() => {});
-    }
+    syncAudioBtn();
+    // Play via BOTH Web Audio AND HTML5 <audio> WAV so it is 100% audible everywhere!
+    playMonsterSound(defById('davulcu'), 130, true);
+    window.setTimeout(() => playMonsterSound(defById('titi'), 130.81, true), 340);
+    showToast('Ses açıldı! Cihaz sesini açık tut.');
   });
 
   topHud.append(islandTitleEl, coinPill, treatPill, countPill, audioBtn);
@@ -999,9 +1032,10 @@ export function mountFunMusicGame(
 
       wrap.addEventListener('click', () => {
         ensureAudio();
-        // Immediately play this monster's signature voice on tap!
+        audioUnlocked = true;
+        // Immediately play this monster's signature WAV/PCM voice on tap!
         const isl = islandById(save.currentIsland);
-        playMonsterSound(def, def.notes[0] * isl.keyShift);
+        playMonsterSound(def, def.notes[0] * isl.keyShift, true);
         if (m.pendingCoins >= 3) {
           save.coins += m.pendingCoins;
           m.pendingCoins = 0;
@@ -1338,7 +1372,7 @@ export function mountFunMusicGame(
       const pos = def.steps.indexOf(step);
       if (pos !== -1) {
         const freq = def.notes[pos % def.notes.length] * isl.keyShift;
-        if (audioCtx && audioCtx.state === 'running') {
+        if (audioUnlocked || (audioCtx && audioCtx.state === 'running')) {
           playMonsterSound(def, freq);
         }
         nodes.forEach((n) => {
@@ -1406,6 +1440,9 @@ export function mountFunMusicGame(
       audioCtx.close().catch(() => {});
       audioCtx = null;
     }
+    wavCache.forEach((url) => URL.revokeObjectURL(url));
+    wavCache.clear();
+    pcmCache.clear();
     writeSave(save);
   };
 }
