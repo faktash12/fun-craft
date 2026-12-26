@@ -948,10 +948,14 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   return { island: currentIsland, moved: false };
 }
 
+function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
+  if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(island)) return false;
+  if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
+  return true;
+}
+
 function marketIslandHint(def: MonsterDef): string {
-  if (def.id === 'titi') return 'Bitki · Toprak · Hava · Buz';
   if (def.id === 'singir') return 'Su Adası';
-  if (WATER_FORBIDDEN_MONSTERS.has(def.id)) return 'Su Adası hariç';
   return '';
 }
 
@@ -1929,8 +1933,8 @@ export function mountFunMusicGame(
           <button type="button" class="fm-modal-close">Kapat</button>
         </div>
         <div class="fm-modal-grid">
-          ${MONSTERS.map(
-            (d) => {
+          ${MONSTERS.filter((d) => isMonsterAllowedOnIsland(d, save.currentIsland))
+            .map((d) => {
               const hint = marketIslandHint(d);
               return `
             <div class="fm-shop-card">
@@ -1940,8 +1944,8 @@ export function mountFunMusicGame(
               ${renderElementChips(d)}
               <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
             </div>`;
-            },
-          ).join('')}
+            })
+            .join('')}
         </div>
       `;
       modalCard.querySelectorAll('[data-buy]').forEach((el) => {
