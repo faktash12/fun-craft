@@ -505,45 +505,71 @@ export function mountFunMusicGame(
   let toastText = '';
   let toastTimer: number | null = null;
   let audioCtx: AudioContext | null = null;
+  let masterGain: GainNode | null = null;
   let noiseBuf: AudioBuffer | null = null;
   let beatTimer: number | null = null;
   let coinTimer: number | null = null;
   let eggTimer: number | null = null;
 
+  const syncAudioBtn = (): void => {
+    if (!audioBtn) return;
+    const isOn = !!audioCtx && audioCtx.state === 'running';
+    audioBtn.textContent = isOn ? 'Ses Açık' : 'Sesi Aç';
+    audioBtn.classList.toggle('is-on', isOn);
+  };
+
   const ensureAudio = (): AudioContext | null => {
     if (!audioCtx) {
       try {
-        audioCtx = new AudioContext();
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        audioCtx = new AudioCtor();
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.14;
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 1.65;
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+        audioCtx.onstatechange = syncAudioBtn;
       } catch {
         return null;
       }
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended' || (audioCtx.state as string) === 'interrupted') {
+      audioCtx.resume().then(syncAudioBtn).catch(() => syncAudioBtn());
     }
     if (!noiseBuf && audioCtx) {
-      const len = Math.floor(audioCtx.sampleRate * 0.2);
+      const len = Math.floor(audioCtx.sampleRate * 0.25);
       noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
       const data = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
+    syncAudioBtn();
     return audioCtx;
   };
 
+  const outNode = (ctx: AudioContext): AudioNode => masterGain || ctx.destination;
+
   /** Single crisp hollow stone-knock ("tık") for Taş Davulu (Noggin style). */
-  const playStoneKnockHit = (ctx: AudioContext, at: number, baseFreq: number, vol = 0.34): void => {
-    // 1. Hollow stone resonant body knock
+  const playStoneKnockHit = (ctx: AudioContext, at: number, baseFreq: number, vol = 0.55): void => {
+    const dest = outNode(ctx);
+    // 1. Hollow woody-stone resonant body knock
     const osc = ctx.createOscillator();
     const og = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(baseFreq * 3.1, at);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, at + 0.045);
+    osc.frequency.setValueAtTime(baseFreq * 3.8, at);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, at + 0.05);
     og.gain.setValueAtTime(vol, at);
-    og.gain.exponentialRampToValueAtTime(0.001, at + 0.068);
+    og.gain.exponentialRampToValueAtTime(0.001, at + 0.085);
     osc.connect(og);
-    og.connect(ctx.destination);
+    og.connect(dest);
     osc.start(at);
-    osc.stop(at + 0.075);
+    osc.stop(at + 0.09);
 
     // 2. Crisp hard-rock click transient ("tık!")
     if (noiseBuf) {
@@ -551,55 +577,69 @@ export function mountFunMusicGame(
       ns.buffer = noiseBuf;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1650 + baseFreq * 2, at);
-      bp.Q.value = 6.5;
+      bp.frequency.setValueAtTime(1850 + baseFreq * 2.2, at);
+      bp.Q.value = 5.0;
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(vol * 0.95, at);
-      ng.gain.exponentialRampToValueAtTime(0.001, at + 0.032);
+      ng.gain.setValueAtTime(vol * 1.05, at);
+      ng.gain.exponentialRampToValueAtTime(0.001, at + 0.042);
       ns.connect(bp);
       bp.connect(ng);
-      ng.connect(ctx.destination);
+      ng.connect(dest);
       ns.start(at);
-      ns.stop(at + 0.04);
+      ns.stop(at + 0.048);
     }
   };
 
   const playMonsterSound = (def: MonsterDef, freq: number): void => {
     const ctx = ensureAudio();
     if (!ctx) return;
+    const dest = outNode(ctx);
     const now = ctx.currentTime;
     const gain = ctx.createGain();
-    gain.connect(ctx.destination);
+    gain.connect(dest);
 
     if (def.id === 'davulcu') {
       // Double head-tap stone drum knock: "tık - tık!"
-      playStoneKnockHit(ctx, now, freq, 0.34);
-      playStoneKnockHit(ctx, now + 0.095, freq * 1.18, 0.28);
+      playStoneKnockHit(ctx, now, freq, 0.58);
+      playStoneKnockHit(ctx, now + 0.1, freq * 1.22, 0.48);
       return;
     }
 
     if (def.id === 'titi') {
-      // Warm deep booming vocal "Bum-Bum!" ("Mamut" / Mammott style!)
+      // Loud, warm, friendly booming vocal "BUU-UM!" ("Mamut" / Mammott style!)
+      const subOsc = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(freq, now);
+      subOsc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.36);
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(0.45, now + 0.035);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      subOsc.connect(subGain);
+      subGain.connect(dest);
+      subOsc.start(now);
+      subOsc.stop(now + 0.44);
+
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(340, now);
-      filter.frequency.linearRampToValueAtTime(580, now + 0.12);
-      filter.frequency.linearRampToValueAtTime(320, now + 0.36);
-      filter.Q.value = 2.6;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.linearRampToValueAtTime(920, now + 0.12);
+      filter.frequency.linearRampToValueAtTime(380, now + 0.38);
+      filter.Q.value = 3.2;
 
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.32, now + 0.045);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
       filter.connect(gain);
 
-      for (const detune of [-5, 5]) {
+      for (const detune of [-6, 6]) {
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, now);
         osc.detune.value = detune;
         osc.connect(filter);
         osc.start(now);
-        osc.stop(now + 0.42);
+        osc.stop(now + 0.44);
       }
       return;
     }
@@ -612,13 +652,13 @@ export function mountFunMusicGame(
         const hp = ctx.createBiquadFilter();
         hp.type = 'bandpass';
         hp.frequency.setValueAtTime(1900, now);
-        hp.Q.value = 1.4;
-        gain.gain.setValueAtTime(0.28, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        hp.Q.value = 1.3;
+        gain.gain.setValueAtTime(0.48, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
         ns.connect(hp);
         hp.connect(gain);
         ns.start(now);
-        ns.stop(now + 0.12);
+        ns.stop(now + 0.14);
       }
       return;
     }
@@ -628,11 +668,11 @@ export function mountFunMusicGame(
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.18 : 0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      gain.gain.setValueAtTime(def.id === 'kralkorosu' ? 0.32 : 0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
       osc.connect(gain);
       osc.start(now);
-      osc.stop(now + 0.36);
+      osc.stop(now + 0.38);
       return;
     }
 
@@ -644,10 +684,10 @@ export function mountFunMusicGame(
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq * mult, now);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.085, now + 0.08);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.08);
         g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
         osc.connect(g);
-        g.connect(ctx.destination);
+        g.connect(dest);
         osc.start(now);
         osc.stop(now + 0.75);
       }
@@ -659,14 +699,14 @@ export function mountFunMusicGame(
     osc.type = def.id === 'borulu' ? 'sawtooth' : def.id === 'piyanos' ? 'triangle' : 'sine';
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = def.id === 'borulu' ? 980 : 2100;
+    filter.frequency.value = def.id === 'borulu' ? 1100 : 2400;
     osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.13 : 0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.18 : 0.28));
+    gain.gain.setValueAtTime(def.id === 'borulu' ? 0.22 : 0.34, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (def.id === 'piyanos' ? 0.2 : 0.3));
     osc.connect(filter);
     filter.connect(gain);
     osc.start(now);
-    osc.stop(now + 0.3);
+    osc.stop(now + 0.32);
   };
 
   const playCoinPop = (): void => {
@@ -678,12 +718,12 @@ export function mountFunMusicGame(
     osc.type = 'sine';
     osc.frequency.setValueAtTime(784, now);
     osc.frequency.setValueAtTime(1046.5, now + 0.06);
-    g.gain.setValueAtTime(0.11, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    g.gain.setValueAtTime(0.24, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(outNode(ctx));
     osc.start(now);
-    osc.stop(now + 0.2);
+    osc.stop(now + 0.22);
   };
 
   const islandMonsters = (): PlacedMonster[] => save.monsters.filter((m) => m.island === save.currentIsland);
@@ -740,7 +780,26 @@ export function mountFunMusicGame(
   const countPill = document.createElement('div');
   countPill.className = 'fm-res-pill';
 
-  topHud.append(islandTitleEl, coinPill, treatPill, countPill);
+  const audioBtn = document.createElement('button');
+  audioBtn.type = 'button';
+  audioBtn.className = 'fm-audio-btn';
+  audioBtn.textContent = 'Sesi Aç';
+  audioBtn.addEventListener('click', () => {
+    const ctx = ensureAudio();
+    isPlaying = true;
+    syncPlayBtn();
+    if (ctx) {
+      ctx.resume().then(() => {
+        syncAudioBtn();
+        // Play a cheerful welcome duet right away so the player hears BOTH monsters!
+        playMonsterSound(defById('davulcu'), 130);
+        window.setTimeout(() => playMonsterSound(defById('titi'), 130.81), 220);
+        showToast('Canavarların sesi açıldı!');
+      }).catch(() => {});
+    }
+  });
+
+  topHud.append(islandTitleEl, coinPill, treatPill, countPill, audioBtn);
 
   const skyArea = document.createElement('div');
   skyArea.className = 'fm-island-world';
@@ -912,7 +971,7 @@ export function mountFunMusicGame(
 
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
-      sprite.innerHTML = monsterSvg(m.defId, 74);
+      sprite.innerHTML = `<span class="fm-sound-ring"></span>${monsterSvg(m.defId, 74)}`;
 
       const tag = document.createElement('div');
       tag.className = 'fm-monster-tag';
@@ -1300,12 +1359,14 @@ export function mountFunMusicGame(
     beatTimer = window.setInterval(tickBeat, stepMs);
   };
 
-  // Unlock audio immediately (and on any first tap inside Fun-Music) so monsters sing out loud!
+  // Unlock audio immediately (and on any first tap/key anywhere!) so monsters sing out loud!
   ensureAudio();
-  const unlockOnPointer = (): void => {
+  const unlockOnGesture = (): void => {
     ensureAudio();
   };
-  stage.addEventListener('pointerdown', unlockOnPointer, { passive: true });
+  document.addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true });
+  document.addEventListener('touchstart', unlockOnGesture, { capture: true, passive: true });
+  document.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
   renderAll();
   restartBeatTimer();
 
@@ -1334,7 +1395,9 @@ export function mountFunMusicGame(
   }, 1000);
 
   return () => {
-    stage.removeEventListener('pointerdown', unlockOnPointer);
+    document.removeEventListener('pointerdown', unlockOnGesture, { capture: true });
+    document.removeEventListener('touchstart', unlockOnGesture, { capture: true });
+    document.removeEventListener('keydown', unlockOnGesture, { capture: true });
     if (beatTimer !== null) window.clearInterval(beatTimer);
     if (coinTimer !== null) window.clearInterval(coinTimer);
     if (eggTimer !== null) window.clearInterval(eggTimer);

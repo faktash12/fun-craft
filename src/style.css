@@ -5751,6 +5751,56 @@ body,
   filter: drop-shadow(0 0 12px #fef08a);
 }
 
+.fm-monster-sprite {
+  position: relative;
+}
+
+.fm-sound-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 3px solid #fef08a;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fm-monster-node.is-singing .fm-sound-ring {
+  animation: fmSoundRing 0.42s ease-out;
+}
+
+@keyframes fmSoundRing {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.fm-audio-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #92400e;
+  background: linear-gradient(180deg, #fef08a, #f59e0b);
+  color: #451a03;
+  font-weight: 900;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(120, 53, 15, 0.45);
+  animation: fmPulseAudio 1.4s ease-in-out infinite;
+}
+
+.fm-audio-btn.is-on {
+  border-color: #166534;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #ffffff;
+  box-shadow: 0 3px 0 rgba(20, 83, 45, 0.5);
+  animation: none;
+}
+
+@keyframes fmPulseAudio {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
 .fm-monster-node.is-singing .fm-monster-sprite {
   animation: fmSingBounce 0.26s ease-out;
 }
