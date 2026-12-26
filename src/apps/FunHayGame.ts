@@ -78,6 +78,8 @@ export type GoodId =
   | 'cornbread'
   | 'cake'
   | 'catTongue'
+  | 'bananaCake'
+  | 'chocoCake'
   | 'grilledLamb'
   | 'crispyBacon'
   | 'grilledFish'
@@ -144,7 +146,7 @@ export type StationId =
   | 'flourMarket';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
-export type BakeryId = 'bread' | 'cornbread' | 'cake' | 'catTongue';
+export type BakeryId = 'bread' | 'cornbread' | 'cake' | 'catTongue' | 'bananaCake' | 'chocoCake';
 export type FarmTool = 'sickle' | CropId;
 export type ModalKind =
   | 'barn'
@@ -302,6 +304,7 @@ interface FunHaySaveState {
   stations: Record<StationId, StationSlotState>;
   tractorUsedAtLevel: number;
   decorations: DecoId[];
+  decoPositions?: Partial<Record<DecoId, { x: number; y: number }>>;
   restoredNormalV2?: boolean;
   bakery: Record<BakeryId, { startedAt: number; readyAt: number }>;
   orders: FarmOrder[];
@@ -453,6 +456,8 @@ const GOODS: Record<GoodId, GoodMeta> = {
   cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', nameAu: 'Bush Cornbread', sellPrice: 36 },
   cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', nameAu: 'Aussie Pavlova', sellPrice: 110 },
   catTongue: { id: 'catTongue', nameTr: 'Kedi Dili Tatlısı', nameEn: 'Ladyfinger Dessert', nameAu: 'Ladyfinger Dessert', sellPrice: 68 },
+  bananaCake: { id: 'bananaCake', nameTr: 'Muzlu Pasta', nameEn: 'Banana Cake', nameAu: 'Banana Cake', sellPrice: 88 },
+  chocoCake: { id: 'chocoCake', nameTr: 'Çikolatalı Pasta', nameEn: 'Chocolate Cake', nameAu: 'Chocolate Cake', sellPrice: 96 },
   grilledLamb: { id: 'grilledLamb', nameTr: 'Izgara Kuzu', nameEn: 'Grilled Lamb', nameAu: 'Barbie Lamb', sellPrice: 96 },
   crispyBacon: { id: 'crispyBacon', nameTr: 'Barbekü Pastırma', nameEn: 'BBQ Bacon', nameAu: 'Barbie Bacon', sellPrice: 78 },
   grilledFish: { id: 'grilledFish', nameTr: 'Izgara Balık', nameEn: 'Grilled Fish', nameAu: 'Grilled Barra', sellPrice: 66 },
@@ -557,6 +562,8 @@ const ALL_GOOD_IDS: GoodId[] = [
   'cornbread',
   'cake',
   'catTongue',
+  'bananaCake',
+  'chocoCake',
   'grilledLamb',
   'crispyBacon',
   'grilledFish',
@@ -1193,6 +1200,28 @@ const BAKERY_ITEMS: BakeryDef[] = [
     durationMs: 6500,
     xp: 30,
   },
+  {
+    id: 'bananaCake',
+    titleTr: 'Muzlu Pasta',
+    titleEn: 'Banana Cake',
+    titleAu: 'Banana Cake',
+    ingredients: { wheat: 1, banana: 1, egg: 1 },
+    productGood: 'bananaCake',
+    yieldCount: 2,
+    durationMs: 7000,
+    xp: 34,
+  },
+  {
+    id: 'chocoCake',
+    titleTr: 'Çikolatalı Pasta',
+    titleEn: 'Chocolate Cake',
+    titleAu: 'Chocolate Cake',
+    ingredients: { wheat: 1, milk: 1, egg: 1 },
+    productGood: 'chocoCake',
+    yieldCount: 2,
+    durationMs: 7500,
+    xp: 38,
+  },
 ];
 
 const NEW_CUSTOMERS = ['Okul', 'Kreş', 'Kilise', 'Franklin', 'Clara'];
@@ -1460,6 +1489,8 @@ function createDefaultState(): FunHaySaveState {
       cornbread: 0,
       cake: 0,
       catTongue: 0,
+      bananaCake: 0,
+      chocoCake: 0,
       grilledLamb: 0,
       crispyBacon: 0,
       grilledFish: 0,
@@ -1556,12 +1587,15 @@ function createDefaultState(): FunHaySaveState {
     },
     tractorUsedAtLevel: 0,
     decorations: [],
+    decoPositions: {},
     restoredNormalV2: true,
     bakery: {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
       cake: { startedAt: 0, readyAt: 0 },
       catTongue: { startedAt: 0, readyAt: 0 },
+      bananaCake: { startedAt: 0, readyAt: 0 },
+      chocoCake: { startedAt: 0, readyAt: 0 },
     },
     orders: [],
     shipOrders: [],
@@ -1719,6 +1753,8 @@ function loadState(): FunHaySaveState {
       stations,
       tractorUsedAtLevel: Number(parsed.tractorUsedAtLevel) || 0,
       decorations,
+      decoPositions:
+        parsed.decoPositions && typeof parsed.decoPositions === 'object' ? { ...parsed.decoPositions } : {},
       restoredNormalV2: true,
       soundEnabled: parsed.soundEnabled !== false,
       effectsEnabled: parsed.effectsEnabled !== false,
@@ -1740,6 +1776,8 @@ function loadState(): FunHaySaveState {
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
         cake: parsed.bakery?.cake ?? def.bakery.cake,
         catTongue: parsed.bakery?.catTongue ?? def.bakery.catTongue,
+        bananaCake: parsed.bakery?.bananaCake ?? def.bakery.bananaCake,
+        chocoCake: parsed.bakery?.chocoCake ?? def.bakery.chocoCake,
       },
       orders: def.orders,
       shipOrders: def.shipOrders,
@@ -2604,6 +2642,51 @@ export function mountFunHayGame(
   let pendingEmptyPlotIdx: number | null = null;
   let tomSelectedGood: GoodId = 'wheat';
   let tomSelectedQty = 3;
+  let placingDeco: DecoId | null = null;
+  let placingCursorX = 625;
+  let placingCursorY = 420;
+  const getDecoPos = (id: DecoId): { x: number; y: number } => {
+    const custom = state.decoPositions?.[id];
+    if (custom && Number.isFinite(custom.x) && Number.isFinite(custom.y)) {
+      return custom;
+    }
+    const def = DECORATIONS.find((d) => d.id === id);
+    return def ? { x: def.x, y: def.y } : { x: 625, y: 420 };
+  };
+  const decoPlaceBar = document.createElement('div');
+  decoPlaceBar.className = 'fh-deco-place-bar hidden';
+  const decoPlaceText = document.createElement('span');
+  const decoPlaceCancel = document.createElement('button');
+  decoPlaceCancel.type = 'button';
+  decoPlaceCancel.className = 'fh-btn-red';
+  decoPlaceCancel.textContent = 'Tamam';
+  decoPlaceCancel.addEventListener('click', () => {
+    placingDeco = null;
+    syncDecoBar();
+  });
+  decoPlaceBar.append(decoPlaceText, decoPlaceCancel);
+  const syncDecoBar = () => {
+    if (!placingDeco) {
+      decoPlaceBar.classList.add('hidden');
+      return;
+    }
+    const def = DECORATIONS.find((d) => d.id === placingDeco);
+    const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : placingDeco;
+    decoPlaceText.textContent = tr(
+      `${title}: Çiftlikte istediğin yere dokun!`,
+      `${title}: Tap anywhere on the farm to place!`,
+    );
+    decoPlaceCancel.textContent = tr('Tamam', 'Done');
+    decoPlaceBar.classList.remove('hidden');
+  };
+  const startPlacingDeco = (id: DecoId) => {
+    placingDeco = id;
+    const p = getDecoPos(id);
+    placingCursorX = p.x;
+    placingCursorY = p.y;
+    showModal(null);
+    syncDecoBar();
+  };
   let lastTractorNoteLevel = 1;
   let lastTractorHarvested = 0;
 
@@ -2839,7 +2922,7 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, startOverlay, topHud, zoomControls, marketBtn, modalBackdrop);
+  stage.append(canvas, startOverlay, topHud, decoPlaceBar, zoomControls, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   // Pan & Zoom Camera state
@@ -4283,26 +4366,50 @@ export function mountFunHayGame(
           const owned = state.decorations.includes(deco.id);
           const dTitle = state.lang === 'au' ? deco.titleAu : state.lang === 'en' ? deco.titleEn : deco.titleTr;
           const dDesc = state.lang === 'en' || state.lang === 'au' ? deco.descEn : deco.descTr;
-          mkMarketCard(
-            dTitle,
-            deco.id,
-            `${dDesc} (+${deco.xp} XP)`,
-            owned ? tr('Alındı', 'Owned') : tr(`Satın Al (${deco.cost} Altın)`, `Buy (${deco.cost} Coins)`, `Buy (${deco.cost} Gold)`),
-            deco.cost,
-            owned,
-            () => {
-              if (state.decorations.includes(deco.id) || state.coins < deco.cost) return;
-              state.coins -= deco.cost;
-              state.decorations.push(deco.id);
-              addXp(deco.xp);
-              playNote(659.25, 0.24);
-              spawnBurst(deco.x, deco.y, '#facc15', 14, dTitle);
-              showToast(tr(`${dTitle} çiftliğine yerleştirildi!`, `${dTitle} placed on your farm!`));
-              saveState(state);
-              syncHud();
-              renderModalContent();
-            },
-          );
+          if (owned) {
+            const card = document.createElement('div');
+            card.className = 'fh-crate-card ready';
+            const t = document.createElement('div');
+            t.className = 'fh-crate-title';
+            t.textContent = dTitle;
+            const preview = createItemPreview(deco.id);
+            const s = document.createElement('div');
+            s.className = 'fh-crate-sub';
+            s.textContent = tr(
+              'İstediğin yere taşıyabilirsin!',
+              'Move anywhere on your farm!',
+            );
+            const moveBtn = document.createElement('button');
+            moveBtn.type = 'button';
+            moveBtn.className = 'fh-wood-btn';
+            moveBtn.textContent = tr('Yerini Değiştir', 'Move');
+            moveBtn.addEventListener('click', () => {
+              playNote(523.25, 0.1);
+              startPlacingDeco(deco.id);
+            });
+            card.append(t, preview, s, moveBtn);
+            grid.appendChild(card);
+          } else {
+            mkMarketCard(
+              dTitle,
+              deco.id,
+              `${dDesc} (+${deco.xp} XP)`,
+              tr(`Satın Al (${deco.cost} Altın)`, `Buy (${deco.cost} Coins)`, `Buy (${deco.cost} Gold)`),
+              deco.cost,
+              false,
+              () => {
+                if (state.decorations.includes(deco.id) || state.coins < deco.cost) return;
+                state.coins -= deco.cost;
+                state.decorations.push(deco.id);
+                addXp(deco.xp);
+                playNote(659.25, 0.24);
+                saveState(state);
+                syncHud();
+                startPlacingDeco(deco.id);
+                showToast(tr(`${dTitle} alındı! İstediğin yere dokunup koy.`, `${dTitle} bought! Tap anywhere to place.`));
+              },
+            );
+          }
         }
         modalBody.appendChild(grid);
         return;
@@ -4970,6 +5077,22 @@ export function mountFunHayGame(
     canvas.setPointerCapture(e.pointerId);
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+    if (placingDeco) {
+      const id = placingDeco;
+      const nx = Math.max(WORLD_MIN_X + 45, Math.min(WORLD_MAX_X - 45, Math.round(vx)));
+      const ny = Math.max(250, Math.min(1190, Math.round(vy)));
+      if (!state.decoPositions) state.decoPositions = {};
+      state.decoPositions[id] = { x: nx, y: ny };
+      const def = DECORATIONS.find((d) => d.id === id);
+      const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : id;
+      placingDeco = null;
+      syncDecoBar();
+      saveState(state);
+      playNote(783.99, 0.16);
+      spawnBurst(nx, ny, '#facc15', 14, title);
+      showToast(tr(`${title} yerleştirildi! İstediğin zaman tekrar taşıyabilirsin.`, `${title} placed! Tap it anytime to move.`));
+      return;
+    }
     const hitPlotIdx = findPlotAt(vx, vy);
     if (hitPlotIdx !== null) {
       dragMode = 'plot';
@@ -4987,6 +5110,11 @@ export function mountFunHayGame(
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (placingDeco && openModal === null) {
+      const [pvx, pvy] = clientToVirtual(e.clientX, e.clientY);
+      placingCursorX = Math.max(WORLD_MIN_X + 45, Math.min(WORLD_MAX_X - 45, pvx));
+      placingCursorY = Math.max(250, Math.min(1190, pvy));
+    }
     if (!isPlaying || dragMode === 'none' || openModal !== null) return;
     const dx = e.clientX - lastClientX;
     const dy = e.clientY - lastClientY;
@@ -5109,6 +5237,15 @@ export function mountFunHayGame(
       playNote(587.33, 0.12);
       showModal('tom');
       return;
+    }
+    for (let i = state.decorations.length - 1; i >= 0; i--) {
+      const id = state.decorations[i];
+      const pos = getDecoPos(id);
+      if (Math.hypot(vx - pos.x, vy - pos.y) <= 44) {
+        playNote(523.25, 0.1);
+        startPlacingDeco(id);
+        return;
+      }
     }
     if (hitTest(RECT_SHIP, vx, vy)) {
       playNote(440, 0.14);
@@ -6673,8 +6810,20 @@ export function mountFunHayGame(
     for (const id of state.decorations) {
       const def = DECORATIONS.find((d) => d.id === id);
       if (!def) continue;
+      const pos = placingDeco === id ? { x: placingCursorX, y: placingCursorY } : getDecoPos(id);
       ctx.save();
-      ctx.translate(def.x, def.y);
+      ctx.translate(pos.x, pos.y);
+      if (placingDeco === id) {
+        const pulse = 0.55 + 0.35 * Math.sin(tSec * 7);
+        ctx.strokeStyle = `rgba(34, 197, 94, ${pulse})`;
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.22)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 42, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.globalAlpha = 0.85;
+      }
 
       if (id === 'flowerArch') {
         ctx.strokeStyle = '#15803d';

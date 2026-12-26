@@ -6564,3 +6564,39 @@ body,
   background: #dcfce7;
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.3);
 }
+
+/* Dekorasyon Yerleştirme / Taşıma Çubuğu */
+.fh-deco-place-bar {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(254, 249, 195, 0.96);
+  border: 3px solid #b45309;
+  color: #451a03;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+
+.fh-deco-place-bar.hidden {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .fh-deco-place-bar {
+    top: 86px;
+    font-size: 11px;
+    padding: 6px 10px;
+    max-width: 94vw;
+    white-space: normal;
+    text-align: center;
+  }
+}

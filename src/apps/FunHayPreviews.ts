@@ -1628,6 +1628,70 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'bananaCake': {
+      // Golden banana sponge cake with cream swirl & yellow banana slices
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 17, 29, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - 21, cy - 6, 42, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 10, 44, 10, 5);
+      ctx.fill();
+      ctx.stroke();
+      for (const bx of [-11, 0, 11]) {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx + bx, cy - 11, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'chocoCake': {
+      // Rich layered chocolate cake with glossy drip frosting & curls
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 17, 29, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - 21, cy - 6, 42, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5c2d16';
+      ctx.beginPath();
+      ctx.roundRect(cx - 22, cy - 10, 44, 11, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Chocolate drips & cream cherry
+      ctx.fillStyle = '#5c2d16';
+      for (const dx of [-13, -3, 7, 15]) {
+        ctx.beginPath();
+        ctx.roundRect(cx + dx, cy - 1, 5, 7 + (Math.abs(dx) % 4), 2.5);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 13, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
     case 'cake': {
       // Layered frosted strawberry cake
       ctx.fillStyle = '#cbd5e1';
