@@ -437,8 +437,8 @@ const ISLANDS: IslandDef[] = [
     id: 'cold',
     name: 'Buz Adası',
     cost: 120,
-    bpm: 102,
-    keyShift: 0.89,
+    bpm: 92,
+    keyShift: 1.0,
     skyTop: '#1d4ed8',
     skyBottom: '#bfdbfe',
     grassTop: '#e0f2fe',
@@ -449,8 +449,8 @@ const ISLANDS: IslandDef[] = [
     id: 'fire',
     name: 'Lav Adası',
     cost: 280,
-    bpm: 124,
-    keyShift: 1.12,
+    bpm: 132,
+    keyShift: 1.0,
     skyTop: '#9a3412',
     skyBottom: '#fdba74',
     grassTop: '#f59e0b',
@@ -557,6 +557,56 @@ const MONSTERS: MonsterDef[] = [
     notes: [392.0, 440.0],
   },
 ];
+
+// Each island has its own completely unique song (different rhythm steps AND melodies!)
+const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: number[] }>> = {
+  // Bitki Adası — Sunny happy C-major adventure song (112 BPM)
+  plant: {
+    davulcu: { steps: [0, 3, 6, 8, 11, 14], notes: [130, 175, 130, 130, 195, 155] },
+    titi: { steps: [0, 4, 8, 12], notes: [130.81, 164.81, 196.0, 146.83] },
+    singir: { steps: [2, 6, 10, 14], notes: [1046.5, 1318.5, 1174.66, 1567.98] },
+    borulu: { steps: [0, 5, 8, 12], notes: [196.0, 261.63, 220.0, 196.0] },
+    piyanos: {
+      steps: [1, 3, 5, 7, 9, 11, 13, 15],
+      notes: [523.25, 659.25, 587.33, 783.99, 659.25, 523.25, 440.0, 523.25],
+    },
+    citcit: { steps: [4, 12, 15], notes: [320, 320, 420] },
+    firtina: { steps: [0, 8], notes: [261.63, 293.66] },
+    kralkorosu: { steps: [0, 8], notes: [392.0, 440.0] },
+  },
+  // Buz Adası — Dreamy shimmering A-minor winter lullaby (92 BPM)
+  cold: {
+    davulcu: { steps: [0, 6, 12], notes: [110, 145, 125] },
+    titi: { steps: [2, 10], notes: [110.0, 130.81] },
+    singir: { steps: [0, 3, 8, 11, 15], notes: [1318.5, 1174.66, 1760.0, 1318.5, 1046.5] },
+    borulu: { steps: [4, 10, 14], notes: [220.0, 196.0, 164.81] },
+    piyanos: {
+      steps: [0, 4, 6, 9, 12, 14],
+      notes: [440.0, 523.25, 493.88, 392.0, 329.63, 440.0],
+    },
+    citcit: { steps: [6, 14], notes: [280, 340] },
+    firtina: { steps: [4, 12], notes: [220.0, 196.0] },
+    kralkorosu: { steps: [2, 10], notes: [329.63, 293.66] },
+  },
+  // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
+  fire: {
+    davulcu: { steps: [0, 2, 4, 5, 8, 10, 12, 13, 15], notes: [165, 220, 180, 240, 165, 210, 180, 250, 200] },
+    titi: { steps: [0, 6, 10, 14], notes: [146.83, 155.56, 185.0, 110.0] },
+    singir: { steps: [1, 4, 7, 9, 13, 15], notes: [1174.66, 1479.98, 1396.91, 1864.66, 1479.98, 1174.66] },
+    borulu: { steps: [2, 6, 9, 12, 15], notes: [293.66, 311.13, 369.99, 311.13, 293.66] },
+    piyanos: {
+      steps: [0, 2, 3, 6, 8, 11, 12, 14],
+      notes: [587.33, 622.25, 739.99, 880.0, 739.99, 622.25, 587.33, 440.0],
+    },
+    citcit: { steps: [2, 7, 10, 14, 15], notes: [380, 460, 380, 500, 420] },
+    firtina: { steps: [0, 6, 12], notes: [293.66, 311.13, 220.0] },
+    kralkorosu: { steps: [4, 12], notes: [440.0, 369.99] },
+  },
+};
+
+function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
+  return ISLAND_SONGS[island]?.[def.id] ?? { steps: def.steps, notes: def.notes };
+}
 
 const BREED_RECIPES: Record<string, string> = {
   'davulcu+titi': 'piyanos',
@@ -1228,13 +1278,7 @@ export function mountFunMusicGame(
 
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
-      const lyricHtml =
-        m.defId === 'titi'
-          ? '<span class="fm-lyric-bubble">BAM! BAM!</span>'
-          : m.defId === 'kralkorosu'
-            ? '<span class="fm-lyric-bubble fm-lyric-choir">uuuuuu-wuuuuuuhuuuuuuu</span>'
-            : '';
-      sprite.innerHTML = `<span class="fm-sound-ring"></span>${lyricHtml}${monsterSvg(m.defId, 74)}`;
+      sprite.innerHTML = `<span class="fm-sound-ring"></span>${monsterSvg(m.defId, 74)}`;
 
       const tag = document.createElement('div');
       tag.className = 'fm-monster-tag';
@@ -1264,8 +1308,8 @@ export function mountFunMusicGame(
         ensureAudio();
         audioUnlocked = true;
         // Immediately play this monster's signature WAV/PCM voice on tap!
-        const isl = islandById(save.currentIsland);
-        playMonsterSound(def, def.notes[0] * isl.keyShift, true);
+        const song = monsterSong(def, save.currentIsland);
+        playMonsterSound(def, song.notes[0], true);
         if (m.pendingCoins >= 3) {
           save.coins += m.pendingCoins;
           m.pendingCoins = 0;
@@ -1599,9 +1643,10 @@ export function mountFunMusicGame(
     for (const m of list) {
       if (m.muted) continue;
       const def = defById(m.defId);
-      const pos = def.steps.indexOf(step);
+      const song = monsterSong(def, save.currentIsland);
+      const pos = song.steps.indexOf(step);
       if (pos !== -1) {
-        const freq = def.notes[pos % def.notes.length] * isl.keyShift;
+        const freq = song.notes[pos % song.notes.length] * isl.keyShift;
         if (audioUnlocked || (audioCtx && audioCtx.state === 'running')) {
           playMonsterSound(def, freq);
         }

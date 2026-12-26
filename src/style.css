@@ -5768,47 +5768,6 @@ body,
   animation: fmSoundRing 0.42s ease-out;
 }
 
-.fm-lyric-bubble {
-  position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translate(-50%, 6px) scale(0.7);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fef08a;
-  border: 2px solid #854d0e;
-  color: #451a03;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 5;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
-}
-
-.fm-monster-node.is-singing .fm-lyric-bubble {
-  animation: fmLyricPop 0.56s ease-out;
-}
-
-.fm-lyric-bubble.fm-lyric-choir {
-  font-size: 9px;
-  background: linear-gradient(180deg, #fffbeb, #fde047);
-  border-color: #a16207;
-}
-
-.fm-monster-node.is-singing .fm-lyric-bubble.fm-lyric-choir {
-  animation: fmLyricPop 1.15s ease-out;
-}
-
-@keyframes fmLyricPop {
-  0% { transform: translate(-50%, 6px) scale(0.65); opacity: 0; }
-  20% { transform: translate(-50%, -6px) scale(1.08); opacity: 1; }
-  75% { transform: translate(-50%, -14px) scale(1); opacity: 1; }
-  100% { transform: translate(-50%, -22px) scale(0.9); opacity: 0; }
-}
-
 @keyframes fmSoundRing {
   0% { transform: scale(0.75); opacity: 0.9; }
   100% { transform: scale(1.65); opacity: 0; }
