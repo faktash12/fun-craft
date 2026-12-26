@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'fire';
+type IslandId = 'plant' | 'cold' | 'air' | 'fire';
 type ElementId = 'plant' | 'earth' | 'water' | 'air' | 'rare';
 
 interface MonsterDef {
@@ -486,6 +486,18 @@ const ISLANDS: IslandDef[] = [
     accent: '#38bdf8',
   },
   {
+    id: 'air',
+    name: 'Hava Adası',
+    cost: 200,
+    bpm: 118,
+    keyShift: 1.0,
+    skyTop: '#4f46e5',
+    skyBottom: '#c7d2fe',
+    grassTop: '#f5f3ff',
+    grassSide: '#7c3aed',
+    accent: '#fbbf24',
+  },
+  {
     id: 'fire',
     name: 'Lav Adası',
     cost: 280,
@@ -627,6 +639,20 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     citcit: { steps: [6, 14], notes: [280, 340] },
     firtina: { steps: [4, 12], notes: [220.0, 196.0] },
     kralkorosu: { steps: [2, 10], notes: [329.63, 293.66] },
+  },
+  // Hava Adası — Breezy uplifting G-major sky-cloud waltz (118 BPM)
+  air: {
+    davulcu: { steps: [0, 5, 8, 13], notes: [145, 190, 160, 210] },
+    titi: { steps: [0, 6, 12], notes: [196.0, 146.83, 164.81] },
+    singir: { steps: [2, 5, 10, 13], notes: [1567.98, 1174.66, 1318.5, 1975.53] },
+    borulu: { steps: [0, 3, 7, 10, 14], notes: [293.66, 329.63, 392.0, 329.63, 246.94] },
+    piyanos: {
+      steps: [1, 4, 6, 9, 11, 13, 15],
+      notes: [392.0, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88],
+    },
+    citcit: { steps: [3, 9, 15], notes: [360, 410, 360] },
+    firtina: { steps: [0, 6, 12], notes: [392.0, 293.66, 329.63] },
+    kralkorosu: { steps: [2, 10], notes: [392.0, 493.88] },
   },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
@@ -1294,6 +1320,17 @@ export function mountFunMusicGame(
       deco.innerHTML = `
         <svg viewBox="0 0 56 68" width="42" height="52" style="left:7%;top:20%"><polygon points="28,6 50,52 6,52" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/><polygon points="28,6 39,29 17,29" fill="#ffffff"/></svg>
         <svg viewBox="0 0 56 68" width="38" height="46" style="right:8%;top:22%"><polygon points="28,10 48,54 8,54" fill="#bae6fd" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      `;
+    } else if (isl.id === 'air') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 76 52" width="54" height="38" style="left:5%;top:18%">
+          <path d="M16 40h42a12 12 0 0 0 2-23.8A16 16 0 0 0 30 14a11 11 0 0 0-14 26z" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M10 46c10-3 18 2 28-2" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <svg viewBox="0 0 76 52" width="48" height="34" style="right:6%;top:22%">
+          <path d="M16 40h42a12 12 0 0 0 2-23.8A16 16 0 0 0 30 14a11 11 0 0 0-14 26z" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M36 46c10-3 18 2 28-2" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
       `;
     } else {
       deco.innerHTML = `
