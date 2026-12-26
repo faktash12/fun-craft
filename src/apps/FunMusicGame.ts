@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'water' | 'earth' | 'fire';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'rare';
 
 interface MonsterDef {
@@ -498,21 +498,9 @@ const ISLANDS: IslandDef[] = [
     accent: '#fbbf24',
   },
   {
-    id: 'water',
-    name: 'Su Adası',
-    cost: 240,
-    bpm: 104,
-    keyShift: 1.0,
-    skyTop: '#0369a1',
-    skyBottom: '#7dd3fc',
-    grassTop: '#bae6fd',
-    grassSide: '#0284c7',
-    accent: '#06b6d4',
-  },
-  {
     id: 'earth',
     name: 'Toprak Adası',
-    cost: 260,
+    cost: 240,
     bpm: 122,
     keyShift: 1.0,
     skyTop: '#92400e',
@@ -520,6 +508,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#d6d3d1',
     grassSide: '#78350f',
     accent: '#f59e0b',
+  },
+  {
+    id: 'water',
+    name: 'Su Adası',
+    cost: 260,
+    bpm: 104,
+    keyShift: 1.0,
+    skyTop: '#0369a1',
+    skyBottom: '#7dd3fc',
+    grassTop: '#bae6fd',
+    grassSide: '#0284c7',
+    accent: '#06b6d4',
   },
   {
     id: 'fire',
