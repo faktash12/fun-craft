@@ -53,7 +53,17 @@ export type CropId =
   | 'peach'
   | 'cherry'
   | 'tangerine'
-  | 'pomegranate';
+  | 'pomegranate'
+  | 'pistachio'
+  | 'grassHerb'
+  | 'mint'
+  | 'fig'
+  | 'olive'
+  | 'lemon'
+  | 'banana'
+  | 'durian'
+  | 'greenOlive'
+  | 'fruit67';
 export type GoodId =
   | CropId
   | 'egg'
@@ -361,6 +371,16 @@ const CROPS: CropDef[] = [
   { id: 'cherry', nameTr: 'Kiraz', nameEn: 'Cherry', nameAu: 'Sweet Cherry', unlockLevel: 1, seedCost: 0, growMs: 7500, yieldCount: 3, sellPrice: 28, xp: 14, seasonOnly: 'summer' },
   { id: 'tangerine', nameTr: 'Mandalina', nameEn: 'Tangerine', nameAu: 'Winter Mandarin', unlockLevel: 1, seedCost: 0, growMs: 8500, yieldCount: 2, sellPrice: 38, xp: 17, seasonOnly: 'winter' },
   { id: 'pomegranate', nameTr: 'Nar', nameEn: 'Pomegranate', nameAu: 'Ruby Pomegranate', unlockLevel: 1, seedCost: 0, growMs: 10000, yieldCount: 2, sellPrice: 44, xp: 19, seasonOnly: 'winter' },
+  { id: 'pistachio', nameTr: 'Antep Fıstığı', nameEn: 'Pistachio', nameAu: 'Pistachio', unlockLevel: 1, seedCost: 0, growMs: 9000, yieldCount: 2, sellPrice: 42, xp: 18 },
+  { id: 'grassHerb', nameTr: 'Ot', nameEn: 'Grass', nameAu: 'Grass Herb', unlockLevel: 1, seedCost: 0, growMs: 5000, yieldCount: 3, sellPrice: 12, xp: 7 },
+  { id: 'mint', nameTr: 'Nane', nameEn: 'Mint', nameAu: 'Fresh Mint', unlockLevel: 1, seedCost: 0, growMs: 6500, yieldCount: 2, sellPrice: 20, xp: 10 },
+  { id: 'fig', nameTr: 'İncir', nameEn: 'Fig', nameAu: 'Purple Fig', unlockLevel: 1, seedCost: 0, growMs: 9500, yieldCount: 2, sellPrice: 38, xp: 17 },
+  { id: 'olive', nameTr: 'Zeytin', nameEn: 'Olive', nameAu: 'Black Olive', unlockLevel: 1, seedCost: 0, growMs: 8500, yieldCount: 3, sellPrice: 30, xp: 14 },
+  { id: 'lemon', nameTr: 'Limon', nameEn: 'Lemon', nameAu: 'Sunny Lemon', unlockLevel: 1, seedCost: 0, growMs: 8000, yieldCount: 2, sellPrice: 26, xp: 13 },
+  { id: 'banana', nameTr: 'Muz', nameEn: 'Banana', nameAu: 'Yellow Banana', unlockLevel: 1, seedCost: 0, growMs: 9000, yieldCount: 2, sellPrice: 34, xp: 15 },
+  { id: 'durian', nameTr: 'Durian', nameEn: 'Durian', nameAu: 'Spiky Durian', unlockLevel: 1, seedCost: 0, growMs: 12000, yieldCount: 2, sellPrice: 68, xp: 26 },
+  { id: 'greenOlive', nameTr: 'Yeşil Zeytin', nameEn: 'Green Olive', nameAu: 'Green Olive', unlockLevel: 1, seedCost: 0, growMs: 8500, yieldCount: 3, sellPrice: 32, xp: 15 },
+  { id: 'fruit67', nameTr: '67 Meyvesi', nameEn: '67 Fruit', nameAu: '67 Fruit', unlockLevel: 1, seedCost: 0, growMs: 6700, yieldCount: 2, sellPrice: 67, xp: 27 },
   { id: 'watermelon', nameTr: 'Karpuz', nameEn: 'Watermelon', nameAu: 'Juicy Melon', unlockLevel: 9, seedCost: 0, growMs: 19000, yieldCount: 2, sellPrice: 80, xp: 32 },
   { id: 'papaya', nameTr: 'Papaya', nameEn: 'Papaya', nameAu: 'Bush Pawpaw', unlockLevel: 10, seedCost: 0, growMs: 20000, yieldCount: 2, sellPrice: 88, xp: 34 },
   { id: 'pineapple', nameTr: 'Ananas', nameEn: 'Pineapple', nameAu: 'Qld Pine', unlockLevel: 11, seedCost: 0, growMs: 21000, yieldCount: 2, sellPrice: 96, xp: 36 },
@@ -410,6 +430,16 @@ const GOODS: Record<GoodId, GoodMeta> = {
   cherry: { id: 'cherry', nameTr: 'Kiraz', nameEn: 'Cherry', nameAu: 'Sweet Cherry', sellPrice: 28 },
   tangerine: { id: 'tangerine', nameTr: 'Mandalina', nameEn: 'Tangerine', nameAu: 'Winter Mandarin', sellPrice: 38 },
   pomegranate: { id: 'pomegranate', nameTr: 'Nar', nameEn: 'Pomegranate', nameAu: 'Ruby Pomegranate', sellPrice: 44 },
+  pistachio: { id: 'pistachio', nameTr: 'Antep Fıstığı', nameEn: 'Pistachio', nameAu: 'Pistachio', sellPrice: 42 },
+  grassHerb: { id: 'grassHerb', nameTr: 'Ot', nameEn: 'Grass', nameAu: 'Grass Herb', sellPrice: 12 },
+  mint: { id: 'mint', nameTr: 'Nane', nameEn: 'Mint', nameAu: 'Fresh Mint', sellPrice: 20 },
+  fig: { id: 'fig', nameTr: 'İncir', nameEn: 'Fig', nameAu: 'Purple Fig', sellPrice: 38 },
+  olive: { id: 'olive', nameTr: 'Zeytin', nameEn: 'Olive', nameAu: 'Black Olive', sellPrice: 30 },
+  lemon: { id: 'lemon', nameTr: 'Limon', nameEn: 'Lemon', nameAu: 'Sunny Lemon', sellPrice: 26 },
+  banana: { id: 'banana', nameTr: 'Muz', nameEn: 'Banana', nameAu: 'Yellow Banana', sellPrice: 34 },
+  durian: { id: 'durian', nameTr: 'Durian', nameEn: 'Durian', nameAu: 'Spiky Durian', sellPrice: 68 },
+  greenOlive: { id: 'greenOlive', nameTr: 'Yeşil Zeytin', nameEn: 'Green Olive', nameAu: 'Green Olive', sellPrice: 32 },
+  fruit67: { id: 'fruit67', nameTr: '67 Meyvesi', nameEn: '67 Fruit', nameAu: '67 Fruit', sellPrice: 67 },
   egg: { id: 'egg', nameTr: 'Yumurta', nameEn: 'Egg', nameAu: 'Chook Egg', sellPrice: 18 },
   milk: { id: 'milk', nameTr: 'Süt', nameEn: 'Milk', nameAu: 'Dairy Milk', sellPrice: 32 },
   wool: { id: 'wool', nameTr: 'Yün', nameEn: 'Wool', nameAu: 'Merino Wool', sellPrice: 50 },
@@ -503,6 +533,16 @@ const ALL_GOOD_IDS: GoodId[] = [
   'cherry',
   'tangerine',
   'pomegranate',
+  'pistachio',
+  'grassHerb',
+  'mint',
+  'fig',
+  'olive',
+  'lemon',
+  'banana',
+  'durian',
+  'greenOlive',
+  'fruit67',
   'egg',
   'milk',
   'wool',
@@ -1384,6 +1424,16 @@ function createDefaultState(): FunHaySaveState {
       cherry: 0,
       tangerine: 0,
       pomegranate: 0,
+      pistachio: 0,
+      grassHerb: 0,
+      mint: 0,
+      fig: 0,
+      olive: 0,
+      lemon: 0,
+      banana: 0,
+      durian: 0,
+      greenOlive: 0,
+      fruit67: 0,
       egg: 0,
       milk: 0,
       wool: 0,
@@ -2322,6 +2372,146 @@ function drawCustomCrop(ctx: CanvasRenderingContext2D, cropId: CropId, cx: numbe
       ctx.fillStyle = '#9f1239';
       ctx.fillRect(px - 2 + sway * 0.3, py - 8.5, 4, 3);
     }
+  } else if (cropId === 'pistachio') {
+    for (const [px, py] of [[-9, 2], [0, -3], [9, 2]]) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(px + sway * 0.25, py, 5.5, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(px + sway * 0.25, py + 0.5, 2.5, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (cropId === 'grassHerb') {
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (const [bx, h] of [[-12, 16], [-6, 22], [0, 20], [6, 24], [12, 17]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx, 8);
+      ctx.quadraticCurveTo(bx + sway * 0.4, 8 - h * 0.5, bx + sway * 0.8, 8 - h);
+      ctx.stroke();
+    }
+  } else if (cropId === 'mint') {
+    for (const [mx, my, ang] of [[-10, 0, -0.5], [10, 0, 0.5], [0, -6, 0]]) {
+      ctx.save();
+      ctx.translate(mx + sway * 0.3, my);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#065f46';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (cropId === 'fig') {
+    for (const [fx, fy] of [[-9, 2], [9, 2]]) {
+      ctx.fillStyle = '#6b21a8';
+      ctx.strokeStyle = '#3b0764';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(fx + sway * 0.25, fy + 1, 5.8, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(fx + sway * 0.25, fy + 3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (cropId === 'olive' || cropId === 'greenOlive') {
+    ctx.strokeStyle = '#3f6212';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, -4);
+    ctx.lineTo(14, -4);
+    ctx.stroke();
+    for (const [ox, oy] of [[-9, 2], [0, 5], [9, 2]]) {
+      ctx.fillStyle = cropId === 'olive' ? '#1e1b4b' : '#65a30d';
+      ctx.strokeStyle = cropId === 'olive' ? '#0f172a' : '#365314';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(ox + sway * 0.25, oy, 4.4, 5.6, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (cropId === 'greenOlive') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(ox + sway * 0.25, oy + 2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (cropId === 'lemon') {
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 15, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [lx, ly] of [[-9, 2], [9, 2]]) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(lx + sway * 0.25, ly, 7.2, 5.2, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (cropId === 'banana') {
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (const off of [-8, 0, 8]) {
+      ctx.beginPath();
+      ctx.arc(off + sway * 0.25, 0, 10, 0.4, 2.2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3.2;
+    for (const off of [-8, 0, 8]) {
+      ctx.beginPath();
+      ctx.arc(off + sway * 0.25, 0, 10, 0.4, 2.2);
+      ctx.stroke();
+    }
+  } else if (cropId === 'durian') {
+    ctx.fillStyle = '#84cc16';
+    ctx.strokeStyle = '#365314';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = i % 2 === 0 ? 11.5 : 7.8;
+      const dx = Math.cos(a) * r + sway * 0.2;
+      const dy = Math.sin(a) * r + 1;
+      if (i === 0) ctx.moveTo(dx, dy);
+      else ctx.lineTo(dx, dy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (cropId === 'fruit67') {
+    // Blue apple with bold navy "67" label!
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.ellipse(5 + sway * 0.25, -10, 5.5, 2.6, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-1.5 + sway * 0.25, -14, 3, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(sway * 0.25, 2, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = '900 10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('67', sway * 0.25, 2.5);
   } else {
     ctx.fillStyle = '#15803d';
     for (const [bx, by, br] of [

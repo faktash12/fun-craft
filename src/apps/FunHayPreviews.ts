@@ -1214,6 +1214,232 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'pistachio': {
+      // Cracked cream pistachio shells showing bright green kernels
+      for (const [px, py, rot] of [[cx - 12, cy + 3, -0.2], [cx + 12, cy + 3, 0.2], [cx, cy - 6, 0]]) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#166534';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 4.8, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'grassHerb': {
+      // Lush fresh tuft of meadow grass blades
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      for (const [dx, h, bend] of [[-18, 28, -8], [-9, 38, -4], [0, 34, 2], [9, 40, 6], [18, 28, 10]]) {
+        ctx.strokeStyle = dx % 2 === 0 ? '#16a34a' : '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(cx + dx * 0.45, cy + 18);
+        ctx.quadraticCurveTo(cx + dx, cy + 18 - h * 0.5, cx + dx + bend, cy + 18 - h);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'mint': {
+      // Fresh fragrant emerald mint sprig
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 18);
+      ctx.lineTo(cx, cy - 12);
+      ctx.stroke();
+      for (const [mx, my, ang, rw, rh] of [
+        [cx - 12, cy + 4, -0.45, 13, 7],
+        [cx + 12, cy + 4, 0.45, 13, 7],
+        [cx - 10, cy - 7, -0.6, 11, 6],
+        [cx + 10, cy - 7, 0.6, 11, 6],
+        [cx, cy - 15, 0, 8, 10],
+      ]) {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#065f46';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'fig': {
+      // Whole royal-purple teardrop fig + sliced pink seedy fig
+      ctx.fillStyle = '#6b21a8';
+      ctx.strokeStyle = '#3b0764';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx - 12, cy + 4, 13, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7e22ce';
+      ctx.beginPath();
+      ctx.ellipse(cx + 13, cy + 4, 13, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.ellipse(cx + 13, cy + 6, 9, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      for (const [sx, sy] of [[cx + 10, cy + 4], [cx + 15, cy + 3], [cx + 12, cy + 9], [cx + 16, cy + 8]]) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'olive':
+    case 'greenOlive': {
+      // Glossy plump black or green olives on a twig
+      ctx.strokeStyle = '#3f6212';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 22, cy - 10);
+      ctx.quadraticCurveTo(cx, cy - 16, cx + 22, cy - 8);
+      ctx.stroke();
+      for (const [ox, oy] of [[cx - 14, cy + 4], [cx, cy + 9], [cx + 14, cy + 3]]) {
+        ctx.fillStyle = key === 'olive' ? '#1e1b4b' : '#65a30d';
+        ctx.strokeStyle = key === 'olive' ? '#0f172a' : '#365314';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(ox, oy, 9.5, 12, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(ox - 3, oy - 4, 2.5, 4, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (key === 'greenOlive') {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(ox, oy + 4, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'lemon': {
+      // Bright sunny yellow oval lemon with green leaf
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 3, 21, 15, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx - 21, cy + 7, 4, 0, Math.PI * 2);
+      ctx.arc(cx + 21, cy - 1, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.ellipse(cx - 5, cy - 3, 9, 4.5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 9, cy - 13, 10, 4.5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'banana': {
+      // Cheerful curved golden-yellow banana bunch
+      for (const [dx, rot] of [[-12, -0.2], [0, 0], [12, 0.2]]) {
+        ctx.save();
+        ctx.translate(cx + dx, cy + 2);
+        ctx.rotate(rot);
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, -4, 17, 0.55, 2.15);
+        ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(0, -4, 17, 0.55, 2.15);
+        ctx.stroke();
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-11, 10, 3.5, 3.5);
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'durian': {
+      // Spiky tropical yellow-green durian fruit
+      ctx.fillStyle = '#84cc16';
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const r = i % 2 === 0 ? 22 : 15;
+        const dx = cx + Math.cos(a) * r;
+        const dy = cy + 3 + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(dx, dy);
+        else ctx.lineTo(dx, dy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 2.5, cy - 21, 5, 8);
+      break;
+    }
+
+    case 'fruit67': {
+      // Blue apple with bold navy-blue "67" text right on it!
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 2.5, cy - 20, 5, 10);
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx + 10, cy - 15, 9.5, 4.5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy + 4, 15.5, 0, Math.PI * 2);
+      ctx.arc(cx + 5, cy + 4, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.ellipse(cx - 8, cy - 4, 6, 4.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = '900 18px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('67', cx, cy + 6);
+      break;
+    }
+
     case 'egg': {
       ctx.fillStyle = '#d97706';
       ctx.strokeStyle = '#92400e';
