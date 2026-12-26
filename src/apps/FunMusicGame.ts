@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare';
 
 interface MonsterDef {
@@ -679,29 +679,6 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
-  if (defId === 'galaksiejder') {
-    // 5-element QUINT: cosmic sweeping galaxy synth-organ finale!
-    const out = new Float32Array(Math.floor(0.92 * sampleRate));
-    let ph1 = 0;
-    let ph2 = 0;
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const u = t / 0.92;
-      const sweep = 1 + 0.18 * Math.sin(u * Math.PI);
-      const f = baseFreq * sweep;
-      ph1 += (2 * Math.PI * f) / sampleRate;
-      ph2 += (2 * Math.PI * f * 1.498) / sampleRate;
-      const env = Math.min(1, t / 0.055) * Math.pow(Math.max(0, 1 - u), 1.05);
-      const cosmic =
-        Math.sin(ph1 * 0.5) * 0.46 +
-        Math.sin(ph1) * 0.42 +
-        Math.sin(ph2) * 0.34 +
-        Math.sin(ph1 * 2) * 0.22;
-      out[i] = Math.tanh(cosmic * 1.15) * env * 0.88;
-    }
-    return out;
-  }
-
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -801,6 +778,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#facc15',
     grassSide: '#a16207',
     accent: '#ffffff',
+  },
+  {
+    id: 'sugabush',
+    name: 'Şekerçalı Adası',
+    cost: 460,
+    bpm: 120,
+    keyShift: 1.0,
+    skyTop: '#be185d',
+    skyBottom: '#fbcfe8',
+    grassTop: '#86efac',
+    grassSide: '#15803d',
+    accent: '#f472b6',
   },
 ];
 
@@ -1075,7 +1064,7 @@ const MONSTERS: MonsterDef[] = [
     steps: [2, 10],
     notes: [392.0, 523.25],
   },
-  // 5-Element (QUINT!) Monsters (120+ Elmas!)
+  // 5-Element (QUINT!) Monster (120 Elmas!)
   {
     id: 'kristalkral',
     name: 'Kristal Kral',
@@ -1089,20 +1078,6 @@ const MONSTERS: MonsterDef[] = [
     accent: '#facc15',
     steps: [0, 8],
     notes: [261.63, 329.63],
-  },
-  {
-    id: 'galaksiejder',
-    name: 'Galaksi Ejder',
-    role: 'Kozmik Finale',
-    element: 'rare',
-    elements: ['plant', 'cold', 'air', 'earth', 'fire'],
-    cost: 500,
-    diamondCost: 140,
-    baseCoinRate: 50,
-    color: '#4c1d95',
-    accent: '#f472b6',
-    steps: [4, 12],
-    notes: [220.0, 293.66],
   },
 ];
 
@@ -1181,7 +1156,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 6, 12], notes: [196.0, 220.0, 164.81] },
     gokkusagi: { steps: [2, 10], notes: [392.0, 523.25] },
     kristalkral: { steps: [0, 8], notes: [261.63, 329.63] },
-    galaksiejder: { steps: [4, 12], notes: [220.0, 293.66] },
   },
   // Buz Adası — Dreamy shimmering A-minor winter lullaby (92 BPM)
   cold: {
@@ -1209,7 +1183,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 8], notes: [164.81, 146.83] },
     gokkusagi: { steps: [4, 12], notes: [440.0, 329.63] },
     kristalkral: { steps: [2, 10], notes: [220.0, 261.63] },
-    galaksiejder: { steps: [0, 8], notes: [196.0, 220.0] },
   },
   // Hava Adası — Breezy uplifting G-major sky-cloud waltz (118 BPM)
   air: {
@@ -1237,7 +1210,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [4, 12], notes: [246.94, 196.0] },
     gokkusagi: { steps: [0, 8], notes: [493.88, 587.33] },
     kristalkral: { steps: [0, 8], notes: [293.66, 392.0] },
-    galaksiejder: { steps: [4, 12], notes: [246.94, 293.66] },
   },
   // Su Adası — Sparkling underwater F-major bubble groove (104 BPM) — Şıngır's special island!
   water: {
@@ -1265,7 +1237,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 8], notes: [174.61, 220.0] },
     gokkusagi: { steps: [2, 10], notes: [349.23, 523.25] },
     kristalkral: { steps: [0, 8], notes: [261.63, 349.23] },
-    galaksiejder: { steps: [4, 12], notes: [174.61, 261.63] },
   },
   // Toprak Adası — Bold E-minor canyon rock beat (122 BPM)
   earth: {
@@ -1293,7 +1264,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 4, 8, 12], notes: [164.81, 196.0, 164.81, 146.83] },
     gokkusagi: { steps: [4, 12], notes: [329.63, 493.88] },
     kristalkral: { steps: [0, 8], notes: [246.94, 329.63] },
-    galaksiejder: { steps: [4, 12], notes: [196.0, 246.94] },
   },
   // Lav Adası — Fast fiery volcanic groove in D Phrygian / harmonic minor (132 BPM)
   fire: {
@@ -1321,7 +1291,6 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 4, 8, 12], notes: [146.83, 185.0, 155.56, 146.83] },
     gokkusagi: { steps: [2, 10], notes: [440.0, 587.33] },
     kristalkral: { steps: [0, 8], notes: [293.66, 369.99] },
-    galaksiejder: { steps: [4, 12], notes: [220.0, 293.66] },
   },
   // Altın Ada — Grand sparkling royal Bb-major celebration anthem (126 BPM)
   gold: {
@@ -1349,7 +1318,33 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     volkandev: { steps: [0, 6, 12], notes: [233.08, 196.0, 174.61] },
     gokkusagi: { steps: [2, 10], notes: [466.16, 698.46] },
     kristalkral: { steps: [0, 8], notes: [233.08, 349.23] },
-    galaksiejder: { steps: [4, 12], notes: [293.66, 392.0] },
+  },
+  // Şekerçalı Adası (Shugabush Island) — Cozy joyful F-major folk-pop jam (120 BPM)
+  sugabush: {
+    davulcu: { steps: [0, 3, 6, 8, 12, 14], notes: [140, 185, 155, 140, 200, 165] },
+    titi: { steps: [0, 4, 8, 12], notes: [174.61, 130.81, 146.83, 174.61] },
+    singir: { steps: [2, 6, 10, 14], notes: [1396.91, 1174.66, 1567.98, 1318.5] },
+    borulu: { steps: [0, 5, 8, 13], notes: [261.63, 293.66, 349.23, 261.63] },
+    piyanos: {
+      steps: [0, 2, 4, 7, 9, 11, 13, 15],
+      notes: [349.23, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0, 349.23],
+    },
+    citcit: { steps: [4, 12, 15], notes: [340, 380, 430] },
+    firtina: { steps: [0, 8], notes: [349.23, 261.63] },
+    kralkorosu: { steps: [2, 10], notes: [349.23, 440.0] },
+    kaktusdavul: { steps: [1, 5, 9, 13], notes: [174.61, 205.0, 185.0, 220.0] },
+    karbulutu: { steps: [2, 6, 10, 14], notes: [523.25, 587.33, 698.46, 587.33] },
+    buharsaz: { steps: [0, 3, 6, 10, 12, 14], notes: [349.23, 440.0, 392.0, 349.23, 293.66, 349.23] },
+    yildizyaprak: { steps: [0, 6, 12], notes: [349.23, 440.0, 523.25] },
+    guneskoro: { steps: [0, 6, 12], notes: [349.23, 392.0, 440.0] },
+    ejderkorosu: { steps: [0, 8], notes: [174.61, 261.63] },
+    aycicegi: { steps: [1, 5, 9, 13], notes: [440.0, 523.25, 587.33, 440.0] },
+    buzdavul: { steps: [0, 4, 8, 12], notes: [155, 195, 170, 215] },
+    mercanzir: { steps: [2, 6, 10, 14], notes: [440.0, 523.25, 587.33, 698.46] },
+    ayyildiz: { steps: [0, 8], notes: [523.25, 698.46] },
+    volkandev: { steps: [0, 6, 12], notes: [174.61, 196.0, 130.81] },
+    gokkusagi: { steps: [2, 10], notes: [349.23, 523.25] },
+    kristalkral: { steps: [0, 8], notes: [261.63, 349.23] },
   },
 };
 
@@ -1379,7 +1374,6 @@ const BREED_RECIPES: Record<string, string> = {
   'aycicegi+singir': 'mercanzir',
   'karbulutu+singir': 'ayyildiz',
   'ejderkorosu+guneskoro': 'kristalkral',
-  'gokkusagi+volkandev': 'galaksiejder',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -1748,17 +1742,6 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="42" r="4.2" fill="#0f172a"/><circle cx="47.8" cy="40.8" r="1.4" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="4" fill="#1e3a8a"/>
       </svg>`;
-    case 'galaksiejder':
-      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
-        <ellipse cx="40" cy="71" rx="26" ry="6" fill="rgba(0,0,0,0.3)"/>
-        <path d="M18 36 L2 16 L14 48 Z" fill="#a855f7" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M62 36 L78 16 L66 48 Z" fill="#ec4899" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
-        <circle cx="40" cy="44" r="23" fill="#4c1d95" stroke="#0f172a" stroke-width="3"/>
-        <ellipse cx="40" cy="44" rx="30" ry="7" fill="none" stroke="#facc15" stroke-width="2.6" transform="rotate(-14 40 44)"/>
-        <circle cx="30" cy="39" r="4.4" fill="#38bdf8"/><circle cx="30" cy="39" r="2" fill="#fff"/>
-        <circle cx="50" cy="39" r="4.4" fill="#f472b6"/><circle cx="50" cy="39" r="2" fill="#fff"/>
-        <ellipse class="fm-mouth" cx="40" cy="52" rx="7" ry="4" fill="#fde047"/>
-      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -1843,10 +1826,12 @@ function loadSave(): FunMusicSave {
     if (!raw) return freshSave();
     const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
     if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
-    // Ensure Piyanoş & Kral Korosu never sit on Su Adası
-    const monsters = parsed.monsters.map((m) =>
-      WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
-    );
+    // Ensure Piyanoş & Kral Korosu never sit on Su Adası, and remove deleted Galaksi Ejder
+    const monsters = parsed.monsters
+      .filter((m) => m.defId !== 'galaksiejder')
+      .map((m) =>
+        WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
+      );
     return {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 90,
       diamonds: Number.isFinite(parsed.diamonds) ? Math.max(0, Math.floor(parsed.diamonds!)) : 40,
@@ -2303,6 +2288,24 @@ export function mountFunMusicGame(
           <rect x="14" y="16" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
           <rect x="14" y="60" width="36" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
           <circle cx="32" cy="8" r="6" fill="#fffbeb" stroke="#ca8a04" stroke-width="2"/>
+        </svg>
+      `;
+    } else if (isl.id === 'sugabush') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 68" width="50" height="50" style="left:5%;top:16%">
+          <rect x="30" y="38" width="8" height="24" rx="3" fill="#78350f"/>
+          <circle cx="24" cy="32" r="13" fill="#f472b6" stroke="#9d174d" stroke-width="2.4"/>
+          <circle cx="44" cy="32" r="13" fill="#fb7185" stroke="#9f1239" stroke-width="2.4"/>
+          <circle cx="34" cy="22" r="14" fill="#f9a8d4" stroke="#be185d" stroke-width="2.4"/>
+          <circle cx="24" cy="28" r="3" fill="#fde047"/>
+          <circle cx="42" cy="26" r="3" fill="#ffffff"/>
+          <circle cx="34" cy="18" r="2.6" fill="#38bdf8"/>
+        </svg>
+        <svg viewBox="0 0 64 68" width="46" height="50" style="right:6%;top:18%">
+          <rect x="29" y="34" width="6" height="28" rx="3" fill="#ffffff" stroke="#be185d" stroke-width="1.8"/>
+          <circle cx="32" cy="22" r="16" fill="#ec4899" stroke="#831843" stroke-width="2.4"/>
+          <path d="M22 22 A10 10 0 0 1 42 22" fill="none" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="32" cy="22" r="5" fill="#fff"/>
         </svg>
       `;
     } else {
