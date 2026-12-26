@@ -6424,5 +6424,48 @@ body,
 }
 
 .fh-stage .fh-canvas {
-  transition: filter 0.35s ease;
+  transition: filter 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+  transform-origin: center center;
+}
+
+/* Boyut ayarları: 1D / 2D / 3D / 4D */
+.fh-stage.fh-dim-1d {
+  background: #0f172a;
+}
+
+.fh-stage.fh-dim-2d .fh-canvas {
+  transform: none;
+}
+
+.fh-stage.fh-dim-3d {
+  background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 40%, #14532d 100%);
+  perspective: 1100px;
+}
+
+.fh-stage.fh-dim-3d .fh-canvas {
+  transform: rotateX(20deg) scale(0.94);
+  border-radius: 24px;
+  box-shadow: 0 26px 0 #78350f, 0 38px 54px rgba(0, 0, 0, 0.45);
+}
+
+.fh-stage.fh-dim-4d {
+  background: radial-gradient(circle at center, #312e81 0%, #0f172a 100%);
+  perspective: 980px;
+}
+
+.fh-stage.fh-dim-4d .fh-canvas {
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 3px rgba(192, 132, 252, 0.7),
+    0 0 36px rgba(56, 189, 248, 0.55),
+    0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: fhDimension4D 6s ease-in-out infinite;
+}
+
+@keyframes fhDimension4D {
+  0% { transform: scale(0.93) rotateX(12deg) rotateY(-10deg) skewX(0deg); }
+  25% { transform: scale(0.95) rotateX(6deg) rotateY(9deg) skewX(2deg); }
+  50% { transform: scale(0.92) rotateX(16deg) rotateY(10deg) skewX(-2deg); }
+  75% { transform: scale(0.95) rotateX(8deg) rotateY(-8deg) skewX(1.5deg); }
+  100% { transform: scale(0.93) rotateX(12deg) rotateY(-10deg) skewX(0deg); }
 }

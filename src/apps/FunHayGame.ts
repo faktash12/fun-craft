@@ -148,6 +148,7 @@ export type ModalKind =
 export type FarmLang = 'tr' | 'en' | 'au';
 export type FarmSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 export type FarmGraphicsMode = 'cartoon' | 'real';
+export type FarmDimension = '1d' | '2d' | '3d' | '4d';
 
 interface GoodMeta {
   id: GoodId;
@@ -293,6 +294,7 @@ interface FunHaySaveState {
   effectsEnabled?: boolean;
   season?: FarmSeason;
   graphicsMode?: FarmGraphicsMode;
+  dimension?: FarmDimension;
 }
 
 interface Particle {
@@ -1464,6 +1466,7 @@ function createDefaultState(): FunHaySaveState {
     effectsEnabled: true,
     season: 'spring',
     graphicsMode: 'cartoon',
+    dimension: '2d',
   };
   for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
     const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
@@ -1618,6 +1621,10 @@ function loadState(): FunHaySaveState {
           ? parsed.season
           : 'spring',
       graphicsMode: parsed.graphicsMode === 'real' ? 'real' : 'cartoon',
+      dimension:
+        parsed.dimension === '1d' || parsed.dimension === '3d' || parsed.dimension === '4d'
+          ? parsed.dimension
+          : '2d',
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -2664,6 +2671,9 @@ export function mountFunHayGame(
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
     stage.classList.toggle('fh-realistic', state.graphicsMode === 'real');
+    const curDim: FarmDimension = state.dimension ?? '2d';
+    stage.classList.remove('fh-dim-1d', 'fh-dim-2d', 'fh-dim-3d', 'fh-dim-4d');
+    stage.classList.add(`fh-dim-${curDim}`);
 
     startSub.textContent = state.farmName;
     startNameInput.placeholder = tr('Çiftliğine isim ver...', 'Name your farm...', 'Name your station, mate...');
@@ -3195,7 +3205,39 @@ export function mountFunHayGame(
       }
       gfxCard.append(gfxLbl, gfxRow);
 
-      wrap.append(nameCard, langCard, soundCard, seasonCard, gfxCard, fxCard);
+      // 7. Dimension mode (1D / 2D / 3D / 4D)
+      const dimCard = document.createElement('div');
+      dimCard.className = 'fh-settings-card';
+      const dimLbl = document.createElement('div');
+      dimLbl.className = 'fh-settings-label';
+      dimLbl.textContent = tr('Boyut', 'Dimension', 'Dimension');
+      const dimRow = document.createElement('div');
+      dimRow.className = 'fh-settings-btn-row';
+      const dims: Array<{ id: FarmDimension; label: string }> = [
+        { id: '1d', label: '1D' },
+        { id: '2d', label: '2D' },
+        { id: '3d', label: '3D' },
+        { id: '4d', label: '4D' },
+      ];
+      const curDim: FarmDimension = state.dimension ?? '2d';
+      for (const d of dims) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `fh-settings-chip ${curDim === d.id ? 'active' : ''}`;
+        b.textContent = d.label;
+        b.addEventListener('click', () => {
+          state.dimension = d.id;
+          saveState(state);
+          syncHud();
+          playNote(d.id === '4d' ? 880 : d.id === '3d' ? 659.25 : d.id === '1d' ? 392 : 523.25, 0.14);
+          showToast(tr(`Boyut: ${d.label}`, `Dimension: ${d.label}`, `Dimension: ${d.label}`));
+          renderModalContent();
+        });
+        dimRow.appendChild(b);
+      }
+      dimCard.append(dimLbl, dimRow);
+
+      wrap.append(nameCard, langCard, soundCard, seasonCard, gfxCard, dimCard, fxCard);
       modalBody.appendChild(wrap);
       return;
     }
@@ -6706,6 +6748,69 @@ export function mountFunHayGame(
           ctx.fillRect(sx, sy, 3 + (i % 2), 3 + (i % 2));
         }
       }
+    }
+
+    // Subtle dimension overlays for 1D (flat ruler line) & 4D (shimmering tesseract portal!)
+    const curDimLoop: FarmDimension = state.dimension ?? '2d';
+    if (curDimLoop === '1d') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bandH = Math.max(84, Math.min(132, screenH * 0.18));
+      const bandY = (screenH - bandH) / 2;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fillRect(0, 0, screenW, bandY);
+      ctx.fillRect(0, bandY + bandH, screenW, screenH - (bandY + bandH));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(2, bandY, screenW - 4, bandH);
+      // 1D ruler tick marks along top & bottom edges
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.5;
+      for (let x = 20; x < screenW; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, bandY);
+        ctx.lineTo(x, bandY + 8);
+        ctx.moveTo(x, bandY + bandH - 8);
+        ctx.lineTo(x, bandY + bandH);
+        ctx.stroke();
+      }
+    } else if (curDimLoop === '4d') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const hue = (tSec * 48) % 360;
+      const g = ctx.createLinearGradient(0, 0, screenW, screenH);
+      g.addColorStop(0, `hsla(${hue}, 92%, 65%, 0.18)`);
+      g.addColorStop(0.5, `hsla(${(hue + 120) % 360}, 92%, 65%, 0.04)`);
+      g.addColorStop(1, `hsla(${(hue + 240) % 360}, 92%, 65%, 0.18)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, screenW, screenH);
+
+      // Subtle glowing 4D hypercube wireframe floating in top-right / corners
+      const drawHypercube = (cx: number, cy: number, r: number, ang: number) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = `hsla(${(hue + 60) % 360}, 95%, 78%, 0.55)`;
+        ctx.lineWidth = 1.6;
+        const pts = (rad: number, a: number) =>
+          [0, 1, 2, 3].map((i) => {
+            const th = a + (i * Math.PI) / 2;
+            return [Math.cos(th) * rad, Math.sin(th) * rad] as const;
+          });
+        const outer = pts(r, ang);
+        const inner = pts(r * (0.48 + 0.16 * Math.sin(tSec * 2.2)), -ang * 1.15);
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const n = (i + 1) % 4;
+          ctx.moveTo(outer[i][0], outer[i][1]);
+          ctx.lineTo(outer[n][0], outer[n][1]);
+          ctx.moveTo(inner[i][0], inner[i][1]);
+          ctx.lineTo(inner[n][0], inner[n][1]);
+          ctx.moveTo(outer[i][0], outer[i][1]);
+          ctx.lineTo(inner[i][0], inner[i][1]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawHypercube(screenW - 58, 120, 26, tSec * 0.9);
+      drawHypercube(54, screenH - 120, 22, -tSec * 0.75);
     }
 
     rafId = requestAnimationFrame(loop);
