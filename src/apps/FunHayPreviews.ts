@@ -1576,6 +1576,58 @@ export function createItemPreview(key: PreviewKey): HTMLCanvasElement {
       break;
     }
 
+    case 'catTongue': {
+      // Layered golden ladyfinger dessert ("Kedi Dili Tatlısı") with cream, cocoa dust & berry on plate
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 16, 30, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden ladyfinger biscuits (lower & upper rows)
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.4;
+      for (const bx of [-18, -6, 6]) {
+        ctx.beginPath();
+        ctx.roundRect(cx + bx, cy + 5, 11, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Creamy vanilla middle layer
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.beginPath();
+      ctx.roundRect(cx - 21, cy - 2, 42, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Upper ladyfinger biscuits
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      for (const bx of [-17, -5, 7]) {
+        ctx.beginPath();
+        ctx.roundRect(cx + bx, cy - 10, 10.5, 9, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Cocoa powder drizzle & tiny ruby berry on top
+      ctx.fillStyle = '#78350f';
+      for (const [dx, dy] of [[-12, -10], [-4, -11], [4, -10], [11, -11], [0, -8]]) {
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ef4444';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 15, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+
     case 'cake': {
       // Layered frosted strawberry cake
       ctx.fillStyle = '#cbd5e1';

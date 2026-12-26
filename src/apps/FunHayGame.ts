@@ -77,6 +77,7 @@ export type GoodId =
   | 'bread'
   | 'cornbread'
   | 'cake'
+  | 'catTongue'
   | 'grilledLamb'
   | 'crispyBacon'
   | 'grilledFish'
@@ -143,7 +144,7 @@ export type StationId =
   | 'flourMarket';
 export type DecoId = 'flowerArch' | 'scarecrow' | 'fountain' | 'picnicTable' | 'windmillMini' | 'goldenStatue';
 export type AnimalId = 'chicken' | 'cow' | 'pig' | 'lamb' | 'sheep' | 'goat';
-export type BakeryId = 'bread' | 'cornbread' | 'cake';
+export type BakeryId = 'bread' | 'cornbread' | 'cake' | 'catTongue';
 export type FarmTool = 'sickle' | CropId;
 export type ModalKind =
   | 'barn'
@@ -451,6 +452,7 @@ const GOODS: Record<GoodId, GoodMeta> = {
   bread: { id: 'bread', nameTr: 'Ekmek', nameEn: 'Bread', nameAu: 'Damper Bread', sellPrice: 24 },
   cornbread: { id: 'cornbread', nameTr: 'Mısır Ekmeği', nameEn: 'Cornbread', nameAu: 'Bush Cornbread', sellPrice: 36 },
   cake: { id: 'cake', nameTr: 'Çilekli Pasta', nameEn: 'Strawberry Cake', nameAu: 'Aussie Pavlova', sellPrice: 110 },
+  catTongue: { id: 'catTongue', nameTr: 'Kedi Dili Tatlısı', nameEn: 'Ladyfinger Dessert', nameAu: 'Ladyfinger Dessert', sellPrice: 68 },
   grilledLamb: { id: 'grilledLamb', nameTr: 'Izgara Kuzu', nameEn: 'Grilled Lamb', nameAu: 'Barbie Lamb', sellPrice: 96 },
   crispyBacon: { id: 'crispyBacon', nameTr: 'Barbekü Pastırma', nameEn: 'BBQ Bacon', nameAu: 'Barbie Bacon', sellPrice: 78 },
   grilledFish: { id: 'grilledFish', nameTr: 'Izgara Balık', nameEn: 'Grilled Fish', nameAu: 'Grilled Barra', sellPrice: 66 },
@@ -554,6 +556,7 @@ const ALL_GOOD_IDS: GoodId[] = [
   'bread',
   'cornbread',
   'cake',
+  'catTongue',
   'grilledLamb',
   'crispyBacon',
   'grilledFish',
@@ -1179,6 +1182,17 @@ const BAKERY_ITEMS: BakeryDef[] = [
     durationMs: 7000,
     xp: 35,
   },
+  {
+    id: 'catTongue',
+    titleTr: 'Kedi Dili Tatlısı',
+    titleEn: 'Ladyfinger Dessert',
+    titleAu: 'Ladyfinger Dessert',
+    ingredients: { wheat: 1, egg: 1, milk: 1 },
+    productGood: 'catTongue',
+    yieldCount: 2,
+    durationMs: 6500,
+    xp: 30,
+  },
 ];
 
 const NEW_CUSTOMERS = ['Okul', 'Kreş', 'Kilise', 'Franklin', 'Clara'];
@@ -1445,6 +1459,7 @@ function createDefaultState(): FunHaySaveState {
       bread: 0,
       cornbread: 0,
       cake: 0,
+      catTongue: 0,
       grilledLamb: 0,
       crispyBacon: 0,
       grilledFish: 0,
@@ -1546,6 +1561,7 @@ function createDefaultState(): FunHaySaveState {
       bread: { startedAt: 0, readyAt: 0 },
       cornbread: { startedAt: 0, readyAt: 0 },
       cake: { startedAt: 0, readyAt: 0 },
+      catTongue: { startedAt: 0, readyAt: 0 },
     },
     orders: [],
     shipOrders: [],
@@ -1723,6 +1739,7 @@ function loadState(): FunHaySaveState {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
         cake: parsed.bakery?.cake ?? def.bakery.cake,
+        catTongue: parsed.bakery?.catTongue ?? def.bakery.catTongue,
       },
       orders: def.orders,
       shipOrders: def.shipOrders,
