@@ -147,6 +147,7 @@ export type ModalKind =
   | null;
 export type FarmLang = 'tr' | 'en' | 'au';
 export type FarmSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+export type FarmGraphicsMode = 'cartoon' | 'real';
 
 interface GoodMeta {
   id: GoodId;
@@ -291,6 +292,7 @@ interface FunHaySaveState {
   soundEnabled?: boolean;
   effectsEnabled?: boolean;
   season?: FarmSeason;
+  graphicsMode?: FarmGraphicsMode;
 }
 
 interface Particle {
@@ -1461,6 +1463,7 @@ function createDefaultState(): FunHaySaveState {
     soundEnabled: true,
     effectsEnabled: true,
     season: 'spring',
+    graphicsMode: 'cartoon',
   };
   for (let i = 0; i < TRUCK_ORDER_COUNT; i++) {
     const preferred = i < 3 ? NEW_CUSTOMERS : CUSTOMERS;
@@ -1614,6 +1617,7 @@ function loadState(): FunHaySaveState {
         parsed.season === 'summer' || parsed.season === 'autumn' || parsed.season === 'winter'
           ? parsed.season
           : 'spring',
+      graphicsMode: parsed.graphicsMode === 'real' ? 'real' : 'cartoon',
       bakery: {
         bread: parsed.bakery?.bread ?? def.bakery.bread,
         cornbread: parsed.bakery?.cornbread ?? def.bakery.cornbread,
@@ -2659,6 +2663,7 @@ export function mountFunHayGame(
     topHud.classList.toggle('hidden', !isPlaying);
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
+    stage.classList.toggle('fh-realistic', state.graphicsMode === 'real');
 
     startSub.textContent = state.farmName;
     startNameInput.placeholder = tr('Çiftliğine isim ver...', 'Name your farm...', 'Name your station, mate...');
@@ -3156,7 +3161,41 @@ export function mountFunHayGame(
       fxRow.appendChild(fxToggle);
       fxCard.append(fxLbl, fxRow);
 
-      wrap.append(nameCard, langCard, soundCard, seasonCard, fxCard);
+      // 6. Realism / Graphics mode (Çizgi Film vs Gerçek)
+      const gfxCard = document.createElement('div');
+      gfxCard.className = 'fh-settings-card';
+      const gfxLbl = document.createElement('div');
+      gfxLbl.className = 'fh-settings-label';
+      gfxLbl.textContent = tr('Gerçekçilik', 'Realism', 'Realism');
+      const gfxRow = document.createElement('div');
+      gfxRow.className = 'fh-settings-btn-row';
+      const modes: Array<{ id: FarmGraphicsMode; tr: string; en: string }> = [
+        { id: 'cartoon', tr: 'Çizgi Film', en: 'Cartoon' },
+        { id: 'real', tr: 'Gerçek', en: 'Realistic' },
+      ];
+      const curMode: FarmGraphicsMode = state.graphicsMode === 'real' ? 'real' : 'cartoon';
+      for (const m of modes) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `fh-settings-chip ${curMode === m.id ? 'active' : ''}`;
+        b.textContent = tr(m.tr, m.en, m.en);
+        b.addEventListener('click', () => {
+          state.graphicsMode = m.id;
+          saveState(state);
+          syncHud();
+          playNote(m.id === 'real' ? 659.25 : 523.25, 0.14);
+          showToast(
+            m.id === 'real'
+              ? tr('Gerçek görünüm açıldı!', 'Realistic look enabled!', 'Realistic look enabled!')
+              : tr('Çizgi film görünümü açıldı!', 'Cartoon look enabled!', 'Cartoon look enabled!'),
+          );
+          renderModalContent();
+        });
+        gfxRow.appendChild(b);
+      }
+      gfxCard.append(gfxLbl, gfxRow);
+
+      wrap.append(nameCard, langCard, soundCard, seasonCard, gfxCard, fxCard);
       modalBody.appendChild(wrap);
       return;
     }
@@ -6544,6 +6583,51 @@ export function mountFunHayGame(
     }
     if (state.effectsEnabled !== false) {
       drawEffects();
+    }
+
+    // Realistic sunlight rays, atmospheric depth, soft shadows & golden dust motes!
+    if (state.graphicsMode === 'real') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Warm diagonal sunlight beams from top-left
+      const sunGrad = ctx.createRadialGradient(
+        screenW * 0.12,
+        screenH * 0.04,
+        12,
+        screenW * 0.18,
+        screenH * 0.14,
+        Math.max(screenW, screenH) * 0.78,
+      );
+      sunGrad.addColorStop(0, 'rgba(255, 248, 214, 0.34)');
+      sunGrad.addColorStop(0.32, 'rgba(255, 232, 168, 0.14)');
+      sunGrad.addColorStop(0.7, 'rgba(255, 224, 150, 0.02)');
+      sunGrad.addColorStop(1, 'rgba(20, 42, 24, 0.18)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, screenW, screenH);
+
+      // Gentle soft-edge cinematic vignette for photographic depth
+      const vigGrad = ctx.createRadialGradient(
+        screenW * 0.5,
+        screenH * 0.5,
+        Math.min(screenW, screenH) * 0.36,
+        screenW * 0.5,
+        screenH * 0.5,
+        Math.max(screenW, screenH) * 0.76,
+      );
+      vigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vigGrad.addColorStop(1, 'rgba(18, 28, 16, 0.24)');
+      ctx.fillStyle = vigGrad;
+      ctx.fillRect(0, 0, screenW, screenH);
+
+      // Subtle floating sunlit pollen/dust motes
+      ctx.fillStyle = 'rgba(255, 250, 220, 0.55)';
+      for (let i = 0; i < 22; i++) {
+        const px = ((i * 113 + tSec * (8 + (i % 4) * 3)) % (screenW + 20)) - 10;
+        const py = ((i * 79 + Math.sin(tSec * 0.7 + i) * 18) % (screenH + 20) + screenH + 20) % (screenH + 20) - 10;
+        const r = 1.1 + (i % 3) * 0.55;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Subtle seasonal atmosphere tint (controlled in Ayarlar!)

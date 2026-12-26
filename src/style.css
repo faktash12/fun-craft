@@ -6416,3 +6416,13 @@ body,
   border-color: #166534;
   color: #ffffff;
 }
+
+/* Gerçekçilik: "Gerçek" modu — daha doğal ışık, kontrast ve yumuşak sinematik derinlik */
+.fh-stage.fh-realistic .fh-canvas {
+  filter: contrast(1.09) saturate(0.84) brightness(0.97) sepia(0.08);
+  transition: filter 0.35s ease;
+}
+
+.fh-stage .fh-canvas {
+  transition: filter 0.35s ease;
+}
