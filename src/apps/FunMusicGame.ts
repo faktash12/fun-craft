@@ -12,7 +12,7 @@ import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
 type IslandId = 'plant' | 'cold' | 'air' | 'fire';
-type ElementId = 'plant' | 'earth' | 'water' | 'air' | 'rare';
+type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'rare';
 
 interface MonsterDef {
   id: string;
@@ -528,7 +528,7 @@ const MONSTERS: MonsterDef[] = [
     id: 'titi',
     name: 'Mamut',
     role: 'Bam-Bam Vokal',
-    element: 'plant',
+    element: 'cold',
     cost: 20,
     baseCoinRate: 3,
     color: '#f8fafc',
@@ -699,6 +699,7 @@ const SLOT_POSITIONS: Array<[number, number]> = [
 
 const ELEMENT_LABELS: Record<ElementId, string> = {
   plant: 'Bitki',
+  cold: 'Buz',
   earth: 'Toprak',
   water: 'Su',
   air: 'Hava',
@@ -707,11 +708,31 @@ const ELEMENT_LABELS: Record<ElementId, string> = {
 
 const ELEMENT_COLORS: Record<ElementId, string> = {
   plant: '#16a34a',
+  cold: '#0ea5e9',
   earth: '#b45309',
   water: '#0284c7',
   air: '#ca8a04',
   rare: '#9333ea',
 };
+
+function homeIslandForElement(element: ElementId): IslandId {
+  switch (element) {
+    case 'plant':
+    case 'rare':
+      return 'plant';
+    case 'cold':
+    case 'water':
+      return 'cold';
+    case 'air':
+      return 'air';
+    case 'earth':
+      return 'fire';
+  }
+}
+
+function homeIslandForMonster(def: MonsterDef): IslandId {
+  return homeIslandForElement(def.element);
+}
 
 function defById(id: string): MonsterDef {
   return MONSTERS.find((m) => m.id === id) || MONSTERS[0];
@@ -891,16 +912,38 @@ function treatIconSvg(size = 16): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M5 13 H19 L17 20 H7 Z" fill="#d97706" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 13 C4 8 8 5 12 5 C16 5 20 8 20 13 Z" fill="#f472b6" stroke="#831843" stroke-width="1.8"/><circle cx="12" cy="4.8" r="2.2" fill="#ef4444"/></svg>`;
 }
 
+function migrateMonstersToElementIslands(save: FunMusicSave): FunMusicSave {
+  const counts: Record<IslandId, number> = { plant: 0, cold: 0, air: 0, fire: 0 };
+  const unlocked = new Set<IslandId>(save.unlockedIslands);
+  unlocked.add('plant');
+  for (const m of save.monsters) {
+    const def = defById(m.defId);
+    const home = homeIslandForMonster(def);
+    m.island = home;
+    const idx = counts[home];
+    counts[home] = idx + 1;
+    const [xPct, yPct] = SLOT_POSITIONS[idx % SLOT_POSITIONS.length];
+    m.xPct = xPct;
+    m.yPct = yPct;
+    unlocked.add(home);
+  }
+  save.unlockedIslands = Array.from(unlocked);
+  if (!save.unlockedIslands.includes(save.currentIsland)) {
+    save.currentIsland = save.unlockedIslands[0] || 'plant';
+  }
+  return save;
+}
+
 function freshSave(): FunMusicSave {
   return {
     coins: 60,
     treats: 10,
-    unlockedIslands: ['plant'],
+    unlockedIslands: ['plant', 'cold', 'fire'],
     currentIsland: 'plant',
     monsters: [
       {
         uid: makeUid(),
-        defId: 'davulcu',
+        defId: 'piyanos',
         island: 'plant',
         level: 1,
         xp: 0,
@@ -912,12 +955,23 @@ function freshSave(): FunMusicSave {
       {
         uid: makeUid(),
         defId: 'titi',
-        island: 'plant',
+        island: 'cold',
         level: 1,
         xp: 0,
         muted: false,
-        xPct: SLOT_POSITIONS[1][0],
-        yPct: SLOT_POSITIONS[1][1],
+        xPct: SLOT_POSITIONS[0][0],
+        yPct: SLOT_POSITIONS[0][1],
+        pendingCoins: 5,
+      },
+      {
+        uid: makeUid(),
+        defId: 'davulcu',
+        island: 'fire',
+        level: 1,
+        xp: 0,
+        muted: false,
+        xPct: SLOT_POSITIONS[0][0],
+        yPct: SLOT_POSITIONS[0][1],
         pendingCoins: 5,
       },
     ],
@@ -932,7 +986,7 @@ function loadSave(): FunMusicSave {
     if (!raw) return freshSave();
     const parsed = JSON.parse(raw) as Partial<FunMusicSave>;
     if (!Array.isArray(parsed.monsters) || !Array.isArray(parsed.unlockedIslands)) return freshSave();
-    return {
+    const loaded: FunMusicSave = {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 60,
       treats: Number.isFinite(parsed.treats) ? Math.max(0, Math.floor(parsed.treats!)) : 10,
       unlockedIslands: parsed.unlockedIslands.length > 0 ? parsed.unlockedIslands : ['plant'],
@@ -941,6 +995,7 @@ function loadSave(): FunMusicSave {
       egg: parsed.egg || null,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
+    return migrateMonstersToElementIslands(loaded);
   } catch {
     return freshSave();
   }
@@ -1421,14 +1476,20 @@ export function mountFunMusicGame(
           if (!save.egg) return;
           ensureAudio();
           const eggDef = save.egg.defId;
-          const eggIsland = save.egg.island;
-          if (placeMonsterOnIsland(eggDef, eggIsland)) {
+          const childDef = defById(eggDef);
+          const targetIsland = homeIslandForMonster(childDef);
+          if (!save.unlockedIslands.includes(targetIsland)) {
+            save.unlockedIslands.push(targetIsland);
+          }
+          if (placeMonsterOnIsland(eggDef, targetIsland)) {
             save.egg = null;
             save.hatchedCount += 1;
+            save.currentIsland = targetIsland;
             awardDotStars(2);
             writeSave(save);
+            restartBeatTimer();
             playCoinPop();
-            showToast(`${defById(eggDef).name} yumurtadan çıktı! +2 Dot yıldızı!`);
+            showToast(`${childDef.name} ${islandById(targetIsland).name}'na gitti! +2 Dot yıldızı!`);
             renderAll();
           }
         });
@@ -1511,14 +1572,17 @@ export function mountFunMusicGame(
         </div>
         <div class="fm-modal-grid">
           ${MONSTERS.map(
-            (d) => `
+            (d) => {
+              const homeIsl = islandById(homeIslandForMonster(d));
+              return `
             <div class="fm-shop-card">
               <div class="fm-shop-art">${monsterSvg(d.id, 58)}</div>
               <div class="fm-shop-name">${d.name}</div>
-              <div class="fm-shop-role">${d.role}</div>
+              <div class="fm-shop-role">${d.role} · ${homeIsl.name}</div>
               <span class="fm-elem-chip" style="background:${ELEMENT_COLORS[d.element]}">${ELEMENT_LABELS[d.element]}</span>
               <button type="button" class="fm-buy-btn" data-buy="${d.id}">${coinIconSvg(13)} ${d.cost}</button>
-            </div>`,
+            </div>`;
+            },
           ).join('')}
         </div>
       `;
@@ -1530,18 +1594,24 @@ export function mountFunMusicGame(
             showToast('Altının yetmiyor! Canavarlardan altın topla.');
             return;
           }
-          if (placeMonsterOnIsland(id, save.currentIsland)) {
+          const targetIsland = homeIslandForMonster(d);
+          if (!save.unlockedIslands.includes(targetIsland)) {
+            save.unlockedIslands.push(targetIsland);
+          }
+          if (placeMonsterOnIsland(id, targetIsland)) {
             save.coins -= d.cost;
+            save.currentIsland = targetIsland;
             writeSave(save);
+            restartBeatTimer();
             playCoinPop();
-            showToast(`${d.name} adana katıldı!`);
+            showToast(`${d.name} ${islandById(targetIsland).name}'na gitti!`);
             activeModal = 'none';
             renderAll();
           }
         });
       });
     } else if (activeModal === 'breed') {
-      const list = islandMonsters();
+      const list = save.monsters;
       const canBreed = list.length >= 2 && !save.egg;
       modalCard.innerHTML = `
         <div class="fm-modal-head">
@@ -1551,7 +1621,7 @@ export function mountFunMusicGame(
         <p class="fm-modal-sub">${
           save.egg
             ? 'Şu an bir yumurta kuluçkada! Önce onu çatlat.'
-            : 'Adandan 2 canavar seç, özel yumurta üret!'
+            : 'Adalarından 2 canavar seç, yeni canavar kendi element adasına gitsin!'
         }</p>
         <div class="fm-breed-grid">
           ${list
