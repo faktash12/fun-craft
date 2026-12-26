@@ -2643,6 +2643,7 @@ export function mountFunHayGame(
   let tomSelectedGood: GoodId = 'wheat';
   let tomSelectedQty = 3;
   let placingDeco: DecoId | null = null;
+  let decoMoveMode = false;
   let placingCursorX = 625;
   let placingCursorY = 420;
   const getDecoPos = (id: DecoId): { x: number; y: number } => {
@@ -2653,6 +2654,16 @@ export function mountFunHayGame(
     const def = DECORATIONS.find((d) => d.id === id);
     return def ? { x: def.x, y: def.y } : { x: 625, y: 420 };
   };
+  const findDecoAt = (vx: number, vy: number, radius = 52): DecoId | null => {
+    for (let i = state.decorations.length - 1; i >= 0; i--) {
+      const id = state.decorations[i];
+      const pos = getDecoPos(id);
+      if (Math.hypot(vx - pos.x, vy - pos.y) <= radius) {
+        return id;
+      }
+    }
+    return null;
+  };
   const decoPlaceBar = document.createElement('div');
   decoPlaceBar.className = 'fh-deco-place-bar hidden';
   const decoPlaceText = document.createElement('span');
@@ -2662,30 +2673,61 @@ export function mountFunHayGame(
   decoPlaceCancel.textContent = 'Tamam';
   decoPlaceCancel.addEventListener('click', () => {
     placingDeco = null;
+    decoMoveMode = false;
     syncDecoBar();
   });
   decoPlaceBar.append(decoPlaceText, decoPlaceCancel);
   const syncDecoBar = () => {
-    if (!placingDeco) {
+    if (!placingDeco && !decoMoveMode) {
       decoPlaceBar.classList.add('hidden');
+      decoMoveBtn.classList.remove('active');
       return;
     }
-    const def = DECORATIONS.find((d) => d.id === placingDeco);
-    const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : placingDeco;
-    decoPlaceText.textContent = tr(
-      `${title}: Çiftlikte istediğin yere dokun!`,
-      `${title}: Tap anywhere on the farm to place!`,
-    );
+    decoMoveBtn.classList.toggle('active', decoMoveMode);
+    if (placingDeco) {
+      const def = DECORATIONS.find((d) => d.id === placingDeco);
+      const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : placingDeco;
+      decoPlaceText.textContent = tr(
+        `${title}: Yeni yere sürükle veya dokun!`,
+        `${title}: Drag or tap anywhere to place!`,
+      );
+    } else {
+      decoPlaceText.textContent = tr(
+        'Dekorasyonları sürükle veya dokunarak taşı!',
+        'Drag or tap any decoration to move it!',
+      );
+    }
     decoPlaceCancel.textContent = tr('Tamam', 'Done');
     decoPlaceBar.classList.remove('hidden');
   };
-  const startPlacingDeco = (id: DecoId) => {
+  const startPlacingDeco = (id: DecoId, keepMoveMode = false) => {
     placingDeco = id;
+    if (keepMoveMode) decoMoveMode = true;
     const p = getDecoPos(id);
     placingCursorX = p.x;
     placingCursorY = p.y;
     showModal(null);
     syncDecoBar();
+  };
+  const placeHeldDeco = (nxRaw: number, nyRaw: number) => {
+    if (!placingDeco) return;
+    const id = placingDeco;
+    const nx = Math.max(WORLD_MIN_X + 45, Math.min(WORLD_MAX_X - 45, Math.round(nxRaw)));
+    const ny = Math.max(250, Math.min(1190, Math.round(nyRaw)));
+    if (!state.decoPositions) state.decoPositions = {};
+    state.decoPositions[id] = { x: nx, y: ny };
+    const def = DECORATIONS.find((d) => d.id === id);
+    const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : id;
+    placingDeco = null;
+    syncDecoBar();
+    saveState(state);
+    playNote(783.99, 0.16);
+    spawnBurst(nx, ny, '#facc15', 14, title);
+    showToast(
+      decoMoveMode
+        ? tr(`${title} taşındı! Başka dekorasyon da taşıyabilirsin.`, `${title} moved! Move another or tap Done.`)
+        : tr(`${title} yerleştirildi! İstediğin zaman tekrar taşıyabilirsin.`, `${title} placed! Tap or drag anytime to move.`),
+    );
   };
   let lastTractorNoteLevel = 1;
   let lastTractorHarvested = 0;
@@ -2894,6 +2936,22 @@ export function mountFunHayGame(
   zoomFitBtn.className = 'fh-zoom-btn';
   zoomControls.append(zoomInBtn, zoomOutBtn, zoomFitBtn);
 
+  const decoMoveBtn = document.createElement('button');
+  decoMoveBtn.type = 'button';
+  decoMoveBtn.className = 'fh-deco-move-btn hidden';
+  decoMoveBtn.textContent = 'Dekor Taşı';
+  decoMoveBtn.addEventListener('click', () => {
+    if (decoMoveMode || placingDeco) {
+      decoMoveMode = false;
+      placingDeco = null;
+    } else {
+      decoMoveMode = true;
+      showModal(null);
+    }
+    playNote(523.25, 0.1);
+    syncDecoBar();
+  });
+
   const marketBtn = document.createElement('button');
   marketBtn.type = 'button';
   marketBtn.className = 'fh-market-btn';
@@ -2922,7 +2980,7 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, startOverlay, topHud, decoPlaceBar, zoomControls, marketBtn, modalBackdrop);
+  stage.append(canvas, startOverlay, topHud, decoPlaceBar, zoomControls, decoMoveBtn, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   // Pan & Zoom Camera state
@@ -3076,6 +3134,14 @@ export function mountFunHayGame(
     topHud.classList.toggle('hidden', !isPlaying);
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
+    decoMoveBtn.classList.toggle('hidden', !isPlaying || state.decorations.length === 0);
+    decoMoveBtn.textContent = tr('Dekor Taşı', 'Move Deco');
+    decoMoveBtn.classList.toggle('active', decoMoveMode);
+    if (!isPlaying && (decoMoveMode || placingDeco)) {
+      decoMoveMode = false;
+      placingDeco = null;
+      syncDecoBar();
+    }
     stage.classList.toggle('fh-realistic', state.graphicsMode === 'real');
     stage.classList.toggle('fh-charcoal', state.graphicsMode === 'charcoal');
     const curDim: FarmDimension = state.dimension ?? '2d';
@@ -5031,7 +5097,7 @@ export function mountFunHayGame(
     }
   };
 
-  let dragMode: 'none' | 'plot' | 'pan' = 'none';
+  let dragMode: 'none' | 'plot' | 'pan' | 'deco' = 'none';
   let pointerMoved = false;
   let downClientX = 0;
   let downClientY = 0;
@@ -5078,19 +5144,20 @@ export function mountFunHayGame(
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
     if (placingDeco) {
-      const id = placingDeco;
-      const nx = Math.max(WORLD_MIN_X + 45, Math.min(WORLD_MAX_X - 45, Math.round(vx)));
-      const ny = Math.max(250, Math.min(1190, Math.round(vy)));
-      if (!state.decoPositions) state.decoPositions = {};
-      state.decoPositions[id] = { x: nx, y: ny };
-      const def = DECORATIONS.find((d) => d.id === id);
-      const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : id;
-      placingDeco = null;
+      dragMode = 'deco';
+      placingCursorX = Math.max(WORLD_MIN_X + 45, Math.min(WORLD_MAX_X - 45, vx));
+      placingCursorY = Math.max(250, Math.min(1190, vy));
+      return;
+    }
+    const hitDeco = findDecoAt(vx, vy, decoMoveMode ? 62 : 48);
+    if (hitDeco) {
+      dragMode = 'deco';
+      placingDeco = hitDeco;
+      const p = getDecoPos(hitDeco);
+      placingCursorX = p.x;
+      placingCursorY = p.y;
+      playNote(523.25, 0.08);
       syncDecoBar();
-      saveState(state);
-      playNote(783.99, 0.16);
-      spawnBurst(nx, ny, '#facc15', 14, title);
-      showToast(tr(`${title} yerleştirildi! İstediğin zaman tekrar taşıyabilirsin.`, `${title} placed! Tap it anytime to move.`));
       return;
     }
     const hitPlotIdx = findPlotAt(vx, vy);
@@ -5126,6 +5193,10 @@ export function mountFunHayGame(
       pointerMoved = true;
     }
 
+    if (dragMode === 'deco') {
+      return;
+    }
+
     if (dragMode === 'pan') {
       camX -= dx / camZoom;
       camY -= dy / camZoom;
@@ -5159,6 +5230,24 @@ export function mountFunHayGame(
     pendingEmptyPlotIdx = null;
     if (!isPlaying || openModal !== null) return;
 
+    if (prevMode === 'deco') {
+      if (placingDeco) {
+        if (pointerMoved) {
+          placeHeldDeco(placingCursorX, placingCursorY);
+        } else {
+          const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+          const curPos = getDecoPos(placingDeco);
+          if (Math.hypot(vx - curPos.x, vy - curPos.y) > 26) {
+            placeHeldDeco(vx, vy);
+          } else {
+            // Quick tap directly on the decoration: keep it picked up so the next tap places it anywhere!
+            syncDecoBar();
+          }
+        }
+      }
+      return;
+    }
+
     if (prevMode === 'plot' && clickedEmptyIdx !== null && state.plots[clickedEmptyIdx].crop === null) {
       selectedPlotIdx = clickedEmptyIdx;
       playNote(440, 0.1);
@@ -5168,6 +5257,13 @@ export function mountFunHayGame(
     if (pointerMoved || prevMode === 'plot') return;
 
     const [vx, vy] = clientToVirtual(e.clientX, e.clientY);
+
+    const tappedDeco = findDecoAt(vx, vy, 52);
+    if (tappedDeco) {
+      playNote(523.25, 0.1);
+      startPlacingDeco(tappedDeco, decoMoveMode);
+      return;
+    }
 
     if (hitTest(RECT_BARN, vx, vy)) {
       playNote(440, 0.12);
@@ -5237,15 +5333,6 @@ export function mountFunHayGame(
       playNote(587.33, 0.12);
       showModal('tom');
       return;
-    }
-    for (let i = state.decorations.length - 1; i >= 0; i--) {
-      const id = state.decorations[i];
-      const pos = getDecoPos(id);
-      if (Math.hypot(vx - pos.x, vy - pos.y) <= 44) {
-        playNote(523.25, 0.1);
-        startPlacingDeco(id);
-        return;
-      }
     }
     if (hitTest(RECT_SHIP, vx, vy)) {
       playNote(440, 0.14);
@@ -6806,24 +6893,26 @@ export function mountFunHayGame(
     ctx.restore();
   };
 
-  const drawDecorations = (tSec: number) => {
-    for (const id of state.decorations) {
-      const def = DECORATIONS.find((d) => d.id === id);
-      if (!def) continue;
-      const pos = placingDeco === id ? { x: placingCursorX, y: placingCursorY } : getDecoPos(id);
-      ctx.save();
-      ctx.translate(pos.x, pos.y);
-      if (placingDeco === id) {
-        const pulse = 0.55 + 0.35 * Math.sin(tSec * 7);
-        ctx.strokeStyle = `rgba(34, 197, 94, ${pulse})`;
-        ctx.fillStyle = 'rgba(74, 222, 128, 0.22)';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.ellipse(0, 12, 42, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.globalAlpha = 0.85;
+  const drawSingleDecoration = (id: DecoId, tSec: number, isHeld: boolean) => {
+    const def = DECORATIONS.find((d) => d.id === id);
+    if (!def) return;
+    const pos = isHeld ? { x: placingCursorX, y: placingCursorY } : getDecoPos(id);
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    if (isHeld || decoMoveMode) {
+      const pulse = 0.55 + 0.35 * Math.sin(tSec * (isHeld ? 7 : 4.5));
+      ctx.strokeStyle = isHeld ? `rgba(34, 197, 94, ${pulse})` : `rgba(14, 165, 233, ${pulse})`;
+      ctx.fillStyle = isHeld ? 'rgba(74, 222, 128, 0.28)' : 'rgba(56, 189, 248, 0.18)';
+      ctx.lineWidth = isHeld ? 4 : 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 12, isHeld ? 46 : 42, isHeld ? 20 : 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (isHeld) {
+        ctx.translate(0, -6);
+        ctx.globalAlpha = 0.9;
       }
+    }
 
       if (id === 'flowerArch') {
         ctx.strokeStyle = '#15803d';
@@ -6947,6 +7036,12 @@ export function mountFunHayGame(
         ctx.stroke();
       }
       ctx.restore();
+  };
+
+  const drawDecorations = (tSec: number) => {
+    for (const id of state.decorations) {
+      if (placingDeco === id) continue;
+      drawSingleDecoration(id, tSec, false);
     }
   };
 
@@ -7542,6 +7637,9 @@ export function mountFunHayGame(
     drawVehiclesAndLandmarks(tSec, now);
     for (const pet of petAgents) {
       drawCustomPet(ctx, pet, now, tSec);
+    }
+    if (placingDeco && state.decorations.includes(placingDeco)) {
+      drawSingleDecoration(placingDeco, tSec, true);
     }
     if (state.effectsEnabled !== false) {
       drawEffects();
