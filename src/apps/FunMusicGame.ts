@@ -1166,42 +1166,83 @@ function decoSvg(id: string, size = 44): string {
 }
 
 // Hand-crafted MSM island structure SVGs (zero Unicode emojis!)
-function castleSvg(size = 76): string {
-  return `<svg viewBox="0 0 84 82" width="${size}" height="${size}" aria-hidden="true">
-    <ellipse cx="42" cy="74" rx="30" ry="6.5" fill="rgba(0,0,0,0.28)"/>
-    <rect x="20" y="34" width="44" height="38" rx="4" fill="#cbd5e1" stroke="#334155" stroke-width="2.6"/>
-    <rect x="12" y="22" width="16" height="50" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2.5"/>
-    <rect x="56" y="22" width="16" height="50" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="2.5"/>
-    <polygon points="10,22 20,6 30,22" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
-    <polygon points="54,22 64,6 74,22" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.4" stroke-linejoin="round"/>
-    <polygon points="28,34 42,10 56,34" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M33 72 V54 A9 9 0 0 1 51 54 V72 Z" fill="#451a03" stroke="#1e293b" stroke-width="2"/>
-    <circle cx="42" cy="39" r="5" fill="#fef08a" stroke="#92400e" stroke-width="1.8"/>
-    <path d="M42 10 V2 L51 5 L42 8" fill="#facc15" stroke="#92400e" stroke-width="1.4"/>
+function castleSvg(size = 132): string {
+  return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.32)"/>
+    <!-- Side stone wing walls -->
+    <rect x="12" y="54" width="96" height="52" rx="5" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+    <rect x="26" y="40" width="68" height="66" rx="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+    <!-- Left & Right tall corner towers -->
+    <rect x="6" y="32" width="24" height="74" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+    <rect x="90" y="32" width="24" height="74" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+    <!-- Center royal keep tower -->
+    <rect x="38" y="22" width="44" height="84" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
+    <!-- Roof cones -->
+    <polygon points="2,34 18,8 34,34" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
+    <polygon points="86,34 102,8 118,34" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
+    <polygon points="32,26 60,2 88,26" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Battlements -->
+    <g fill="#cbd5e1" stroke="#1e293b" stroke-width="2">
+      <rect x="28" y="34" width="8" height="8"/><rect x="84" y="34" width="8" height="8"/>
+    </g>
+    <!-- Grand wooden arched gate -->
+    <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#78350f" stroke="#1e293b" stroke-width="2.8"/>
+    <path d="M60 62 V106" stroke="#451a03" stroke-width="2.4"/>
+    <circle cx="53" cy="88" r="2.2" fill="#facc15"/>
+    <circle cx="67" cy="88" r="2.2" fill="#facc15"/>
+    <!-- Glowing royal windows -->
+    <rect x="13" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+    <rect x="97" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+    <circle cx="60" cy="40" r="8" fill="#fef08a" stroke="#92400e" stroke-width="2.4"/>
+    <!-- Fluttering gold banner -->
+    <path d="M60 2 V-2" stroke="#78350f" stroke-width="2.6"/>
+    <path d="M60 2 L74 6 L60 11 Z" fill="#facc15" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>
   </svg>`;
 }
 
-function breedingSvg(size = 64): string {
-  return `<svg viewBox="0 0 76 74" width="${size}" height="${size}" aria-hidden="true">
-    <ellipse cx="38" cy="66" rx="26" ry="6" fill="rgba(0,0,0,0.24)"/>
-    <rect x="20" y="34" width="36" height="30" rx="8" fill="#92400e" stroke="#451a03" stroke-width="2.6"/>
-    <ellipse cx="38" cy="34" rx="24" ry="12" fill="#f472b6" stroke="#9d174d" stroke-width="2.6"/>
-    <path d="M38 40 C30 34 28 24 34 24 C36.5 24 38 26.5 38 26.5 C38 26.5 39.5 24 42 24 C48 24 46 34 38 40 Z" fill="#fff" stroke="#be185d" stroke-width="1.8"/>
-    <circle cx="24" cy="28" r="4" fill="#fde047"/>
-    <circle cx="52" cy="28" r="4" fill="#fde047"/>
+function breedingSvg(size = 82): string {
+  return `<svg viewBox="0 0 92 86" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="46" cy="77" rx="33" ry="7.5" fill="rgba(0,0,0,0.28)"/>
+    <!-- Thick wooden log legs -->
+    <rect x="16" y="48" width="11" height="28" rx="4" fill="#78350f" stroke="#3b1d0a" stroke-width="2.6"/>
+    <rect x="65" y="48" width="11" height="28" rx="4" fill="#78350f" stroke="#3b1d0a" stroke-width="2.6"/>
+    <!-- Main warm wooden log chamber -->
+    <rect x="18" y="28" width="56" height="36" rx="12" fill="#b45309" stroke="#3b1d0a" stroke-width="3"/>
+    <line x1="22" y1="38" x2="70" y2="38" stroke="#78350f" stroke-width="2.2"/>
+    <line x1="22" y1="49" x2="70" y2="49" stroke="#78350f" stroke-width="2.2"/>
+    <!-- Leafy mossy roof crown -->
+    <path d="M12 31 Q26 12 46 18 Q66 12 80 31 Q66 38 46 34 Q26 38 12 31 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.6" stroke-linejoin="round"/>
+    <!-- Wooden door frame -->
+    <rect x="33" y="46" width="26" height="18" rx="6" fill="#451a03" stroke="#3b1d0a" stroke-width="2"/>
+    <!-- Big glowing MSM Heart emblem -->
+    <path d="M46 47 C30 35 28 19 38 19 C42.5 19 46 23.5 46 23.5 C46 23.5 49.5 19 54 19 C64 19 62 35 46 47 Z" fill="#f43f5e" stroke="#881337" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="38.5" cy="25" rx="3.2" ry="2" fill="#fecdd3" opacity="0.85"/>
   </svg>`;
 }
 
-function nurserySvg(size = 60, hasEgg = false): string {
-  return `<svg viewBox="0 0 74 68" width="${size}" height="${size}" aria-hidden="true">
-    <ellipse cx="37" cy="60" rx="24" ry="6" fill="rgba(0,0,0,0.22)"/>
-    <ellipse cx="37" cy="46" rx="24" ry="12" fill="#b45309" stroke="#451a03" stroke-width="2.6"/>
-    <ellipse cx="37" cy="44" rx="18" ry="8" fill="#fef3c7" stroke="#92400e" stroke-width="1.8"/>
+function nurserySvg(size = 80, hasEgg = false): string {
+  return `<svg viewBox="0 0 92 86" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="46" cy="77" rx="33" ry="7.5" fill="rgba(0,0,0,0.26)"/>
+    <!-- Wooden tripod stilts -->
+    <path d="M22 50 L14 75 M70 50 L78 75 M46 54 L46 76" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>
+    <path d="M22 50 L14 75 M70 50 L78 75 M46 54 L46 76" stroke="#3b1d0a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <!-- Warm carved wooden plank base -->
+    <rect x="14" y="42" width="64" height="20" rx="8" fill="#b45309" stroke="#3b1d0a" stroke-width="2.8"/>
+    <line x1="18" y1="50" x2="74" y2="50" stroke="#78350f" stroke-width="2.2"/>
+    <line x1="18" y1="57" x2="74" y2="57" stroke="#78350f" stroke-width="2.2"/>
+    <!-- Cozy twig & straw nest rim -->
+    <ellipse cx="46" cy="40" rx="30" ry="12" fill="#d97706" stroke="#451a03" stroke-width="2.6"/>
+    <ellipse cx="46" cy="39" rx="23" ry="8.5" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+    <!-- Cute wooden heart crest on front -->
+    <path d="M46 66 C35 58 34 46 41 46 C43.5 46 46 49 46 49 C46 49 48.5 46 51 46 C58 46 57 58 46 66 Z" fill="#f43f5e" stroke="#881337" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="41.5" cy="50.5" rx="2.2" ry="1.4" fill="#fecdd3" opacity="0.85"/>
     ${
       hasEgg
-        ? `<path d="M37 16 C45 16 49 28 49 36 C49 44 44 48 37 48 C30 48 25 44 25 36 C25 28 29 16 37 16 Z" fill="#f472b6" stroke="#831843" stroke-width="2.4"/>
-           <circle cx="33" cy="28" r="3" fill="#fef08a"/>`
-        : `<path d="M24 44 Q37 32 50 44" fill="none" stroke="#d97706" stroke-width="2.2"/>`
+        ? `<path d="M46 10 C56 10 61 24 61 33 C61 42 55 46 46 46 C37 46 31 42 31 33 C31 24 36 10 46 10 Z" fill="#f472b6" stroke="#831843" stroke-width="2.6"/>
+           <circle cx="40" cy="24" r="4" fill="#fef08a"/>
+           <circle cx="51" cy="32" r="3" fill="#fff" opacity="0.7"/>`
+        : `<path d="M30 40 Q46 27 62 40" fill="none" stroke="#a16207" stroke-width="2.4"/>
+           <path d="M34 41 Q46 33 58 41" fill="none" stroke="#78350f" stroke-width="2"/>`
     }
   </svg>`;
 }
@@ -2005,6 +2046,7 @@ export function mountFunMusicGame(
   let coinTimer: number | null = null;
   let eggTimer: number | null = null;
   let audioUnlocked = false;
+  let isDraggingAny = false;
 
   const syncAudioBtn = (): void => {
     if (!audioBtn) return;
@@ -2461,7 +2503,9 @@ export function mountFunMusicGame(
 
       el.addEventListener('pointerdown', (e) => {
         if ((e.target as HTMLElement)?.closest('.fm-coin-bubble')) return;
+        e.stopPropagation();
         dragging = true;
+        isDraggingAny = true;
         moved = false;
         sx = e.clientX;
         sy = e.clientY;
@@ -2490,6 +2534,7 @@ export function mountFunMusicGame(
       const finish = () => {
         if (!dragging) return;
         dragging = false;
+        isDraggingAny = false;
         el.classList.remove('is-dragging');
         onDone(moved, lastX, lastY);
       };
@@ -2520,8 +2565,8 @@ export function mountFunMusicGame(
         key: 'castle',
         label: 'Kale',
         defX: 50,
-        defY: 22,
-        svg: castleSvg(74),
+        defY: 18,
+        svg: castleSvg(Math.min(156, 128 + ((save.castleLevel ?? 1) - 1) * 8)),
         onTap: () => {
           activeModal = 'castle';
           selectedUid = null;
@@ -2533,7 +2578,7 @@ export function mountFunMusicGame(
         label: 'Eşleştirme',
         defX: 20,
         defY: 36,
-        svg: breedingSvg(60),
+        svg: breedingSvg(82),
         onTap: () => {
           activeModal = 'breed';
           breedFirst = null;
@@ -2547,7 +2592,7 @@ export function mountFunMusicGame(
         label: save.egg ? 'Kuluçka!' : 'Kuluçka',
         defX: 80,
         defY: 36,
-        svg: nurserySvg(58, Boolean(save.egg)),
+        svg: nurserySvg(80, Boolean(save.egg)),
         onTap: () => {
           if (save.egg && Date.now() >= save.egg.readyAt) {
             const btn = eggDock.querySelector('.fm-egg-hatch-btn') as HTMLButtonElement | null;
@@ -2713,7 +2758,9 @@ export function mountFunMusicGame(
 
       wrap.addEventListener('pointerdown', (e) => {
         if ((e.target as HTMLElement)?.closest('.fm-coin-bubble')) return;
+        e.stopPropagation();
         dragging = true;
+        isDraggingAny = true;
         dragMoved = false;
         startClientX = e.clientX;
         startClientY = e.clientY;
@@ -2745,6 +2792,7 @@ export function mountFunMusicGame(
       const endDrag = () => {
         if (!dragging) return;
         dragging = false;
+        isDraggingAny = false;
         wrap.classList.remove('is-dragging');
         wrap.style.zIndex = String(10 + Math.round(m.yPct));
         if (dragMoved) {
@@ -3384,13 +3432,13 @@ export function mountFunMusicGame(
     }
     if (changed) {
       writeSave(save);
-      renderIsland();
+      if (!isDraggingAny) renderIsland();
     }
   }, 3000);
 
   // Countdown tick for incubating egg
   eggTimer = window.setInterval(() => {
-    if (save.egg) {
+    if (save.egg && !isDraggingAny) {
       renderIsland();
     }
   }, 1000);
