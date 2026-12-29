@@ -1714,6 +1714,14 @@ function renderElementChips(def: MonsterDef): string {
 
 const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
 const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
+const PLANT_FORBIDDEN_MONSTERS = new Set([
+  'piyanos',
+  'kralkorosu',
+  'guneskoro',
+  'ejderkorosu',
+  'volkandev',
+  'kristalkral',
+]);
 const SUGABUSH_ONLY_MONSTERS = new Set([
   'sekercali',
   'sekerismo',
@@ -1740,7 +1748,10 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'plant', moved: true };
   }
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'water') {
-    return { island: 'plant', moved: true };
+    return { island: 'earth', moved: true };
+  }
+  if (PLANT_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'plant') {
+    return { island: 'earth', moved: true };
   }
   return { island: currentIsland, moved: false };
 }
@@ -1753,6 +1764,7 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   if (SUGABUSH_ONLY_MONSTERS.has(def.id)) return false;
   if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(island)) return false;
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
+  if (PLANT_FORBIDDEN_MONSTERS.has(def.id) && island === 'plant') return false;
   return true;
 }
 
@@ -2203,7 +2215,10 @@ function loadSave(): FunMusicSave {
       .filter((m) => m.defId !== 'galaksiejder')
       .map((m) => {
         if (WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water') {
-          return { ...m, island: 'plant' as IslandId };
+          return { ...m, island: 'earth' as IslandId };
+        }
+        if (PLANT_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'plant') {
+          return { ...m, island: 'earth' as IslandId };
         }
         if (m.island === 'sugabush' && !SUGABUSH_ONLY_MONSTERS.has(m.defId)) {
           return { ...m, island: 'plant' as IslandId };
@@ -3775,7 +3790,7 @@ export function mountFunMusicGame(
   renderAll();
   restartBeatTimer();
 
-  // Passive coin generation: +1 coin EVERY 1 second per monster!
+  // Passive coin generation: +1 coin EVERY 10 seconds per monster!
   coinTimer = window.setInterval(() => {
     let changed = false;
     for (const m of save.monsters) {
@@ -3790,7 +3805,7 @@ export function mountFunMusicGame(
       syncPiggyBank();
       if (!isDraggingAny) renderIsland();
     }
-  }, 1000);
+  }, 10000);
 
   // Countdown tick for incubating egg
   eggTimer = window.setInterval(() => {
