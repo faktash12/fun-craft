@@ -1419,6 +1419,22 @@ function bookIconSvg(size = 15): string {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v17H6.5A2.5 2.5 0 0 0 4 22.5V5.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M8 7h7M8 11h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 }
 
+// Cute hand-crafted pink piggy bank SVG (zero Unicode emojis!)
+function piggyBankSvg(size = 34): string {
+  return `<svg viewBox="0 0 64 56" width="${size}" height="${Math.round(size * 0.875)}" aria-hidden="true">
+    <circle cx="32" cy="10" r="7" fill="#facc15" stroke="#92400e" stroke-width="2.2"/>
+    <path d="M18 20 L14 10 L25 16 Z" fill="#f472b6" stroke="#831843" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="20" y="42" width="7" height="10" rx="3" fill="#ec4899" stroke="#831843" stroke-width="2.2"/>
+    <rect x="38" y="42" width="7" height="10" rx="3" fill="#ec4899" stroke="#831843" stroke-width="2.2"/>
+    <ellipse cx="32" cy="30" rx="22" ry="16" fill="#f9a8d4" stroke="#831843" stroke-width="2.8"/>
+    <rect x="26" y="16" width="12" height="4" rx="2" fill="#451a03"/>
+    <ellipse cx="52" cy="32" rx="7" ry="5.5" fill="#f472b6" stroke="#831843" stroke-width="2.4"/>
+    <circle cx="50" cy="31" r="1.4" fill="#831843"/><circle cx="54" cy="31" r="1.4" fill="#831843"/>
+    <circle cx="42" cy="24" r="2.8" fill="#0f172a"/><circle cx="41.2" cy="23.2" r="1" fill="#fff"/>
+    <path d="M11 28 C5 26 5 35 11 33" fill="none" stroke="#831843" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>`;
+}
+
 // Each island has its own completely unique song (different rhythm steps AND melodies!)
 const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: number[] }>> = {
   // Bitki Adası — Sunny happy C-major adventure song (112 BPM)
@@ -2543,7 +2559,32 @@ export function mountFunMusicGame(
   const hatchOverlay = document.createElement('div');
   hatchOverlay.className = 'fm-hatch-overlay hidden';
 
-  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, dock, modalBackdrop, hatchOverlay);
+  const piggyBtn = document.createElement('button');
+  piggyBtn.type = 'button';
+  piggyBtn.className = 'fm-piggy-btn hidden';
+  piggyBtn.addEventListener('click', () => {
+    try {
+      ensureAudio();
+    } catch {
+      // ignore audio errors
+    }
+    let total = 0;
+    for (const m of save.monsters) {
+      total += m.pendingCoins;
+      m.pendingCoins = 0;
+    }
+    if (total <= 0) {
+      syncPiggyBank();
+      return;
+    }
+    save.coins += total;
+    writeSave(save);
+    playCoinPop();
+    showToast(`Domuz kumbara toplandı! +${total} altın!`);
+    renderAll();
+  });
+
+  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, piggyBtn, dock, modalBackdrop, hatchOverlay);
   container.appendChild(stage);
 
   const showEggHatchAnimation = (childDef: MonsterDef, islandName: string, moved: boolean) => {
@@ -2614,6 +2655,16 @@ export function mountFunMusicGame(
     }
   };
 
+  const syncPiggyBank = (): void => {
+    const totalPending = save.monsters.reduce((sum, m) => sum + (m.pendingCoins || 0), 0);
+    if (totalPending > 100) {
+      piggyBtn.innerHTML = `${piggyBankSvg(36)}<span class="fm-piggy-amount">+${totalPending}</span>`;
+      piggyBtn.classList.remove('hidden');
+    } else {
+      piggyBtn.classList.add('hidden');
+    }
+  };
+
   const renderHud = (): void => {
     const isl = islandById(save.currentIsland);
     const list = islandMonsters();
@@ -2629,6 +2680,7 @@ export function mountFunMusicGame(
     stage.style.setProperty('--fm-grass-side', isl.grassSide);
     stage.style.setProperty('--fm-accent', isl.accent);
     syncPlayBtn();
+    syncPiggyBank();
   };
 
   const renderIsland = (): void => {
@@ -3735,6 +3787,7 @@ export function mountFunMusicGame(
     }
     if (changed) {
       writeSave(save);
+      syncPiggyBank();
       if (!isDraggingAny) renderIsland();
     }
   }, 3000);
