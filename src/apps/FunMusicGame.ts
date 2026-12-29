@@ -1275,10 +1275,10 @@ interface DecoShopItem {
 }
 
 const DECO_SHOP_ITEMS: DecoShopItem[] = [
-  { id: 'cicekYolu', name: 'Çiçekli Taş', cost: 35, desc: 'Adanı renkli çiçekli taşlarla süsler.', xPct: 20, yPct: 30 },
-  { id: 'muzikFeneri', name: 'Müzik Feneri', cost: 50, desc: 'Parlayan 3D fener ekler.', xPct: 78, yPct: 31 },
-  { id: 'kristalKule', name: 'Kristal Kule', cost: 65, desc: 'Işıltılı mavi kristal kule.', xPct: 24, yPct: 70 },
-  { id: 'altinSahnem', name: 'Altın Nota', cost: 90, desc: 'Büyük altın nota heykeli.', xPct: 74, yPct: 68 },
+  { id: 'cicekYolu', name: 'Çiçekli Taş', cost: 35, desc: 'Adanı renkli çiçekli taşlarla süsler.', xPct: 34, yPct: 70 },
+  { id: 'muzikFeneri', name: 'Müzik Feneri', cost: 50, desc: 'Parlayan 3D fener ekler.', xPct: 62, yPct: 72 },
+  { id: 'kristalKule', name: 'Kristal Kule', cost: 65, desc: 'Işıltılı mavi kristal kule.', xPct: 16, yPct: 60 },
+  { id: 'altinSahnem', name: 'Altın Nota', cost: 90, desc: 'Büyük altın nota heykeli.', xPct: 84, yPct: 58 },
 ];
 
 function decoSvg(id: string, size = 44): string {
@@ -2198,6 +2198,19 @@ function loadSave(): FunMusicSave {
       ? parsed.unlockedIslands.filter((x): x is IslandId => typeof x === 'string' && VALID_ISLAND_IDS.has(x as IslandId))
       : ['plant'];
     const unlockedIslands = mergePermanentIslands([...savedIslands, ...permIslands], monsters);
+    const safeDecorations: PlacedDeco[] = Array.isArray(parsed.decorations)
+      ? parsed.decorations
+          .filter(
+            (d): d is PlacedDeco =>
+              Boolean(d) && typeof d.id === 'string' && VALID_ISLAND_IDS.has(d.island as IslandId),
+          )
+          .map((d) => ({
+            id: d.id,
+            island: d.island,
+            xPct: Number.isFinite(d.xPct) ? Math.max(11, Math.min(89, d.xPct)) : 50,
+            yPct: Number.isFinite(d.yPct) ? Math.max(20, Math.min(78, d.yPct)) : 65,
+          }))
+      : [];
     return {
       coins: Number.isFinite(parsed.coins) ? Math.max(0, Math.floor(parsed.coins!)) : 90,
       diamonds: Number.isFinite(parsed.diamonds) ? Math.max(0, Math.floor(parsed.diamonds!)) : 40,
@@ -2211,7 +2224,7 @@ function loadSave(): FunMusicSave {
       unlockedIslands,
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
       monsters,
-      decorations: Array.isArray(parsed.decorations) ? parsed.decorations : [],
+      decorations: safeDecorations,
       egg: parsed.egg || null,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
@@ -2732,6 +2745,7 @@ export function mountFunMusicGame(
 
     const bindDraggable = (
       el: HTMLElement,
+      getStartPos: () => { xPct: number; yPct: number },
       onPos: (nx: number, ny: number) => void,
       onDone: (moved: boolean, nx: number, ny: number) => void,
     ) => {
@@ -2739,18 +2753,29 @@ export function mountFunMusicGame(
       let moved = false;
       let sx = 0;
       let sy = 0;
+      let startX = 50;
+      let startY = 50;
       let lastX = 50;
       let lastY = 50;
 
       el.addEventListener('pointerdown', (e) => {
         if ((e.target as HTMLElement)?.closest('.fm-coin-bubble')) return;
         e.stopPropagation();
+        const cur = getStartPos();
+        startX = Number.isFinite(cur.xPct) ? cur.xPct : 50;
+        startY = Number.isFinite(cur.yPct) ? cur.yPct : 50;
+        lastX = startX;
+        lastY = startY;
         dragging = true;
         isDraggingAny = true;
         moved = false;
         sx = e.clientX;
         sy = e.clientY;
-        el.setPointerCapture(e.pointerId);
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore on unsupported WebViews
+        }
       });
       el.addEventListener('pointermove', (e) => {
         if (!dragging) return;
@@ -2759,11 +2784,12 @@ export function mountFunMusicGame(
           el.classList.add('is-dragging');
         }
         if (!moved) return;
-        const rect = floatingIsland.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
+        const w = Math.max(180, floatingIsland.offsetWidth);
+        const h = Math.max(180, floatingIsland.offsetHeight);
+        // Delta-based drag eliminates 3D perspective skew & jump bugs!
         const [nx, ny] = clampToOval(
-          ((e.clientX - rect.left) / rect.width) * 100,
-          ((e.clientY - rect.top) / rect.height) * 100,
+          startX + ((e.clientX - sx) / w) * 100,
+          startY + ((e.clientY - sy) / h) * 100,
         );
         lastX = nx;
         lastY = ny;
@@ -2874,6 +2900,7 @@ export function mountFunMusicGame(
       let sMoved = false;
       bindDraggable(
         sEl,
+        () => getStructPos(sDef.key, sDef.defX, sDef.defY),
         () => {},
         (moved, nx, ny) => {
           sMoved = moved;
@@ -2913,6 +2940,7 @@ export function mountFunMusicGame(
       el.innerHTML = decoSvg(dItem.id, 48);
       bindDraggable(
         el,
+        () => ({ xPct: dItem.xPct, yPct: dItem.yPct }),
         (nx, ny) => {
           dItem.xPct = nx;
           dItem.yPct = ny;
@@ -3420,7 +3448,8 @@ export function mountFunMusicGame(
           });
           writeSave(save);
           playCoinPop();
-          showToast(`${item.name} adana kuruldu!`);
+          activeModal = 'none';
+          showToast(`${item.name} adana kuruldu! İstediğin yere sürükleyebilirsin.`);
           renderAll();
         });
       });

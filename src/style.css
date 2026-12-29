@@ -6389,6 +6389,12 @@ body,
   filter: drop-shadow(0 18px 18px rgba(15, 23, 42, 0.45));
 }
 
+.fm-placed-deco svg,
+.fm-structure-art svg {
+  pointer-events: none;
+  display: block;
+}
+
 .fm-structure-art {
   line-height: 0;
 }
