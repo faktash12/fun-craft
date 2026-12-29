@@ -2599,7 +2599,27 @@ export function mountFunMusicGame(
     renderAll();
   });
 
-  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, piggyBtn, dock, modalBackdrop, hatchOverlay);
+  const mapTabBtn = document.createElement('button');
+  mapTabBtn.type = 'button';
+  mapTabBtn.className = 'fm-map-edge-tab';
+  mapTabBtn.title = 'Haritalar (Adalar)';
+  mapTabBtn.setAttribute('aria-label', 'Haritalar');
+  mapTabBtn.innerHTML = `<svg viewBox="0 0 28 56" width="22" height="44" aria-hidden="true">
+    <line x1="6" y1="8" x2="6" y2="48" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    <polyline points="12,18 22,28 12,38" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  mapTabBtn.addEventListener('click', () => {
+    try {
+      ensureAudio();
+    } catch {
+      // ignore audio errors
+    }
+    activeModal = activeModal === 'islands' ? 'none' : 'islands';
+    selectedUid = null;
+    renderAll();
+  });
+
+  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, mapTabBtn, piggyBtn, dock, modalBackdrop, hatchOverlay);
   container.appendChild(stage);
 
   const showEggHatchAnimation = (childDef: MonsterDef, islandName: string, moved: boolean) => {

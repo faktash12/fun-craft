@@ -6192,6 +6192,34 @@ body,
   box-shadow: 0 5px 0 #78350f, 0 12px 26px rgba(15, 23, 42, 0.38);
 }
 
+.fm-map-edge-tab {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) translateZ(0);
+  z-index: 36;
+  pointer-events: auto;
+  width: 34px;
+  height: 82px;
+  padding: 0;
+  border: 3px solid #78350f;
+  border-left: none;
+  border-radius: 0 20px 20px 0;
+  background: linear-gradient(180deg, #fef08a, #f59e0b);
+  color: #451a03;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #78350f, 8px 10px 20px rgba(15, 23, 42, 0.32);
+  transition: width 0.14s ease, filter 0.14s ease;
+}
+
+.fm-map-edge-tab:hover {
+  width: 42px;
+  filter: brightness(1.06);
+}
+
 .fm-piggy-btn {
   position: absolute;
   top: 50%;
@@ -6252,6 +6280,11 @@ body,
 }
 
 @media (max-width: 640px) {
+  .fm-map-edge-tab {
+    width: 28px;
+    height: 68px;
+  }
+
   .fm-piggy-btn {
     right: 8px;
     width: 60px;
