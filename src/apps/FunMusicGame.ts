@@ -2604,7 +2604,7 @@ export function mountFunMusicGame(
   mapTabBtn.className = 'fm-map-edge-tab';
   mapTabBtn.title = 'Haritalar (Adalar)';
   mapTabBtn.setAttribute('aria-label', 'Haritalar');
-  mapTabBtn.innerHTML = `<span class="fm-map-emoji" aria-hidden="true">🗺️</span>`;
+  mapTabBtn.innerHTML = mapIconSvg(28);
   mapTabBtn.addEventListener('click', () => {
     try {
       ensureAudio();
