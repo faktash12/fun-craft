@@ -2505,48 +2505,14 @@ export function mountFunMusicGame(
     return btn;
   };
 
-  const btnPlay = mkDockBtn('', () => {
-    isPlaying = !isPlaying;
-    syncPlayBtn();
-  }, 'fm-dock-btn fm-dock-play');
-
-  const btnCollectAll = mkDockBtn(`${coinIconSvg(15)}<span>Topla</span>`, () => {
-    let total = 0;
-    for (const m of islandMonsters()) {
-      total += m.pendingCoins;
-      m.pendingCoins = 0;
-    }
-    if (total <= 0) {
-      showToast('Henüz toplanacak altın yok!');
-      return;
-    }
-    save.coins += total;
-    writeSave(save);
-    playCoinPop();
-    showToast(`+${total} altın toplandı!`);
-    renderAll();
-  });
-
-  const btnShop = mkDockBtn(`${cartIconSvg(15)}<span>Market</span>`, () => {
+  const btnShop = mkDockBtn(`${cartIconSvg(17)}<span>Market</span>`, () => {
     activeModal = activeModal === 'shop' ? 'none' : 'shop';
     selectedUid = null;
     renderAll();
-  });
+  }, 'fm-dock-btn fm-single-menu-btn');
 
-  const btnBook = mkDockBtn(`${bookIconSvg(15)}<span>Koleksiyon</span>`, () => {
-    activeModal = activeModal === 'book' ? 'none' : 'book';
-    selectedUid = null;
-    renderAll();
-  });
-
-  const btnIslands = mkDockBtn(`${mapIconSvg(15)}<span>Harita</span>`, () => {
-    activeModal = activeModal === 'islands' ? 'none' : 'islands';
-    selectedUid = null;
-    renderAll();
-  });
-
-  // Real MSM bottom dock: NO Fırın button here! Fırın sits directly on the 3D island.
-  dock.append(btnPlay, btnCollectAll, btnBook, btnIslands, btnShop);
+  // Real uncluttered MSM view: just ONE single "Market" button holding Canavarlar, Eşyalar, Dekorasyon, Harita & Koleksiyon!
+  dock.append(btnShop);
 
   const modalBackdrop = document.createElement('div');
   modalBackdrop.className = 'fm-modal-backdrop hidden';
@@ -2628,8 +2594,11 @@ export function mountFunMusicGame(
   };
 
   const syncPlayBtn = (): void => {
-    btnPlay.innerHTML = isPlaying ? '<span>Durdur</span>' : '<span>Çal</span>';
-    btnPlay.classList.toggle('is-paused', !isPlaying);
+    const qPlay = modalCard.querySelector('#fm-quick-play') as HTMLButtonElement | null;
+    if (qPlay) {
+      qPlay.textContent = isPlaying ? 'Müziği Durdur' : 'Müziği Çal';
+      qPlay.classList.toggle('is-paused', !isPlaying);
+    }
   };
 
   const renderHud = (): void => {
@@ -3224,10 +3193,18 @@ export function mountFunMusicGame(
     modalBackdrop.classList.remove('hidden');
 
     if (activeModal === 'shop') {
+      const quickBarHtml = `
+        <div class="fm-quick-actions">
+          <button type="button" class="fm-dock-btn fm-dock-play ${isPlaying ? '' : 'is-paused'}" id="fm-quick-play">${isPlaying ? 'Müziği Durdur' : 'Müziği Çal'}</button>
+          <button type="button" class="fm-dock-btn" id="fm-quick-collect">${coinIconSvg(14)}<span>Altın Topla</span></button>
+          <button type="button" class="fm-dock-btn" id="fm-quick-islands">${mapIconSvg(14)}<span>Harita</span></button>
+          <button type="button" class="fm-dock-btn" id="fm-quick-book">${bookIconSvg(14)}<span>Koleksiyon</span></button>
+        </div>
+      `;
       const tabsHtml = `
         <div class="fm-shop-tabs">
           <button type="button" class="fm-shop-tab ${marketTab === 'monsters' ? 'is-active' : ''}" data-mtab="monsters">Canavarlar</button>
-          <button type="button" class="fm-shop-tab ${marketTab === 'items' ? 'is-active' : ''}" data-mtab="items">Eşya</button>
+          <button type="button" class="fm-shop-tab ${marketTab === 'items' ? 'is-active' : ''}" data-mtab="items">Eşyalar</button>
           <button type="button" class="fm-shop-tab ${marketTab === 'deco' ? 'is-active' : ''}" data-mtab="deco">Dekorasyon</button>
         </div>
       `;
@@ -3300,9 +3277,39 @@ export function mountFunMusicGame(
           <h3>Market</h3>
           <button type="button" class="fm-modal-close">Kapat</button>
         </div>
+        ${quickBarHtml}
         ${tabsHtml}
         ${bodyHtml}
       `;
+
+      modalCard.querySelector('#fm-quick-play')?.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        syncPlayBtn();
+      });
+      modalCard.querySelector('#fm-quick-collect')?.addEventListener('click', () => {
+        let total = 0;
+        for (const m of islandMonsters()) {
+          total += m.pendingCoins;
+          m.pendingCoins = 0;
+        }
+        if (total <= 0) {
+          showToast('Henüz toplanacak altın yok!');
+          return;
+        }
+        save.coins += total;
+        writeSave(save);
+        playCoinPop();
+        showToast(`+${total} altın toplandı!`);
+        renderAll();
+      });
+      modalCard.querySelector('#fm-quick-islands')?.addEventListener('click', () => {
+        activeModal = 'islands';
+        renderModal();
+      });
+      modalCard.querySelector('#fm-quick-book')?.addEventListener('click', () => {
+        activeModal = 'book';
+        renderModal();
+      });
 
       modalCard.querySelectorAll('[data-mtab]').forEach((el) => {
         el.addEventListener('click', () => {
