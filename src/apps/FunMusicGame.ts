@@ -3774,14 +3774,13 @@ export function mountFunMusicGame(
   renderAll();
   restartBeatTimer();
 
-  // Passive coin generation (every 3 seconds)
+  // Passive coin generation: +1 coin EVERY 1 second per monster!
   coinTimer = window.setInterval(() => {
     let changed = false;
     for (const m of save.monsters) {
-      const def = defById(m.defId);
-      const cap = 20 + m.level * 12;
+      const cap = 60 + m.level * 20;
       if (m.pendingCoins < cap) {
-        m.pendingCoins = Math.min(cap, m.pendingCoins + def.baseCoinRate + (m.level - 1));
+        m.pendingCoins = Math.min(cap, m.pendingCoins + 1);
         changed = true;
       }
     }
@@ -3790,7 +3789,7 @@ export function mountFunMusicGame(
       syncPiggyBank();
       if (!isDraggingAny) renderIsland();
     }
-  }, 3000);
+  }, 1000);
 
   // Countdown tick for incubating egg
   eggTimer = window.setInterval(() => {
