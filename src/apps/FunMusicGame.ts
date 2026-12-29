@@ -716,6 +716,87 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'sekercali') {
+    // Şekerçalı (Shugabush): bright cheerful acoustic guitar / mandolin strum!
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const triad = [baseFreq, baseFreq * 1.25, baseFreq * 1.5];
+    triad.forEach((f, idx) => {
+      const start = Math.floor(idx * 0.022 * sampleRate);
+      const len = Math.floor(0.34 * sampleRate);
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-t * 8.5);
+        out[start + i] +=
+          env *
+          (Math.sin(2 * Math.PI * f * t) * 0.42 +
+            Math.sin(4 * Math.PI * f * t) * 0.22 * Math.exp(-t * 14) +
+            Math.sin(6 * Math.PI * f * t) * 0.1 * Math.exp(-t * 20));
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'sekerismo') {
+    // Şekerismo: snappy candy shaker + upbeat bongo groove!
+    const out = new Float32Array(Math.floor(0.28 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const shake = (Math.random() * 2 - 1) * Math.exp(-t * 26) * 0.35;
+      const b1 = t < 0.12 ? Math.sin(2 * Math.PI * Math.max(150, baseFreq) * (1 + 1.1 * Math.exp(-t * 45)) * t) * Math.exp(-t * 22) * 0.65 : 0;
+      const b2 =
+        t >= 0.13 && t < 0.26
+          ? Math.sin(2 * Math.PI * Math.max(200, baseFreq * 1.32) * (1 + Math.exp(-(t - 0.13) * 45)) * (t - 0.13)) * Math.exp(-(t - 0.13) * 24) * 0.6
+          : 0;
+      out[i] = shake + b1 + b2;
+    }
+    return out;
+  }
+
+  if (defId === 'sekersaglak') {
+    // Şekersağlak: chunky upbeat electric rock guitar riff!
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    let ph = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      ph += (2 * Math.PI * baseFreq) / sampleRate;
+      const env = Math.min(1, t / 0.005) * Math.exp(-t * 6.5);
+      const raw = Math.sin(ph) * 0.65 + Math.sin(1.5 * ph) * 0.45 + Math.sin(2 * ph) * 0.35;
+      out[i] = Math.tanh(raw * 2.1) * env * 0.78;
+    }
+    return out;
+  }
+
+  if (defId === 'sekersoglak') {
+    // Şekersoğlak: deep bouncy bass guitar groove!
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const f = Math.max(82, baseFreq * 0.5);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.008) * Math.exp(-t * 6.8);
+      out[i] = (Math.sin(2 * Math.PI * f * t) * 0.75 + Math.sin(4 * Math.PI * f * t) * 0.25) * env * 0.92;
+    }
+    return out;
+  }
+
+  if (defId === 'sekerkutlayan') {
+    // Şekerkutlayan: joyful candy-party vocal fanfare chord!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.62;
+      const vib = 1 + 0.015 * Math.sin(2 * Math.PI * 6 * t);
+      const f = baseFreq * vib;
+      const env = Math.min(1, t / 0.035) * Math.pow(Math.max(0, 1 - u), 1.15);
+      const chord =
+        Math.sin(2 * Math.PI * f * t) * 0.5 +
+        Math.sin(2 * Math.PI * f * 1.25 * t) * 0.35 +
+        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.3 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.16;
+      out[i] = chord * env * 0.74;
+    }
+    return out;
+  }
+
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -1116,6 +1197,72 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [261.63, 329.63],
   },
+  // Exclusive Şekerçalı Adası (Shugabush Island) Band — ONLY these 5 live on Şekerçalı Adası!
+  {
+    id: 'sekercali',
+    name: 'Şekerçalı',
+    role: 'Gitar & Şarkı',
+    element: 'plant',
+    elements: ['plant', 'air'],
+    cost: 20,
+    baseCoinRate: 6,
+    color: '#22c55e',
+    accent: '#f472b6',
+    steps: [0, 2, 4, 6, 8, 10, 12, 14],
+    notes: [349.23, 392.0, 440.0, 523.25, 440.0, 392.0, 349.23, 293.66],
+  },
+  {
+    id: 'sekerismo',
+    name: 'Şekerismo',
+    role: 'Şeker Bongo',
+    element: 'earth',
+    elements: ['plant', 'earth'],
+    cost: 45,
+    baseCoinRate: 8,
+    color: '#f472b6',
+    accent: '#fde047',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [175, 220, 190, 175, 240, 200],
+  },
+  {
+    id: 'sekersaglak',
+    name: 'Şekersağlak',
+    role: 'Rock Gitar',
+    element: 'fire',
+    elements: ['earth', 'fire'],
+    cost: 65,
+    baseCoinRate: 11,
+    color: '#fb923c',
+    accent: '#34d399',
+    steps: [0, 4, 7, 8, 12, 15],
+    notes: [174.61, 220.0, 196.0, 174.61, 233.08, 261.63],
+  },
+  {
+    id: 'sekersoglak',
+    name: 'Şekersoğlak',
+    role: 'Bas Gitar',
+    element: 'water',
+    elements: ['water', 'cold'],
+    cost: 80,
+    baseCoinRate: 13,
+    color: '#06b6d4',
+    accent: '#fef08a',
+    steps: [0, 4, 8, 12],
+    notes: [174.61, 146.83, 130.81, 196.0],
+  },
+  {
+    id: 'sekerkutlayan',
+    name: 'Şekerkutlayan',
+    role: 'Kutlama Korosu',
+    element: 'rare',
+    elements: ['plant', 'air', 'water'],
+    cost: 110,
+    baseCoinRate: 18,
+    color: '#ec4899',
+    accent: '#fef08a',
+    steps: [2, 10],
+    notes: [349.23, 440.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -1463,32 +1610,16 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     gokkusagi: { steps: [2, 10], notes: [466.16, 698.46] },
     kristalkral: { steps: [0, 8], notes: [233.08, 349.23] },
   },
-  // Şekerçalı Adası (Shugabush Island) — Cozy joyful F-major folk-pop jam (120 BPM)
+  // Şekerçalı Adası (Shugabush Island) — ONLY the 5 Shugafam stars jam together (120 BPM F-major)!
   sugabush: {
-    davulcu: { steps: [0, 3, 6, 8, 12, 14], notes: [140, 185, 155, 140, 200, 165] },
-    titi: { steps: [0, 4, 8, 12], notes: [174.61, 130.81, 146.83, 174.61] },
-    singir: { steps: [2, 6, 10, 14], notes: [1396.91, 1174.66, 1567.98, 1318.5] },
-    borulu: { steps: [0, 5, 8, 13], notes: [261.63, 293.66, 349.23, 261.63] },
-    piyanos: {
-      steps: [0, 2, 4, 7, 9, 11, 13, 15],
-      notes: [349.23, 440.0, 523.25, 587.33, 523.25, 440.0, 392.0, 349.23],
+    sekercali: {
+      steps: [0, 2, 4, 6, 8, 10, 12, 14],
+      notes: [349.23, 392.0, 440.0, 523.25, 440.0, 392.0, 349.23, 293.66],
     },
-    citcit: { steps: [4, 12, 15], notes: [340, 380, 430] },
-    firtina: { steps: [0, 8], notes: [349.23, 261.63] },
-    kralkorosu: { steps: [2, 10], notes: [349.23, 440.0] },
-    kaktusdavul: { steps: [1, 5, 9, 13], notes: [174.61, 205.0, 185.0, 220.0] },
-    karbulutu: { steps: [2, 6, 10, 14], notes: [523.25, 587.33, 698.46, 587.33] },
-    buharsaz: { steps: [0, 3, 6, 10, 12, 14], notes: [349.23, 440.0, 392.0, 349.23, 293.66, 349.23] },
-    yildizyaprak: { steps: [0, 6, 12], notes: [349.23, 440.0, 523.25] },
-    guneskoro: { steps: [0, 6, 12], notes: [349.23, 392.0, 440.0] },
-    ejderkorosu: { steps: [0, 8], notes: [174.61, 261.63] },
-    aycicegi: { steps: [1, 5, 9, 13], notes: [440.0, 523.25, 587.33, 440.0] },
-    buzdavul: { steps: [0, 4, 8, 12], notes: [155, 195, 170, 215] },
-    mercanzir: { steps: [2, 6, 10, 14], notes: [440.0, 523.25, 587.33, 698.46] },
-    ayyildiz: { steps: [0, 8], notes: [523.25, 698.46] },
-    volkandev: { steps: [0, 6, 12], notes: [174.61, 196.0, 130.81] },
-    gokkusagi: { steps: [2, 10], notes: [349.23, 523.25] },
-    kristalkral: { steps: [0, 8], notes: [261.63, 349.23] },
+    sekerismo: { steps: [0, 3, 6, 8, 11, 14], notes: [175, 220, 190, 175, 240, 200] },
+    sekersaglak: { steps: [0, 4, 7, 8, 12, 15], notes: [174.61, 220.0, 196.0, 174.61, 233.08, 261.63] },
+    sekersoglak: { steps: [0, 4, 8, 12], notes: [174.61, 146.83, 130.81, 196.0] },
+    sekerkutlayan: { steps: [2, 10], notes: [349.23, 440.0] },
   },
 };
 
@@ -1518,6 +1649,10 @@ const BREED_RECIPES: Record<string, string> = {
   'aycicegi+singir': 'mercanzir',
   'karbulutu+singir': 'ayyildiz',
   'ejderkorosu+guneskoro': 'kristalkral',
+  'sekercali+sekerismo': 'sekersaglak',
+  'sekercali+sekersaglak': 'sekersoglak',
+  'sekersaglak+sekersoglak': 'sekerkutlayan',
+  'sekerismo+sekersoglak': 'sekerkutlayan',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -1563,11 +1698,24 @@ function renderElementChips(def: MonsterDef): string {
 
 const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
 const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
+const SUGABUSH_ONLY_MONSTERS = new Set([
+  'sekercali',
+  'sekerismo',
+  'sekersaglak',
+  'sekersoglak',
+  'sekerkutlayan',
+]);
 
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
   // Altın Ada welcomes EVERY monster!
   if (currentIsland === 'gold') {
     return { island: 'gold', moved: false };
+  }
+  if (SUGABUSH_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'sugabush', moved: currentIsland !== 'sugabush' };
+  }
+  if (currentIsland === 'sugabush') {
+    return { island: 'plant', moved: true };
   }
   if (def.id === 'singir') {
     return { island: 'water', moved: currentIsland !== 'water' };
@@ -1584,6 +1732,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
 function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Altın Ada welcomes EVERY monster in the game!
   if (island === 'gold') return true;
+  // Şekerçalı Adası allows ONLY the 5 Shugafam monsters!
+  if (island === 'sugabush') return SUGABUSH_ONLY_MONSTERS.has(def.id);
+  if (SUGABUSH_ONLY_MONSTERS.has(def.id)) return false;
   if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(island)) return false;
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
   return true;
@@ -1876,6 +2027,57 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="47" cy="44" r="3.6" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="52" rx="5.5" ry="3.2" fill="#9d174d"/>
       </svg>`;
+    case 'sekercali':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="22" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <path d="M18 38 C16 20 30 10 40 16 C50 10 64 20 62 38 C64 56 54 66 40 66 C26 66 16 56 18 38 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.8"/>
+        <circle cx="26" cy="24" r="5" fill="#f472b6"/><circle cx="54" cy="24" r="5" fill="#f472b6"/><circle cx="40" cy="18" r="4.5" fill="#fde047"/>
+        <circle cx="31" cy="36" r="4" fill="#0f172a"/><circle cx="29.8" cy="34.8" r="1.3" fill="#fff"/>
+        <circle cx="49" cy="36" r="4" fill="#0f172a"/><circle cx="47.8" cy="34.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="46" rx="6" ry="3.6" fill="#14532d"/>
+        <ellipse cx="48" cy="56" rx="11" ry="8" fill="#d97706" stroke="#78350f" stroke-width="2.2" transform="rotate(-18 48 56)"/>
+        <line x1="39" y1="54" x2="22" y2="48" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
+    case 'sekerismo':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="22" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <rect x="24" y="12" width="32" height="16" rx="5" fill="#fde047" stroke="#92400e" stroke-width="2.4"/>
+        <rect x="18" y="24" width="44" height="6" rx="3" fill="#ec4899" stroke="#831843" stroke-width="2"/>
+        <circle cx="40" cy="47" r="20" fill="#f472b6" stroke="#831843" stroke-width="2.8"/>
+        <circle cx="32" cy="43" r="4" fill="#0f172a"/><circle cx="30.8" cy="41.8" r="1.3" fill="#fff"/>
+        <circle cx="48" cy="43" r="4" fill="#0f172a"/><circle cx="46.8" cy="41.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7" ry="4" fill="#831843"/>
+      </svg>`;
+    case 'sekersaglak':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="23" ry="5.5" fill="rgba(0,0,0,0.24)"/>
+        <polygon points="24,28 20,10 34,24" fill="#34d399" stroke="#065f46" stroke-width="2.2"/>
+        <polygon points="56,28 60,10 46,24" fill="#34d399" stroke="#065f46" stroke-width="2.2"/>
+        <circle cx="40" cy="46" r="21" fill="#fb923c" stroke="#7c2d12" stroke-width="2.8"/>
+        <rect x="23" y="36" width="14" height="9" rx="3" fill="#0f172a"/>
+        <rect x="43" y="36" width="14" height="9" rx="3" fill="#0f172a"/>
+        <line x1="37" y1="40" x2="43" y2="40" stroke="#0f172a" stroke-width="3"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="7" ry="3.8" fill="#7c2d12"/>
+      </svg>`;
+    case 'sekersoglak':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="22" ry="5.5" fill="rgba(0,0,0,0.22)"/>
+        <circle cx="20" cy="30" r="10" fill="#fef08a" stroke="#a16207" stroke-width="2.2"/>
+        <circle cx="60" cy="30" r="10" fill="#fef08a" stroke="#a16207" stroke-width="2.2"/>
+        <circle cx="40" cy="46" r="21" fill="#06b6d4" stroke="#0c4a6e" stroke-width="2.8"/>
+        <circle cx="31" cy="42" r="4.2" fill="#0f172a"/><circle cx="29.8" cy="40.8" r="1.4" fill="#fff"/>
+        <circle cx="49" cy="42" r="4.2" fill="#0f172a"/><circle cx="47.8" cy="40.8" r="1.4" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7" ry="4" fill="#0c4a6e"/>
+      </svg>`;
+    case 'sekerkutlayan':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="71" rx="23" ry="5.5" fill="rgba(0,0,0,0.24)"/>
+        <path d="M24 26 L20 6 L34 18 L40 4 L46 18 L60 6 L56 26 Z" fill="#fef08a" stroke="#be185d" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="22" fill="#ec4899" stroke="#831843" stroke-width="2.8"/>
+        <circle cx="31" cy="42" r="4.3" fill="#fff"/><circle cx="31" cy="42" r="2.2" fill="#0f172a"/>
+        <circle cx="49" cy="42" r="4.3" fill="#fff"/><circle cx="49" cy="42" r="2.2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="8" ry="4.8" fill="#4c0519"/>
+      </svg>`;
     case 'kristalkral':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
@@ -1979,12 +2181,19 @@ function loadSave(): FunMusicSave {
       fresh.unlockedIslands = mergePermanentIslands(fresh.unlockedIslands);
       return fresh;
     }
-    // Ensure Piyanoş & Kral Korosu never sit on Su Adası, and remove deleted Galaksi Ejder
+    // Ensure Piyanoş & Kral Korosu never sit on Su Adası, remove deleted Galaksi Ejder,
+    // and ensure Şekerçalı Adası contains ONLY the 5 Shugafam monsters!
     const monsters = parsed.monsters
       .filter((m) => m.defId !== 'galaksiejder')
-      .map((m) =>
-        WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water' ? { ...m, island: 'plant' as IslandId } : m,
-      );
+      .map((m) => {
+        if (WATER_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'water') {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (m.island === 'sugabush' && !SUGABUSH_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        return m;
+      });
     const savedIslands: IslandId[] = Array.isArray(parsed.unlockedIslands)
       ? parsed.unlockedIslands.filter((x): x is IslandId => typeof x === 'string' && VALID_ISLAND_IDS.has(x as IslandId))
       : ['plant'];
@@ -3345,8 +3554,8 @@ export function mountFunMusicGame(
             }
             save.coins -= isl.cost;
             save.unlockedIslands.push(id);
-            // Starter free Davulcu on newly unlocked island!
-            placeMonsterOnIsland('davulcu', id);
+            // Starter free monster on newly unlocked island (Şekerçalı on Şekerçalı Adası!)
+            placeMonsterOnIsland(id === 'sugabush' ? 'sekercali' : 'davulcu', id);
             showToast(`${isl.name} açıldı!`);
           }
           save.currentIsland = id;
