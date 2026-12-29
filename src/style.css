@@ -5736,26 +5736,27 @@ body,
 
 .fm-floating-island {
   position: relative;
-  width: min(780px, 92vw);
-  height: min(480px, 66vh);
+  width: min(1060px, 95vw);
+  height: min(600px, 73vh);
   border-radius: 50% 50% 48% 48% / 44% 44% 56% 56%;
   transform-style: preserve-3d;
   transform: rotateX(18deg) translateY(-6px);
   pointer-events: none;
   animation: fmIslandFloat 5.2s ease-in-out infinite;
   background:
-    radial-gradient(ellipse at 34% 28%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 38%, transparent 64%),
-    radial-gradient(ellipse at 68% 72%, rgba(15, 23, 42, 0.16) 0%, transparent 56%),
+    radial-gradient(ellipse at 32% 26%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.12) 40%, transparent 66%),
+    radial-gradient(ellipse at 68% 72%, rgba(15, 23, 42, 0.2) 0%, transparent 56%),
     var(--fm-grass-top);
-  border: 6px solid rgba(255, 255, 255, 0.56);
+  border: 7px solid rgba(255, 255, 255, 0.58);
   box-shadow:
-    0 10px 0 color-mix(in srgb, var(--fm-grass-side) 92%, #ffffff 8%),
-    0 22px 0 var(--fm-grass-side),
-    0 34px 0 color-mix(in srgb, var(--fm-grass-side) 78%, #0f172a 22%),
-    0 46px 0 color-mix(in srgb, var(--fm-grass-side) 60%, #0f172a 40%),
-    0 64px 72px rgba(15, 23, 42, 0.52),
-    inset 0 14px 24px rgba(255, 255, 255, 0.28),
-    inset 0 -22px 32px rgba(0, 0, 0, 0.2);
+    0 12px 0 color-mix(in srgb, var(--fm-grass-side) 92%, #ffffff 8%),
+    0 24px 0 var(--fm-grass-side),
+    0 38px 0 color-mix(in srgb, var(--fm-grass-side) 76%, #0f172a 24%),
+    0 52px 0 color-mix(in srgb, var(--fm-grass-side) 58%, #0f172a 42%),
+    0 64px 0 color-mix(in srgb, var(--fm-grass-side) 42%, #0f172a 58%),
+    0 82px 92px rgba(15, 23, 42, 0.56),
+    inset 0 18px 28px rgba(255, 255, 255, 0.3),
+    inset 0 -24px 36px rgba(0, 0, 0, 0.24);
 }
 
 @keyframes fmIslandFloat {
@@ -6369,6 +6370,176 @@ body,
 
 .fm-structure-art {
   line-height: 0;
+}
+
+/* ===== Egg Crack & Monster Hatch Reveal Overlay ===== */
+.fm-hatch-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.fm-hatch-overlay.hidden {
+  display: none;
+}
+
+.fm-hatch-card {
+  width: min(360px, 90vw);
+  background: radial-gradient(circle at 50% 36%, #fef9c3, #fde68a 65%, #f59e0b 100%);
+  border: 5px solid #78350f;
+  border-radius: 28px;
+  padding: 20px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.fm-hatch-stage {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fm-hatch-rays {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.65) 0deg 14deg, transparent 14deg 30deg);
+  opacity: 0.3;
+  animation: fmHatchSpin 8s linear infinite;
+}
+
+.fm-hatch-egg-whole {
+  position: absolute;
+  z-index: 3;
+  animation: fmEggWobble 0.24s ease-in-out infinite;
+  filter: drop-shadow(0 12px 16px rgba(15, 23, 42, 0.35));
+}
+
+.fm-hatch-cracks {
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fm-hatch-shell-top,
+.fm-hatch-shell-bot {
+  position: absolute;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fm-hatch-shell-top {
+  top: 6px;
+}
+
+.fm-hatch-shell-bot {
+  bottom: 10px;
+}
+
+.fm-hatch-monster {
+  position: absolute;
+  z-index: 5;
+  opacity: 0;
+  transform: scale(0.25) translateY(28px);
+  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.4));
+}
+
+.fm-hatch-overlay.is-cracking .fm-hatch-cracks {
+  opacity: 1;
+  animation: fmCrackFlash 0.16s ease-in-out infinite alternate;
+}
+
+.fm-hatch-overlay.is-cracking .fm-hatch-rays {
+  opacity: 0.72;
+}
+
+.fm-hatch-overlay.is-hatched .fm-hatch-egg-whole,
+.fm-hatch-overlay.is-hatched .fm-hatch-cracks {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fm-hatch-overlay.is-hatched .fm-hatch-shell-top {
+  opacity: 1;
+  animation: fmShellTopFly 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.fm-hatch-overlay.is-hatched .fm-hatch-shell-bot {
+  opacity: 1;
+  animation: fmShellBotDrop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.fm-hatch-overlay.is-hatched .fm-hatch-monster {
+  opacity: 1;
+  animation: fmMonsterPopOut 0.55s cubic-bezier(0.18, 1.35, 0.35, 1) forwards;
+}
+
+.fm-hatch-overlay.is-hatched .fm-hatch-rays {
+  opacity: 0.95;
+}
+
+.fm-hatch-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: #451a03;
+  text-align: center;
+}
+
+.fm-hatch-ok {
+  padding: 9px 28px;
+  border-radius: 14px;
+  border: 3px solid #166534;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #fff;
+  font-weight: 900;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #14532d;
+}
+
+.fm-hatch-ok.hidden {
+  display: none;
+}
+
+@keyframes fmEggWobble {
+  0%, 100% { transform: rotate(-10deg) translateY(0); }
+  50% { transform: rotate(10deg) translateY(-8px); }
+}
+
+@keyframes fmCrackFlash {
+  from { transform: scale(0.98); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes fmShellTopFly {
+  0% { transform: translate(0, 12px) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-42px, -68px) rotate(-36deg) scale(0.8); opacity: 0; }
+}
+
+@keyframes fmShellBotDrop {
+  0% { transform: translate(0, -8px) rotate(0deg); opacity: 1; }
+  100% { transform: translate(36px, 52px) rotate(28deg) scale(0.82); opacity: 0; }
+}
+
+@keyframes fmMonsterPopOut {
+  0% { transform: scale(0.25) translateY(30px); opacity: 0; }
+  100% { transform: scale(1.08) translateY(-4px); opacity: 1; }
+}
+
+@keyframes fmHatchSpin {
+  to { transform: rotate(360deg); }
 }
 
 .fm-buy-btn {

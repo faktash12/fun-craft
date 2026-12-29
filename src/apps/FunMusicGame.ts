@@ -2352,8 +2352,71 @@ export function mountFunMusicGame(
   modalCard.className = 'fm-modal-card';
   modalBackdrop.appendChild(modalCard);
 
-  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, dock, modalBackdrop);
+  const hatchOverlay = document.createElement('div');
+  hatchOverlay.className = 'fm-hatch-overlay hidden';
+
+  stage.append(topHud, skyArea, eggDock, toastEl, popup, beatBar, dock, modalBackdrop, hatchOverlay);
   container.appendChild(stage);
+
+  const showEggHatchAnimation = (childDef: MonsterDef, islandName: string, moved: boolean) => {
+    hatchOverlay.classList.remove('hidden', 'is-cracking', 'is-hatched');
+    hatchOverlay.innerHTML = `
+      <div class="fm-hatch-card">
+        <div class="fm-hatch-stage">
+          <div class="fm-hatch-rays"></div>
+          <div class="fm-hatch-egg-whole">${eggSvg(childDef.id, 132)}</div>
+          <svg class="fm-hatch-cracks" viewBox="0 0 120 140" width="132" height="154" aria-hidden="true">
+            <polyline points="22,68 42,56 54,74 68,58 84,72 98,62" fill="none" stroke="#fef08a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="42,56 36,38" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+            <polyline points="68,58 76,36" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+          <div class="fm-hatch-shell-top">
+            <svg viewBox="0 0 120 80" width="132" height="88" aria-hidden="true">
+              <path d="M60 6 C92 6 108 42 108 72 L94 60 L78 74 L60 58 L42 74 L26 60 L12 72 C12 42 28 6 60 6 Z" fill="${childDef.color}" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+              <ellipse cx="44" cy="36" rx="12" ry="18" fill="${childDef.accent}" opacity="0.7"/>
+            </svg>
+          </div>
+          <div class="fm-hatch-shell-bot">
+            <svg viewBox="0 0 120 80" width="132" height="88" aria-hidden="true">
+              <path d="M12 10 L26 24 L42 10 L60 26 L78 10 L94 24 L108 10 C108 48 90 74 60 74 C30 74 12 48 12 10 Z" fill="${childDef.color}" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="fm-hatch-monster">${monsterSvg(childDef.id, 136)}</div>
+        </div>
+        <div class="fm-hatch-title">Yumurta çatlıyor...</div>
+        <div class="fm-hatch-sub">${renderElementChips(childDef)}</div>
+        <button type="button" class="fm-hatch-ok hidden">Harika!</button>
+      </div>
+    `;
+    const titleEl = hatchOverlay.querySelector('.fm-hatch-title') as HTMLElement;
+    const okBtn = hatchOverlay.querySelector('.fm-hatch-ok') as HTMLButtonElement;
+    okBtn.addEventListener('click', () => {
+      hatchOverlay.classList.add('hidden');
+      hatchOverlay.classList.remove('is-cracking', 'is-hatched');
+      renderAll();
+    });
+
+    // Stage 1: Wobble -> Stage 2: Crack lines flash -> Stage 3: Split & Monster pops out!
+    playNote(392.0, 0.12);
+    window.setTimeout(() => {
+      hatchOverlay.classList.add('is-cracking');
+      playNote(523.25, 0.12);
+    }, 600);
+    window.setTimeout(() => {
+      hatchOverlay.classList.add('is-hatched');
+      playCoinPop();
+      try {
+        const song = monsterSong(childDef, save.currentIsland);
+        playMonsterSound(childDef, song.notes[0], true);
+      } catch {
+        // ignore audio errors
+      }
+      titleEl.textContent = moved
+        ? `${childDef.name} Çıktı! (${islandName})`
+        : `${childDef.name} Yumurtadan Çıktı!`;
+      okBtn.classList.remove('hidden');
+    }, 1050);
+  };
 
   const syncPlayBtn = (): void => {
     btnPlay.innerHTML = isPlaying ? '<span>Durdur</span>' : '<span>Çal</span>';
@@ -2566,7 +2629,7 @@ export function mountFunMusicGame(
         label: 'Kale',
         defX: 50,
         defY: 18,
-        svg: castleSvg(Math.min(156, 128 + ((save.castleLevel ?? 1) - 1) * 8)),
+        svg: castleSvg(Math.min(176, 148 + ((save.castleLevel ?? 1) - 1) * 8)),
         onTap: () => {
           activeModal = 'castle';
           selectedUid = null;
@@ -2708,7 +2771,7 @@ export function mountFunMusicGame(
 
       const sprite = document.createElement('div');
       sprite.className = 'fm-monster-sprite';
-      sprite.innerHTML = `<span class="fm-sound-ring"></span>${monsterSvg(m.defId, 74)}`;
+      sprite.innerHTML = `<span class="fm-sound-ring"></span>${monsterSvg(m.defId, 84)}`;
 
       const tag = document.createElement('div');
       tag.className = 'fm-monster-tag';
@@ -2841,9 +2904,9 @@ export function mountFunMusicGame(
       const d = defById(save.egg.defId);
       if (remaining <= 0) {
         eggDock.innerHTML = `
-          ${eggSvg(save.egg.defId, 38)}
-          <div class="fm-egg-info"><strong>${d.name} Hazır!</strong><small>Tıkla ve çatlat!</small></div>
-          <button type="button" class="fm-egg-hatch-btn">Çatlat!</button>
+          ${eggSvg(save.egg.defId, 42)}
+          <div class="fm-egg-info"><strong>${d.name} Hazır!</strong><small>Tıkla ve kır!</small></div>
+          <button type="button" class="fm-egg-hatch-btn">Yumurtayı Kır</button>
         `;
         eggDock.querySelector('.fm-egg-hatch-btn')?.addEventListener('click', () => {
           if (!save.egg) return;
@@ -2864,13 +2927,8 @@ export function mountFunMusicGame(
             awardDotStars(2);
             save.diamonds += 2;
             writeSave(save);
-            playCoinPop();
-            showToast(
-              resolved.moved
-                ? `${childDef.name} ${islandById(resolved.island).name}'na gitti! +2 Elmas!`
-                : `${childDef.name} yumurtadan çıktı! +2 Elmas!`,
-            );
             renderAll();
+            showEggHatchAnimation(childDef, islandById(resolved.island).name, resolved.moved);
           }
         });
       } else {
