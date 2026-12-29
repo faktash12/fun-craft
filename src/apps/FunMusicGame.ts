@@ -2658,7 +2658,8 @@ export function mountFunMusicGame(
   const syncPiggyBank = (): void => {
     const totalPending = save.monsters.reduce((sum, m) => sum + (m.pendingCoins || 0), 0);
     if (totalPending > 100) {
-      piggyBtn.innerHTML = `${piggyBankSvg(36)}<span class="fm-piggy-amount">+${totalPending}</span>`;
+      piggyBtn.innerHTML = `${piggyBankSvg(42)}<span class="fm-piggy-amount">+${totalPending}</span>`;
+      piggyBtn.title = `Domuz Kumbara: +${totalPending} Altın Topla`;
       piggyBtn.classList.remove('hidden');
     } else {
       piggyBtn.classList.add('hidden');
