@@ -308,6 +308,58 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'sozcuk') {
+    // Sözcük: expressive human-like vocal formant "la-la-aa" singing (zero piano sound!)
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const syllables: Array<[number, number, number, number]> = [
+      [0.0, 0.28, 720, 1220], // "la"
+      [0.32, 0.32, 620, 1180], // "laa"
+    ];
+    for (const [startSec, durSec, f1, f2] of syllables) {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor(durSec * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / durSec;
+        const vib = 1 + 0.02 * Math.sin(2 * Math.PI * 5.8 * t);
+        const f0 = baseFreq * vib * (u < 0.2 ? 0.96 + 0.2 * u : 1.0);
+        const env = Math.sin(Math.min(1, u) * Math.PI);
+        const glottal =
+          Math.sin(2 * Math.PI * f0 * t) * 0.42 +
+          Math.sin(2 * Math.PI * f1 * t) * 0.34 +
+          Math.sin(2 * Math.PI * f2 * t) * 0.22;
+        out[s0 + i] += glottal * env * 0.78;
+      }
+    }
+    return out;
+  }
+
+  if (defId === 'melodiya') {
+    // Melodiya: cheerful talking choir formant "hey-yaa" voice!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    const sylls: Array<[number, number, number, number, number]> = [
+      [0.0, 0.22, 1.0, 560, 1850], // "hey"
+      [0.24, 0.34, 1.25, 760, 1300], // "yaa"
+    ];
+    for (const [startSec, durSec, ratio, f1, f2] of sylls) {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor(durSec * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / durSec;
+        const f0 = baseFreq * ratio * (1 + 0.018 * Math.sin(2 * Math.PI * 6 * t));
+        const env = Math.min(1, t / 0.025) * Math.pow(Math.max(0, 1 - u), 0.7);
+        const breath = t < 0.04 ? (Math.random() * 2 - 1) * (1 - t / 0.04) * 0.22 : 0;
+        const vox =
+          Math.sin(2 * Math.PI * f0 * t) * 0.4 +
+          Math.sin(2 * Math.PI * f1 * t) * 0.32 +
+          Math.sin(2 * Math.PI * f2 * t) * 0.22;
+        out[s0 + i] += (vox * env + breath) * 0.8;
+      }
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -1143,6 +1195,33 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [392.0, 440.0],
   },
+  // Talking & Singing Star Monsters (Konuşan & Şarkı Söyleyen!)
+  {
+    id: 'sozcuk',
+    name: 'Sözcük',
+    role: 'Şarkı Söyleyen',
+    element: 'air',
+    elements: ['plant', 'air'],
+    cost: 30,
+    baseCoinRate: 7,
+    color: '#8b5cf6',
+    accent: '#22d3ee',
+    steps: [0, 4, 8, 12],
+    notes: [329.63, 392.0, 440.0, 392.0],
+  },
+  {
+    id: 'melodiya',
+    name: 'Melodiya',
+    role: 'Konuşan Koro',
+    element: 'rare',
+    elements: ['air', 'water'],
+    cost: 45,
+    baseCoinRate: 9,
+    color: '#fb7185',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [349.23, 440.0, 523.25, 440.0],
+  },
   // 2-Element Monsters (30+ Elmas!)
   {
     id: 'kaktusdavul',
@@ -1967,6 +2046,8 @@ const BREED_RECIPES: Record<string, string> = {
   'grumpyre+humbug': 'reebro',
   'humbug+jeeode': 'whisp',
   'humbug+reebro': 'sox',
+  'borulu+citcit': 'sozcuk',
+  'firtina+sozcuk': 'melodiya',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -2561,6 +2642,30 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="41" r="4.2" fill="#22d3ee"/><circle cx="48" cy="41" r="2" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="3.6" fill="#2e1065"/>
       </svg>`;
+    case 'sozcuk':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(139,92,246,0.36)"/>
+        <path d="M16 42 A24 24 0 0 1 64 42" fill="none" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"/>
+        <rect x="10" y="34" width="10" height="18" rx="5" fill="#06b6d4" stroke="#083344" stroke-width="2"/>
+        <rect x="60" y="34" width="10" height="18" rx="5" fill="#06b6d4" stroke="#083344" stroke-width="2"/>
+        <circle cx="40" cy="46" r="20" fill="#8b5cf6" stroke="#2e1065" stroke-width="2.8"/>
+        <circle cx="32" cy="40" r="4.3" fill="#fff"/><circle cx="32" cy="40" r="2.1" fill="#0f172a"/>
+        <circle cx="48" cy="40" r="4.3" fill="#fff"/><circle cx="48" cy="40" r="2.1" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="7.5" ry="5" fill="#2e1065"/>
+        <rect x="52" y="54" width="5" height="14" rx="2" fill="#475569" stroke="#0f172a" stroke-width="1.6"/>
+        <circle cx="54.5" cy="51" r="5" fill="#facc15" stroke="#854d0e" stroke-width="1.8"/>
+      </svg>`;
+    case 'melodiya':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(251,113,133,0.36)"/>
+        <polygon points="40,4 46,18 62,18 49,27 54,42 40,33 26,42 31,27 18,18 34,18" fill="#fde047" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="40" cy="48" r="21" fill="#fb7185" stroke="#881337" stroke-width="2.8"/>
+        <circle cx="31" cy="43" r="4.4" fill="#fff"/><circle cx="31" cy="43" r="2.2" fill="#0f172a"/>
+        <circle cx="49" cy="43" r="4.4" fill="#fff"/><circle cx="49" cy="43" r="2.2" fill="#0f172a"/>
+        <ellipse cx="22" cy="50" rx="4" ry="2.2" fill="#fda4af"/>
+        <ellipse cx="58" cy="50" rx="4" ry="2.2" fill="#fda4af"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="8" ry="5" fill="#881337"/>
+      </svg>`;
     case 'kristalkral':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
@@ -2833,8 +2938,51 @@ export function mountFunMusicGame(
     return audioCtx;
   };
 
+  let lastSpeakAt = 0;
+  let speakSeq = 0;
+  const MONSTER_SPEECH: Record<string, { lines: string[]; pitch: number; rate: number }> = {
+    sozcuk: { lines: ['La la la!', 'Şarkı söylüyorum!', 'Laa laa hey!'], pitch: 1.25, rate: 1.05 },
+    melodiya: { lines: ['Hey hey!', 'Dans et!', 'Oley oley!'], pitch: 1.42, rate: 1.1 },
+    titi: { lines: ['Bam bam!', 'Bam!'], pitch: 0.58, rate: 1.0 },
+    kralkorosu: { lines: ['Uuu vuuu huuu!'], pitch: 1.18, rate: 0.82 },
+    borulu: { lines: ['La la!'], pitch: 1.38, rate: 1.1 },
+    sekercali: { lines: ['Yey yey yey!'], pitch: 1.15, rate: 1.08 },
+    sekerkutlayan: { lines: ['Şeker! Hey!'], pitch: 1.45, rate: 1.12 },
+    ghazt: { lines: ['Vuuuh!'], pitch: 0.78, rate: 0.85 },
+    grumpyre: { lines: ['Şum şum!'], pitch: 0.55, rate: 0.95 },
+    whisp: { lines: ['Aaaa oooo!'], pitch: 1.5, rate: 0.8 },
+    kristalkral: { lines: ['Parla!'], pitch: 0.85, rate: 0.9 },
+  };
+
+  const speakMonster = (def: MonsterDef, force = false): void => {
+    if (!isLocalAudioHost) return;
+    const spec = MONSTER_SPEECH[def.id];
+    if (!spec || typeof window.speechSynthesis === 'undefined') return;
+    const now = Date.now();
+    if (!force && now - lastSpeakAt < 2500) return;
+    if (force && now - lastSpeakAt < 250) return;
+    lastSpeakAt = now;
+    try {
+      if (force) window.speechSynthesis.cancel();
+      else if (window.speechSynthesis.speaking) return;
+      const line = spec.lines[speakSeq++ % spec.lines.length];
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = 'tr-TR';
+      const voices = window.speechSynthesis.getVoices();
+      const tr = voices.find((v) => v.lang.toLowerCase().startsWith('tr'));
+      if (tr) u.voice = tr;
+      u.pitch = spec.pitch;
+      u.rate = spec.rate;
+      u.volume = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch {
+      // ignore speech errors
+    }
+  };
+
   const playMonsterSound = (def: MonsterDef, freq: number, forceHtmlFallback = false): void => {
     if (!isLocalAudioHost) return;
+    speakMonster(def, forceHtmlFallback);
     const ctx = ensureAudio();
     if (ctx && ctx.state === 'running') {
       try {
@@ -4414,6 +4562,11 @@ export function mountFunMusicGame(
     if (eggTimer !== null) window.clearInterval(eggTimer);
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     window.clearInterval(loadingTimer);
+    try {
+      if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
     if (audioCtx) {
       audioCtx.close().catch(() => {});
       audioCtx = null;
