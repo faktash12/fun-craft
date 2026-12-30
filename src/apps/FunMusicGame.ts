@@ -329,20 +329,21 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     opts?: { warmth?: number; harmonyRatio?: number; breathiness?: number },
   ): Float32Array => {
     const out = new Float32Array(Math.floor(durSec * sampleRate));
-    const bp1 = makeBiquadBp(600, 5.2);
-    const bp2 = makeBiquadBp(1200, 6.2);
-    const bp3 = makeBiquadBp(2550, 8.0);
-    const bp4 = makeBiquadBp(3450, 9.0);
-    const bpAsp = makeBiquadBp(1600, 1.9);
-    const bpSh = makeBiquadBp(2700, 1.6);
+    const bp1 = makeBiquadBp(600, 5.4);
+    const bp2 = makeBiquadBp(1200, 6.4);
+    const bp3 = makeBiquadBp(2550, 8.2);
+    const bp4 = makeBiquadBp(3450, 9.2);
+    const bp5 = makeBiquadBp(4250, 10.0);
+    const bpAsp = makeBiquadBp(1450, 1.7);
+    const bpSh = makeBiquadBp(2650, 1.5);
     const warmth = opts?.warmth ?? 1.0;
-    const breathiness = opts?.breathiness ?? 0.14;
+    const breathiness = opts?.breathiness ?? 0.16;
     const harmRatio = opts?.harmonyRatio ?? 0;
 
     // Asymmetric Rosenberg-style glottal pulse (real vocal fold open/close shape, natural harmonic rolloff!)
     const glottalPulse = (phaseNorm: number): number => {
-      const tp = 0.42;
-      const tn = 0.18;
+      const tp = 0.44;
+      const tn = 0.19;
       if (phaseNorm < tp) {
         return 0.5 * (1 - Math.cos((Math.PI * phaseNorm) / tp));
       }
@@ -352,7 +353,15 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
       return 0;
     };
 
-    for (const s of syllables) {
+    // Pink-noise filter state for silky natural human breath (zero harsh white hiss!)
+    let p0 = 0;
+    let p1 = 0;
+    let p2 = 0;
+    let tiltState = 0;
+
+    for (let sIdx = 0; sIdx < syllables.length; sIdx++) {
+      const s = syllables[sIdx];
+      const isLastSyll = sIdx === syllables.length - 1;
       const s0 = Math.floor(s.start * sampleRate);
       const len = Math.floor(s.dur * sampleRate);
       let ph = 0;
@@ -366,31 +375,40 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
         const t = i / sampleRate;
         const u = t / s.dur;
 
-        // Micro-jitter & shimmer (human vocal cord imperfection!)
-        jitterState = jitterState * 0.94 + (Math.random() * 2 - 1) * 0.0028;
-        shimmerState = shimmerState * 0.92 + (Math.random() * 2 - 1) * 0.015;
+        // Micro-jitter & shimmer (human vocal cord organic imperfection!)
+        jitterState = jitterState * 0.945 + (Math.random() * 2 - 1) * 0.0032;
+        shimmerState = shimmerState * 0.925 + (Math.random() * 2 - 1) * 0.017;
 
         // Delayed expressive singer's vibrato (blooms naturally after onset!)
-        const vibDepth = Math.min(1, Math.max(0, (t - 0.06) / 0.18)) * 0.015;
-        const vib = 1 + vibDepth * Math.sin(2 * Math.PI * 5.45 * t);
+        const vibDepth = Math.min(1, Math.max(0, (t - 0.055) / 0.17)) * 0.017;
+        const vib = 1 + vibDepth * Math.sin(2 * Math.PI * 5.35 * t);
 
-        // Smooth natural pitch glide into vowel
-        const startRatio = s.glideFrom ?? 0.96;
-        const glide = 1 - Math.exp(-t * 14);
-        const f0 = rootHz * s.pitch * (startRatio + (1 - startRatio) * glide) * vib * (1 + jitterState);
+        // Natural pitch scoop at onset + gentle human exhale pitch-sag at phrase end
+        const startRatio = s.glideFrom ?? 0.955;
+        const glide = 1 - Math.exp(-t * 13.5);
+        const endSag = isLastSyll ? -0.026 * Math.pow(Math.max(0, u - 0.55) / 0.45, 1.8) : 0;
+        const f0 = rootHz * s.pitch * (startRatio + (1 - startRatio) * glide + endSag) * vib * (1 + jitterState);
 
         ph = (ph + f0 / sampleRate) % 1;
-        ph2 = (ph2 + (f0 * 1.0038) / sampleRate) % 1;
+        ph2 = (ph2 + (f0 * 1.0036) / sampleRate) % 1;
         if (harmRatio > 0) phH = (phH + (f0 * harmRatio) / sampleRate) % 1;
 
-        const fold1 = glottalPulse(ph) - 0.34;
-        const fold2 = glottalPulse(ph2) - 0.34;
-        const foldH = harmRatio > 0 ? glottalPulse(phH) - 0.34 : 0;
+        const fold1 = glottalPulse(ph) - 0.35;
+        const fold2 = glottalPulse(ph2) - 0.35;
+        const foldH = harmRatio > 0 ? glottalPulse(phH) - 0.35 : 0;
 
-        // Subtle vocal aspiration noise (real breath over vocal cords!)
+        // Pink-filtered silky human breath aspiration
         const white = Math.random() * 2 - 1;
-        const asp = bpAsp.step(white) * breathiness;
-        let source = fold1 * 0.72 + fold2 * 0.36 + foldH * 0.24 + asp;
+        p0 = 0.997 * p0 + white * 0.029;
+        p1 = 0.985 * p1 + white * 0.032;
+        p2 = 0.95 * p2 + white * 0.048;
+        const pink = (p0 + p1 + p2 + white * 0.02) * 3.2;
+
+        // Spectral tilt (warmer human chest tone!)
+        const rawSource = fold1 * 0.74 + fold2 * 0.34 + foldH * 0.22;
+        tiltState = tiltState * 0.28 + rawSource * 0.72;
+        const asp = bpAsp.step(pink) * breathiness * (1 + 0.55 * Math.pow(Math.max(0, u - 0.6) / 0.4, 1.4));
+        const source = tiltState + asp;
 
         // Dynamic formant glide for realistic vowels & consonants
         const f1End = s.f1End ?? s.f1;
@@ -399,52 +417,59 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
         let f2 = s.f2 + (f2End - s.f2) * u;
         let consNoise = 0;
 
-        if (s.consonant === 'l' && t < 0.06) {
-          const k = Math.exp(-t * 42);
-          f1 -= 240 * k;
-          f2 += 160 * k;
+        if (s.consonant === 'l' && t < 0.062) {
+          const k = Math.exp(-t * 40);
+          f1 -= 245 * k;
+          f2 += 170 * k;
         } else if (s.consonant === 'd' && t < 0.032) {
           const k = 1 - t / 0.032;
           f1 -= 220 * k;
-          consNoise = white * k * 0.16;
-        } else if (s.consonant === 'y' && t < 0.075) {
-          const k = Math.exp(-t * 28);
+          consNoise = pink * k * 0.14;
+        } else if (s.consonant === 'y' && t < 0.078) {
+          const k = Math.exp(-t * 26);
           f1 = 300 + (f1 - 300) * (1 - k);
           f2 = 2150 + (f2 - 2150) * (1 - k);
-        } else if (s.consonant === 'h' && t < 0.08) {
-          const k = Math.sin((t / 0.08) * Math.PI);
-          consNoise = bpAsp.step(white) * k * 0.34;
-        } else if (s.consonant === 'sh' && t < 0.07) {
-          const k = 1 - t / 0.07;
-          consNoise = bpSh.step(white) * k * 0.42;
+        } else if (s.consonant === 'h' && t < 0.088) {
+          const k = Math.sin((t / 0.088) * Math.PI);
+          consNoise = bpAsp.step(pink) * k * 0.38;
+        } else if (s.consonant === 'sh' && t < 0.072) {
+          const k = 1 - t / 0.072;
+          consNoise = bpSh.step(pink) * k * 0.42;
         }
 
         const tract =
-          bp1.step(source, Math.max(180, f1), 5.2) * 1.25 * warmth +
-          bp2.step(source, Math.max(450, f2), 6.2) * 0.68 +
-          bp3.step(source, 2550, 8.0) * 0.22 +
-          bp4.step(source, 3450, 9.0) * 0.09 +
-          fold1 * 0.14 * warmth;
+          bp1.step(source, Math.max(180, f1), 5.4) * 1.3 * warmth +
+          bp2.step(source, Math.max(450, f2), 6.4) * 0.7 +
+          bp3.step(source, 2550, 8.2) * 0.24 +
+          bp4.step(source, 3450, 9.2) * 0.11 +
+          bp5.step(source, 4250, 10.0) * 0.06 +
+          tiltState * 0.16 * warmth;
 
         // Soft organic attack & breathy release envelope
-        const atk = Math.min(1, t / (s.consonant === 'h' ? 0.045 : 0.022));
-        const rel = Math.pow(Math.max(0, 1 - Math.max(0, u - 0.58) / 0.42), 1.35);
+        const atk = Math.min(1, t / (s.consonant === 'h' ? 0.048 : 0.022));
+        const rel = Math.pow(Math.max(0, 1 - Math.max(0, u - 0.56) / 0.44), 1.35);
         const env = atk * rel * (1 + shimmerState) * amp;
-        out[s0 + i] += Math.tanh((tract + consNoise) * env * 1.45);
+        out[s0 + i] += Math.tanh((tract + consNoise) * env * 1.48);
       }
     }
 
-    // Subtle warm wooden-room early reflections (studio-recorded human voice depth!)
+    // Warm 5-tap studio hall early reflections with gentle low-pass damping (no metallic ring!)
     const room = new Float32Array(out.length);
-    const d1 = Math.floor(0.029 * sampleRate);
-    const d2 = Math.floor(0.053 * sampleRate);
-    const d3 = Math.floor(0.081 * sampleRate);
+    const taps: Array<[number, number]> = [
+      [Math.floor(0.024 * sampleRate), 0.17],
+      [Math.floor(0.047 * sampleRate), 0.12],
+      [Math.floor(0.071 * sampleRate), 0.09],
+      [Math.floor(0.099 * sampleRate), 0.06],
+      [Math.floor(0.131 * sampleRate), 0.04],
+    ];
+    let damp = 0;
     for (let i = 0; i < out.length; i++) {
-      let s = out[i];
-      if (i >= d1) s += out[i - d1] * 0.16;
-      if (i >= d2) s += out[i - d2] * 0.11;
-      if (i >= d3) s += out[i - d3] * 0.07;
-      room[i] = s;
+      let wet = 0;
+      for (const [d, g] of taps) {
+        if (i >= d) wet += out[i - d] * g;
+      }
+      damp = damp * 0.48 + wet * 0.52;
+      room[i] = out[i] + damp;
     }
 
     let peak = 0;
