@@ -662,15 +662,38 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'firtina') {
-    const out = new Float32Array(Math.floor(0.65 * sampleRate));
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const env = Math.min(1, t / 0.06) * Math.exp(-Math.max(0, t - 0.16) * 4.2);
-      const chord =
-        Math.sin(2 * Math.PI * baseFreq * t) +
-        Math.sin(2 * Math.PI * baseFreq * 1.25 * t) +
-        Math.sin(2 * Math.PI * baseFreq * 1.5 * t);
-      out[i] = (chord / 3) * env * 0.7;
+    // Fırtına (MSM Maw-inspired): bouncy airy "dee-dee-dee!" vocal syllables (zero flat "ıııı" drone!)
+    const durSec = 0.68;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(260, Math.min(480, baseFreq));
+    const bp1 = makeBiquadBp(340, 5.2);
+    const bp2 = makeBiquadBp(2150, 6.4);
+    const notes: Array<[number, number, number]> = [
+      [0.0, 0.17, 1.0],
+      [0.21, 0.17, 1.122],
+      [0.42, 0.22, 1.25],
+    ];
+    for (const [startSec, sDur, mult] of notes) {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor(sDur * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / sDur;
+        const dTap = t < 0.025 ? (1 - t / 0.025) * 0.22 : 0;
+        const f = root * mult * (1 + 0.012 * Math.sin(2 * Math.PI * 5.8 * t));
+        ph += (2 * Math.PI * f) / sampleRate;
+        const src = Math.sin(ph) * 0.56 + Math.sin(2 * ph) * 0.28 + Math.sin(3 * ph) * 0.16;
+        const env = Math.min(1, t / 0.014) * Math.pow(Math.max(0, 1 - u), 0.72);
+        const dee = bp1.step(src, 340 + 80 * dTap, 5.2) * 1.1 + bp2.step(src, 2150 - 300 * dTap, 6.4) * 0.55 + Math.sin(ph) * 0.28;
+        out[s0 + i] += Math.tanh(dee * env * 1.25);
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.86 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
     }
     return out;
   }
@@ -973,20 +996,35 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'sekerkutlayan') {
-    // Şekerkutlayan: joyful candy-party vocal fanfare chord!
-    const out = new Float32Array(Math.floor(0.62 * sampleRate));
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const u = t / 0.62;
-      const vib = 1 + 0.015 * Math.sin(2 * Math.PI * 6 * t);
-      const f = baseFreq * vib;
-      const env = Math.min(1, t / 0.035) * Math.pow(Math.max(0, 1 - u), 1.15);
-      const chord =
-        Math.sin(2 * Math.PI * f * t) * 0.5 +
-        Math.sin(2 * Math.PI * f * 1.25 * t) * 0.35 +
-        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.3 +
-        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.16;
-      out[i] = chord * env * 0.74;
+    // Şekerkutlayan: joyful bouncy "yey-ooo!" party vocal syllables!
+    const durSec = 0.62;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(280, Math.min(480, baseFreq));
+    const bp1 = makeBiquadBp(620, 4.8);
+    const bp2 = makeBiquadBp(1820, 6.0);
+    const sylls: Array<[number, number, number, number, number]> = [
+      [0.0, 0.24, 1.0, 560, 1950], // "yey"
+      [0.27, 0.31, 1.25, 420, 820], // "ooo"
+    ];
+    for (const [startSec, sDur, mult, f1, f2] of sylls) {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor(sDur * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / sDur;
+        ph += (2 * Math.PI * root * mult * (1 + 0.015 * Math.sin(2 * Math.PI * 5.8 * t))) / sampleRate;
+        const src = Math.sin(ph) * 0.56 + Math.sin(2 * ph) * 0.3 + Math.sin(3 * ph) * 0.16;
+        const env = Math.min(1, t / 0.02) * Math.pow(Math.max(0, 1 - u), 0.78);
+        const vox = bp1.step(src, f1, 4.8) * 1.1 + bp2.step(src, f2, 6.0) * 0.56 + Math.sin(ph) * 0.28;
+        out[s0 + i] += Math.tanh(vox * env * 1.15);
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.86 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
     }
     return out;
   }
@@ -1012,18 +1050,37 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'grumpyre') {
-    // Gölgeyarasa (Grumpyre): deep chanting shadow vocal bass ("şum-şum")!
-    const out = new Float32Array(Math.floor(0.46 * sampleRate));
-    const f = Math.max(72, baseFreq * 0.5);
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const env = Math.min(1, t / 0.025) * Math.exp(-t * 5.2);
-      const sh = t < 0.045 ? (Math.random() * 2 - 1) * (1 - t / 0.045) * 0.18 : 0;
-      const vox =
-        Math.sin(2 * Math.PI * f * t) * 0.65 +
-        Math.sin(2 * Math.PI * f * 2 * t) * 0.3 +
-        Math.sin(2 * Math.PI * f * 3 * t) * 0.12;
-      out[i] = (vox * env + sh) * 0.85;
+    // Gölgeyarasa (Grumpyre): crisp rhythmic "şum-şum!" shadow bass vocal (zero flat hum!)
+    const durSec = 0.56;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(85, Math.min(165, baseFreq * 0.5));
+    const bp1 = makeBiquadBp(320, 4.4);
+    const bp2 = makeBiquadBp(720, 5.2);
+    const bpSh = makeBiquadBp(2800, 1.8);
+    const beats: Array<[number, number, number]> = [
+      [0.0, 0.22, 1.0],
+      [0.27, 0.24, 1.08],
+    ];
+    for (const [startSec, bDur, mult] of beats) {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor(bDur * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / bDur;
+        const sh = t < 0.05 ? bpSh.step((Math.random() * 2 - 1) * (1 - t / 0.05)) * 0.38 : 0;
+        ph += (2 * Math.PI * root * mult) / sampleRate;
+        const src = Math.sin(ph) * 0.65 + Math.sin(2 * ph) * 0.32 + Math.sin(3 * ph) * 0.16;
+        const env = Math.min(1, t / 0.02) * Math.exp(-u * 3.8);
+        const vox = bp1.step(src, 320, 4.4) * 1.15 + bp2.step(src, 720, 5.2) * 0.45 + Math.sin(ph) * 0.38;
+        out[s0 + i] += Math.tanh((vox * env + sh) * 1.15);
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.88 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
     }
     return out;
   }
@@ -1113,17 +1170,38 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
-  // Cheerful warm brass horn ("Borulu")
-  const out = new Float32Array(Math.floor(0.32 * sampleRate));
-  for (let i = 0; i < out.length; i++) {
-    const t = i / sampleRate;
-    const env = Math.min(1, t / 0.02) * Math.exp(-Math.max(0, t - 0.08) * 7.5);
-    const horn =
-      Math.sin(2 * Math.PI * baseFreq * t) * 0.55 +
-      Math.sin(2 * Math.PI * baseFreq * 2 * t) * 0.32 +
-      Math.sin(2 * Math.PI * baseFreq * 3 * t) * 0.18 +
-      Math.sin(2 * Math.PI * baseFreq * 4 * t) * 0.08;
-    out[i] = horn * env * 0.72;
+  // Borulu (MSM Furcorn-inspired): sweet playful "laa, la-la!" vocal syllables (zero droning "ıııı"!)
+  const durSec = 0.58;
+  const out = new Float32Array(Math.floor(durSec * sampleRate));
+  const root = Math.max(250, Math.min(480, baseFreq));
+  const bp1 = makeBiquadBp(710, 4.6);
+  const bp2 = makeBiquadBp(1280, 5.8);
+  const sylls: Array<[number, number, number]> = [
+    [0.0, 0.22, 1.0],
+    [0.25, 0.14, 1.122],
+    [0.41, 0.15, 1.25],
+  ];
+  for (const [startSec, sDur, mult] of sylls) {
+    const s0 = Math.floor(startSec * sampleRate);
+    const len = Math.floor(sDur * sampleRate);
+    let ph = 0;
+    for (let i = 0; i < len && s0 + i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / sDur;
+      const lDip = Math.exp(-t * 36);
+      const f = root * mult * (1 + 0.014 * Math.sin(2 * Math.PI * 5.6 * t));
+      ph += (2 * Math.PI * f) / sampleRate;
+      const src = Math.sin(ph) * 0.56 + Math.sin(2 * ph) * 0.3 + Math.sin(3 * ph) * 0.16 + Math.sin(4 * ph) * 0.08;
+      const env = Math.min(1, t / 0.018) * Math.pow(Math.max(0, 1 - u), 0.72);
+      const lah = bp1.step(src, 710 - 240 * lDip, 4.6) * 1.1 + bp2.step(src, 1280 + 180 * lDip, 5.8) * 0.56 + Math.sin(ph) * 0.28;
+      out[s0 + i] += Math.tanh(lah * env * 1.18);
+    }
+  }
+  let peak = 0;
+  for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak > 0.001) {
+    const g = 0.86 / peak;
+    for (let i = 0; i < out.length; i++) out[i] *= g;
   }
   return out;
 }
