@@ -11,8 +11,8 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush';
-type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal';
+type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison';
 
 interface MonsterDef {
   id: string;
@@ -94,6 +94,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'fire',
   'gold',
   'sugabush',
+  'ethereal',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -797,6 +798,128 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Ethereal Island (Eterik Ada) cosmic voices ---
+  if (defId === 'ghazt') {
+    // Plazmak (Ghazt): dreamy floating plasma synth pad!
+    const out = new Float32Array(Math.floor(0.64 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.64;
+      const env = Math.min(1, t / 0.07) * Math.pow(Math.max(0, 1 - u), 1.25);
+      const lfo = 1 + 0.012 * Math.sin(2 * Math.PI * 4.5 * t);
+      const f = baseFreq * lfo;
+      const pad =
+        Math.sin(2 * Math.PI * f * t) * 0.52 +
+        Math.sin(2 * Math.PI * f * 1.004 * t) * 0.3 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.18 +
+        Math.sin(2 * Math.PI * f * 0.5 * t) * 0.22;
+      out[i] = pad * env * 0.68;
+    }
+    return out;
+  }
+
+  if (defId === 'grumpyre') {
+    // Gölgeyarasa (Grumpyre): deep chanting shadow vocal bass ("şum-şum")!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const f = Math.max(72, baseFreq * 0.5);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.025) * Math.exp(-t * 5.2);
+      const sh = t < 0.045 ? (Math.random() * 2 - 1) * (1 - t / 0.045) * 0.18 : 0;
+      const vox =
+        Math.sin(2 * Math.PI * f * t) * 0.65 +
+        Math.sin(2 * Math.PI * f * 2 * t) * 0.3 +
+        Math.sin(2 * Math.PI * f * 3 * t) * 0.12;
+      out[i] = (vox * env + sh) * 0.85;
+    }
+    return out;
+  }
+
+  if (defId === 'reebro') {
+    // Mekabeyin (Reebro): crisp robotic mechanical plucked synth!
+    const out = new Float32Array(Math.floor(0.24 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.003) * Math.exp(-t * 16);
+      const sq = Math.tanh(Math.sin(2 * Math.PI * baseFreq * t) * 2.8);
+      const ping = Math.sin(2 * Math.PI * baseFreq * 2.5 * t) * Math.exp(-t * 28) * 0.35;
+      out[i] = (sq * 0.55 + ping) * env * 0.72;
+    }
+    return out;
+  }
+
+  if (defId === 'jeeode') {
+    // Kristaljeod (Jeeode): shimmering struck glass / crystal chime!
+    const out = new Float32Array(Math.floor(0.72 * sampleRate));
+    const f = baseFreq * 2;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.003) * Math.exp(-t * 4.5);
+      const glass =
+        Math.sin(2 * Math.PI * f * t) * 0.55 +
+        Math.sin(2 * Math.PI * f * 2.002 * t) * 0.25 * Math.exp(-t * 6.5) +
+        Math.sin(2 * Math.PI * f * 3.01 * t) * 0.14 * Math.exp(-t * 10);
+      out[i] = glass * env * 0.62;
+    }
+    return out;
+  }
+
+  if (defId === 'humbug') {
+    // Zehirböcek (Humbug): lively buzzing electric insect string!
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.015) * Math.exp(-t * 5.8);
+      const buzz = 1 + 0.04 * Math.sin(2 * Math.PI * 28 * t);
+      const f = baseFreq * buzz;
+      const saw =
+        Math.sin(2 * Math.PI * f * t) * 0.5 +
+        Math.sin(4 * Math.PI * f * t) * 0.28 +
+        Math.sin(6 * Math.PI * f * t) * 0.16 +
+        Math.sin(8 * Math.PI * f * t) * 0.1;
+      out[i] = saw * env * 0.72;
+    }
+    return out;
+  }
+
+  if (defId === 'whisp') {
+    // Hayaletışık (Whisp): airy haunting cosmic choir "uuh-aah"!
+    const out = new Float32Array(Math.floor(0.75 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.75;
+      const vib = 1 + 0.018 * Math.sin(2 * Math.PI * 5.2 * t);
+      const f = baseFreq * vib;
+      const env = Math.sin(Math.min(1, u) * Math.PI) * 0.88;
+      const airy = (Math.random() * 2 - 1) * 0.05 * env;
+      const tone =
+        Math.sin(2 * Math.PI * f * t) * 0.56 +
+        Math.sin(2 * Math.PI * f * 1.5 * t) * 0.28 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.14;
+      out[i] = tone * env * 0.72 + airy;
+    }
+    return out;
+  }
+
+  if (defId === 'sox') {
+    // Yıldıztilki (Sox): silky smooth cosmic saxophone melody!
+    const out = new Float32Array(Math.floor(0.54 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.54;
+      const vib = 1 + 0.014 * Math.sin(2 * Math.PI * 5.5 * t) * Math.min(1, t / 0.15);
+      const f = baseFreq * vib;
+      const env = Math.min(1, t / 0.04) * Math.pow(Math.max(0, 1 - u), 0.9);
+      const sax =
+        Math.sin(2 * Math.PI * f * t) * 0.58 +
+        Math.sin(4 * Math.PI * f * t) * 0.28 +
+        Math.sin(6 * Math.PI * f * t) * 0.18 +
+        Math.sin(8 * Math.PI * f * t) * 0.08;
+      out[i] = Math.tanh(sax * 1.4) * env * 0.68;
+    }
+    return out;
+  }
+
   // Cheerful warm brass horn ("Borulu")
   const out = new Float32Array(Math.floor(0.32 * sampleRate));
   for (let i = 0; i < out.length; i++) {
@@ -908,6 +1031,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#86efac',
     grassSide: '#15803d',
     accent: '#f472b6',
+  },
+  {
+    id: 'ethereal',
+    name: 'Eterik Ada',
+    cost: 520,
+    bpm: 140,
+    keyShift: 1.0,
+    skyTop: '#0f0a2b',
+    skyBottom: '#3b1d7a',
+    grassTop: '#4c1d95',
+    grassSide: '#1e1b4b',
+    accent: '#22d3ee',
   },
 ];
 
@@ -1262,6 +1397,95 @@ const MONSTERS: MonsterDef[] = [
     accent: '#fef08a',
     steps: [2, 10],
     notes: [349.23, 440.0],
+  },
+  // Exclusive Eterik Ada (Ethereal Island) Band — 5 Single-Element + 2 Double-Element Ethereals!
+  {
+    id: 'ghazt',
+    name: 'Plazmak',
+    role: 'Plazma Synth',
+    element: 'plasma',
+    cost: 20,
+    baseCoinRate: 8,
+    color: '#d946ef',
+    accent: '#f0abfc',
+    steps: [0, 4, 8, 12],
+    notes: [329.63, 415.3, 493.88, 369.99],
+  },
+  {
+    id: 'grumpyre',
+    name: 'Gölgeyarasa',
+    role: 'Gölge Vokal',
+    element: 'shadow',
+    cost: 55,
+    baseCoinRate: 11,
+    color: '#4f46e5',
+    accent: '#a5b4fc',
+    steps: [0, 6, 8, 14],
+    notes: [164.81, 146.83, 123.47, 138.59],
+  },
+  {
+    id: 'reebro',
+    name: 'Mekabeyin',
+    role: 'Mekanik Ritim',
+    element: 'mech',
+    cost: 75,
+    baseCoinRate: 14,
+    color: '#f97316',
+    accent: '#cbd5e1',
+    steps: [0, 2, 3, 6, 8, 10, 11, 14],
+    notes: [246.94, 329.63, 246.94, 415.3, 246.94, 329.63, 277.18, 369.99],
+  },
+  {
+    id: 'jeeode',
+    name: 'Kristaljeod',
+    role: 'Kristal Çan',
+    element: 'crystal',
+    cost: 95,
+    baseCoinRate: 17,
+    color: '#22d3ee',
+    accent: '#cffafe',
+    steps: [1, 5, 9, 13],
+    notes: [329.63, 415.3, 493.88, 311.13],
+  },
+  {
+    id: 'humbug',
+    name: 'Zehirböcek',
+    role: 'Vızıldayan Bas',
+    element: 'poison',
+    cost: 120,
+    baseCoinRate: 21,
+    color: '#84cc16',
+    accent: '#3f6212',
+    steps: [0, 3, 7, 8, 11, 15],
+    notes: [164.81, 207.65, 246.94, 164.81, 220.0, 246.94],
+  },
+  {
+    id: 'whisp',
+    name: 'Hayaletışık',
+    role: 'Eterik Koro',
+    element: 'plasma',
+    elements: ['plasma', 'shadow'],
+    cost: 0,
+    diamondCost: 42,
+    baseCoinRate: 28,
+    color: '#a855f7',
+    accent: '#6366f1',
+    steps: [2, 10],
+    notes: [415.3, 493.88],
+  },
+  {
+    id: 'sox',
+    name: 'Yıldıztilki',
+    role: 'Kozmik Saksafon',
+    element: 'crystal',
+    elements: ['plasma', 'crystal'],
+    cost: 0,
+    diamondCost: 48,
+    baseCoinRate: 32,
+    color: '#7c3aed',
+    accent: '#22d3ee',
+    steps: [0, 3, 6, 10, 12],
+    notes: [329.63, 415.3, 493.88, 415.3, 369.99],
   },
 ];
 
@@ -1637,6 +1861,19 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     sekersoglak: { steps: [0, 4, 8, 12], notes: [174.61, 146.83, 130.81, 196.0] },
     sekerkutlayan: { steps: [2, 10], notes: [349.23, 440.0] },
   },
+  // Eterik Ada (Ethereal Island) — 140 BPM E-Major cosmic ambient symphony!
+  ethereal: {
+    ghazt: { steps: [0, 4, 8, 12], notes: [329.63, 415.3, 493.88, 369.99] },
+    grumpyre: { steps: [0, 6, 8, 14], notes: [164.81, 146.83, 123.47, 138.59] },
+    reebro: {
+      steps: [0, 2, 3, 6, 8, 10, 11, 14],
+      notes: [246.94, 329.63, 246.94, 415.3, 246.94, 329.63, 277.18, 369.99],
+    },
+    jeeode: { steps: [1, 5, 9, 13], notes: [329.63, 415.3, 493.88, 311.13] },
+    humbug: { steps: [0, 3, 7, 8, 11, 15], notes: [164.81, 207.65, 246.94, 164.81, 220.0, 246.94] },
+    whisp: { steps: [2, 10], notes: [415.3, 493.88] },
+    sox: { steps: [0, 3, 6, 10, 12], notes: [329.63, 415.3, 493.88, 415.3, 369.99] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -1669,6 +1906,12 @@ const BREED_RECIPES: Record<string, string> = {
   'sekercali+sekersaglak': 'sekersoglak',
   'sekersaglak+sekersoglak': 'sekerkutlayan',
   'sekerismo+sekersoglak': 'sekerkutlayan',
+  'ghazt+grumpyre': 'whisp',
+  'ghazt+jeeode': 'sox',
+  'ghazt+reebro': 'jeeode',
+  'grumpyre+humbug': 'reebro',
+  'humbug+jeeode': 'whisp',
+  'humbug+reebro': 'sox',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -1690,6 +1933,11 @@ const ELEMENT_LABELS: Record<ElementId, string> = {
   air: 'Hava',
   fire: 'Lav',
   rare: 'Ender',
+  plasma: 'Plazma',
+  shadow: 'Gölge',
+  mech: 'Mekanik',
+  crystal: 'Kristal',
+  poison: 'Zehir',
 };
 
 const ELEMENT_COLORS: Record<ElementId, string> = {
@@ -1700,6 +1948,11 @@ const ELEMENT_COLORS: Record<ElementId, string> = {
   air: '#ca8a04',
   fire: '#dc2626',
   rare: '#9333ea',
+  plasma: '#c026d3',
+  shadow: '#4f46e5',
+  mech: '#ea580c',
+  crystal: '#0891b2',
+  poison: '#65a30d',
 };
 
 function monsterElements(def: MonsterDef): ElementId[] {
@@ -1729,11 +1982,26 @@ const SUGABUSH_ONLY_MONSTERS = new Set([
   'sekersoglak',
   'sekerkutlayan',
 ]);
+const ETHEREAL_ONLY_MONSTERS = new Set([
+  'ghazt',
+  'grumpyre',
+  'reebro',
+  'jeeode',
+  'humbug',
+  'whisp',
+  'sox',
+]);
 
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
   // Altın Ada welcomes EVERY monster!
   if (currentIsland === 'gold') {
     return { island: 'gold', moved: false };
+  }
+  if (ETHEREAL_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'ethereal', moved: currentIsland !== 'ethereal' };
+  }
+  if (currentIsland === 'ethereal') {
+    return { island: 'plant', moved: true };
   }
   if (SUGABUSH_ONLY_MONSTERS.has(def.id)) {
     return { island: 'sugabush', moved: currentIsland !== 'sugabush' };
@@ -1759,6 +2027,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
 function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Altın Ada welcomes EVERY monster in the game!
   if (island === 'gold') return true;
+  // Eterik Ada allows ONLY Ethereal monsters!
+  if (island === 'ethereal') return ETHEREAL_ONLY_MONSTERS.has(def.id);
+  if (ETHEREAL_ONLY_MONSTERS.has(def.id)) return false;
   // Şekerçalı Adası allows ONLY the 5 Shugafam monsters!
   if (island === 'sugabush') return SUGABUSH_ONLY_MONSTERS.has(def.id);
   if (SUGABUSH_ONLY_MONSTERS.has(def.id)) return false;
@@ -2106,6 +2377,88 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="42" r="4.3" fill="#fff"/><circle cx="49" cy="42" r="2.2" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="8" ry="4.8" fill="#4c0519"/>
       </svg>`;
+    case 'ghazt':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="20" ry="5" fill="rgba(192,38,211,0.34)"/>
+        <circle cx="15" cy="24" r="6" fill="#f0abfc" stroke="#a21caf" stroke-width="2"/>
+        <circle cx="65" cy="24" r="6" fill="#f0abfc" stroke="#a21caf" stroke-width="2"/>
+        <circle cx="14" cy="48" r="5" fill="#e879f9" stroke="#86198f" stroke-width="2"/>
+        <circle cx="66" cy="48" r="5" fill="#e879f9" stroke="#86198f" stroke-width="2"/>
+        <polygon points="24,26 19,10 35,20" fill="#d946ef" stroke="#701a75" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="56,26 61,10 45,20" fill="#d946ef" stroke="#701a75" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M22 44 C20 26 29 18 40 18 C51 18 60 26 58 44 C58 58 50 65 40 65 C30 65 22 58 22 44 Z" fill="#c026d3" fill-opacity="0.9" stroke="#701a75" stroke-width="2.6"/>
+        <ellipse cx="32" cy="36" rx="4.2" ry="5" fill="#fef08a"/><circle cx="32" cy="36" r="2" fill="#4a044e"/>
+        <ellipse cx="48" cy="36" rx="4.2" ry="5" fill="#fef08a"/><circle cx="48" cy="36" r="2" fill="#4a044e"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="6.5" ry="3.8" fill="#4a044e"/>
+      </svg>`;
+    case 'grumpyre':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(49,46,129,0.42)"/>
+        <path d="M24 34 L4 22 L10 40 L6 52 L24 48 Z" fill="#312e81" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M56 34 L76 22 L70 40 L74 52 L56 48 Z" fill="#312e81" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="27,24 22,8 35,20" fill="#4f46e5" stroke="#1e1b4b" stroke-width="2.2"/>
+        <polygon points="53,24 58,8 45,20" fill="#4f46e5" stroke="#1e1b4b" stroke-width="2.2"/>
+        <circle cx="40" cy="45" r="20" fill="#4338ca" stroke="#1e1b4b" stroke-width="2.8"/>
+        <circle cx="32" cy="41" r="4" fill="#c7d2fe"/><circle cx="32" cy="41" r="2" fill="#1e1b4b"/>
+        <circle cx="48" cy="41" r="4" fill="#c7d2fe"/><circle cx="48" cy="41" r="2" fill="#1e1b4b"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4" fill="#1e1b4b"/>
+      </svg>`;
+    case 'reebro':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(0,0,0,0.3)"/>
+        <line x1="40" y1="6" x2="40" y2="18" stroke="#94a3b8" stroke-width="3.2"/>
+        <circle cx="40" cy="6" r="4.5" fill="#fb923c" stroke="#7c2d12" stroke-width="1.8"/>
+        <rect x="20" y="24" width="40" height="38" rx="10" fill="#ea580c" stroke="#431407" stroke-width="2.8"/>
+        <path d="M24 26 C24 14 56 14 56 26 Z" fill="#a5f3fc" fill-opacity="0.72" stroke="#0e7490" stroke-width="2.2"/>
+        <ellipse cx="40" cy="23" rx="10" ry="5" fill="#f472b6"/>
+        <rect x="25" y="34" width="30" height="12" rx="4" fill="#0f172a"/>
+        <circle cx="33" cy="40" r="3.4" fill="#38bdf8"/>
+        <circle cx="47" cy="40" r="3.4" fill="#38bdf8"/>
+        <rect class="fm-mouth" x="31" y="51" width="18" height="6" rx="2.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.8"/>
+      </svg>`;
+    case 'jeeode':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(6,182,212,0.38)"/>
+        <polygon points="40,6 56,24 62,48 48,66 32,66 18,48 24,24" fill="#22d3ee" stroke="#0e7490" stroke-width="2.8" stroke-linejoin="round"/>
+        <polygon points="40,10 50,26 40,62 30,26" fill="#cffafe" fill-opacity="0.6"/>
+        <circle cx="14" cy="36" r="5" fill="#67e8f9" stroke="#0e7490" stroke-width="2"/>
+        <circle cx="66" cy="36" r="5" fill="#67e8f9" stroke="#0e7490" stroke-width="2"/>
+        <circle cx="32" cy="38" r="4" fill="#083344"/><circle cx="30.8" cy="36.8" r="1.4" fill="#fff"/>
+        <circle cx="48" cy="38" r="4" fill="#083344"/><circle cx="46.8" cy="36.8" r="1.4" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.6" fill="#083344"/>
+      </svg>`;
+    case 'humbug':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(132,204,22,0.34)"/>
+        <ellipse cx="18" cy="32" rx="13" ry="7" fill="#d9f99d" fill-opacity="0.72" stroke="#3f6212" stroke-width="2" transform="rotate(-24 18 32)"/>
+        <ellipse cx="62" cy="32" rx="13" ry="7" fill="#d9f99d" fill-opacity="0.72" stroke="#3f6212" stroke-width="2" transform="rotate(24 62 32)"/>
+        <ellipse cx="40" cy="46" rx="20" ry="20" fill="#84cc16" stroke="#365314" stroke-width="2.8"/>
+        <path d="M23 50 Q40 56 57 50" fill="none" stroke="#365314" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="39" r="4.2" fill="#0f172a"/><circle cx="30.8" cy="37.8" r="1.4" fill="#bef264"/>
+        <circle cx="48" cy="39" r="4.2" fill="#0f172a"/><circle cx="46.8" cy="37.8" r="1.4" fill="#bef264"/>
+        <ellipse class="fm-mouth" cx="40" cy="58" rx="6.5" ry="3.4" fill="#1a2e05"/>
+      </svg>`;
+    case 'whisp':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="19" ry="5" fill="rgba(168,85,247,0.4)"/>
+        <path d="M20 44 C18 22 30 12 40 12 C50 12 62 22 60 44 C60 58 50 64 46 66 L40 58 L34 66 C30 64 20 58 20 44 Z" fill="#a855f7" stroke="#3b0764" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="40" cy="14" r="7" fill="#6366f1" stroke="#c4b5fd" stroke-width="2"/>
+        <ellipse cx="32" cy="36" rx="4" ry="5" fill="#fef08a"/>
+        <ellipse cx="48" cy="36" rx="4" ry="5" fill="#fef08a"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="6.5" ry="4" fill="#3b0764"/>
+      </svg>`;
+    case 'sox':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(34,211,238,0.36)"/>
+        <path d="M18 56 C4 48 6 28 20 34" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/>
+        <path d="M62 56 C76 48 74 28 60 34" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="24,26 16,6 35,20" fill="#7c3aed" stroke="#2e1065" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="56,26 64,6 45,20" fill="#7c3aed" stroke="#2e1065" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="20" fill="#8b5cf6" stroke="#2e1065" stroke-width="2.8"/>
+        <circle cx="32" cy="41" r="4.2" fill="#22d3ee"/><circle cx="32" cy="41" r="2" fill="#0f172a"/>
+        <circle cx="48" cy="41" r="4.2" fill="#22d3ee"/><circle cx="48" cy="41" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="3.6" fill="#2e1065"/>
+      </svg>`;
     case 'kristalkral':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
@@ -2222,6 +2575,12 @@ function loadSave(): FunMusicSave {
         }
         if (m.island === 'sugabush' && !SUGABUSH_ONLY_MONSTERS.has(m.defId)) {
           return { ...m, island: 'plant' as IslandId };
+        }
+        if (m.island === 'ethereal' && !ETHEREAL_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (ETHEREAL_ONLY_MONSTERS.has(m.defId) && m.island !== 'ethereal' && m.island !== 'gold') {
+          return { ...m, island: 'ethereal' as IslandId };
         }
         return m;
       });
@@ -2800,6 +3159,21 @@ export function mountFunMusicGame(
           <circle cx="32" cy="22" r="16" fill="#ec4899" stroke="#831843" stroke-width="2.4"/>
           <path d="M22 22 A10 10 0 0 1 42 22" fill="none" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
           <circle cx="32" cy="22" r="5" fill="#fff"/>
+        </svg>
+      `;
+    } else if (isl.id === 'ethereal') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 72" width="50" height="54" style="left:5%;top:14%">
+          <polygon points="34,6 52,32 44,64 24,64 16,32" fill="#d946ef" fill-opacity="0.88" stroke="#f0abfc" stroke-width="2.2" stroke-linejoin="round"/>
+          <ellipse cx="34" cy="36" rx="28" ry="8" fill="none" stroke="#22d3ee" stroke-width="2.6" transform="rotate(-18 34 36)"/>
+          <circle cx="14" cy="24" r="3" fill="#fef08a"/>
+          <circle cx="56" cy="18" r="2.6" fill="#67e8f9"/>
+        </svg>
+        <svg viewBox="0 0 68 72" width="48" height="52" style="right:5%;top:16%">
+          <polygon points="34,10 54,40 42,64 26,64 14,40" fill="#22d3ee" fill-opacity="0.85" stroke="#cffafe" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="34" cy="28" r="7" fill="#a855f7" stroke="#e9d5ff" stroke-width="2"/>
+          <circle cx="16" cy="18" r="2.8" fill="#f0abfc"/>
+          <circle cx="54" cy="22" r="2.6" fill="#84cc16"/>
         </svg>
       `;
     } else {
@@ -3675,8 +4049,8 @@ export function mountFunMusicGame(
             }
             save.coins -= isl.cost;
             save.unlockedIslands.push(id);
-            // Starter free monster on newly unlocked island (Şekerçalı on Şekerçalı Adası!)
-            placeMonsterOnIsland(id === 'sugabush' ? 'sekercali' : 'davulcu', id);
+            // Starter free monster on newly unlocked island
+            placeMonsterOnIsland(id === 'sugabush' ? 'sekercali' : id === 'ethereal' ? 'ghazt' : 'davulcu', id);
             showToast(`${isl.name} açıldı!`);
           }
           save.currentIsland = id;
