@@ -2493,6 +2493,13 @@ const BREED_RECIPES: Record<string, string> = {
   'baskoro+melekkoro': 'koroarp',
   'koroarp+kraltenor': 'korosef',
   'koroarp+melekkoro': 'korosef',
+  'kralkorosu+kraltenor': 'korosef',
+  'kralkorosu+melekkoro': 'korosef',
+  'baskoro+kralkorosu': 'korosef',
+  'koroarp+kralkorosu': 'korosef',
+  'kraltenor+kraltenor': 'melekkoro',
+  'baskoro+korosef': 'koroarp',
+  'korosef+kraltenor': 'koroarp',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -2717,12 +2724,18 @@ function makeUid(): string {
   return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function breedResult(a: string, b: string): string {
+function breedResult(a: string, b: string, island: IslandId): string {
   const pair = [a, b].sort().join('+');
-  if (BREED_RECIPES[pair]) return BREED_RECIPES[pair];
-  // Fun surprise fallback so kids always get a cool monster!
-  if (a === 'kralkorosu' || b === 'kralkorosu') return 'kralkorosu';
-  return MONSTERS[Math.min(MONSTERS.length - 1, Math.floor(Math.random() * 6) + 2)].id;
+  const recipeId = BREED_RECIPES[pair];
+  if (recipeId && isMonsterAllowedOnIsland(defById(recipeId), island)) {
+    return recipeId;
+  }
+  const allowed = MONSTERS.filter((m) => isMonsterAllowedOnIsland(m, island));
+  if (allowed.length === 0) return defById(a).id;
+  if ((a === 'kralkorosu' || b === 'kralkorosu') && isMonsterAllowedOnIsland(defById('kralkorosu'), island)) {
+    return 'kralkorosu';
+  }
+  return allowed[Math.floor(Math.random() * allowed.length)].id;
 }
 
 /** Hand-crafted crisp vector SVG artwork for each singing monster (zero emojis). */
@@ -4823,11 +4836,19 @@ export function mountFunMusicGame(
       });
     } else if (activeModal === 'breed') {
       const list = islandMonsters();
+      if (breedFirst && !list.some((x) => x.uid === breedFirst)) breedFirst = null;
+      if (breedSecond && !list.some((x) => x.uid === breedSecond)) breedSecond = null;
       const canBreed = list.length >= 2 && !save.egg;
-      const p1 = breedFirst ? save.monsters.find((x) => x.uid === breedFirst) : null;
-      const p2 = breedSecond ? save.monsters.find((x) => x.uid === breedSecond) : null;
+      const p1 = breedFirst ? list.find((x) => x.uid === breedFirst) : null;
+      const p2 = breedSecond ? list.find((x) => x.uid === breedSecond) : null;
       const p1Def = p1 ? defById(p1.defId) : null;
       const p2Def = p2 ? defById(p2.defId) : null;
+      const previewPair = p1Def && p2Def ? [p1Def.id, p2Def.id].sort().join('+') : '';
+      const previewId = previewPair ? BREED_RECIPES[previewPair] : undefined;
+      const previewDef =
+        previewId && isMonsterAllowedOnIsland(defById(previewId), save.currentIsland)
+          ? defById(previewId)
+          : null;
       modalCard.innerHTML = `
         <div class="fm-modal-head">
           <h3>Eşleştirme & Kuluçka</h3>
@@ -4846,6 +4867,16 @@ export function mountFunMusicGame(
           <div class="fm-breed-slot ${p2Def ? 'has-mon' : ''}">
             ${p2Def ? `${monsterSvg(p2Def.id, 46)}<div class="fm-breed-slot-name">${p2Def.name}</div>${renderElementChips(p2Def)}` : `<span class="fm-breed-empty">2. Canavar</span>`}
           </div>
+          ${
+            previewDef
+              ? `<div class="fm-breed-op">=</div>
+                 <div class="fm-breed-slot has-mon">
+                   ${monsterSvg(previewDef.id, 46)}
+                   <div class="fm-breed-slot-name">${previewDef.name}</div>
+                   ${renderElementChips(previewDef)}
+                 </div>`
+              : ''
+          }
         </div>
         <div class="fm-breed-grid">
           ${list
@@ -4882,13 +4913,15 @@ export function mountFunMusicGame(
         const m1 = save.monsters.find((x) => x.uid === breedFirst);
         const m2 = save.monsters.find((x) => x.uid === breedSecond);
         if (!m1 || !m2) return;
-        const childId = breedResult(m1.defId, m2.defId);
+        const childId = breedResult(m1.defId, m2.defId, save.currentIsland);
         save.egg = {
           uid: makeUid(),
           defId: childId,
           island: save.currentIsland,
           readyAt: Date.now() + HATCH_DURATION_MS,
         };
+        breedFirst = null;
+        breedSecond = null;
         writeSave(save);
         playCoinPop();
         showToast(`Yeni yumurta kuluçkada! 6 sn sonra çatlat!`);
@@ -4989,6 +5022,8 @@ export function mountFunMusicGame(
           }
           save.currentIsland = id;
           selectedUid = null;
+          breedFirst = null;
+          breedSecond = null;
           activeModal = 'none';
           writeSave(save);
           restartBeatTimer();
