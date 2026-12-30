@@ -309,53 +309,194 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'sozcuk') {
-    // Sözcük: expressive human-like vocal formant "la-la-aa" singing (zero piano sound!)
-    const out = new Float32Array(Math.floor(0.68 * sampleRate));
-    const syllables: Array<[number, number, number, number]> = [
-      [0.0, 0.28, 720, 1220], // "la"
-      [0.32, 0.32, 620, 1180], // "laa"
-    ];
-    for (const [startSec, durSec, f1, f2] of syllables) {
-      const s0 = Math.floor(startSec * sampleRate);
-      const len = Math.floor(durSec * sampleRate);
-      for (let i = 0; i < len && s0 + i < out.length; i++) {
-        const t = i / sampleRate;
-        const u = t / durSec;
-        const vib = 1 + 0.02 * Math.sin(2 * Math.PI * 5.8 * t);
-        const f0 = baseFreq * vib * (u < 0.2 ? 0.96 + 0.2 * u : 1.0);
-        const env = Math.sin(Math.min(1, u) * Math.PI);
-        const glottal =
-          Math.sin(2 * Math.PI * f0 * t) * 0.42 +
-          Math.sin(2 * Math.PI * f1 * t) * 0.34 +
-          Math.sin(2 * Math.PI * f2 * t) * 0.22;
-        out[s0 + i] += glottal * env * 0.78;
+    // Sözcük: rich organic multi-voice choir singing "laaa-la-wooo-aaa!" (same acoustic quality as Kral Korosu, ZERO Siri/TTS!)
+    const durSec = 1.12;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(260, Math.min(440, baseFreq));
+
+    const bp1 = makeBiquadBp(720, 4.6);
+    const bp2 = makeBiquadBp(1220, 5.8);
+    const bp3 = makeBiquadBp(2580, 7.6);
+    const bpBreath = makeBiquadBp(1150, 2.2);
+    let ph1 = 0;
+    let ph2 = 0;
+    let ph3 = 0;
+    let phSub = 0;
+
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / durSec;
+
+      let pitchMult = 1.0;
+      let f1 = 700;
+      let f2 = 1220;
+      let env = 1.0;
+      let breath = 0;
+
+      if (t < 0.34) {
+        // Syllable 1: gentle liquid "laaa"
+        const s = t / 0.34;
+        const lGlide = Math.exp(-s * 12);
+        f1 = 710 - 300 * lGlide;
+        f2 = 1210 + 180 * lGlide;
+        pitchMult = 0.94 + 0.06 * (1 - Math.exp(-s * 8));
+        env = Math.min(1, t / 0.045) * (s > 0.84 ? 1 - ((s - 0.84) / 0.16) * 0.42 : 1);
+      } else if (t < 0.62) {
+        // Syllable 2: bright lifted "-la"
+        const s = (t - 0.34) / 0.28;
+        const lGlide = Math.exp(-s * 12);
+        f1 = 680 - 260 * lGlide;
+        f2 = 1320 + 160 * lGlide;
+        pitchMult = 1.122 + 0.02 * Math.sin(s * Math.PI);
+        env = (0.58 + 0.42 * Math.min(1, s / 0.14)) * (s > 0.84 ? 1 - ((s - 0.84) / 0.16) * 0.4 : 1);
+      } else {
+        // Syllable 3: warm soaring "-wooo-aaa"
+        const s = (t - 0.62) / (durSec - 0.62);
+        if (s < 0.14) {
+          breath = bpBreath.step((Math.random() * 2 - 1) * Math.sin((s / 0.14) * Math.PI)) * 0.28;
+        }
+        const openA = Math.min(1, Math.max(0, (s - 0.26) / 0.35));
+        f1 = 360 + openA * 380; // /o/ -> /a/
+        f2 = 760 + openA * 460;
+        pitchMult = 1.25 + 0.08 * Math.sin(Math.min(1, s * 1.9) * Math.PI) - 0.12 * Math.pow(s, 1.4);
+        env = (0.64 + 0.36 * Math.min(1, s / 0.12)) * Math.max(0, 1 - Math.pow(Math.max(0, s - 0.56) / 0.44, 1.45));
       }
+
+      const vib = 1 + (0.007 + 0.015 * Math.min(1, u * 1.8)) * Math.sin(2 * Math.PI * 5.4 * t);
+      const freq = root * pitchMult * vib;
+      ph1 += (2 * Math.PI * freq) / sampleRate;
+      ph2 += (2 * Math.PI * freq * 1.0042) / sampleRate;
+      ph3 += (2 * Math.PI * freq * 0.9962) / sampleRate;
+      phSub += (2 * Math.PI * freq * 0.5) / sampleRate;
+
+      const glottal =
+        Math.sin(ph1) * 0.52 +
+        Math.sin(2 * ph1) * 0.32 +
+        Math.sin(3 * ph1) * 0.18 +
+        Math.sin(4 * ph1) * 0.11 +
+        Math.sin(5 * ph1) * 0.06 +
+        Math.sin(ph2) * 0.34 +
+        Math.sin(2 * ph2) * 0.18 +
+        Math.sin(ph3) * 0.28 +
+        Math.sin(2 * ph3) * 0.15;
+
+      const vox =
+        bp1.step(glottal, f1, 4.6) * 1.08 +
+        bp2.step(glottal, f2, 5.8) * 0.62 +
+        bp3.step(glottal, 2580, 7.6) * 0.14 +
+        Math.sin(ph1) * 0.24 +
+        Math.sin(phSub) * 0.16;
+
+      out[i] = Math.tanh((vox + breath) * env * 1.15);
+    }
+
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 0.001) {
+      const gain = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= gain;
     }
     return out;
   }
 
   if (defId === 'melodiya') {
-    // Melodiya: cheerful talking choir formant "hey-yaa" voice!
-    const out = new Float32Array(Math.floor(0.62 * sampleRate));
-    const sylls: Array<[number, number, number, number, number]> = [
-      [0.0, 0.22, 1.0, 560, 1850], // "hey"
-      [0.24, 0.34, 1.25, 760, 1300], // "yaa"
-    ];
-    for (const [startSec, durSec, ratio, f1, f2] of sylls) {
-      const s0 = Math.floor(startSec * sampleRate);
-      const len = Math.floor(durSec * sampleRate);
-      for (let i = 0; i < len && s0 + i < out.length; i++) {
-        const t = i / sampleRate;
-        const u = t / durSec;
-        const f0 = baseFreq * ratio * (1 + 0.018 * Math.sin(2 * Math.PI * 6 * t));
-        const env = Math.min(1, t / 0.025) * Math.pow(Math.max(0, 1 - u), 0.7);
-        const breath = t < 0.04 ? (Math.random() * 2 - 1) * (1 - t / 0.04) * 0.22 : 0;
-        const vox =
-          Math.sin(2 * Math.PI * f0 * t) * 0.4 +
-          Math.sin(2 * Math.PI * f1 * t) * 0.32 +
-          Math.sin(2 * Math.PI * f2 * t) * 0.22;
-        out[s0 + i] += (vox * env + breath) * 0.8;
+    // Melodiya: lush 4-voice harmony choir singing "haaa-eee-ooh-yaaa!" (pure organic acoustics, ZERO Siri/TTS!)
+    const durSec = 1.24;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(290, Math.min(470, baseFreq));
+
+    const bp1 = makeBiquadBp(760, 4.4);
+    const bp2 = makeBiquadBp(1320, 5.6);
+    const bp3 = makeBiquadBp(2720, 7.5);
+    const bpAir = makeBiquadBp(1400, 2.1);
+    let ph1 = 0;
+    let ph2 = 0;
+    let phHarm = 0; // warm major-third choir harmony!
+    let phSub = 0;
+
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / durSec;
+
+      let pitchMult = 1.0;
+      let f1 = 740;
+      let f2 = 1280;
+      let env = 1.0;
+      let air = 0;
+
+      if (t < 0.34) {
+        // "haaa" — soft airy breath puff into open warm /a/
+        const s = t / 0.34;
+        if (s < 0.22) {
+          air = bpAir.step((Math.random() * 2 - 1) * Math.sin((s / 0.22) * Math.PI)) * 0.34;
+        }
+        f1 = 760;
+        f2 = 1260;
+        pitchMult = 0.97 + 0.03 * Math.sin(s * Math.PI * 0.5);
+        env = Math.min(1, t / 0.05) * (s > 0.85 ? 1 - ((s - 0.85) / 0.15) * 0.3 : 1);
+      } else if (t < 0.66) {
+        // "eee" — smiling crystalline vowel glide up
+        const s = (t - 0.34) / 0.32;
+        const glide = 1 - Math.exp(-s * 7);
+        f1 = 760 - 440 * glide; // /a/ -> /e/ /i/
+        f2 = 1260 + 860 * glide;
+        pitchMult = 1.0 + 0.122 * glide;
+        env = (0.7 + 0.3 * Math.min(1, s / 0.15)) * (s > 0.85 ? 1 - ((s - 0.85) / 0.15) * 0.34 : 1);
+      } else if (t < 0.92) {
+        // "ooh" — rich velvety round vocal pocket
+        const s = (t - 0.66) / 0.26;
+        f1 = 360 - 40 * Math.sin(s * Math.PI);
+        f2 = 720 - 80 * Math.sin(s * Math.PI);
+        pitchMult = 1.25 - 0.05 * s;
+        env = (0.68 + 0.32 * Math.min(1, s / 0.14)) * (s > 0.85 ? 1 - ((s - 0.85) / 0.15) * 0.3 : 1);
+      } else {
+        // "yaaa" — joyful soaring choir chord release
+        const s = (t - 0.92) / (durSec - 0.92);
+        const yGlide = Math.exp(-s * 10);
+        f1 = 720 - 360 * yGlide;
+        f2 = 1320 + 780 * yGlide;
+        pitchMult = 1.334 - 0.18 * Math.pow(s, 1.5);
+        env = (0.74 + 0.26 * Math.min(1, s / 0.1)) * Math.max(0, 1 - Math.pow(Math.max(0, s - 0.42) / 0.58, 1.4));
       }
+
+      const vib = 1 + (0.008 + 0.015 * Math.min(1, u * 1.5)) * Math.sin(2 * Math.PI * 5.7 * t);
+      const freq = root * pitchMult * vib;
+      ph1 += (2 * Math.PI * freq) / sampleRate;
+      ph2 += (2 * Math.PI * freq * 1.0036) / sampleRate;
+      phHarm += (2 * Math.PI * freq * 1.25) / sampleRate;
+      phSub += (2 * Math.PI * freq * 0.5) / sampleRate;
+
+      const src =
+        Math.sin(ph1) * 0.5 +
+        Math.sin(2 * ph1) * 0.28 +
+        Math.sin(3 * ph1) * 0.16 +
+        Math.sin(4 * ph1) * 0.09 +
+        Math.sin(ph2) * 0.36 +
+        Math.sin(2 * ph2) * 0.19 +
+        Math.sin(phHarm) * 0.22 +
+        Math.sin(2 * phHarm) * 0.1;
+
+      const choir =
+        bp1.step(src, f1, 4.4) * 1.12 +
+        bp2.step(src, f2, 5.6) * 0.58 +
+        bp3.step(src, 2720, 7.5) * 0.14 +
+        Math.sin(ph1) * 0.24 +
+        Math.sin(phSub) * 0.14;
+
+      out[i] = Math.tanh((choir + air) * env * 1.12);
+    }
+
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    if (peak > 0.001) {
+      const gain = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= gain;
     }
     return out;
   }
@@ -2938,51 +3079,8 @@ export function mountFunMusicGame(
     return audioCtx;
   };
 
-  let lastSpeakAt = 0;
-  let speakSeq = 0;
-  const MONSTER_SPEECH: Record<string, { lines: string[]; pitch: number; rate: number }> = {
-    sozcuk: { lines: ['La la la!', 'Şarkı söylüyorum!', 'Laa laa hey!'], pitch: 1.25, rate: 1.05 },
-    melodiya: { lines: ['Hey hey!', 'Dans et!', 'Oley oley!'], pitch: 1.42, rate: 1.1 },
-    titi: { lines: ['Bam bam!', 'Bam!'], pitch: 0.58, rate: 1.0 },
-    kralkorosu: { lines: ['Uuu vuuu huuu!'], pitch: 1.18, rate: 0.82 },
-    borulu: { lines: ['La la!'], pitch: 1.38, rate: 1.1 },
-    sekercali: { lines: ['Yey yey yey!'], pitch: 1.15, rate: 1.08 },
-    sekerkutlayan: { lines: ['Şeker! Hey!'], pitch: 1.45, rate: 1.12 },
-    ghazt: { lines: ['Vuuuh!'], pitch: 0.78, rate: 0.85 },
-    grumpyre: { lines: ['Şum şum!'], pitch: 0.55, rate: 0.95 },
-    whisp: { lines: ['Aaaa oooo!'], pitch: 1.5, rate: 0.8 },
-    kristalkral: { lines: ['Parla!'], pitch: 0.85, rate: 0.9 },
-  };
-
-  const speakMonster = (def: MonsterDef, force = false): void => {
-    if (!isLocalAudioHost) return;
-    const spec = MONSTER_SPEECH[def.id];
-    if (!spec || typeof window.speechSynthesis === 'undefined') return;
-    const now = Date.now();
-    if (!force && now - lastSpeakAt < 2500) return;
-    if (force && now - lastSpeakAt < 250) return;
-    lastSpeakAt = now;
-    try {
-      if (force) window.speechSynthesis.cancel();
-      else if (window.speechSynthesis.speaking) return;
-      const line = spec.lines[speakSeq++ % spec.lines.length];
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = 'tr-TR';
-      const voices = window.speechSynthesis.getVoices();
-      const tr = voices.find((v) => v.lang.toLowerCase().startsWith('tr'));
-      if (tr) u.voice = tr;
-      u.pitch = spec.pitch;
-      u.rate = spec.rate;
-      u.volume = 0.9;
-      window.speechSynthesis.speak(u);
-    } catch {
-      // ignore speech errors
-    }
-  };
-
   const playMonsterSound = (def: MonsterDef, freq: number, forceHtmlFallback = false): void => {
     if (!isLocalAudioHost) return;
-    speakMonster(def, forceHtmlFallback);
     const ctx = ensureAudio();
     if (ctx && ctx.state === 'running') {
       try {
@@ -4562,11 +4660,6 @@ export function mountFunMusicGame(
     if (eggTimer !== null) window.clearInterval(eggTimer);
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     window.clearInterval(loadingTimer);
-    try {
-      if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
-    } catch {
-      // ignore
-    }
     if (audioCtx) {
       audioCtx.close().catch(() => {});
       audioCtx = null;
