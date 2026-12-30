@@ -6878,6 +6878,61 @@ body,
   letter-spacing: 0.05em;
 }
 
+.app-launch-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--app-loader-accent, linear-gradient(135deg, #4f46e5, #0f172a));
+  transition: opacity 0.42s ease;
+  pointer-events: auto;
+}
+
+.app-launch-loader::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, rgba(0, 0, 0, 0.1) 0%, rgba(9, 6, 26, 0.68) 100%);
+  pointer-events: none;
+}
+
+.app-launch-loader.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-loader-card {
+  position: relative;
+  z-index: 2;
+}
+
+.app-loader-crest {
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  border: 4px solid #fde047;
+  background: rgba(15, 23, 42, 0.62);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.app-loader-img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  display: block;
+}
+
+.app-loader-fill {
+  background: linear-gradient(90deg, #38bdf8 0%, #f472b6 52%, #facc15 100%);
+}
+
 .fm-breed-card {
   display: flex;
   flex-direction: column;

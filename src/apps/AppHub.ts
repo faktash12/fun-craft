@@ -150,6 +150,9 @@ export class AppHub {
   private dotOpen = false;
   private audioCtx: AudioContext | null = null;
   private miniCleanup: (() => void) | null = null;
+  private launchLoaderEl: HTMLDivElement | null = null;
+  private launchLoaderTimer: number | null = null;
+  private launchLoaderFadeTimer: number | null = null;
   private dotX = 0;
   private dotWalking = false;
   private dotDragging = false;
@@ -688,15 +691,17 @@ export class AppHub {
     this.hubOpen = false;
     this.hubOverlay.classList.add('hidden');
 
+    const def = APPS.find((a) => a.id === appId)!;
+
     if (appId === 'funcraft') {
       this.miniBody.innerHTML = '';
       this.miniStage.classList.remove('funhay-fullscreen');
       this.miniStage.classList.add('hidden');
+      this.showGameLaunchLoader(def);
       this.syncPauseState();
       return;
     }
 
-    const def = APPS.find((a) => a.id === appId)!;
     if (appId === 'funhay') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-hay-icon.svg" alt="Fun-Hay" /><span>Fun-Hay — Çiftlik Oyunu</span>`;
     } else if (appId === 'jupiter2011') {
@@ -744,7 +749,98 @@ export class AppHub {
         break;
     }
 
+    if (appId !== 'funmusic') {
+      this.showGameLaunchLoader(def);
+    } else {
+      this.clearGameLaunchLoader();
+    }
+
     this.syncPauseState();
+  }
+
+  private clearGameLaunchLoader(): void {
+    if (this.launchLoaderTimer !== null) {
+      window.clearInterval(this.launchLoaderTimer);
+      this.launchLoaderTimer = null;
+    }
+    if (this.launchLoaderFadeTimer !== null) {
+      window.clearTimeout(this.launchLoaderFadeTimer);
+      this.launchLoaderFadeTimer = null;
+    }
+    if (this.launchLoaderEl) {
+      this.launchLoaderEl.remove();
+      this.launchLoaderEl = null;
+    }
+  }
+
+  private showGameLaunchLoader(def: AppDef): void {
+    this.clearGameLaunchLoader();
+
+    const stepMessages: Record<MiniAppId, [string, string, string, string]> = {
+      funcraft: ['Bloklar diziliyor...', 'Dünya ve ağaçlar kuruluyor...', 'Madenler ve gökyüzü açılıyor...', 'Macera başlıyor!'],
+      funhay: ['Tarlalar hazırlanıyor...', 'Hayvanlar uyanıyor...', 'Fırın ve satış tezgahı kuruluyor...', 'Çiftlik açılıyor!'],
+      jupiter2011: ['Roket yakıtı doluyor...', 'Yıldızlar ve gezegenler yükleniyor...', 'Sistemler kontrol ediliyor...', 'Fırlatma başlıyor!'],
+      funball: ['Parkurlar kuruluyor...', 'Mavi Kral Topu zıplamaya hazır...', 'Yıldızlar yerleştiriliyor...', 'Oyun başlıyor!'],
+      funblock: ['Blok tahtası hazırlanıyor...', 'Renkli taşlar diziliyor...', 'Kombolar yükleniyor...', 'Hazırsın!'],
+      funmusic: ['Adalar hazırlanıyor...', 'Canavarlar uyanıyor...', 'Kuluçka ve Çiftlik kuruluyor...', 'Şarkı başlıyor!'],
+      paint: ['Tuval hazırlanıyor...', 'Boya kalemleri diziliyor...', 'Renkler karıştırılıyor...', 'Çizmeye başla!'],
+      piano: ['Tuşlar akort ediliyor...', 'Notalar hazırlanıyor...', 'Sesler açılıyor...', 'Çalmaya başla!'],
+      snake: ['Bahçe hazırlanıyor...', 'Elmalar yerleştiriliyor...', 'Yılan uyanıyor...', 'Başlıyor!'],
+      notes: ['Sayfalar açılıyor...', 'Notların getiriliyor...', 'Kalem hazır...', 'Hazırsın!'],
+    };
+
+    const msgs = stepMessages[def.id];
+    const emblemHtml = def.iconImg
+      ? `<img class="app-loader-img" src="${def.iconImg}" alt="${def.title}" />`
+      : appTileSvg(def.id, 72);
+
+    const el = document.createElement('div');
+    el.className = 'app-launch-loader';
+    el.style.setProperty('--app-loader-accent', def.accent);
+    el.innerHTML = `
+      <div class="fm-loading-bg-rays"></div>
+      <div class="fm-loading-card app-loader-card">
+        <div class="fm-loading-crest app-loader-crest">${emblemHtml}</div>
+        <div class="fm-loading-title">${def.title.toUpperCase()}</div>
+        <div class="fm-loading-sub" id="app-loader-step">${msgs[0]}</div>
+        <div class="fm-loading-bar-frame">
+          <div class="fm-loading-bar-fill app-loader-fill" id="app-loader-fill" style="width: 8%"></div>
+        </div>
+        <div class="fm-loading-pct" id="app-loader-pct">8%</div>
+      </div>
+    `;
+    document.body.appendChild(el);
+    this.launchLoaderEl = el;
+
+    let pct = 8;
+    const fillEl = el.querySelector('#app-loader-fill') as HTMLDivElement | null;
+    const pctEl = el.querySelector('#app-loader-pct') as HTMLDivElement | null;
+    const stepEl = el.querySelector('#app-loader-step') as HTMLDivElement | null;
+
+    this.launchLoaderTimer = window.setInterval(() => {
+      pct = Math.min(100, pct + Math.round(11 + Math.random() * 13));
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (stepEl) {
+        if (pct < 32) stepEl.textContent = msgs[0];
+        else if (pct < 62) stepEl.textContent = msgs[1];
+        else if (pct < 90) stepEl.textContent = msgs[2];
+        else stepEl.textContent = msgs[3];
+      }
+      if (pct >= 100) {
+        if (this.launchLoaderTimer !== null) {
+          window.clearInterval(this.launchLoaderTimer);
+          this.launchLoaderTimer = null;
+        }
+        this.launchLoaderFadeTimer = window.setTimeout(() => {
+          el.classList.add('is-done');
+          this.launchLoaderFadeTimer = window.setTimeout(() => {
+            el.remove();
+            if (this.launchLoaderEl === el) this.launchLoaderEl = null;
+          }, 420);
+        }, 220);
+      }
+    }, 170);
   }
 
   private mountPaint(): void {
