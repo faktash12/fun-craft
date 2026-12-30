@@ -2014,9 +2014,41 @@ function monsterElements(def: MonsterDef): ElementId[] {
   return def.elements && def.elements.length > 0 ? def.elements : [def.element];
 }
 
+function elementIconSvg(el: ElementId, size = 11): string {
+  switch (el) {
+    case 'plant':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M3 13 C3 6 7 2 13 3 C14 9 10 13 3 13 Z" fill="currentColor"/><path d="M3 13 L10 6" stroke="rgba(0,0,0,0.35)" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+    case 'cold':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M8 1.5V14.5M2.3 4.8L13.7 11.2M13.7 4.8L2.3 11.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>`;
+    case 'earth':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,2 14,13 2,13" fill="currentColor"/><polygon points="8,2 11,8 6,8" fill="rgba(255,255,255,0.45)"/></svg>`;
+    case 'water':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M8 1.8 C8 1.8 13 7.6 13 10.6 A5 5 0 0 1 3 10.6 C3 7.6 8 1.8 8 1.8 Z" fill="currentColor"/></svg>`;
+    case 'air':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M2 6h8.5a2 2 0 1 0-1.8-2.8M2 9.5h10.5a2 2 0 1 1-1.8 2.8M2 13h5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    case 'fire':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M8.5 1.5 C10 4.5 13 6.2 13 10 A5 5 0 0 1 3 10 C3 7.8 4.2 6 5.5 5 C5.4 6.5 6.4 7.4 7 7 C6.8 4.8 7.5 2.8 8.5 1.5 Z" fill="currentColor"/></svg>`;
+    case 'rare':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,1.5 10,5.8 14.7,6.3 11.2,9.4 12.2,14 8,11.6 3.8,14 4.8,9.4 1.3,6.3 6,5.8" fill="currentColor"/></svg>`;
+    case 'plasma':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><circle cx="8" cy="8" r="3.6" fill="currentColor"/><ellipse cx="8" cy="8" rx="6.6" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-25 8 8)"/></svg>`;
+    case 'shadow':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M10.5 2 A6 6 0 1 0 13.8 10.6 A4.6 4.6 0 1 1 10.5 2 Z" fill="currentColor"/></svg>`;
+    case 'mech':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M7 1.5h2l.5 2a4.6 4.6 0 0 1 1.4.6l1.8-1 1.4 1.4-1 1.8c.3.4.5.9.6 1.4l2 .5v2l-2 .5a4.6 4.6 0 0 1-.6 1.4l1 1.8-1.4 1.4-1.8-1c-.4.3-.9.5-1.4.6l-.5 2H7l-.5-2a4.6 4.6 0 0 1-1.4-.6l-1.8 1-1.4-1.4 1-1.8a4.6 4.6 0 0 1-.6-1.4l-2-.5v-2l2-.5c.1-.5.3-1 .6-1.4l-1-1.8L3.3 3l1.8 1c.4-.3.9-.5 1.4-.6L7 1.5Z" fill="currentColor"/><circle cx="8" cy="8" r="2.2" fill="rgba(0,0,0,0.4)"/></svg>`;
+    case 'crystal':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,1.2 13.5,6.2 8,14.8 2.5,6.2" fill="currentColor"/><polygon points="8,1.2 10.8,6.2 8,14.8 5.2,6.2" fill="rgba(255,255,255,0.45)"/></svg>`;
+    case 'poison':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M6 2h4v3l3.6 6.4A2.5 2.5 0 0 1 11.4 15H4.6a2.5 2.5 0 0 1-2.2-3.6L6 5V2Z" fill="currentColor"/><circle cx="7" cy="11.2" r="1.2" fill="rgba(0,0,0,0.35)"/><circle cx="10" cy="12.5" r="0.9" fill="rgba(255,255,255,0.6)"/></svg>`;
+  }
+}
+
 function renderElementChips(def: MonsterDef): string {
   return `<div class="fm-elem-row">${monsterElements(def)
-    .map((el) => `<span class="fm-elem-chip" style="background:${ELEMENT_COLORS[el]}">${ELEMENT_LABELS[el]}</span>`)
+    .map(
+      (el) =>
+        `<span class="fm-elem-chip" style="background:${ELEMENT_COLORS[el]}">${elementIconSvg(el, 11)}<span>${ELEMENT_LABELS[el]}</span></span>`,
+    )
     .join('')}</div>`;
 }
 
@@ -2029,6 +2061,17 @@ const PLANT_FORBIDDEN_MONSTERS = new Set([
   'ejderkorosu',
   'volkandev',
   'kristalkral',
+]);
+const COLD_FORBIDDEN_MONSTERS = new Set([
+  'piyanos',
+  'kralkorosu',
+  'kaktusdavul',
+  'guneskoro',
+  'ejderkorosu',
+  'aycicegi',
+  'mercanzir',
+  'volkandev',
+  'ayyildiz',
 ]);
 const SUGABUSH_ONLY_MONSTERS = new Set([
   'sekercali',
@@ -2076,6 +2119,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (PLANT_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'plant') {
     return { island: 'earth', moved: true };
   }
+  if (COLD_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'cold') {
+    return { island: 'earth', moved: true };
+  }
   return { island: currentIsland, moved: false };
 }
 
@@ -2091,6 +2137,7 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   if (def.id === 'titi' && !MAMUT_ALLOWED_ISLANDS.includes(island)) return false;
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
   if (PLANT_FORBIDDEN_MONSTERS.has(def.id) && island === 'plant') return false;
+  if (COLD_FORBIDDEN_MONSTERS.has(def.id) && island === 'cold') return false;
   return true;
 }
 
@@ -2626,6 +2673,9 @@ function loadSave(): FunMusicSave {
           return { ...m, island: 'earth' as IslandId };
         }
         if (PLANT_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'plant') {
+          return { ...m, island: 'earth' as IslandId };
+        }
+        if (COLD_FORBIDDEN_MONSTERS.has(m.defId) && m.island === 'cold') {
           return { ...m, island: 'earth' as IslandId };
         }
         if (m.island === 'sugabush' && !SUGABUSH_ONLY_MONSTERS.has(m.defId)) {
