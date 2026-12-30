@@ -2970,6 +2970,29 @@ export function mountFunMusicGame(
   const skyArea = document.createElement('div');
   skyArea.className = 'fm-island-world';
 
+  // Max-realism layered atmospheric backdrop (pointer-events: none so buttons are never blocked!)
+  const atmosphere = document.createElement('div');
+  atmosphere.className = 'fm-sky-atmosphere';
+  atmosphere.setAttribute('aria-hidden', 'true');
+  atmosphere.innerHTML = `
+    <div class="fm-sun-glow"></div>
+    <div class="fm-god-rays"></div>
+    <div class="fm-cloud fm-cloud-a"></div>
+    <div class="fm-cloud fm-cloud-b"></div>
+    <div class="fm-cloud fm-cloud-c"></div>
+    <div class="fm-motes">
+      <span class="fm-mote" style="left:14%;top:22%;animation-delay:0s"></span>
+      <span class="fm-mote" style="left:28%;top:16%;animation-delay:1.1s"></span>
+      <span class="fm-mote" style="left:46%;top:28%;animation-delay:0.4s"></span>
+      <span class="fm-mote" style="left:64%;top:18%;animation-delay:1.8s"></span>
+      <span class="fm-mote" style="left:82%;top:24%;animation-delay:0.9s"></span>
+      <span class="fm-mote" style="left:20%;top:62%;animation-delay:2.2s"></span>
+      <span class="fm-mote" style="left:76%;top:60%;animation-delay:1.5s"></span>
+      <span class="fm-mote" style="left:54%;top:14%;animation-delay:2.6s"></span>
+    </div>
+  `;
+  skyArea.appendChild(atmosphere);
+
   const floatingIsland = document.createElement('div');
   floatingIsland.className = 'fm-floating-island';
   skyArea.appendChild(floatingIsland);
