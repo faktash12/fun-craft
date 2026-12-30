@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison';
 
 interface MonsterDef {
@@ -96,6 +96,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'sugabush',
   'ethereal',
   'amber',
+  'choir',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -578,6 +579,73 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
       out[i] = Math.tanh(horn * 1.25) * env * 0.8;
     }
     return out;
+  }
+
+  // --- Koro Adası (Choir Island) lush Kral Korosu-style pure voices (zero silly words!) ---
+  const synthPureChoir = (durSec: number, rootHz: number, f1: number, f2: number, subMix = 0.2, chord = false): Float32Array => {
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const bp1 = makeBiquadBp(f1, 4.8);
+    const bp2 = makeBiquadBp(f2, 5.8);
+    let ph1 = 0;
+    let ph2 = 0;
+    let ph3 = 0;
+    let phSub = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / durSec;
+      const vib = 1 + (0.008 + 0.012 * Math.min(1, u * 1.8)) * Math.sin(2 * Math.PI * 5.2 * t);
+      const f = rootHz * vib;
+      ph1 += (2 * Math.PI * f) / sampleRate;
+      ph2 += (2 * Math.PI * f * 1.0038) / sampleRate;
+      ph3 += (2 * Math.PI * f * (chord ? 1.25 : 0.9965)) / sampleRate;
+      phSub += (2 * Math.PI * f * 0.5) / sampleRate;
+      const src =
+        Math.sin(ph1) * 0.56 +
+        Math.sin(2 * ph1) * 0.28 +
+        Math.sin(3 * ph1) * 0.14 +
+        Math.sin(ph2) * 0.36 +
+        Math.sin(2 * ph2) * 0.18 +
+        Math.sin(ph3) * (chord ? 0.34 : 0.28) +
+        Math.sin(2 * ph3) * 0.14;
+      const env = Math.min(1, t / 0.085) * Math.max(0, 1 - Math.pow(Math.max(0, u - 0.56) / 0.44, 1.55));
+      const vox = bp1.step(src, f1, 4.8) * 1.15 + bp2.step(src, f2, 5.8) * 0.52 + Math.sin(ph1) * 0.28 + Math.sin(phSub) * subMix;
+      out[i] = Math.tanh(vox * env * 1.12);
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.9 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
+    }
+    return out;
+  };
+
+  if (defId === 'kraltenor') {
+    return synthPureChoir(1.05, Math.max(240, Math.min(440, baseFreq)), 320, 680, 0.22, false);
+  }
+  if (defId === 'melekkoro') {
+    return synthPureChoir(1.12, Math.max(360, Math.min(580, baseFreq * 1.25)), 480, 980, 0.08, false);
+  }
+  if (defId === 'baskoro') {
+    return synthPureChoir(1.08, Math.max(98, Math.min(185, baseFreq * 0.5)), 280, 620, 0.36, false);
+  }
+  if (defId === 'koroarp') {
+    // Angelic golden harp arpeggio!
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.25, baseFreq * 1.5, baseFreq * 2.0];
+    notes.forEach((f, idx) => {
+      const start = Math.floor(idx * 0.075 * sampleRate);
+      const len = Math.floor(0.42 * sampleRate);
+      for (let i = 0; i < len && start + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.005) * Math.exp(-t * 6.5);
+        out[start + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.56 + Math.sin(4 * Math.PI * f * t) * 0.2 * Math.exp(-t * 10));
+      }
+    });
+    return out;
+  }
+  if (defId === 'korosef') {
+    return synthPureChoir(1.24, Math.max(240, Math.min(420, baseFreq)), 440, 860, 0.24, true);
   }
 
   if (defId === 'citcit') {
@@ -1317,6 +1385,18 @@ const ISLANDS: IslandDef[] = [
     grassSide: '#78350f',
     accent: '#ea580c',
   },
+  {
+    id: 'choir',
+    name: 'Koro Adası',
+    cost: 640,
+    bpm: 108,
+    keyShift: 1.0,
+    skyTop: '#1e3a8a',
+    skyBottom: '#c4b5fd',
+    grassTop: '#f8fafc',
+    grassSide: '#a16207',
+    accent: '#facc15',
+  },
 ];
 
 const MONSTERS: MonsterDef[] = [
@@ -1494,6 +1574,72 @@ const MONSTERS: MonsterDef[] = [
     accent: '#fde68a',
     steps: [0, 6, 12],
     notes: [196.0, 233.08, 293.66],
+  },
+  // Exclusive Koro Adası (Choir Island) Royal Concert Choir!
+  {
+    id: 'kraltenor',
+    name: 'Altın Tenor',
+    role: 'Tenor Koro',
+    element: 'rare',
+    cost: 20,
+    baseCoinRate: 10,
+    color: '#eab308',
+    accent: '#fef08a',
+    steps: [0, 8],
+    notes: [293.66, 369.99],
+  },
+  {
+    id: 'melekkoro',
+    name: 'Bulut Soprano',
+    role: 'Soprano Koro',
+    element: 'rare',
+    elements: ['air', 'rare'],
+    cost: 60,
+    baseCoinRate: 14,
+    color: '#e0e7ff',
+    accent: '#a78bfa',
+    steps: [4, 12],
+    notes: [440.0, 369.99],
+  },
+  {
+    id: 'baskoro',
+    name: 'Derin Bas',
+    role: 'Bas Koro',
+    element: 'rare',
+    elements: ['earth', 'rare'],
+    cost: 75,
+    baseCoinRate: 16,
+    color: '#7f1d1d',
+    accent: '#facc15',
+    steps: [0, 8],
+    notes: [146.83, 185.0],
+  },
+  {
+    id: 'koroarp',
+    name: 'Melek Arpı',
+    role: 'Altın Arp',
+    element: 'crystal',
+    elements: ['air', 'crystal'],
+    cost: 95,
+    baseCoinRate: 20,
+    color: '#38bdf8',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [293.66, 369.99, 440.0, 329.63],
+  },
+  {
+    id: 'korosef',
+    name: 'Koro Şefi',
+    role: 'Büyük Koro',
+    element: 'rare',
+    elements: ['rare', 'plasma'],
+    cost: 0,
+    diamondCost: 46,
+    baseCoinRate: 34,
+    color: '#4f46e5',
+    accent: '#facc15',
+    steps: [0, 8],
+    notes: [293.66, 440.0],
   },
   // 2-Element Monsters (30+ Elmas!)
   {
@@ -2290,6 +2436,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     sazkor: { steps: [1, 5, 9, 13], notes: [293.66, 311.13, 349.23, 392.0] },
     buzalev: { steps: [0, 6, 12], notes: [196.0, 233.08, 293.66] },
   },
+  // Koro Adası (Choir Island) — 108 BPM majestic D-Major grand royal choir!
+  choir: {
+    kralkorosu: { steps: [0, 8], notes: [293.66, 369.99] },
+    kraltenor: { steps: [0, 8], notes: [293.66, 369.99] },
+    melekkoro: { steps: [4, 12], notes: [440.0, 369.99] },
+    baskoro: { steps: [0, 8], notes: [146.83, 185.0] },
+    koroarp: { steps: [2, 6, 10, 14], notes: [293.66, 369.99, 440.0, 329.63] },
+    korosef: { steps: [0, 8], notes: [293.66, 440.0] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -2333,6 +2488,11 @@ const BREED_RECIPES: Record<string, string> = {
   'kaynak+kehritambur': 'amberfok',
   'amberfok+sazkor': 'buzalev',
   'kandilav+kehritambur': 'sazkor',
+  'kraltenor+melekkoro': 'korosef',
+  'baskoro+kraltenor': 'koroarp',
+  'baskoro+melekkoro': 'koroarp',
+  'koroarp+kraltenor': 'korosef',
+  'koroarp+melekkoro': 'korosef',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -2463,11 +2623,24 @@ const AMBER_ONLY_MONSTERS = new Set([
   'sazkor',
   'buzalev',
 ]);
+const CHOIR_ONLY_MONSTERS = new Set([
+  'kraltenor',
+  'melekkoro',
+  'baskoro',
+  'koroarp',
+  'korosef',
+]);
 
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
   // Altın Ada welcomes EVERY monster!
   if (currentIsland === 'gold') {
     return { island: 'gold', moved: false };
+  }
+  if (CHOIR_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'choir', moved: currentIsland !== 'choir' };
+  }
+  if (currentIsland === 'choir' && def.id !== 'kralkorosu') {
+    return { island: 'plant', moved: true };
   }
   if (AMBER_ONLY_MONSTERS.has(def.id)) {
     return { island: 'amber', moved: currentIsland !== 'amber' };
@@ -2508,6 +2681,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
 function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Altın Ada welcomes EVERY monster in the game!
   if (island === 'gold') return true;
+  // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
+  if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
+  if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
   // Kehribar Adası allows ONLY Amber Fire Sanctuary monsters!
   if (island === 'amber') return AMBER_ONLY_MONSTERS.has(def.id);
   if (AMBER_ONLY_MONSTERS.has(def.id)) return false;
@@ -3015,6 +3191,59 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="40" r="4" fill="#fff"/><circle cx="49" cy="40" r="2" fill="#451a03"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="7" ry="4" fill="#451a03"/>
       </svg>`;
+    case 'kraltenor':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(161,98,7,0.36)"/>
+        <path d="M26 26 L22 10 L34 19 L40 6 L46 19 L58 10 L54 26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="21" fill="#eab308" stroke="#713f12" stroke-width="2.8"/>
+        <circle cx="31" cy="41" r="4.2" fill="#fff"/><circle cx="31" cy="41" r="2" fill="#422006"/>
+        <circle cx="49" cy="41" r="4.2" fill="#fff"/><circle cx="49" cy="41" r="2" fill="#422006"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7" ry="5" fill="#713f12"/>
+      </svg>`;
+    case 'melekkoro':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(167,139,250,0.34)"/>
+        <ellipse cx="16" cy="40" rx="13" ry="8" fill="#ffffff" stroke="#818cf8" stroke-width="2" transform="rotate(-18 16 40)"/>
+        <ellipse cx="64" cy="40" rx="13" ry="8" fill="#ffffff" stroke="#818cf8" stroke-width="2" transform="rotate(18 64 40)"/>
+        <ellipse cx="40" cy="14" rx="12" ry="4" fill="none" stroke="#facc15" stroke-width="2.8"/>
+        <circle cx="40" cy="46" r="20" fill="#e0e7ff" stroke="#4338ca" stroke-width="2.6"/>
+        <circle cx="32" cy="41" r="4" fill="#312e81"/><circle cx="30.8" cy="39.8" r="1.4" fill="#fff"/>
+        <circle cx="48" cy="41" r="4" fill="#312e81"/><circle cx="46.8" cy="39.8" r="1.4" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="6" ry="4.5" fill="#4338ca"/>
+      </svg>`;
+    case 'baskoro':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="25" ry="6" fill="rgba(127,29,29,0.4)"/>
+        <rect x="20" y="22" width="40" height="44" rx="14" fill="#7f1d1d" stroke="#450a0a" stroke-width="3"/>
+        <path d="M20 34 Q40 24 60 34" fill="none" stroke="#facc15" stroke-width="3.2"/>
+        <circle cx="32" cy="41" r="4" fill="#fef08a"/><circle cx="32" cy="41" r="2" fill="#450a0a"/>
+        <circle cx="48" cy="41" r="4" fill="#fef08a"/><circle cx="48" cy="41" r="2" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="8" ry="5" fill="#450a0a"/>
+      </svg>`;
+    case 'koroarp':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(56,189,248,0.34)"/>
+        <path d="M22 62 C14 28 32 10 54 14 C64 26 62 50 56 62 Z" fill="none" stroke="#facc15" stroke-width="5" stroke-linejoin="round"/>
+        <line x1="30" y1="20" x2="30" y2="60" stroke="#fef08a" stroke-width="1.8"/>
+        <line x1="38" y1="16" x2="38" y2="60" stroke="#fef08a" stroke-width="1.8"/>
+        <line x1="46" y1="16" x2="46" y2="60" stroke="#fef08a" stroke-width="1.8"/>
+        <circle cx="40" cy="46" r="14" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2.6"/>
+        <circle cx="34" cy="43" r="3" fill="#0f172a"/>
+        <circle cx="46" cy="43" r="3" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="5" ry="3" fill="#0c4a6e"/>
+      </svg>`;
+    case 'korosef':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(79,70,229,0.4)"/>
+        <path d="M24 26 L20 6 L34 18 L40 4 L46 18 L60 6 L56 26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="21" fill="#4f46e5" stroke="#1e1b4b" stroke-width="3"/>
+        <polygon points="34,58 40,62 46,58 46,66 40,62 34,66" fill="#facc15"/>
+        <line x1="56" y1="48" x2="72" y2="26" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="72" cy="26" r="4" fill="#fde047"/>
+        <circle cx="32" cy="41" r="4.2" fill="#fff"/><circle cx="32" cy="41" r="2" fill="#1e1b4b"/>
+        <circle cx="48" cy="41" r="4.2" fill="#fff"/><circle cx="48" cy="41" r="2" fill="#1e1b4b"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="6.5" ry="4.2" fill="#1e1b4b"/>
+      </svg>`;
     case 'kristalkral':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="71" rx="25" ry="6" fill="rgba(0,0,0,0.26)"/>
@@ -3146,6 +3375,12 @@ function loadSave(): FunMusicSave {
         }
         if (AMBER_ONLY_MONSTERS.has(m.defId) && m.island !== 'amber' && m.island !== 'gold') {
           return { ...m, island: 'amber' as IslandId };
+        }
+        if (m.island === 'choir' && !CHOIR_ONLY_MONSTERS.has(m.defId) && m.defId !== 'kralkorosu') {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (CHOIR_ONLY_MONSTERS.has(m.defId) && m.island !== 'choir' && m.island !== 'gold') {
+          return { ...m, island: 'choir' as IslandId };
         }
         return m;
       });
@@ -3833,6 +4068,21 @@ export function mountFunMusicGame(
           <circle cx="44" cy="32" r="12" fill="#84cc16" stroke="#365314" stroke-width="2.2"/>
           <circle cx="34" cy="22" r="14" fill="#4d7c0f" stroke="#365314" stroke-width="2.2"/>
           <circle cx="34" cy="26" r="4.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/>
+        </svg>
+      `;
+    } else if (isl.id === 'choir') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 78" width="50" height="58" style="left:5%;top:12%">
+          <rect x="20" y="18" width="28" height="48" rx="3" fill="#f1f5f9" stroke="#a16207" stroke-width="2.4"/>
+          <rect x="14" y="12" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
+          <rect x="14" y="64" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
+          <circle cx="34" cy="6" r="4" fill="#fef08a"/>
+        </svg>
+        <svg viewBox="0 0 68 78" width="50" height="58" style="right:5%;top:12%">
+          <rect x="20" y="18" width="28" height="48" rx="3" fill="#f1f5f9" stroke="#a16207" stroke-width="2.4"/>
+          <rect x="14" y="12" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
+          <rect x="14" y="64" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
+          <circle cx="34" cy="6" r="4" fill="#c4b5fd"/>
         </svg>
       `;
     } else {
@@ -4724,7 +4974,15 @@ export function mountFunMusicGame(
             save.unlockedIslands.push(id);
             // Starter free monster on newly unlocked island
             placeMonsterOnIsland(
-              id === 'sugabush' ? 'sekercali' : id === 'ethereal' ? 'ghazt' : id === 'amber' ? 'kaynak' : 'davulcu',
+              id === 'sugabush'
+                ? 'sekercali'
+                : id === 'ethereal'
+                  ? 'ghazt'
+                  : id === 'amber'
+                    ? 'kaynak'
+                    : id === 'choir'
+                      ? 'kraltenor'
+                      : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
