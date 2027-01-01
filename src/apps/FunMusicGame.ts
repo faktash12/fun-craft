@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -101,6 +101,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'fireoasis',
   'storm',
   'kocaev',
+  'maden',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -1337,6 +1338,99 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Maden Adası (Mine Island) gleaming underground cavern voices (118 BPM E-minor!) ---
+  if (defId === 'kazmaci') {
+    // Kazma: crisp metallic iron pickaxe strike on stone ("tın-çın!")
+    const out = new Float32Array(Math.floor(0.32 * sampleRate));
+    const root = Math.max(780, Math.min(1480, baseFreq * 2.4));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const clink =
+        Math.sin(2 * Math.PI * root * t) * 0.56 * Math.exp(-t * 14) +
+        Math.sin(2 * Math.PI * root * 1.63 * t) * 0.34 * Math.exp(-t * 18) +
+        Math.sin(2 * Math.PI * root * 2.41 * t) * 0.22 * Math.exp(-t * 28);
+      const chip = t < 0.025 ? (Math.random() * 2 - 1) * Math.exp(-t * 120) * 0.36 : 0;
+      out[i] = Math.tanh((clink + chip) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'fenerci') {
+    // Maden Feneri: warm glowing lantern glass chime!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    const root = Math.max(520, Math.min(1040, baseFreq * 1.8));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 4.8);
+      out[i] =
+        env *
+        (Math.sin(2 * Math.PI * root * t) * 0.56 +
+          Math.sin(2 * Math.PI * root * 2.0 * t) * 0.24 * Math.exp(-t * 7) +
+          Math.sin(2 * Math.PI * root * 3.0 * t) * 0.14 * Math.exp(-t * 11));
+    }
+    return out;
+  }
+
+  if (defId === 'vagoncu') {
+    // Maden Vagonu: rolling iron track clatter ("tıkır-güm!")
+    const out = new Float32Array(Math.floor(0.36 * sampleRate));
+    const bpRail = makeBiquadBp(1350, 3.8);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const r1 = t < 0.06 ? Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t * 42) * 0.65 : 0;
+      const r2 = t > 0.1 && t < 0.22 ? Math.sin(2 * Math.PI * 140 * (t - 0.1)) * Math.exp(-(t - 0.1) * 26) * 0.78 : 0;
+      const clatter = bpRail.step((Math.random() * 2 - 1) * Math.exp(-t * 22)) * 0.48;
+      out[i] = Math.tanh((r1 + r2 + clatter) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'altinkaya') {
+    // Altın Kaya: deep booming gold-ore cavern bass!
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const f = Math.max(76, Math.min(165, baseFreq * 0.5));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.005) * Math.exp(-t * 4.4);
+      const tone = Math.sin(2 * Math.PI * f * t) * 0.8 + Math.sin(4 * Math.PI * f * t) * 0.26 * Math.exp(-t * 8);
+      out[i] = Math.tanh(tone * env * 1.3);
+    }
+    return out;
+  }
+
+  if (defId === 'elmasci') {
+    // Elmas Kristal: sparkling cyan diamond prism arpeggio!
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const notes = [baseFreq * 1.5, baseFreq * 2.0, baseFreq * 2.5, baseFreq * 3.0];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.075 * sampleRate);
+      const len = Math.floor(0.38 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.002) * Math.exp(-t * 7.8);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.44 + Math.sin(4 * Math.PI * f * t) * 0.16);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'komurcu') {
+    // Kömür Golem: punchy deep cavern stone drum!
+    const out = new Float32Array(Math.floor(0.4 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const body = Math.sin(2 * Math.PI * (64 + 135 * Math.exp(-t * 32)) * t) * Math.exp(-t * 10) * 0.92;
+      const grit = t < 0.03 ? (Math.random() * 2 - 1) * Math.exp(-t * 95) * 0.42 : 0;
+      out[i] = Math.tanh((body + grit) * 1.3);
+    }
+    return out;
+  }
+
+  if (defId === 'madenkrali') {
+    // Maden Kralı: epic diamond-helmet cavern choir harmony!
+    return synthPureChoir(1.18, Math.max(196, Math.min(370, baseFreq)), 440, 980, 0.26, true);
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2133,6 +2227,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#b45309',
     grassSide: '#78350f',
     accent: '#f59e0b',
+  },
+  {
+    id: 'maden',
+    name: 'Maden Adası',
+    cost: 940,
+    bpm: 118,
+    keyShift: 1.0,
+    skyTop: '#0b0f19',
+    skyBottom: '#292524',
+    grassTop: '#57534e',
+    grassSide: '#1c1917',
+    accent: '#22d3ee',
   },
 ];
 
@@ -3291,6 +3397,98 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 7, 15],
     notes: [261.63, 329.63, 196.0],
   },
+  {
+    id: 'kazmaci',
+    name: 'Kazma',
+    role: 'Çelik Tın-Çın',
+    element: 'stone',
+    elements: ['stone'],
+    cost: 20,
+    baseCoinRate: 11,
+    color: '#64748b',
+    accent: '#e2e8f0',
+    steps: [0, 4, 8, 12, 14],
+    notes: [329.63, 392.0, 329.63, 493.88, 392.0],
+  },
+  {
+    id: 'fenerci',
+    name: 'Maden Feneri',
+    role: 'Işık Çanı',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 50,
+    baseCoinRate: 15,
+    color: '#f59e0b',
+    accent: '#fef08a',
+    steps: [2, 6, 10, 14],
+    notes: [329.63, 493.88, 392.0, 329.63],
+  },
+  {
+    id: 'vagoncu',
+    name: 'Maden Vagonu',
+    role: 'Ray Ritim',
+    element: 'stone',
+    elements: ['stone', 'mech'],
+    cost: 70,
+    baseCoinRate: 18,
+    color: '#475569',
+    accent: '#facc15',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [164.81, 164.81, 196.0, 164.81, 246.94, 196.0],
+  },
+  {
+    id: 'altinkaya',
+    name: 'Altın Kaya',
+    role: 'Mağara Bas',
+    element: 'earth',
+    elements: ['earth', 'stone'],
+    cost: 85,
+    baseCoinRate: 21,
+    color: '#78716c',
+    accent: '#facc15',
+    steps: [0, 8],
+    notes: [164.81, 123.47],
+  },
+  {
+    id: 'elmasci',
+    name: 'Elmas Kristal',
+    role: 'Kristal Arp',
+    element: 'crystal',
+    elements: ['crystal', 'cold'],
+    cost: 110,
+    baseCoinRate: 25,
+    color: '#06b6d4',
+    accent: '#cffafe',
+    steps: [1, 5, 9, 13],
+    notes: [329.63, 392.0, 493.88, 659.25],
+  },
+  {
+    id: 'komurcu',
+    name: 'Kömür Golem',
+    role: 'Taş Davul',
+    element: 'earth',
+    elements: ['earth', 'fire'],
+    cost: 95,
+    baseCoinRate: 22,
+    color: '#1c1917',
+    accent: '#fb923c',
+    steps: [0, 2, 6, 10, 12],
+    notes: [164.81, 164.81, 196.0, 164.81, 220.0],
+  },
+  {
+    id: 'madenkrali',
+    name: 'Maden Kralı',
+    role: 'Elmas Koro',
+    element: 'rare',
+    elements: ['stone', 'crystal', 'fire', 'rare'],
+    cost: 0,
+    diamondCost: 58,
+    baseCoinRate: 52,
+    color: '#0e7490',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [246.94, 329.63],
+  },
 ];
 
 interface DecoShopItem {
@@ -3509,6 +3707,11 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <rect x="37" y="36" width="10" height="14" rx="2" fill="#92400e" stroke="#451a03" stroke-width="1.4"/>
                 <rect x="25" y="33" width="8" height="8" rx="1.2" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>
                 <rect x="51" y="33" width="8" height="8" rx="1.2" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>`;
+      case 'maden':
+        return `<path d="M18 50 V28 Q42 12 66 28 V50" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+                <rect x="24" y="26" width="36" height="24" rx="4" fill="#0f172a"/>
+                <circle cx="42" cy="24" r="4.5" fill="#fde047" stroke="#a16207" stroke-width="1.4"/>
+                <polygon points="42,32 52,42 42,50 32,42" fill="#22d3ee" stroke="#cffafe" stroke-width="1.4"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -3953,6 +4156,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     peceteci: { steps: [4, 12], notes: [523.25, 587.33] },
     tuvaletci: { steps: [0, 7, 15], notes: [261.63, 329.63, 196.0] },
   },
+  maden: {
+    kazmaci: { steps: [0, 4, 8, 12, 14], notes: [329.63, 392.0, 329.63, 493.88, 392.0] },
+    fenerci: { steps: [2, 6, 10, 14], notes: [329.63, 493.88, 392.0, 329.63] },
+    vagoncu: { steps: [0, 3, 6, 8, 11, 14], notes: [164.81, 164.81, 196.0, 164.81, 246.94, 196.0] },
+    altinkaya: { steps: [0, 8], notes: [164.81, 123.47] },
+    elmasci: { steps: [1, 5, 9, 13], notes: [329.63, 392.0, 493.88, 659.25] },
+    komurcu: { steps: [0, 2, 6, 10, 12], notes: [164.81, 164.81, 196.0, 164.81, 220.0] },
+    madenkrali: { steps: [0, 8], notes: [246.94, 329.63] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -4065,6 +4277,13 @@ const BREED_RECIPES: Record<string, string> = {
   'peceteci+yemekci': 'tuvaletci',
   'kiyafetci+telefoncu': 'evkrali',
   'telefoncu+tuvaletci': 'evkrali',
+  'fenerci+kazmaci': 'vagoncu',
+  'kazmaci+vagoncu': 'altinkaya',
+  'altinkaya+fenerci': 'komurcu',
+  'altinkaya+vagoncu': 'elmasci',
+  'elmasci+fenerci': 'madenkrali',
+  'elmasci+komurcu': 'madenkrali',
+  'altinkaya+elmasci': 'madenkrali',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4265,6 +4484,15 @@ const KOCAEV_ONLY_MONSTERS = new Set([
   'peceteci',
   'tuvaletci',
 ]);
+const MADEN_ONLY_MONSTERS = new Set([
+  'kazmaci',
+  'fenerci',
+  'vagoncu',
+  'altinkaya',
+  'elmasci',
+  'komurcu',
+  'madenkrali',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -4317,6 +4545,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'kocaev', moved: currentIsland !== 'kocaev' };
   }
   if (currentIsland === 'kocaev') {
+    return { island: 'plant', moved: true };
+  }
+  if (MADEN_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'maden', moved: currentIsland !== 'maden' };
+  }
+  if (currentIsland === 'maden') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -4379,6 +4613,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Koca Ev (Giant House Island) allows ONLY Koca Ev monsters!
   if (island === 'kocaev') return KOCAEV_ONLY_MONSTERS.has(def.id);
   if (KOCAEV_ONLY_MONSTERS.has(def.id)) return false;
+  // Maden Adası (Mine Island) allows ONLY Maden monsters!
+  if (island === 'maden') return MADEN_ONLY_MONSTERS.has(def.id);
+  if (MADEN_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -5438,6 +5675,77 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="49" r="3.8" fill="#0f172a"/><circle cx="46.8" cy="47.8" r="1.2" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="59" rx="6" ry="3.2" fill="#0369a1"/>
       </svg>`;
+    case 'kazmaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="20" ry="5" fill="rgba(15,23,42,0.38)"/>
+        <rect x="35" y="24" width="10" height="44" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2.6"/>
+        <path d="M12 28 Q40 4 68 28 L60 36 Q40 18 20 36 Z" fill="#94a3b8" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="21" r="3.4" fill="#0f172a"/><circle cx="31" cy="20" r="1.1" fill="#fff"/>
+        <circle cx="48" cy="21" r="3.4" fill="#0f172a"/><circle cx="47" cy="20" r="1.1" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="30" rx="5" ry="2.6" fill="#0f172a"/>
+      </svg>`;
+    case 'fenerci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(245,158,11,0.36)"/>
+        <path d="M28 16 Q40 4 52 16" fill="none" stroke="#451a03" stroke-width="3.2" stroke-linecap="round"/>
+        <rect x="20" y="16" width="40" height="8" rx="3" fill="#57534e" stroke="#1c1917" stroke-width="2.4"/>
+        <rect x="22" y="24" width="36" height="36" rx="8" fill="#fde047" stroke="#92400e" stroke-width="2.8"/>
+        <rect x="18" y="58" width="44" height="9" rx="3" fill="#57534e" stroke="#1c1917" stroke-width="2.4"/>
+        <circle cx="33" cy="39" r="3.8" fill="#451a03"/><circle cx="32" cy="37.8" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="39" r="3.8" fill="#451a03"/><circle cx="46" cy="37.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="3" fill="#92400e"/>
+      </svg>`;
+    case 'vagoncu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(15,23,42,0.4)"/>
+        <circle cx="24" cy="63" r="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2.6"/>
+        <circle cx="56" cy="63" r="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2.6"/>
+        <polygon points="10,30 70,30 62,58 18,58" fill="#475569" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="22,30 32,16 44,24 54,18 60,30" fill="#22d3ee" stroke="#0e7490" stroke-width="2"/>
+        <circle cx="31" cy="43" r="4" fill="#fde047"/><circle cx="31" cy="43" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="43" r="4" fill="#fde047"/><circle cx="49" cy="43" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="6" ry="2.8" fill="#0f172a"/>
+      </svg>`;
+    case 'altinkaya':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(28,25,23,0.44)"/>
+        <polygon points="16,58 12,32 28,14 54,16 68,36 62,62 24,66" fill="#57534e" stroke="#1c1917" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="20,26 30,22 32,32 22,34" fill="#facc15" stroke="#a16207" stroke-width="1.4"/>
+        <polygon points="50,24 60,30 54,38 46,32" fill="#facc15" stroke="#a16207" stroke-width="1.4"/>
+        <polygon points="22,52 32,50 30,58 20,58" fill="#fde047"/>
+        <circle cx="33" cy="42" r="4" fill="#fde047"/><circle cx="33" cy="42" r="2" fill="#1c1917"/>
+        <circle cx="47" cy="42" r="4" fill="#fde047"/><circle cx="47" cy="42" r="2" fill="#1c1917"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="3.8" fill="#1c1917"/>
+      </svg>`;
+    case 'elmasci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(6,182,212,0.4)"/>
+        <polygon points="40,6 68,30 40,70 12,30" fill="#06b6d4" stroke="#cffafe" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="40,6 54,30 40,70 26,30" fill="#22d3ee"/>
+        <polygon points="12,30 68,30 40,14" fill="#67e8f9" opacity="0.65"/>
+        <circle cx="32" cy="34" r="3.8" fill="#083344"/><circle cx="31" cy="32.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="34" r="3.8" fill="#083344"/><circle cx="47" cy="32.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="45" rx="5.5" ry="3" fill="#083344"/>
+      </svg>`;
+    case 'komurcu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5.5" fill="rgba(12,10,9,0.5)"/>
+        <rect x="14" y="22" width="52" height="44" rx="14" fill="#292524" stroke="#0c0a09" stroke-width="3"/>
+        <polygon points="24,22 30,8 40,18 52,8 56,22" fill="#44403c" stroke="#0c0a09" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="30" cy="40" r="4.6" fill="#fb923c"/><circle cx="30" cy="40" r="2" fill="#fef08a"/>
+        <circle cx="50" cy="40" r="4.6" fill="#fb923c"/><circle cx="50" cy="40" r="2" fill="#fef08a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="8" ry="4" fill="#ea580c"/>
+      </svg>`;
+    case 'madenkrali':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="6" fill="rgba(34,211,238,0.4)"/>
+        <path d="M18 32 A22 18 0 0 1 62 32 Z" fill="#facc15" stroke="#92400e" stroke-width="2.8"/>
+        <circle cx="40" cy="20" r="6" fill="#22d3ee" stroke="#cffafe" stroke-width="2"/>
+        <rect x="20" y="30" width="40" height="36" rx="10" fill="#0e7490" stroke="#083344" stroke-width="3"/>
+        <circle cx="32" cy="44" r="4.2" fill="#fde047"/><circle cx="32" cy="44" r="2" fill="#083344"/>
+        <circle cx="48" cy="44" r="4.2" fill="#fde047"/><circle cx="48" cy="44" r="2" fill="#083344"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="7.5" ry="4.2" fill="#083344"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -5589,6 +5897,12 @@ function loadSave(): FunMusicSave {
         }
         if (KOCAEV_ONLY_MONSTERS.has(m.defId) && m.island !== 'kocaev' && m.island !== 'gold') {
           return { ...m, island: 'kocaev' as IslandId };
+        }
+        if (m.island === 'maden' && !MADEN_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (MADEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'maden' && m.island !== 'gold') {
+          return { ...m, island: 'maden' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -6402,6 +6716,20 @@ export function mountFunMusicGame(
           <rect x="23" y="22" width="5" height="9" fill="#dc2626"/>
           <rect x="30" y="22" width="6" height="9" fill="#2563eb"/>
           <rect x="38" y="22" width="5" height="9" fill="#16a34a"/>
+        </svg>
+      `;
+    } else if (isl.id === 'maden') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 86 84" width="72" height="70" style="left:4%;top:10%">
+          <path d="M12 76 V28 Q43 6 74 28 V76" fill="none" stroke="#92400e" stroke-width="10" stroke-linecap="round"/>
+          <path d="M22 76 V34 Q43 18 64 34 V76 Z" fill="#0f172a"/>
+          <rect x="37" y="16" width="12" height="14" rx="4" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+          <circle cx="43" cy="23" r="3.5" fill="#fff"/>
+        </svg>
+        <svg viewBox="0 0 78 78" width="64" height="64" style="right:5%;top:12%">
+          <polygon points="28,68 18,32 34,12 46,32 38,68" fill="#06b6d4" stroke="#cffafe" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="48,68 44,40 58,24 66,42 58,68" fill="#22d3ee" stroke="#cffafe" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="14,68 12,50 22,42 26,68" fill="#facc15" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>
         </svg>
       `;
     } else {
@@ -7333,7 +7661,9 @@ export function mountFunMusicGame(
                             ? 'ruzgarci'
                             : id === 'kocaev'
                               ? 'sandalyeci'
-                              : 'davulcu',
+                              : id === 'maden'
+                                ? 'kazmaci'
+                                : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);

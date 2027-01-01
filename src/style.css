@@ -6138,6 +6138,30 @@ body,
   border-color: rgba(254, 243, 199, 0.92);
 }
 
+.fm-stage[data-island="maden"] {
+  background:
+    radial-gradient(ellipse 40% 34% at 16% 24%, rgba(250, 204, 21, 0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 36% at 84% 26%, rgba(34, 211, 238, 0.18) 0%, transparent 72%),
+    linear-gradient(180deg, #0b0f19 0%, #1c1917 52%, #292524 100%);
+}
+
+.fm-stage[data-island="maden"] .fm-sun-glow,
+.fm-stage[data-island="maden"] .fm-god-rays,
+.fm-stage[data-island="maden"] .fm-cloud,
+.fm-stage[data-island="maden"] .fm-motes {
+  display: none;
+}
+
+.fm-floating-island[data-island="maden"] {
+  background:
+    linear-gradient(90deg, transparent 0 43%, rgba(148, 163, 184, 0.45) 43% 44.6%, transparent 44.6% 55.4%, rgba(148, 163, 184, 0.45) 55.4% 57%, transparent 57%),
+    repeating-linear-gradient(180deg, transparent 0 28px, rgba(120, 53, 15, 0.36) 28px 34px),
+    radial-gradient(ellipse at 26% 24%, rgba(34, 211, 238, 0.24) 0%, transparent 42%),
+    radial-gradient(circle at 76% 62%, rgba(250, 204, 21, 0.24) 0%, transparent 34%),
+    linear-gradient(160deg, #78716c 0%, #57534e 52%, #292524 100%);
+  border-color: rgba(148, 163, 184, 0.65);
+}
+
 /* Lightweight GPU-composited storm atmosphere (only active on storm island) */
 .fm-storm-fx {
   display: none;
