@@ -6111,6 +6111,33 @@ body,
   33% { opacity: 0.96; }
 }
 
+.fm-stage[data-island="kocaev"] {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 251, 235, 0.24) 0 42px,
+      rgba(253, 186, 116, 0.14) 42px 84px
+    ),
+    linear-gradient(180deg, #fef3c7 0%, #fde68a 46%, #fed7aa 100%);
+}
+
+.fm-stage[data-island="kocaev"] .fm-god-rays,
+.fm-stage[data-island="kocaev"] .fm-cloud {
+  opacity: 0.28;
+}
+
+.fm-floating-island[data-island="kocaev"] {
+  background:
+    radial-gradient(ellipse 56% 42% at 50% 54%, #b91c1c 0%, #991b1b 74%, #facc15 74% 80%, transparent 81%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 53, 15, 0.18) 0 2px,
+      transparent 2px 68px
+    ),
+    linear-gradient(180deg, #d97706 0%, #b45309 54%, #92400e 100%);
+  border-color: rgba(254, 243, 199, 0.92);
+}
+
 /* Lightweight GPU-composited storm atmosphere (only active on storm island) */
 .fm-storm-fx {
   display: none;

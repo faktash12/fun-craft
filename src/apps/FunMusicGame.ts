@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -100,6 +100,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'firehaven',
   'fireoasis',
   'storm',
+  'kocaev',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -1126,6 +1127,88 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Koca Ev (Giant House Island) cozy acoustic home voices (108 BPM G-major!) ---
+  if (defId === 'sandalyeci') {
+    // Sandalye: warm wooden chair tap / knock rhythm ("tak-tık!")
+    const out = new Float32Array(Math.floor(0.24 * sampleRate));
+    const bpWood = makeBiquadBp(520, 4.2);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const tap1 = Math.sin(2 * Math.PI * (baseFreq * 1.1 + 180 * Math.exp(-t * 65)) * t) * Math.exp(-t * 28);
+      const click = bpWood.step((Math.random() * 2 - 1) * Math.exp(-t * 95)) * 0.65;
+      out[i] = Math.tanh((tap1 * 0.85 + click) * 1.3);
+    }
+    return out;
+  }
+
+  if (defId === 'guguksaat') {
+    // Guguk Saat: crisp wooden tick-tock + warm grandfather clock bell chime
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const root = Math.max(392, Math.min(784, baseFreq * 1.5));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const tick = t < 0.04 ? Math.sin(2 * Math.PI * 1180 * t) * Math.exp(-t * 140) * 0.45 : 0;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 4.4);
+      const chime =
+        Math.sin(2 * Math.PI * root * t) * 0.54 +
+        Math.sin(2 * Math.PI * root * 2.0 * t) * 0.24 * Math.exp(-t * 6.5) +
+        Math.sin(2 * Math.PI * root * 3.0 * t) * 0.14 * Math.exp(-t * 10);
+      out[i] = Math.tanh((tick + chime * env) * 1.15);
+    }
+    return out;
+  }
+
+  if (defId === 'caydanlik') {
+    // Çaydanlık: cozy copper kettle wooden-flute whistle melody!
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const bpAir = makeBiquadBp(baseFreq * 1.9, 5.0);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.56;
+      const env = Math.sin(Math.min(1, u) * Math.PI) * (0.85 + 0.15 * Math.sin(2 * Math.PI * 5.6 * t));
+      const vib = 1 + 0.012 * Math.sin(2 * Math.PI * 5.4 * t);
+      const tone = Math.sin(2 * Math.PI * baseFreq * vib * t) * 0.62 + Math.sin(4 * Math.PI * baseFreq * vib * t) * 0.16;
+      const steam = bpAir.step((Math.random() * 2 - 1) * 0.14) * 0.55;
+      out[i] = (tone + steam) * env * 0.92;
+    }
+    return out;
+  }
+
+  if (defId === 'sobabas') {
+    // Sıcak Soba: warm deep upright bass + tiny cozy fireplace pop!
+    const out = new Float32Array(Math.floor(0.52 * sampleRate));
+    const f = Math.max(78, Math.min(165, baseFreq * 0.5));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.008) * Math.exp(-t * 4.2);
+      const bass = Math.sin(2 * Math.PI * f * t) * 0.78 + Math.sin(4 * Math.PI * f * t) * 0.3 * Math.exp(-t * 7);
+      const pop = t > 0.06 && t < 0.078 ? (Math.random() * 2 - 1) * Math.exp(-(t - 0.06) * 210) * 0.35 : 0;
+      out[i] = Math.tanh((bass * env + pop) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'kokukitap') {
+    // Koca Kitap: shimmering storybook harp arpeggio!
+    const out = new Float32Array(Math.floor(0.72 * sampleRate));
+    const arp = [baseFreq, baseFreq * 1.25, baseFreq * 1.5, baseFreq * 2.0];
+    arp.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.08 * sampleRate);
+      const len = Math.floor(0.42 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.003) * Math.exp(-t * 6.8);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.48 + Math.sin(4 * Math.PI * f * t) * 0.18);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'evkrali') {
+    // Ev Kralı: grand warm golden-house pure choir harmony!
+    return synthPureChoir(1.16, Math.max(196, Math.min(392, baseFreq)), 460, 1020, 0.24, true);
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -1910,6 +1993,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#334155',
     grassSide: '#070c16',
     accent: '#7dd3fc',
+  },
+  {
+    id: 'kocaev',
+    name: 'Koca Ev',
+    cost: 880,
+    bpm: 108,
+    keyShift: 1.0,
+    skyTop: '#fef3c7',
+    skyBottom: '#fed7aa',
+    grassTop: '#b45309',
+    grassSide: '#78350f',
+    accent: '#f59e0b',
   },
 ];
 
@@ -2885,6 +2980,85 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 4, 8, 12],
     notes: [311.13, 392.0, 261.63, 311.13],
   },
+  {
+    id: 'sandalyeci',
+    name: 'Sandalye',
+    role: 'Ahşap Tak-Tak',
+    element: 'earth',
+    elements: ['earth'],
+    cost: 20,
+    baseCoinRate: 11,
+    color: '#b45309',
+    accent: '#fde68a',
+    steps: [0, 2, 4, 6, 8, 10, 12, 14],
+    notes: [196.0, 220.0, 196.0, 246.94, 196.0, 220.0, 246.94, 196.0],
+  },
+  {
+    id: 'guguksaat',
+    name: 'Guguk Saat',
+    role: 'Saat Çanı',
+    element: 'earth',
+    elements: ['earth', 'air'],
+    cost: 55,
+    baseCoinRate: 15,
+    color: '#92400e',
+    accent: '#facc15',
+    steps: [0, 4, 8, 12],
+    notes: [392.0, 493.88, 392.0, 587.33],
+  },
+  {
+    id: 'caydanlik',
+    name: 'Çaydanlık',
+    role: 'Buhar Flüt',
+    element: 'water',
+    elements: ['water', 'fire'],
+    cost: 75,
+    baseCoinRate: 18,
+    color: '#ea580c',
+    accent: '#fed7aa',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 440.0, 493.88, 392.0],
+  },
+  {
+    id: 'sobabas',
+    name: 'Sıcak Soba',
+    role: 'Şömine Bas',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 90,
+    baseCoinRate: 21,
+    color: '#44403c',
+    accent: '#fb923c',
+    steps: [0, 6, 8, 14],
+    notes: [196.0, 220.0, 146.83, 196.0],
+  },
+  {
+    id: 'kokukitap',
+    name: 'Koca Kitap',
+    role: 'Masal Arp',
+    element: 'plant',
+    elements: ['plant', 'air'],
+    cost: 110,
+    baseCoinRate: 25,
+    color: '#7c2d12',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [293.66, 392.0, 493.88, 587.33],
+  },
+  {
+    id: 'evkrali',
+    name: 'Ev Kralı',
+    role: 'Koca Ev Koro',
+    element: 'rare',
+    elements: ['earth', 'fire', 'water', 'rare'],
+    cost: 0,
+    diamondCost: 56,
+    baseCoinRate: 50,
+    color: '#dc2626',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [293.66, 392.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -3095,6 +3269,14 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
       case 'storm':
         return `<path d="M22 32 A10 10 0 0 1 34 22 A12 12 0 0 1 56 24 A9 9 0 0 1 60 36 H22 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
                 <polygon points="44,30 34,42 41,42 36,52 50,38 43,38" fill="#fde047" stroke="#ca8a04" stroke-width="1.4" stroke-linejoin="round"/>`;
+      case 'kocaev':
+        return `<rect x="52" y="12" width="8" height="16" rx="1.5" fill="#9a3412" stroke="#451a03" stroke-width="1.4"/>
+                <circle cx="56" cy="8" r="3" fill="#fff" opacity="0.82"/>
+                <rect x="20" y="28" width="44" height="22" rx="2" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+                <polygon points="14,30 42,10 70,30" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+                <rect x="37" y="36" width="10" height="14" rx="2" fill="#92400e" stroke="#451a03" stroke-width="1.4"/>
+                <rect x="25" y="33" width="8" height="8" rx="1.2" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>
+                <rect x="51" y="33" width="8" height="8" rx="1.2" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -3523,6 +3705,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     simsek: { steps: [1, 5, 9, 13], notes: [392.0, 311.13, 261.63, 392.0] },
     simsekcani: { steps: [0, 4, 8, 12], notes: [311.13, 392.0, 261.63, 311.13] },
   },
+  kocaev: {
+    sandalyeci: { steps: [0, 2, 4, 6, 8, 10, 12, 14], notes: [196.0, 220.0, 196.0, 246.94, 196.0, 220.0, 246.94, 196.0] },
+    guguksaat: { steps: [0, 4, 8, 12], notes: [392.0, 493.88, 392.0, 587.33] },
+    caydanlik: { steps: [1, 5, 9, 13], notes: [392.0, 440.0, 493.88, 392.0] },
+    sobabas: { steps: [0, 6, 8, 14], notes: [196.0, 220.0, 146.83, 196.0] },
+    kokukitap: { steps: [2, 6, 10, 14], notes: [293.66, 392.0, 493.88, 587.33] },
+    evkrali: { steps: [0, 8], notes: [293.66, 392.0] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -3618,6 +3808,13 @@ const BREED_RECIPES: Record<string, string> = {
   'ruzgarci+simsek': 'simsekcani',
   'simsek+yagmurcan': 'simsekcani',
   'simsek+simsekcani': 'firtinakrali',
+  'guguksaat+sandalyeci': 'caydanlik',
+  'caydanlik+sandalyeci': 'sobabas',
+  'caydanlik+guguksaat': 'kokukitap',
+  'guguksaat+sobabas': 'kokukitap',
+  'kokukitap+sobabas': 'evkrali',
+  'caydanlik+kokukitap': 'evkrali',
+  'guguksaat+kokukitap': 'evkrali',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3802,6 +3999,14 @@ const STORM_ONLY_MONSTERS = new Set([
   'simsek',
   'simsekcani',
 ]);
+const KOCAEV_ONLY_MONSTERS = new Set([
+  'sandalyeci',
+  'guguksaat',
+  'caydanlik',
+  'sobabas',
+  'kokukitap',
+  'evkrali',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -3848,6 +4053,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'storm', moved: currentIsland !== 'storm' };
   }
   if (currentIsland === 'storm' && def.id !== 'firtina') {
+    return { island: 'plant', moved: true };
+  }
+  if (KOCAEV_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'kocaev', moved: currentIsland !== 'kocaev' };
+  }
+  if (currentIsland === 'kocaev') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -3907,6 +4118,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Fırtına Adası (Storm Island) allows Storm monsters + beloved Fırtına!
   if (island === 'storm') return STORM_ONLY_MONSTERS.has(def.id) || def.id === 'firtina';
   if (STORM_ONLY_MONSTERS.has(def.id)) return false;
+  // Koca Ev (Giant House Island) allows ONLY Koca Ev monsters!
+  if (island === 'kocaev') return KOCAEV_ONLY_MONSTERS.has(def.id);
+  if (KOCAEV_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -4802,6 +5016,73 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="41" r="3.8" fill="#0c4a6e"/>
         <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="3" fill="#0c4a6e"/>
       </svg>`;
+    case 'sandalyeci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(120,53,15,0.34)"/>
+        <rect x="20" y="10" width="40" height="32" rx="6" fill="#d97706" stroke="#78350f" stroke-width="2.8"/>
+        <rect x="16" y="40" width="48" height="12" rx="4" fill="#b45309" stroke="#451a03" stroke-width="2.6"/>
+        <rect x="20" y="52" width="8" height="20" rx="3" fill="#92400e" stroke="#451a03" stroke-width="2.2"/>
+        <rect x="52" y="52" width="8" height="20" rx="3" fill="#92400e" stroke="#451a03" stroke-width="2.2"/>
+        <circle cx="32" cy="24" r="4" fill="#fff"/><circle cx="32" cy="24" r="2" fill="#451a03"/>
+        <circle cx="48" cy="24" r="4" fill="#fff"/><circle cx="48" cy="24" r="2" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="34" rx="6" ry="3.2" fill="#451a03"/>
+      </svg>`;
+    case 'guguksaat':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(120,53,15,0.36)"/>
+        <polygon points="16,24 40,6 64,24" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="22" y="22" width="36" height="46" rx="6" fill="#92400e" stroke="#451a03" stroke-width="2.8"/>
+        <circle cx="40" cy="40" r="13" fill="#fef3c7" stroke="#78350f" stroke-width="2.4"/>
+        <line x1="40" y1="40" x2="40" y2="31" stroke="#451a03" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="40" y1="40" x2="47" y2="42" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="35" cy="37" r="2" fill="#0f172a"/>
+        <circle cx="45" cy="37" r="2" fill="#0f172a"/>
+        <circle cx="40" cy="60" r="4.5" fill="#facc15" stroke="#a16207" stroke-width="1.8"/>
+      </svg>`;
+    case 'caydanlik':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(154,52,18,0.34)"/>
+        <path d="M16 42 Q8 28 20 26" fill="none" stroke="#c2410c" stroke-width="6" stroke-linecap="round"/>
+        <path d="M58 34 Q72 28 68 48 Q64 56 56 54" fill="none" stroke="#9a3412" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="40" cy="48" rx="22" ry="18" fill="#ea580c" stroke="#7c2d12" stroke-width="2.8"/>
+        <ellipse cx="40" cy="30" rx="13" ry="5" fill="#fb923c" stroke="#7c2d12" stroke-width="2.4"/>
+        <circle cx="40" cy="22" r="4.5" fill="#fde047" stroke="#92400e" stroke-width="2"/>
+        <circle cx="32" cy="46" r="3.8" fill="#fff"/><circle cx="32" cy="46" r="2" fill="#451a03"/>
+        <circle cx="48" cy="46" r="3.8" fill="#fff"/><circle cx="48" cy="46" r="2" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="5.5" ry="3" fill="#451a03"/>
+      </svg>`;
+    case 'sobabas':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5.5" fill="rgba(28,25,23,0.4)"/>
+        <rect x="34" y="6" width="12" height="16" rx="2" fill="#57534e" stroke="#1c1917" stroke-width="2.4"/>
+        <rect x="18" y="20" width="44" height="46" rx="10" fill="#44403c" stroke="#1c1917" stroke-width="3"/>
+        <rect x="26" y="42" width="28" height="18" rx="5" fill="#1c1917" stroke="#f97316" stroke-width="2.2"/>
+        <path d="M32 58 Q36 46 40 50 Q44 42 48 58 Z" fill="#fb923c"/>
+        <path d="M36 58 Q40 49 44 58 Z" fill="#fde047"/>
+        <circle cx="31" cy="31" r="3.8" fill="#fde047"/><circle cx="31" cy="31" r="1.8" fill="#1c1917"/>
+        <circle cx="49" cy="31" r="3.8" fill="#fde047"/><circle cx="49" cy="31" r="1.8" fill="#1c1917"/>
+      </svg>`;
+    case 'kokukitap':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5" fill="rgba(120,53,15,0.34)"/>
+        <path d="M12 22 Q26 16 40 24 Q54 16 68 22 V62 Q54 56 40 64 Q26 56 12 62 Z" fill="#fef3c7" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+        <line x1="40" y1="24" x2="40" y2="64" stroke="#92400e" stroke-width="2.6"/>
+        <rect x="18" y="30" width="14" height="3" rx="1.5" fill="#d97706"/>
+        <rect x="48" y="30" width="14" height="3" rx="1.5" fill="#d97706"/>
+        <circle cx="28" cy="44" r="3.8" fill="#0f172a"/><circle cx="27" cy="42.8" r="1.2" fill="#fff"/>
+        <circle cx="52" cy="44" r="3.8" fill="#0f172a"/><circle cx="51" cy="42.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="5.5" ry="3" fill="#7c2d12"/>
+      </svg>`;
+    case 'evkrali':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="6" fill="rgba(220,38,38,0.34)"/>
+        <polygon points="10,36 40,8 70,36" fill="#dc2626" stroke="#7f1d1d" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M30 14 L34 6 L40 12 L46 6 L50 14 Z" fill="#fde047" stroke="#a16207" stroke-width="1.8"/>
+        <rect x="18" y="34" width="44" height="34" rx="8" fill="#fef3c7" stroke="#78350f" stroke-width="3"/>
+        <circle cx="31" cy="47" r="4.2" fill="#7c2d12"/><circle cx="29.8" cy="45.8" r="1.4" fill="#fde047"/>
+        <circle cx="49" cy="47" r="4.2" fill="#7c2d12"/><circle cx="47.8" cy="45.8" r="1.4" fill="#fde047"/>
+        <ellipse class="fm-mouth" cx="40" cy="58" rx="7.5" ry="4.5" fill="#92400e"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -4947,6 +5228,12 @@ function loadSave(): FunMusicSave {
         }
         if (STORM_ONLY_MONSTERS.has(m.defId) && m.island !== 'storm' && m.island !== 'gold') {
           return { ...m, island: 'storm' as IslandId };
+        }
+        if (m.island === 'kocaev' && !KOCAEV_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (KOCAEV_ONLY_MONSTERS.has(m.defId) && m.island !== 'kocaev' && m.island !== 'gold') {
+          return { ...m, island: 'kocaev' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -5739,6 +6026,27 @@ export function mountFunMusicGame(
         <svg class="fm-vortex-arc fm-vortex-arc-b" viewBox="0 0 160 56" width="144" height="50" aria-hidden="true">
           <path d="M10 18 L36 34 L54 16 L84 36 L108 18 L132 32 L152 20" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
           <path d="M10 18 L36 34 L54 16 L84 36 L108 18 L132 32 L152 20" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    } else if (isl.id === 'kocaev') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 92 92" width="76" height="76" style="left:4%;top:8%">
+          <rect x="60" y="10" width="12" height="24" rx="2" fill="#9a3412" stroke="#451a03" stroke-width="2"/>
+          <circle cx="66" cy="6" r="4" fill="#ffffff" opacity="0.8"/>
+          <rect x="14" y="36" width="64" height="46" rx="4" fill="#fef3c7" stroke="#78350f" stroke-width="2.6"/>
+          <polygon points="4,38 46,8 88,38" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.8" stroke-linejoin="round"/>
+          <rect x="38" y="54" width="16" height="28" rx="3" fill="#92400e" stroke="#451a03" stroke-width="2.2"/>
+          <rect x="20" y="46" width="12" height="12" rx="2" fill="#fde047" stroke="#92400e" stroke-width="2"/>
+          <rect x="60" y="46" width="12" height="12" rx="2" fill="#fde047" stroke="#92400e" stroke-width="2"/>
+        </svg>
+        <svg viewBox="0 0 72 86" width="58" height="70" style="right:5%;top:10%">
+          <rect x="14" y="12" width="44" height="66" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2.6"/>
+          <rect x="20" y="20" width="32" height="12" rx="2" fill="#fef3c7" stroke="#92400e" stroke-width="1.6"/>
+          <rect x="20" y="38" width="32" height="12" rx="2" fill="#fed7aa" stroke="#92400e" stroke-width="1.6"/>
+          <rect x="20" y="56" width="32" height="12" rx="2" fill="#fde68a" stroke="#92400e" stroke-width="1.6"/>
+          <rect x="23" y="22" width="5" height="9" fill="#dc2626"/>
+          <rect x="30" y="22" width="6" height="9" fill="#2563eb"/>
+          <rect x="38" y="22" width="5" height="9" fill="#16a34a"/>
         </svg>
       `;
     } else {
@@ -6668,7 +6976,9 @@ export function mountFunMusicGame(
                           ? 'boskus'
                           : id === 'storm'
                             ? 'ruzgarci'
-                            : 'davulcu',
+                            : id === 'kocaev'
+                              ? 'sandalyeci'
+                              : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
