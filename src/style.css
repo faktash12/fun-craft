@@ -5993,19 +5993,18 @@ body,
   border-radius: 50%;
   border: none;
   background:
-    radial-gradient(ellipse at 50% 50%, rgba(125, 211, 252, 0.22) 0%, rgba(30, 41, 59, 0.56) 36%, rgba(15, 23, 42, 0.72) 56%, rgba(7, 12, 22, 0.34) 74%, transparent 100%);
-  box-shadow:
-    0 0 85px rgba(56, 189, 248, 0.24),
-    0 0 150px rgba(15, 23, 42, 0.72),
-    inset 0 0 65px rgba(125, 211, 252, 0.16);
-  animation: fmStormHover 4.2s ease-in-out infinite;
+    radial-gradient(ellipse at 50% 50%, rgba(125, 211, 252, 0.2) 0%, rgba(30, 41, 59, 0.56) 36%, rgba(15, 23, 42, 0.68) 56%, rgba(7, 12, 22, 0.28) 72%, transparent 100%);
+  box-shadow: 0 0 60px rgba(56, 189, 248, 0.16);
+  animation: none;
+  transform: rotateX(19deg) translateY(-10px);
 }
 
 .fm-floating-island[data-island="storm"] .fm-island-deco {
   position: absolute;
-  inset: -14%;
+  inset: -12%;
   pointer-events: none;
   z-index: 0;
+  contain: layout style;
 }
 
 .fm-vortex-swirl-outer {
@@ -6014,37 +6013,27 @@ body,
   border-radius: 50%;
   pointer-events: none;
   background:
-    repeating-conic-gradient(
-      from 0deg at 50% 50%,
-      rgba(100, 116, 139, 0.0) 0deg 18deg,
-      rgba(148, 163, 184, 0.36) 28deg 44deg,
-      rgba(30, 41, 59, 0.58) 54deg 70deg,
-      rgba(15, 23, 42, 0.0) 80deg 90deg
-    ),
-    radial-gradient(ellipse at 50% 50%, rgba(15, 23, 42, 0.2) 0%, rgba(51, 65, 85, 0.58) 42%, rgba(15, 23, 42, 0.38) 64%, transparent 74%);
-  mask-image: radial-gradient(ellipse at 50% 50%, black 18%, rgba(0, 0, 0, 0.85) 48%, rgba(0, 0, 0, 0.25) 66%, transparent 74%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, black 18%, rgba(0, 0, 0, 0.85) 48%, rgba(0, 0, 0, 0.25) 66%, transparent 74%);
-  filter: blur(7px);
-  animation: fmVortexSpinCCW 16s linear infinite;
+    radial-gradient(ellipse 42% 20% at 32% 22%, rgba(148, 163, 184, 0.34) 0%, transparent 100%),
+    radial-gradient(ellipse 46% 22% at 72% 30%, rgba(71, 85, 105, 0.56) 0%, transparent 100%),
+    radial-gradient(ellipse 48% 22% at 68% 76%, rgba(148, 163, 184, 0.3) 0%, transparent 100%),
+    radial-gradient(ellipse 44% 20% at 26% 72%, rgba(30, 41, 59, 0.62) 0%, transparent 100%),
+    radial-gradient(ellipse 52% 26% at 50% 50%, rgba(15, 23, 42, 0.38) 0%, transparent 78%);
+  will-change: transform;
+  animation: fmVortexSpinCCW 22s linear infinite;
 }
 
 .fm-vortex-swirl-inner {
   position: absolute;
-  inset: 11%;
+  inset: 14%;
   border-radius: 50%;
   pointer-events: none;
   background:
-    repeating-conic-gradient(
-      from 15deg at 50% 50%,
-      rgba(226, 232, 240, 0.0) 0deg 22deg,
-      rgba(125, 211, 252, 0.28) 36deg 50deg,
-      rgba(71, 85, 105, 0.62) 60deg 78deg,
-      rgba(15, 23, 42, 0.0) 88deg 120deg
-    );
-  mask-image: radial-gradient(ellipse at 50% 50%, transparent 10%, black 34%, rgba(0, 0, 0, 0.82) 56%, transparent 72%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, transparent 10%, black 34%, rgba(0, 0, 0, 0.82) 56%, transparent 72%);
-  filter: blur(5px);
-  animation: fmVortexSpinCW 9.5s linear infinite;
+    radial-gradient(ellipse 38% 18% at 28% 34%, rgba(125, 211, 252, 0.24) 0%, transparent 100%),
+    radial-gradient(ellipse 42% 20% at 72% 66%, rgba(125, 211, 252, 0.2) 0%, transparent 100%),
+    radial-gradient(ellipse 44% 20% at 70% 28%, rgba(100, 116, 139, 0.44) 0%, transparent 100%),
+    radial-gradient(ellipse 44% 20% at 30% 72%, rgba(51, 65, 85, 0.48) 0%, transparent 100%);
+  will-change: transform;
+  animation: fmVortexSpinCW 14s linear infinite;
 }
 
 .fm-vortex-eye {
@@ -6056,59 +6045,56 @@ body,
   transform: translate(-50%, -50%);
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 50%, rgba(224, 242, 254, 0.34) 0%, rgba(56, 189, 248, 0.22) 34%, rgba(15, 23, 42, 0.58) 64%, transparent 100%);
-  filter: blur(6px);
-  animation: fmStormEyePulse 3.6s ease-in-out infinite;
+  background: radial-gradient(ellipse at 50% 50%, rgba(224, 242, 254, 0.34) 0%, rgba(56, 189, 248, 0.18) 38%, rgba(15, 23, 42, 0.48) 66%, transparent 100%);
+  will-change: transform, opacity;
+  animation: fmStormEyePulse 4.2s ease-in-out infinite;
 }
 
 .fm-vortex-funnel {
   position: absolute;
   left: 50%;
-  top: 58%;
-  width: 48%;
-  height: 56%;
+  top: 56%;
+  width: 46%;
+  height: 52%;
   transform: translateX(-50%) rotateX(-19deg);
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.56) 46%, transparent 78%);
-  clip-path: polygon(0% 0%, 100% 0%, 66% 100%, 34% 100%);
-  filter: blur(12px);
-  opacity: 0.78;
+  background: radial-gradient(ellipse at 50% 10%, rgba(30, 41, 59, 0.62) 0%, rgba(15, 23, 42, 0.4) 44%, transparent 74%);
+  opacity: 0.85;
 }
 
 .fm-floating-island[data-island="storm"] .fm-island-deco svg.fm-vortex-arc {
   position: absolute;
   pointer-events: none;
   transform: none;
-  filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.9));
+  filter: none;
   opacity: 0;
 }
 
 .fm-vortex-arc-a {
   left: 16%;
   top: 22%;
-  animation: fmArcFlickerA 4.8s ease-in-out infinite;
+  animation: fmArcFlickerA 5.2s linear infinite;
 }
 
 .fm-vortex-arc-b {
   right: 16%;
   bottom: 24%;
-  animation: fmArcFlickerB 6.1s ease-in-out infinite;
+  animation: fmArcFlickerB 6.8s linear infinite;
 }
 
 @keyframes fmVortexSpinCCW {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(-360deg); }
+  from { transform: rotate3d(0, 0, 1, 0deg); }
+  to { transform: rotate3d(0, 0, 1, -360deg); }
 }
 
 @keyframes fmVortexSpinCW {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from { transform: rotate3d(0, 0, 1, 0deg); }
+  to { transform: rotate3d(0, 0, 1, 360deg); }
 }
 
 @keyframes fmStormEyePulse {
-  0%, 100% { opacity: 0.68; transform: translate(-50%, -50%) scale(0.94); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.95); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
 }
 
 @keyframes fmArcFlickerA {
@@ -6125,16 +6111,7 @@ body,
   33% { opacity: 0.96; }
 }
 
-@keyframes fmStormHover {
-  0%, 100% {
-    transform: rotateX(19deg) translateY(-10px) scale(1);
-  }
-  50% {
-    transform: rotateX(19deg) translateY(-18px) scale(1.012);
-  }
-}
-
-/* Realistic full-screen storm atmosphere (only active on storm island) */
+/* Lightweight GPU-composited storm atmosphere (only active on storm island) */
 .fm-storm-fx {
   display: none;
   position: absolute;
@@ -6142,6 +6119,7 @@ body,
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
+  contain: strict;
 }
 
 .fm-stage[data-island="storm"] {
@@ -6155,42 +6133,42 @@ body,
 }
 
 .fm-stage[data-island="storm"] .fm-island-world::before {
-  background: radial-gradient(ellipse at 50% 24%, rgba(148, 163, 184, 0.16) 0%, rgba(15, 23, 42, 0.34) 52%, transparent 78%);
+  background: radial-gradient(ellipse at 50% 24%, rgba(148, 163, 184, 0.14) 0%, rgba(15, 23, 42, 0.28) 52%, transparent 78%);
 }
 
 .fm-stage[data-island="storm"] .fm-island-world::after {
-  background: radial-gradient(ellipse at center, rgba(4, 8, 16, 0.72) 0%, rgba(15, 23, 42, 0.3) 50%, transparent 78%);
+  display: none;
 }
 
 .fm-stage[data-island="storm"] .fm-cloud {
-  background: linear-gradient(180deg, rgba(100, 116, 139, 0.56) 0%, rgba(15, 23, 42, 0.86) 100%);
-  filter: blur(8px);
-  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65);
-  animation-duration: 20s;
+  background: radial-gradient(ellipse at 50% 45%, rgba(71, 85, 105, 0.62) 0%, rgba(15, 23, 42, 0.68) 58%, transparent 100%);
+  filter: none;
+  box-shadow: none;
+  will-change: transform;
 }
 
 .fm-stage[data-island="storm"] .fm-cloud-a {
   width: 340px;
-  height: 88px;
+  height: 92px;
   top: 6%;
-  opacity: 0.86;
-  animation-duration: 18s;
+  opacity: 0.84;
+  animation-duration: 24s;
 }
 
 .fm-stage[data-island="storm"] .fm-cloud-b {
   width: 420px;
   height: 112px;
   top: 14%;
-  opacity: 0.76;
-  animation-duration: 25s;
+  opacity: 0.72;
+  animation-duration: 32s;
 }
 
 .fm-stage[data-island="storm"] .fm-cloud-c {
   width: 300px;
-  height: 76px;
+  height: 78px;
   top: 2%;
-  opacity: 0.82;
-  animation-duration: 22s;
+  opacity: 0.78;
+  animation-duration: 28s;
 }
 
 .fm-stage[data-island="storm"] .fm-storm-fx {
@@ -6199,83 +6177,80 @@ body,
 
 .fm-storm-cloud-bank {
   position: absolute;
-  top: -28px;
-  left: -8%;
-  width: 116%;
-  height: 30%;
+  top: -24px;
+  left: -4%;
+  width: 108%;
+  height: 28%;
   background:
-    radial-gradient(ellipse 22% 72% at 14% 48%, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.7) 58%, transparent 100%),
-    radial-gradient(ellipse 28% 82% at 38% 36%, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.65) 60%, transparent 100%),
-    radial-gradient(ellipse 26% 78% at 66% 42%, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.68) 60%, transparent 100%),
-    radial-gradient(ellipse 24% 70% at 88% 46%, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.62) 60%, transparent 100%),
-    linear-gradient(180deg, rgba(4, 8, 16, 0.92) 0%, rgba(15, 23, 42, 0.45) 68%, transparent 100%);
-  filter: blur(6px);
-  animation: fmCloudBankRoll 11s ease-in-out infinite;
+    radial-gradient(ellipse 24% 72% at 14% 48%, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.56) 58%, transparent 100%),
+    radial-gradient(ellipse 28% 82% at 38% 36%, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.5) 60%, transparent 100%),
+    radial-gradient(ellipse 26% 78% at 66% 42%, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.52) 60%, transparent 100%),
+    radial-gradient(ellipse 24% 70% at 88% 46%, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.48) 60%, transparent 100%),
+    linear-gradient(180deg, rgba(4, 8, 16, 0.88) 0%, rgba(15, 23, 42, 0.36) 68%, transparent 100%);
+  filter: none;
 }
 
 .fm-storm-cloud-glow {
   position: absolute;
   top: 0;
   border-radius: 50%;
-  filter: blur(28px);
+  filter: none;
   opacity: 0;
   pointer-events: none;
+  will-change: opacity;
 }
 
 .fm-storm-cloud-glow-a {
-  left: 8%;
-  width: 34vw;
-  height: 22vh;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.85) 0%, rgba(56, 189, 248, 0.35) 50%, transparent 75%);
-  animation: fmSheetGlowA 6.4s ease-out infinite;
+  left: 4%;
+  width: 40vw;
+  height: 26vh;
+  background: radial-gradient(ellipse at 50% 35%, rgba(186, 230, 253, 0.56) 0%, rgba(56, 189, 248, 0.22) 44%, transparent 74%);
+  animation: fmSheetGlowA 6.4s linear infinite;
 }
 
 .fm-storm-cloud-glow-b {
-  right: 10%;
-  width: 36vw;
-  height: 24vh;
-  background: radial-gradient(circle, rgba(224, 242, 254, 0.8) 0%, rgba(253, 224, 71, 0.28) 48%, transparent 75%);
-  animation: fmSheetGlowB 8.7s ease-out infinite;
+  right: 4%;
+  width: 42vw;
+  height: 28vh;
+  background: radial-gradient(ellipse at 50% 35%, rgba(224, 242, 254, 0.52) 0%, rgba(253, 224, 71, 0.18) 44%, transparent 74%);
+  animation: fmSheetGlowB 8.7s linear infinite;
+}
+
+.fm-storm-rain-wrap {
+  position: absolute;
+  top: -160px;
+  right: -160px;
+  bottom: -160px;
+  left: -160px;
+  pointer-events: none;
+  transform: rotate(13deg);
+  overflow: hidden;
 }
 
 .fm-storm-rain {
   position: absolute;
   top: -120px;
-  right: -120px;
-  bottom: -120px;
-  left: -120px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   pointer-events: none;
-  transform: rotate(13deg);
-  will-change: background-position;
+  will-change: transform;
 }
 
 .fm-rain-far {
-  background-image:
-    repeating-linear-gradient(90deg, transparent 0 38px, rgba(186, 230, 253, 0.2) 38px 39.2px),
-    repeating-linear-gradient(180deg, transparent 0 58px, rgba(186, 230, 253, 0.25) 58px 82px);
-  background-size: 78px 94px, 78px 94px;
-  opacity: 0.42;
-  animation: fmRainFallFar 0.82s linear infinite;
-}
-
-.fm-rain-mid {
-  background-image:
-    linear-gradient(180deg, transparent 0%, transparent 32%, rgba(203, 213, 225, 0.38) 54%, rgba(224, 242, 254, 0.56) 92%, transparent 100%);
-  background-size: 2px 54px;
-  mask-image: repeating-linear-gradient(90deg, transparent 0 42px, black 42px 44px);
-  -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0 42px, black 42px 44px);
-  opacity: 0.48;
-  animation: fmRainFallMid 0.56s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120'%3E%3Cpath d='M18 10v24M52 54v28M86 6v22M114 70v26M34 88v24' stroke='%23bae6fd' stroke-opacity='0.34' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 140px 120px;
+  background-repeat: repeat;
+  opacity: 0.72;
+  animation: fmRainSlide 0.85s linear infinite;
 }
 
 .fm-rain-near {
-  background-image:
-    linear-gradient(180deg, transparent 0%, transparent 28%, rgba(224, 242, 254, 0.52) 60%, rgba(255, 255, 255, 0.72) 95%, transparent 100%);
-  background-size: 2.2px 86px;
-  mask-image: repeating-linear-gradient(90deg, transparent 0 96px, black 96px 99px);
-  -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0 96px, black 96px 99px);
-  opacity: 0.52;
-  animation: fmRainFallNear 0.38s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Cpath d='M26 4v32M78 60v34M128 18v32M162 76v30' stroke='%23e0f2fe' stroke-opacity='0.52' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 180px 120px;
+  background-repeat: repeat;
+  opacity: 0.85;
+  animation: fmRainSlide 0.46s linear infinite;
 }
 
 .fm-storm-wind {
@@ -6286,11 +6261,12 @@ body,
 
 .fm-wind-streak {
   position: absolute;
-  left: -340px;
+  left: -320px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(226, 232, 240, 0.42) 45%, rgba(186, 230, 253, 0.16) 80%, transparent 100%);
-  filter: blur(0.6px);
+  background: linear-gradient(90deg, transparent 0%, rgba(226, 232, 240, 0.36) 45%, rgba(186, 230, 253, 0.14) 80%, transparent 100%);
+  filter: none;
+  will-change: transform, opacity;
   animation: fmWindGust linear infinite;
 }
 
@@ -6301,6 +6277,7 @@ body,
   height: 58vh;
   pointer-events: none;
   opacity: 0;
+  will-change: opacity;
   transform-origin: top center;
 }
 
@@ -6327,36 +6304,22 @@ body,
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 18%, rgba(224, 242, 254, 0.48) 0%, rgba(148, 163, 184, 0.18) 46%, rgba(15, 23, 42, 0.08) 100%);
+  background: radial-gradient(ellipse at 50% 18%, rgba(224, 242, 254, 0.42) 0%, rgba(148, 163, 184, 0.14) 46%, transparent 100%);
   opacity: 0;
+  will-change: opacity;
   animation: fmSkyFlash 6.4s linear infinite;
 }
 
-@keyframes fmCloudBankRoll {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(3%); }
-}
-
-@keyframes fmRainFallFar {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: 0 94px, 0 94px; }
-}
-
-@keyframes fmRainFallMid {
-  from { background-position: 0 0; }
-  to { background-position: 0 108px; }
-}
-
-@keyframes fmRainFallNear {
-  from { background-position: 0 0; }
-  to { background-position: 0 172px; }
+@keyframes fmRainSlide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 120px, 0); }
 }
 
 @keyframes fmWindGust {
-  0% { transform: translateX(0) skewX(-24deg); opacity: 0; }
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
   12% { opacity: 0.72; }
   85% { opacity: 0.42; }
-  100% { transform: translateX(calc(100vw + 680px)) skewX(-24deg); opacity: 0; }
+  100% { transform: translate3d(calc(100vw + 640px), 0, 0); opacity: 0; }
 }
 
 @keyframes fmBoltStrikeLeft {
@@ -6397,9 +6360,9 @@ body,
 
 @keyframes fmSkyFlash {
   0%, 70.5%, 78%, 100% { opacity: 0; }
-  72% { opacity: 0.52; }
+  72% { opacity: 0.48; }
   73.2% { opacity: 0.08; }
-  74.4% { opacity: 0.42; }
+  74.4% { opacity: 0.38; }
   76.2% { opacity: 0; }
 }
 
