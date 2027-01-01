@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden' | 'tarihi';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -102,6 +102,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'storm',
   'kocaev',
   'maden',
+  'tarihi',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -1453,6 +1454,91 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Tarihi Ada (Historic Island) warm ancient temple & caravan voices (110 BPM D-minor!) ---
+  if (defId === 'mamyaci') {
+    // Mumya: warm ancient clay hand-drum rhythm!
+    const out = new Float32Array(Math.floor(0.28 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const body = Math.sin(2 * Math.PI * (88 + 140 * Math.exp(-t * 36)) * t) * Math.exp(-t * 14) * 0.88;
+      const slap = t < 0.025 ? (Math.random() * 2 - 1) * Math.exp(-t * 110) * 0.48 : 0;
+      out[i] = Math.tanh((body + slap) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'piramitci') {
+    // Piramit: deep echoing ancient temple stone bass!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    const f = Math.max(72, Math.min(150, baseFreq * 0.5));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.008) * Math.exp(-t * 3.8);
+      out[i] = Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.8 + Math.sin(4 * Math.PI * f * t) * 0.25) * env * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'sovalye') {
+    // Şövalye: crisp steel shield & sword clink chime!
+    const out = new Float32Array(Math.floor(0.36 * sampleRate));
+    const root = Math.max(660, Math.min(1380, baseFreq * 2.2));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const clink =
+        Math.sin(2 * Math.PI * root * t) * 0.5 * Math.exp(-t * 11) +
+        Math.sin(2 * Math.PI * root * 1.48 * t) * 0.34 * Math.exp(-t * 16) +
+        Math.sin(2 * Math.PI * root * 2.2 * t) * 0.2 * Math.exp(-t * 24);
+      out[i] = Math.tanh(clink * 1.2);
+    }
+    return out;
+  }
+
+  if (defId === 'dinoci') {
+    // Dinozor: goofy friendly giant T-Rex boom-boom stomp!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const stomp = Math.sin(2 * Math.PI * (54 + 98 * Math.exp(-t * 22)) * t) * Math.exp(-t * 7.5) * 0.96;
+      const thud = t < 0.04 ? (Math.random() * 2 - 1) * Math.exp(-t * 68) * 0.36 : 0;
+      out[i] = Math.tanh((stomp + thud) * 1.35);
+    }
+    return out;
+  }
+
+  if (defId === 'mehter') {
+    // Mehter Davul: grand booming Ottoman ceremonial march drum!
+    const out = new Float32Array(Math.floor(0.52 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const boom = Math.sin(2 * Math.PI * (62 + 115 * Math.exp(-t * 26)) * t) * Math.exp(-t * 6.2) * 0.95;
+      const rim = t < 0.02 ? (Math.random() * 2 - 1) * Math.exp(-t * 140) * 0.5 : 0;
+      out[i] = Math.tanh((boom + rim) * 1.3);
+    }
+    return out;
+  }
+
+  if (defId === 'saztarihi') {
+    // Antik Arp: golden ancient lyre arpeggio!
+    const out = new Float32Array(Math.floor(0.72 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.189, baseFreq * 1.5, baseFreq * 2.0];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.08 * sampleRate);
+      const len = Math.floor(0.42 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.003) * Math.exp(-t * 6.5);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.48 + Math.sin(4 * Math.PI * f * t) * 0.16);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'firavunkral') {
+    // Tarih Kralı: majestic golden pharaoh pure choir harmony!
+    return synthPureChoir(1.22, Math.max(196, Math.min(350, baseFreq)), 420, 960, 0.28, true);
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2261,6 +2347,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#57534e',
     grassSide: '#1c1917',
     accent: '#22d3ee',
+  },
+  {
+    id: 'tarihi',
+    name: 'Tarihi Ada',
+    cost: 1000,
+    bpm: 110,
+    keyShift: 1.0,
+    skyTop: '#7c2d12',
+    skyBottom: '#fde68a',
+    grassTop: '#eab308',
+    grassSide: '#92400e',
+    accent: '#fef08a',
   },
 ];
 
@@ -3524,6 +3622,98 @@ const MONSTERS: MonsterDef[] = [
     steps: [2, 6, 10, 14],
     notes: [164.81, 196.0, 146.83, 164.81],
   },
+  {
+    id: 'mamyaci',
+    name: 'Mumya',
+    role: 'El Davul',
+    element: 'earth',
+    elements: ['earth'],
+    cost: 20,
+    baseCoinRate: 12,
+    color: '#fef3c7',
+    accent: '#d97706',
+    steps: [0, 3, 6, 8, 12, 14],
+    notes: [146.83, 164.81, 146.83, 196.0, 146.83, 174.61],
+  },
+  {
+    id: 'piramitci',
+    name: 'Piramit',
+    role: 'Tapınak Bas',
+    element: 'stone',
+    elements: ['stone', 'earth'],
+    cost: 60,
+    baseCoinRate: 16,
+    color: '#eab308',
+    accent: '#78350f',
+    steps: [0, 8],
+    notes: [146.83, 110.0],
+  },
+  {
+    id: 'sovalye',
+    name: 'Şövalye',
+    role: 'Kalkan Tın',
+    element: 'stone',
+    elements: ['stone', 'mech'],
+    cost: 75,
+    baseCoinRate: 18,
+    color: '#94a3b8',
+    accent: '#dc2626',
+    steps: [2, 6, 10, 14],
+    notes: [293.66, 349.23, 440.0, 349.23],
+  },
+  {
+    id: 'dinoci',
+    name: 'Dinozor',
+    role: 'Güm Adım',
+    element: 'plant',
+    elements: ['plant', 'earth'],
+    cost: 90,
+    baseCoinRate: 21,
+    color: '#16a34a',
+    accent: '#fde047',
+    steps: [0, 6, 8, 14],
+    notes: [146.83, 130.81, 146.83, 110.0],
+  },
+  {
+    id: 'mehter',
+    name: 'Mehter Davul',
+    role: 'Büyük Davul',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 85,
+    baseCoinRate: 20,
+    color: '#dc2626',
+    accent: '#fde047',
+    steps: [0, 4, 8, 11, 12],
+    notes: [146.83, 146.83, 174.61, 146.83, 220.0],
+  },
+  {
+    id: 'saztarihi',
+    name: 'Antik Arp',
+    role: 'Altın Lir',
+    element: 'air',
+    elements: ['air', 'plant'],
+    cost: 105,
+    baseCoinRate: 24,
+    color: '#f59e0b',
+    accent: '#fef9c3',
+    steps: [1, 5, 9, 13],
+    notes: [293.66, 349.23, 440.0, 587.33],
+  },
+  {
+    id: 'firavunkral',
+    name: 'Tarih Kralı',
+    role: 'Antik Koro',
+    element: 'rare',
+    elements: ['earth', 'stone', 'fire', 'rare'],
+    cost: 0,
+    diamondCost: 60,
+    baseCoinRate: 54,
+    color: '#b45309',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [220.0, 293.66],
+  },
 ];
 
 interface DecoShopItem {
@@ -3747,6 +3937,11 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <rect x="24" y="26" width="36" height="24" rx="4" fill="#0f172a"/>
                 <circle cx="42" cy="24" r="4.5" fill="#fde047" stroke="#a16207" stroke-width="1.4"/>
                 <polygon points="42,32 52,42 42,50 32,42" fill="#22d3ee" stroke="#cffafe" stroke-width="1.4"/>`;
+      case 'tarihi':
+        return `<circle cx="58" cy="20" r="8" fill="#fef08a" opacity="0.88"/>
+                <polygon points="14,50 38,14 62,50" fill="#eab308" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="38,14 48,50 62,50" fill="#b45309" opacity="0.55"/>
+                <rect x="58" y="28" width="9" height="22" rx="1.5" fill="#f1f5f9" stroke="#78350f" stroke-width="1.4"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -4201,6 +4396,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     madenkrali: { steps: [0, 8], notes: [246.94, 329.63] },
     zombici: { steps: [2, 6, 10, 14], notes: [164.81, 196.0, 146.83, 164.81] },
   },
+  tarihi: {
+    mamyaci: { steps: [0, 3, 6, 8, 12, 14], notes: [146.83, 164.81, 146.83, 196.0, 146.83, 174.61] },
+    piramitci: { steps: [0, 8], notes: [146.83, 110.0] },
+    sovalye: { steps: [2, 6, 10, 14], notes: [293.66, 349.23, 440.0, 349.23] },
+    dinoci: { steps: [0, 6, 8, 14], notes: [146.83, 130.81, 146.83, 110.0] },
+    mehter: { steps: [0, 4, 8, 11, 12], notes: [146.83, 146.83, 174.61, 146.83, 220.0] },
+    saztarihi: { steps: [1, 5, 9, 13], notes: [293.66, 349.23, 440.0, 587.33] },
+    firavunkral: { steps: [0, 8], notes: [220.0, 293.66] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -4324,6 +4528,13 @@ const BREED_RECIPES: Record<string, string> = {
   'fenerci+komurcu': 'zombici',
   'altinkaya+zombici': 'madenkrali',
   'elmasci+zombici': 'madenkrali',
+  'mamyaci+piramitci': 'sovalye',
+  'mamyaci+sovalye': 'mehter',
+  'piramitci+sovalye': 'dinoci',
+  'mehter+piramitci': 'saztarihi',
+  'dinoci+saztarihi': 'firavunkral',
+  'mehter+saztarihi': 'firavunkral',
+  'dinoci+mehter': 'firavunkral',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4534,6 +4745,15 @@ const MADEN_ONLY_MONSTERS = new Set([
   'madenkrali',
   'zombici',
 ]);
+const TARIHI_ONLY_MONSTERS = new Set([
+  'mamyaci',
+  'piramitci',
+  'sovalye',
+  'dinoci',
+  'mehter',
+  'saztarihi',
+  'firavunkral',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -4592,6 +4812,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'maden', moved: currentIsland !== 'maden' };
   }
   if (currentIsland === 'maden') {
+    return { island: 'plant', moved: true };
+  }
+  if (TARIHI_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'tarihi', moved: currentIsland !== 'tarihi' };
+  }
+  if (currentIsland === 'tarihi') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -4657,6 +4883,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Maden Adası (Mine Island) allows ONLY Maden monsters!
   if (island === 'maden') return MADEN_ONLY_MONSTERS.has(def.id);
   if (MADEN_ONLY_MONSTERS.has(def.id)) return false;
+  // Tarihi Ada (Historic Island) allows ONLY Tarihi monsters!
+  if (island === 'tarihi') return TARIHI_ONLY_MONSTERS.has(def.id);
+  if (TARIHI_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -5800,6 +6029,84 @@ function monsterSvg(defId: string, size = 72): string {
         <ellipse class="fm-mouth" cx="40" cy="39" rx="7" ry="3.6" fill="#14532d"/>
         <rect x="35" y="36" width="4" height="3.2" rx="0.8" fill="#fef9c3"/>
       </svg>`;
+    case 'mamyaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(180,83,9,0.32)"/>
+        <rect x="20" y="14" width="40" height="54" rx="16" fill="#fef3c7" stroke="#92400e" stroke-width="2.8"/>
+        <path d="M20 26 Q40 34 60 22" fill="none" stroke="#d97706" stroke-width="2.2"/>
+        <path d="M20 46 Q40 54 60 44" fill="none" stroke="#d97706" stroke-width="2.2"/>
+        <path d="M20 58 Q40 62 60 56" fill="none" stroke="#d97706" stroke-width="2.2"/>
+        <rect x="24" y="29" width="32" height="12" rx="5" fill="#1e293b"/>
+        <circle cx="33" cy="35" r="3.8" fill="#fde047"/><circle cx="33" cy="35" r="1.8" fill="#0f172a"/>
+        <circle cx="47" cy="35" r="3.8" fill="#fde047"/><circle cx="47" cy="35" r="1.8" fill="#0f172a"/>
+      </svg>`;
+    case 'piramitci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="28" ry="5.5" fill="rgba(146,64,14,0.36)"/>
+        <polygon points="8,66 40,12 72,66" fill="#eab308" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="40,12 52,66 72,66" fill="#ca8a04" opacity="0.65"/>
+        <line x1="25" y1="36" x2="55" y2="36" stroke="#92400e" stroke-width="1.8"/>
+        <line x1="17" y1="50" x2="63" y2="50" stroke="#92400e" stroke-width="1.8"/>
+        <circle cx="33" cy="43" r="3.8" fill="#0f172a"/><circle cx="32" cy="41.8" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="43" r="3.8" fill="#0f172a"/><circle cx="46" cy="41.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="6" ry="3.2" fill="#78350f"/>
+      </svg>`;
+    case 'sovalye':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(71,85,105,0.38)"/>
+        <path d="M32 16 Q40 2 52 12 Q46 18 40 16 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+        <rect x="20" y="16" width="40" height="50" rx="14" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+        <rect x="24" y="32" width="32" height="12" rx="4" fill="#0f172a"/>
+        <circle cx="33" cy="38" r="3.4" fill="#fde047"/>
+        <circle cx="47" cy="38" r="3.4" fill="#fde047"/>
+        <rect x="52" y="42" width="16" height="22" rx="6" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.2"/>
+        <line x1="60" y1="45" x2="60" y2="61" stroke="#fde047" stroke-width="2.4"/>
+      </svg>`;
+    case 'dinoci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5.5" fill="rgba(22,101,52,0.36)"/>
+        <path d="M10 56 Q20 42 30 48 V66 H16 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.4"/>
+        <rect x="22" y="28" width="38" height="36" rx="12" fill="#22c55e" stroke="#14532d" stroke-width="2.8"/>
+        <rect x="30" y="10" width="34" height="24" rx="8" fill="#16a34a" stroke="#14532d" stroke-width="2.8"/>
+        <circle cx="42" cy="19" r="3.6" fill="#fff"/><circle cx="42" cy="19" r="1.8" fill="#0f172a"/>
+        <circle cx="54" cy="19" r="3.6" fill="#fff"/><circle cx="54" cy="19" r="1.8" fill="#0f172a"/>
+        <polygon points="34,34 38,29 42,34 46,29 50,34 54,29 58,34" fill="#fef9c3"/>
+        <rect x="30" y="60" width="9" height="10" rx="3" fill="#15803d"/>
+        <rect x="47" y="60" width="9" height="10" rx="3" fill="#15803d"/>
+      </svg>`;
+    case 'mehter':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(185,28,28,0.36)"/>
+        <rect x="14" y="20" width="52" height="44" rx="12" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+        <ellipse cx="40" cy="22" rx="26" ry="8" fill="#fef3c7" stroke="#92400e" stroke-width="2.6"/>
+        <path d="M18 28 L28 60 L38 28 L48 60 L58 28" fill="none" stroke="#fde047" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="31" cy="42" r="4" fill="#fff"/><circle cx="31" cy="42" r="2" fill="#450a0a"/>
+        <circle cx="49" cy="42" r="4" fill="#fff"/><circle cx="49" cy="42" r="2" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="3.4" fill="#450a0a"/>
+      </svg>`;
+    case 'saztarihi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(217,119,6,0.34)"/>
+        <path d="M18 22 Q12 52 28 64 H52 Q68 52 62 22 L54 22 Q58 46 46 56 H34 Q22 46 26 22 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="34" y1="22" x2="34" y2="56" stroke="#fef9c3" stroke-width="2"/>
+        <line x1="40" y1="22" x2="40" y2="56" stroke="#fef9c3" stroke-width="2"/>
+        <line x1="46" y1="22" x2="46" y2="56" stroke="#fef9c3" stroke-width="2"/>
+        <rect x="18" y="16" width="44" height="8" rx="4" fill="#facc15" stroke="#78350f" stroke-width="2.4"/>
+        <circle cx="32" cy="40" r="3.4" fill="#0f172a"/>
+        <circle cx="48" cy="40" r="3.4" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="5" ry="2.6" fill="#78350f"/>
+      </svg>`;
+    case 'firavunkral':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="27" ry="6" fill="rgba(234,179,8,0.42)"/>
+        <path d="M16 48 L12 22 L28 12 H52 L68 22 L64 48 Z" fill="#1d4ed8" stroke="#fde047" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M16 30 H64 M14 40 H66" stroke="#fde047" stroke-width="3"/>
+        <circle cx="40" cy="14" r="5" fill="#fde047" stroke="#92400e" stroke-width="1.8"/>
+        <rect x="22" y="28" width="36" height="38" rx="12" fill="#f59e0b" stroke="#78350f" stroke-width="2.8"/>
+        <circle cx="32" cy="42" r="4.2" fill="#0f172a"/><circle cx="30.8" cy="40.8" r="1.4" fill="#fde047"/>
+        <circle cx="48" cy="42" r="4.2" fill="#0f172a"/><circle cx="46.8" cy="40.8" r="1.4" fill="#fde047"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4.2" fill="#78350f"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -5957,6 +6264,12 @@ function loadSave(): FunMusicSave {
         }
         if (MADEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'maden' && m.island !== 'gold') {
           return { ...m, island: 'maden' as IslandId };
+        }
+        if (m.island === 'tarihi' && !TARIHI_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (TARIHI_ONLY_MONSTERS.has(m.defId) && m.island !== 'tarihi' && m.island !== 'gold') {
+          return { ...m, island: 'tarihi' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -6784,6 +7097,22 @@ export function mountFunMusicGame(
           <polygon points="28,68 18,32 34,12 46,32 38,68" fill="#06b6d4" stroke="#cffafe" stroke-width="2.2" stroke-linejoin="round"/>
           <polygon points="48,68 44,40 58,24 66,42 58,68" fill="#22d3ee" stroke="#cffafe" stroke-width="2" stroke-linejoin="round"/>
           <polygon points="14,68 12,50 22,42 26,68" fill="#facc15" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      `;
+    } else if (isl.id === 'tarihi') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 92 78" width="80" height="68" style="left:4%;top:10%">
+          <circle cx="68" cy="18" r="12" fill="#fef08a" opacity="0.88"/>
+          <polygon points="6,72 44,12 82,72" fill="#eab308" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="44,12 58,72 82,72" fill="#b45309" opacity="0.58"/>
+          <line x1="25" y1="42" x2="63" y2="42" stroke="#92400e" stroke-width="1.8"/>
+          <line x1="15" y1="57" x2="73" y2="57" stroke="#92400e" stroke-width="1.8"/>
+        </svg>
+        <svg viewBox="0 0 76 82" width="62" height="68" style="right:5%;top:10%">
+          <rect x="10" y="10" width="56" height="10" rx="2" fill="#f1f5f9" stroke="#78350f" stroke-width="2"/>
+          <rect x="16" y="20" width="10" height="48" fill="#e2e8f0" stroke="#78350f" stroke-width="2"/>
+          <rect x="50" y="20" width="10" height="48" fill="#e2e8f0" stroke="#78350f" stroke-width="2"/>
+          <rect x="8" y="66" width="60" height="10" rx="2" fill="#f1f5f9" stroke="#78350f" stroke-width="2"/>
         </svg>
       `;
     } else {
@@ -7717,7 +8046,9 @@ export function mountFunMusicGame(
                               ? 'sandalyeci'
                               : id === 'maden'
                                 ? 'kazmaci'
-                                : 'davulcu',
+                                : id === 'tarihi'
+                                  ? 'mamyaci'
+                                  : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
