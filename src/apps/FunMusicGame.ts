@@ -12,7 +12,7 @@ import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
 type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir';
-type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison';
+type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber';
 
 interface MonsterDef {
   id: string;
@@ -1502,6 +1502,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Alevkız',
     role: 'Kor Ritim',
     element: 'fire',
+    elements: ['fire', 'amber'],
     cost: 20,
     baseCoinRate: 9,
     color: '#ea580c',
@@ -1514,7 +1515,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Kandilav',
     role: 'Kehribar Org',
     element: 'fire',
-    elements: ['fire', 'rare'],
+    elements: ['fire', 'amber', 'rare'],
     cost: 65,
     baseCoinRate: 13,
     color: '#f59e0b',
@@ -1527,7 +1528,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Amberfener',
     role: 'Amber Çan',
     element: 'fire',
-    elements: ['fire', 'water'],
+    elements: ['fire', 'amber', 'water'],
     cost: 80,
     baseCoinRate: 15,
     color: '#d97706',
@@ -1540,7 +1541,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Kehritambur',
     role: 'Volkan Davul',
     element: 'fire',
-    elements: ['fire', 'earth'],
+    elements: ['fire', 'amber', 'earth'],
     cost: 95,
     baseCoinRate: 18,
     color: '#b45309',
@@ -1553,7 +1554,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Korçiçek',
     role: 'Altın Ud',
     element: 'fire',
-    elements: ['fire', 'plant'],
+    elements: ['fire', 'amber', 'plant'],
     cost: 110,
     baseCoinRate: 21,
     color: '#65a30d',
@@ -1566,7 +1567,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Ambermamut',
     role: 'Amber Boru',
     element: 'fire',
-    elements: ['fire', 'cold'],
+    elements: ['fire', 'amber', 'cold'],
     cost: 0,
     diamondCost: 44,
     baseCoinRate: 30,
@@ -2526,6 +2527,7 @@ const ELEMENT_LABELS: Record<ElementId, string> = {
   mech: 'Mekanik',
   crystal: 'Kristal',
   poison: 'Zehir',
+  amber: 'Kehribar',
 };
 
 const ELEMENT_COLORS: Record<ElementId, string> = {
@@ -2541,6 +2543,7 @@ const ELEMENT_COLORS: Record<ElementId, string> = {
   mech: '#ea580c',
   crystal: '#0891b2',
   poison: '#65a30d',
+  amber: '#d97706',
 };
 
 function monsterElements(def: MonsterDef): ElementId[] {
@@ -2573,6 +2576,8 @@ function elementIconSvg(el: ElementId, size = 11): string {
       return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="8,1.2 13.5,6.2 8,14.8 2.5,6.2" fill="currentColor"/><polygon points="8,1.2 10.8,6.2 8,14.8 5.2,6.2" fill="rgba(255,255,255,0.45)"/></svg>`;
     case 'poison':
       return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M6 2h4v3l3.6 6.4A2.5 2.5 0 0 1 11.4 15H4.6a2.5 2.5 0 0 1-2.2-3.6L6 5V2Z" fill="currentColor"/><circle cx="7" cy="11.2" r="1.2" fill="rgba(0,0,0,0.35)"/><circle cx="10" cy="12.5" r="0.9" fill="rgba(255,255,255,0.6)"/></svg>`;
+    case 'amber':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="7,2.4 12,6.4 10.6,13.8 3.4,13.8 2,6.4" fill="#fde047" stroke="#78350f" stroke-width="1"/><polygon points="7,2.4 9.5,6.8 7,13.4 4.5,6.8" fill="#fbbf24"/><path d="M8.5 5.2 C9.5 1.8 12.6 0.8 14.8 1.4 C14.6 3.8 12.4 5.8 8.5 5.2 Z" fill="#4ade80" stroke="#14532d" stroke-width="0.8"/></svg>`;
   }
 }
 
@@ -2641,12 +2646,12 @@ const CHOIR_ONLY_MONSTERS = new Set([
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
 const ISLAND_FORBIDDEN_ELEMENTS: Partial<Record<IslandId, Set<ElementId>>> = {
-  plant: new Set(['fire', ...ETHEREAL_ELEMENTS]),
-  cold: new Set(['fire', ...ETHEREAL_ELEMENTS]),
-  air: new Set(['fire', ...ETHEREAL_ELEMENTS]),
-  water: new Set(['fire', ...ETHEREAL_ELEMENTS]),
-  fire: new Set(['cold', ...ETHEREAL_ELEMENTS]),
-  earth: new Set([...ETHEREAL_ELEMENTS]),
+  plant: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
+  cold: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
+  air: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
+  water: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
+  fire: new Set(['cold', 'amber', ...ETHEREAL_ELEMENTS]),
+  earth: new Set(['amber', ...ETHEREAL_ELEMENTS]),
 };
 
 function hasForbiddenElement(def: MonsterDef, island: IslandId): boolean {
