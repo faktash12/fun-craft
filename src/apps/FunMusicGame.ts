@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden' | 'tarihi';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden' | 'tarihi' | 'yemek';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -103,6 +103,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'kocaev',
   'maden',
   'tarihi',
+  'yemek',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -1592,6 +1593,87 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Yemek Adası (Food Island) happy upbeat kitchen/picnic voices (122 BPM F-major!) ---
+  if (defId === 'pizzaci') {
+    // Pizza: crisp wood-oven pan tap rhythm!
+    const out = new Float32Array(Math.floor(0.24 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const thump = Math.sin(2 * Math.PI * (120 + 200 * Math.exp(-t * 50)) * t) * Math.exp(-t * 22) * 0.82;
+      const crisp = t < 0.02 ? (Math.random() * 2 - 1) * Math.exp(-t * 130) * 0.42 : 0;
+      out[i] = Math.tanh((thump + crisp) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'burgerci') {
+    // Hamburger: bouncy warm kitchen upright bass!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const f = Math.max(82, Math.min(180, baseFreq * 0.5));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.005) * Math.exp(-t * 5.2);
+      out[i] = Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.82 + Math.sin(4 * Math.PI * f * t) * 0.28) * env * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'dondurmaci') {
+    // Dondurma: sparkling frosty glockenspiel chime!
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const root = Math.max(660, Math.min(1380, baseFreq * 2.0));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.002) * Math.exp(-t * 6.0);
+      out[i] = env * (Math.sin(2 * Math.PI * root * t) * 0.6 + Math.sin(2 * Math.PI * root * 2.0 * t) * 0.24 * Math.exp(-t * 9));
+    }
+    return out;
+  }
+
+  if (defId === 'pasta') {
+    // Doğum Günü Pasta: sweet birthday music-box harp arpeggio!
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.25, baseFreq * 1.5, baseFreq * 2.0];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.075 * sampleRate);
+      const len = Math.floor(0.38 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.002) * Math.exp(-t * 6.8);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.48 + Math.sin(4 * Math.PI * f * t) * 0.16);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'patatesci') {
+    // Patates Kızartması: crispy snappy shaker / hi-hat beats!
+    const out = new Float32Array(Math.floor(0.18 * sampleRate));
+    const bpCrisp = makeBiquadBp(3800, 2.0);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 28);
+      out[i] = Math.tanh(bpCrisp.step((Math.random() * 2 - 1) * 1.15) * env * 1.2);
+    }
+    return out;
+  }
+
+  if (defId === 'donatci') {
+    // Donut: cheerful bouncy marimba pluck!
+    const out = new Float32Array(Math.floor(0.36 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.002) * Math.exp(-t * 9.5);
+      out[i] = env * (Math.sin(2 * Math.PI * baseFreq * t) * 0.68 + Math.sin(4 * Math.PI * baseFreq * t) * 0.2 * Math.exp(-t * 16));
+    }
+    return out;
+  }
+
+  if (defId === 'sefkral') {
+    // Şef Kral: joyful golden-kitchen pure choir harmony!
+    return synthPureChoir(1.18, Math.max(220, Math.min(410, baseFreq)), 480, 1080, 0.26, true);
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2412,6 +2494,18 @@ const ISLANDS: IslandDef[] = [
     grassTop: '#eab308',
     grassSide: '#92400e',
     accent: '#fef08a',
+  },
+  {
+    id: 'yemek',
+    name: 'Yemek Adası',
+    cost: 1060,
+    bpm: 122,
+    keyShift: 1.0,
+    skyTop: '#fef2f2',
+    skyBottom: '#ffedd5',
+    grassTop: '#fde047',
+    grassSide: '#9a3412',
+    accent: '#f43f5e',
   },
 ];
 
@@ -3806,6 +3900,98 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 6, 12],
     notes: [293.66, 349.23, 440.0],
   },
+  {
+    id: 'pizzaci',
+    name: 'Pizza',
+    role: 'Fırın Ritim',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 20,
+    baseCoinRate: 12,
+    color: '#f59e0b',
+    accent: '#dc2626',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [349.23, 392.0, 349.23, 440.0, 349.23, 293.66],
+  },
+  {
+    id: 'burgerci',
+    name: 'Hamburger',
+    role: 'Mutfak Bas',
+    element: 'earth',
+    elements: ['earth', 'plant'],
+    cost: 55,
+    baseCoinRate: 16,
+    color: '#d97706',
+    accent: '#22c55e',
+    steps: [0, 4, 8, 12],
+    notes: [174.61, 220.0, 174.61, 261.63],
+  },
+  {
+    id: 'dondurmaci',
+    name: 'Dondurma',
+    role: 'Buz Çanı',
+    element: 'cold',
+    elements: ['cold', 'water'],
+    cost: 70,
+    baseCoinRate: 18,
+    color: '#f472b6',
+    accent: '#bae6fd',
+    steps: [2, 6, 10, 14],
+    notes: [349.23, 440.0, 523.25, 440.0],
+  },
+  {
+    id: 'pasta',
+    name: 'Doğum Günü Pasta',
+    role: 'Tatlı Arp',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 90,
+    baseCoinRate: 21,
+    color: '#fb7185',
+    accent: '#fef08a',
+    steps: [1, 5, 9, 13],
+    notes: [349.23, 440.0, 523.25, 698.46],
+  },
+  {
+    id: 'patatesci',
+    name: 'Patates Kızartması',
+    role: 'Çıtır Ritim',
+    element: 'fire',
+    elements: ['fire', 'stone'],
+    cost: 65,
+    baseCoinRate: 17,
+    color: '#dc2626',
+    accent: '#fde047',
+    steps: [1, 3, 5, 7, 9, 11, 13, 15],
+    notes: [440.0, 440.0, 523.25, 440.0, 440.0, 523.25, 440.0, 587.33],
+  },
+  {
+    id: 'donatci',
+    name: 'Donut',
+    role: 'Neşeli Marimba',
+    element: 'plant',
+    elements: ['plant', 'air'],
+    cost: 80,
+    baseCoinRate: 20,
+    color: '#ec4899',
+    accent: '#fde047',
+    steps: [0, 6, 10, 14],
+    notes: [440.0, 392.0, 349.23, 523.25],
+  },
+  {
+    id: 'sefkral',
+    name: 'Şef Kral',
+    role: 'Mutfak Koro',
+    element: 'rare',
+    elements: ['fire', 'cold', 'plant', 'rare'],
+    cost: 0,
+    diamondCost: 62,
+    baseCoinRate: 56,
+    color: '#f43f5e',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [261.63, 349.23],
+  },
 ];
 
 interface DecoShopItem {
@@ -4034,6 +4220,12 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <polygon points="14,50 38,14 62,50" fill="#eab308" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
                 <polygon points="38,14 48,50 62,50" fill="#b45309" opacity="0.55"/>
                 <rect x="58" y="28" width="9" height="22" rx="1.5" fill="#f1f5f9" stroke="#78350f" stroke-width="1.4"/>`;
+      case 'yemek':
+        return `<path d="M24 34 H60 L54 50 H30 Z" fill="#d97706" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M20 34 Q24 18 42 18 Q60 18 64 34 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
+                <circle cx="42" cy="14" r="5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.4"/>
+                <circle cx="32" cy="26" r="2.2" fill="#fde047"/>
+                <circle cx="52" cy="26" r="2.2" fill="#38bdf8"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -4501,6 +4693,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     ucandino: { steps: [2, 6, 10, 14], notes: [392.0, 440.0, 349.23, 293.66] },
     firavun: { steps: [0, 6, 12], notes: [293.66, 349.23, 440.0] },
   },
+  yemek: {
+    pizzaci: { steps: [0, 3, 6, 8, 11, 14], notes: [349.23, 392.0, 349.23, 440.0, 349.23, 293.66] },
+    burgerci: { steps: [0, 4, 8, 12], notes: [174.61, 220.0, 174.61, 261.63] },
+    dondurmaci: { steps: [2, 6, 10, 14], notes: [349.23, 440.0, 523.25, 440.0] },
+    pasta: { steps: [1, 5, 9, 13], notes: [349.23, 440.0, 523.25, 698.46] },
+    patatesci: { steps: [1, 3, 5, 7, 9, 11, 13, 15], notes: [440.0, 440.0, 523.25, 440.0, 440.0, 523.25, 440.0, 587.33] },
+    donatci: { steps: [0, 6, 10, 14], notes: [440.0, 392.0, 349.23, 523.25] },
+    sefkral: { steps: [0, 8], notes: [261.63, 349.23] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -4638,6 +4839,13 @@ const BREED_RECIPES: Record<string, string> = {
   'piramitci+mamyaci': 'firavun',
   'firavun+uzundino': 'firavunkral',
   'firavun+ucandino': 'firavunkral',
+  'burgerci+pizzaci': 'patatesci',
+  'patatesci+pizzaci': 'dondurmaci',
+  'burgerci+dondurmaci': 'donatci',
+  'dondurmaci+patatesci': 'pasta',
+  'donatci+pasta': 'sefkral',
+  'burgerci+pasta': 'sefkral',
+  'dondurmaci+donatci': 'sefkral',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4860,6 +5068,15 @@ const TARIHI_ONLY_MONSTERS = new Set([
   'ucandino',
   'firavun',
 ]);
+const YEMEK_ONLY_MONSTERS = new Set([
+  'pizzaci',
+  'burgerci',
+  'dondurmaci',
+  'pasta',
+  'patatesci',
+  'donatci',
+  'sefkral',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -4924,6 +5141,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'tarihi', moved: currentIsland !== 'tarihi' };
   }
   if (currentIsland === 'tarihi' && def.id !== 'titi') {
+    return { island: 'plant', moved: true };
+  }
+  if (YEMEK_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'yemek', moved: currentIsland !== 'yemek' };
+  }
+  if (currentIsland === 'yemek') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -4992,6 +5215,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Tarihi Ada (Historic Island) allows Tarihi monsters + beloved Mamut!
   if (island === 'tarihi') return TARIHI_ONLY_MONSTERS.has(def.id) || def.id === 'titi';
   if (TARIHI_ONLY_MONSTERS.has(def.id)) return false;
+  // Yemek Adası (Food Island) allows ONLY Yemek monsters!
+  if (island === 'yemek') return YEMEK_ONLY_MONSTERS.has(def.id);
+  if (YEMEK_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -6249,6 +6475,90 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="46" cy="40" r="3.6" fill="#0f172a"/><circle cx="45" cy="39" r="1.2" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="2.8" fill="#78350f"/>
       </svg>`;
+    case 'pizzaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(180,83,9,0.34)"/>
+        <path d="M12 20 Q40 8 68 20 L40 70 Z" fill="#facc15" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M10 20 Q40 6 70 20 L65 28 Q40 16 15 28 Z" fill="#d97706" stroke="#78350f" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="28" cy="34" r="5" fill="#dc2626"/>
+        <circle cx="52" cy="34" r="5" fill="#dc2626"/>
+        <circle cx="40" cy="54" r="4.5" fill="#dc2626"/>
+        <circle cx="33" cy="40" r="3.6" fill="#0f172a"/><circle cx="32" cy="38.8" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="40" r="3.6" fill="#0f172a"/><circle cx="46" cy="38.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="5" ry="2.8" fill="#7f1d1d"/>
+      </svg>`;
+    case 'burgerci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="27" ry="5.5" fill="rgba(120,53,15,0.34)"/>
+        <rect x="14" y="54" width="52" height="12" rx="6" fill="#f59e0b" stroke="#78350f" stroke-width="2.6"/>
+        <rect x="12" y="42" width="56" height="13" rx="5" fill="#78350f" stroke="#451a03" stroke-width="2.6"/>
+        <polygon points="12,42 26,42 32,50 40,42 54,42 60,48 68,42" fill="#fde047"/>
+        <path d="M10 38 Q18 32 26 38 Q34 32 42 38 Q50 32 58 38 Q66 32 70 38" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M12 36 A28 22 0 0 1 68 36 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.8"/>
+        <circle cx="30" cy="22" r="1.6" fill="#fef9c3"/><circle cx="42" cy="18" r="1.6" fill="#fef9c3"/><circle cx="54" cy="22" r="1.6" fill="#fef9c3"/>
+        <circle cx="32" cy="28" r="3.6" fill="#0f172a"/><circle cx="31" cy="26.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="28" r="3.6" fill="#0f172a"/><circle cx="47" cy="26.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="34" rx="5" ry="2.4" fill="#7f1d1d"/>
+      </svg>`;
+    case 'dondurmaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="18" ry="4.5" fill="rgba(219,39,119,0.28)"/>
+        <polygon points="24,42 56,42 40,72" fill="#d97706" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="30" cy="34" r="13" fill="#bae6fd" stroke="#0284c7" stroke-width="2.4"/>
+        <circle cx="50" cy="34" r="13" fill="#fef08a" stroke="#ca8a04" stroke-width="2.4"/>
+        <circle cx="40" cy="22" r="14" fill="#f472b6" stroke="#9d174d" stroke-width="2.6"/>
+        <circle cx="34" cy="20" r="3.4" fill="#0f172a"/><circle cx="33" cy="18.8" r="1.1" fill="#fff"/>
+        <circle cx="46" cy="20" r="3.4" fill="#0f172a"/><circle cx="45" cy="18.8" r="1.1" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="28" rx="4.5" ry="2.4" fill="#831843"/>
+      </svg>`;
+    case 'pasta':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(244,63,94,0.32)"/>
+        <rect x="37" y="12" width="6" height="14" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width="1.6"/>
+        <path d="M40 2 Q45 9 40 12 Q35 9 40 2 Z" fill="#fde047" stroke="#f97316" stroke-width="1.2"/>
+        <rect x="18" y="24" width="44" height="18" rx="6" fill="#f9a8d4" stroke="#9d174d" stroke-width="2.6"/>
+        <rect x="12" y="40" width="56" height="26" rx="8" fill="#fb7185" stroke="#9f1239" stroke-width="2.8"/>
+        <path d="M12 48 Q22 54 30 48 Q40 54 50 48 Q60 54 68 48" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="32" cy="54" r="3.8" fill="#0f172a"/><circle cx="31" cy="52.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="54" r="3.8" fill="#0f172a"/><circle cx="47" cy="52.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="61" rx="5.5" ry="2.6" fill="#881337"/>
+      </svg>`;
+    case 'patatesci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(220,38,38,0.34)"/>
+        <rect x="20" y="10" width="8" height="30" rx="2.5" fill="#fde047" stroke="#a16207" stroke-width="2" transform="rotate(-10 24 25)"/>
+        <rect x="31" y="6" width="8" height="34" rx="2.5" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+        <rect x="42" y="8" width="8" height="32" rx="2.5" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+        <rect x="52" y="12" width="8" height="28" rx="2.5" fill="#facc15" stroke="#a16207" stroke-width="2" transform="rotate(10 56 26)"/>
+        <polygon points="16,32 64,32 58,68 22,68" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="48" r="3.8" fill="#fff"/><circle cx="32" cy="48" r="2" fill="#0f172a"/>
+        <circle cx="48" cy="48" r="3.8" fill="#fff"/><circle cx="48" cy="48" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="58" rx="5.5" ry="2.8" fill="#fde047"/>
+      </svg>`;
+    case 'donatci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(236,72,153,0.34)"/>
+        <circle cx="40" cy="40" r="26" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+        <path d="M16 38 A24 24 0 0 1 64 38 Q56 44 48 38 Q40 46 32 38 Q24 44 16 38 Z" fill="#ec4899" stroke="#9d174d" stroke-width="2"/>
+        <circle cx="40" cy="40" r="9" fill="#fef3c7" stroke="#92400e" stroke-width="2.4"/>
+        <rect x="26" y="22" width="6" height="2.4" rx="1" fill="#fde047" transform="rotate(-20 29 23)"/>
+        <rect x="48" y="22" width="6" height="2.4" rx="1" fill="#38bdf8" transform="rotate(20 51 23)"/>
+        <circle cx="29" cy="48" r="3.6" fill="#0f172a"/><circle cx="28" cy="46.8" r="1.2" fill="#fff"/>
+        <circle cx="51" cy="48" r="3.6" fill="#0f172a"/><circle cx="50" cy="46.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="57" rx="5.5" ry="2.6" fill="#92400e"/>
+      </svg>`;
+    case 'sefkral':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="6" fill="rgba(244,63,94,0.34)"/>
+        <circle cx="26" cy="20" r="10" fill="#fff" stroke="#cbd5e1" stroke-width="2.4"/>
+        <circle cx="54" cy="20" r="10" fill="#fff" stroke="#cbd5e1" stroke-width="2.4"/>
+        <circle cx="40" cy="14" r="11" fill="#fff" stroke="#cbd5e1" stroke-width="2.4"/>
+        <rect x="22" y="24" width="36" height="12" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.2"/>
+        <circle cx="40" cy="48" r="20" fill="#fde68a" stroke="#b45309" stroke-width="2.8"/>
+        <circle cx="32" cy="44" r="4" fill="#0f172a"/><circle cx="31" cy="42.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="44" r="4" fill="#0f172a"/><circle cx="47" cy="42.8" r="1.2" fill="#fff"/>
+        <path d="M26 54 Q34 50 40 54 Q46 50 54 54" fill="none" stroke="#78350f" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -6412,6 +6722,12 @@ function loadSave(): FunMusicSave {
         }
         if (TARIHI_ONLY_MONSTERS.has(m.defId) && m.island !== 'tarihi' && m.island !== 'gold') {
           return { ...m, island: 'tarihi' as IslandId };
+        }
+        if (m.island === 'yemek' && !YEMEK_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (YEMEK_ONLY_MONSTERS.has(m.defId) && m.island !== 'yemek' && m.island !== 'gold') {
+          return { ...m, island: 'yemek' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -7255,6 +7571,24 @@ export function mountFunMusicGame(
           <rect x="16" y="20" width="10" height="48" fill="#e2e8f0" stroke="#78350f" stroke-width="2"/>
           <rect x="50" y="20" width="10" height="48" fill="#e2e8f0" stroke="#78350f" stroke-width="2"/>
           <rect x="8" y="66" width="60" height="10" rx="2" fill="#f1f5f9" stroke="#78350f" stroke-width="2"/>
+        </svg>
+      `;
+    } else if (isl.id === 'yemek') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 82 86" width="68" height="72" style="left:4%;top:8%">
+          <path d="M18 48 H64 L56 78 H26 Z" fill="#d97706" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M12 48 Q16 20 41 20 Q66 20 70 48 Z" fill="#f472b6" stroke="#9d174d" stroke-width="2.6"/>
+          <circle cx="41" cy="14" r="7" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="28" cy="34" r="3" fill="#fde047"/>
+          <circle cx="54" cy="32" r="3" fill="#38bdf8"/>
+          <circle cx="41" cy="38" r="2.8" fill="#ffffff"/>
+        </svg>
+        <svg viewBox="0 0 80 80" width="64" height="64" style="right:5%;top:10%">
+          <circle cx="40" cy="40" r="30" fill="#fff7ed" stroke="#9a3412" stroke-width="3"/>
+          <path d="M22 48 L40 16 L58 48 Z" fill="#facc15" stroke="#b45309" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="40" cy="36" r="4.5" fill="#dc2626"/>
+          <circle cx="33" cy="42" r="3.5" fill="#dc2626"/>
+          <circle cx="47" cy="42" r="3.5" fill="#dc2626"/>
         </svg>
       `;
     } else {
@@ -8190,7 +8524,9 @@ export function mountFunMusicGame(
                                 ? 'kazmaci'
                                 : id === 'tarihi'
                                   ? 'mamyaci'
-                                  : 'davulcu',
+                                  : id === 'yemek'
+                                    ? 'pizzaci'
+                                    : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
