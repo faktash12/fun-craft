@@ -4710,9 +4710,9 @@ export function mountFunMusicGame(
 
   const syncPiggyBank = (): void => {
     const totalPending = save.monsters.reduce((sum, m) => sum + (m.pendingCoins || 0), 0);
-    if (totalPending > 100) {
-      piggyBtn.innerHTML = `${piggyBankSvg(42)}<span class="fm-piggy-amount">+${totalPending}</span>`;
-      piggyBtn.title = `Domuz Kumbara: +${totalPending} Altın Topla`;
+    if (totalPending > 1000) {
+      piggyBtn.innerHTML = `${piggyBankSvg(42)}<span class="fm-piggy-amount">+${totalPending.toLocaleString('tr-TR')}</span>`;
+      piggyBtn.title = `Domuz Kumbara: +${totalPending.toLocaleString('tr-TR')} Altın Topla`;
       piggyBtn.classList.remove('hidden');
     } else {
       piggyBtn.classList.add('hidden');
@@ -5961,13 +5961,29 @@ export function mountFunMusicGame(
   renderAll();
   restartBeatTimer();
 
-  // Passive coin generation: +1 coin EVERY 10 seconds per monster!
+  // Tiered passive coin generation (every 5s tick):
+  // - Easiest monsters (rate <= 5): slowest (+1 every 15s)
+  // - Mid monsters (rate 6..14): medium (+1..+3 every 10s)
+  // - Best/rare monsters (rate >= 15 or diamond): fastest & richest (every 5s!)
+  let coinTick = 0;
   coinTimer = window.setInterval(() => {
+    coinTick += 1;
     let changed = false;
     for (const m of save.monsters) {
-      const cap = 60 + m.level * 20;
+      const def = defById(m.defId);
+      const isBest = Boolean(def.diamondCost) || def.baseCoinRate >= 15;
+      const isMid = !isBest && def.baseCoinRate >= 6;
+      const shouldPay = isBest ? true : isMid ? coinTick % 2 === 0 : coinTick % 3 === 0;
+      if (!shouldPay) continue;
+      const lvlBoost = 1 + (m.level - 1) * 0.25;
+      const gain = isBest
+        ? Math.max(4, Math.round((def.baseCoinRate / 3) * lvlBoost))
+        : isMid
+          ? Math.max(1, Math.round((def.baseCoinRate / 5) * lvlBoost))
+          : Math.max(1, Math.round(lvlBoost));
+      const cap = 400 + def.baseCoinRate * 35 + m.level * 120;
       if (m.pendingCoins < cap) {
-        m.pendingCoins = Math.min(cap, m.pendingCoins + 1);
+        m.pendingCoins = Math.min(cap, m.pendingCoins + gain);
         changed = true;
       }
     }
@@ -5976,7 +5992,7 @@ export function mountFunMusicGame(
       syncPiggyBank();
       if (!isDraggingAny) renderIsland();
     }
-  }, 10000);
+  }, 5000);
 
   // Countdown tick for incubating egg
   eggTimer = window.setInterval(() => {
