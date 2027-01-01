@@ -2638,6 +2638,29 @@ const CHOIR_ONLY_MONSTERS = new Set([
   'korosef',
 ]);
 
+// Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
+const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
+const ISLAND_FORBIDDEN_ELEMENTS: Partial<Record<IslandId, Set<ElementId>>> = {
+  plant: new Set(['fire', ...ETHEREAL_ELEMENTS]),
+  cold: new Set(['fire', ...ETHEREAL_ELEMENTS]),
+  air: new Set(['fire', ...ETHEREAL_ELEMENTS]),
+  water: new Set(['fire', ...ETHEREAL_ELEMENTS]),
+  fire: new Set(['cold', ...ETHEREAL_ELEMENTS]),
+  earth: new Set([...ETHEREAL_ELEMENTS]),
+};
+
+function hasForbiddenElement(def: MonsterDef, island: IslandId): boolean {
+  const forbidden = ISLAND_FORBIDDEN_ELEMENTS[island];
+  if (!forbidden) return false;
+  return monsterElements(def).some((el) => forbidden.has(el));
+}
+
+function pickSafeMonsterForIsland(island: IslandId): string {
+  const allowed = MONSTERS.filter((m) => isMonsterAllowedOnIsland(m, island));
+  if (allowed.length > 0) return allowed[0].id;
+  return 'davulcu';
+}
+
 function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island: IslandId; moved: boolean } {
   // Altın Ada welcomes EVERY monster!
   if (currentIsland === 'gold') {
@@ -2682,6 +2705,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (COLD_FORBIDDEN_MONSTERS.has(def.id) && currentIsland === 'cold') {
     return { island: 'earth', moved: true };
   }
+  if (hasForbiddenElement(def, currentIsland)) {
+    return { island: 'earth', moved: currentIsland !== 'earth' };
+  }
   return { island: currentIsland, moved: false };
 }
 
@@ -2704,6 +2730,7 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   if (WATER_FORBIDDEN_MONSTERS.has(def.id) && island === 'water') return false;
   if (PLANT_FORBIDDEN_MONSTERS.has(def.id) && island === 'plant') return false;
   if (COLD_FORBIDDEN_MONSTERS.has(def.id) && island === 'cold') return false;
+  if (hasForbiddenElement(def, island)) return false;
   return true;
 }
 
@@ -3395,8 +3422,21 @@ function loadSave(): FunMusicSave {
         if (CHOIR_ONLY_MONSTERS.has(m.defId) && m.island !== 'choir' && m.island !== 'gold') {
           return { ...m, island: 'choir' as IslandId };
         }
+        const def = defById(m.defId);
+        if (!isMonsterAllowedOnIsland(def, m.island)) {
+          return { ...m, island: (m.island === 'earth' ? 'gold' : 'earth') as IslandId };
+        }
         return m;
       });
+    const safeEgg: IncubatingEgg | null =
+      parsed.egg && typeof parsed.egg.defId === 'string' && VALID_ISLAND_IDS.has(parsed.egg.island)
+        ? {
+            ...parsed.egg,
+            defId: isMonsterAllowedOnIsland(defById(parsed.egg.defId), parsed.egg.island)
+              ? parsed.egg.defId
+              : pickSafeMonsterForIsland(parsed.egg.island),
+          }
+        : null;
     const savedIslands: IslandId[] = Array.isArray(parsed.unlockedIslands)
       ? parsed.unlockedIslands.filter((x): x is IslandId => typeof x === 'string' && VALID_ISLAND_IDS.has(x as IslandId))
       : ['plant'];
@@ -3428,7 +3468,7 @@ function loadSave(): FunMusicSave {
       currentIsland: parsed.currentIsland && ISLANDS.some((i) => i.id === parsed.currentIsland) ? parsed.currentIsland : 'plant',
       monsters,
       decorations: safeDecorations,
-      egg: parsed.egg || null,
+      egg: safeEgg,
       hatchedCount: Number.isFinite(parsed.hatchedCount) ? parsed.hatchedCount! : 0,
     };
   } catch {
@@ -4498,13 +4538,17 @@ export function mountFunMusicGame(
         eggDock.querySelector('.fm-egg-hatch-btn')?.addEventListener('click', () => {
           if (!save.egg) return;
           ensureAudio();
-          const eggDef = save.egg.defId;
-          const childDef = defById(eggDef);
-          const resolved = resolveTargetIsland(childDef, save.egg.island);
+          const rawDef = defById(save.egg.defId);
+          const eggIsland = save.egg.island;
+          const safeDefId = isMonsterAllowedOnIsland(rawDef, eggIsland)
+            ? rawDef.id
+            : pickSafeMonsterForIsland(eggIsland);
+          const childDef = defById(safeDefId);
+          const resolved = resolveTargetIsland(childDef, eggIsland);
           if (resolved.island === 'water' && !save.unlockedIslands.includes('water')) {
             save.unlockedIslands.push('water');
           }
-          if (placeMonsterOnIsland(eggDef, resolved.island)) {
+          if (placeMonsterOnIsland(safeDefId, resolved.island)) {
             save.egg = null;
             save.hatchedCount += 1;
             if (resolved.moved) {
