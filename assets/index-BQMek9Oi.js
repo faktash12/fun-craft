@@ -5367,55 +5367,33 @@ void main() {
       <div class="fm-storm-cloud-glow fm-storm-cloud-glow-a"></div>
       <div class="fm-storm-cloud-glow fm-storm-cloud-glow-b"></div>
       <div class="fm-storm-wind">
-        <span class="fm-wind-streak" style="top:18%;width:220px;animation-delay:0s;animation-duration:1.9s"></span>
-        <span class="fm-wind-streak" style="top:34%;width:300px;animation-delay:-0.8s;animation-duration:1.5s"></span>
-        <span class="fm-wind-streak" style="top:52%;width:260px;animation-delay:-1.3s;animation-duration:2.1s"></span>
-        <span class="fm-wind-streak" style="top:68%;width:200px;animation-delay:-0.4s;animation-duration:1.7s"></span>
-        <span class="fm-wind-streak" style="top:82%;width:280px;animation-delay:-1.6s;animation-duration:2.3s"></span>
+        <span class="fm-wind-streak" style="top:22%;width:240px;animation-delay:0s;animation-duration:2.1s"></span>
+        <span class="fm-wind-streak" style="top:48%;width:280px;animation-delay:-0.9s;animation-duration:1.8s"></span>
+        <span class="fm-wind-streak" style="top:74%;width:220px;animation-delay:-1.4s;animation-duration:2.4s"></span>
       </div>
-      <div class="fm-storm-rain fm-rain-far"></div>
-      <div class="fm-storm-rain fm-rain-mid"></div>
-      <div class="fm-storm-rain fm-rain-near"></div>
+      <div class="fm-storm-rain-wrap">
+        <div class="fm-storm-rain fm-rain-far"></div>
+        <div class="fm-storm-rain fm-rain-near"></div>
+      </div>
       <svg class="fm-lightning-bolt fm-bolt-left" viewBox="0 0 120 340" preserveAspectRatio="none">
-        <defs>
-          <filter id="fmBoltGlowL" x="-80%" y="-20%" width="260%" height="140%">
-            <feGaussianBlur stdDeviation="5" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <g filter="url(#fmBoltGlowL)">
-          <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
-          <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M48 56 L22 98 L30 112 L10 156" fill="none" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
-          <path d="M62 162 L92 204 L82 222 L108 268" fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
-        </g>
+        <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>
+        <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#7dd3fc" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>
+        <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M48 56 L22 98 L30 112 L10 156" fill="none" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+        <path d="M62 162 L92 204 L82 222 L108 268" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
       </svg>
       <svg class="fm-lightning-bolt fm-bolt-center" viewBox="0 0 140 360" preserveAspectRatio="none">
-        <defs>
-          <filter id="fmBoltGlowC" x="-80%" y="-20%" width="260%" height="140%">
-            <feGaussianBlur stdDeviation="6" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <g filter="url(#fmBoltGlowC)">
-          <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-          <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M84 82 L114 130 L102 152 L130 206" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
-          <path d="M48 164 L18 212 L28 228 L8 270" fill="none" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.68"/>
-        </g>
+        <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#60a5fa" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.24"/>
+        <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#93c5fd" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.62"/>
+        <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M84 82 L114 130 L102 152 L130 206" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+        <path d="M48 164 L18 212 L28 228 L8 270" fill="none" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"/>
       </svg>
       <svg class="fm-lightning-bolt fm-bolt-right" viewBox="0 0 120 320" preserveAspectRatio="none">
-        <defs>
-          <filter id="fmBoltGlowR" x="-80%" y="-20%" width="260%" height="140%">
-            <feGaussianBlur stdDeviation="5" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <g filter="url(#fmBoltGlowR)">
-          <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
-          <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fefce8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M82 148 L108 188 L98 206" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-        </g>
+        <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#facc15" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.18"/>
+        <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.48"/>
+        <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fefce8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M82 148 L108 188 L98 206" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.68"/>
       </svg>
       <div class="fm-storm-flash"></div>
     </div>
