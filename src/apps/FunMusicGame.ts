@@ -581,6 +581,65 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'alevkus') {
+    // Alevkuş: soaring fiery phoenix flute & chirp melody!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const chirpNotes = [
+      [0.0, 0.2, baseFreq * 1.5],
+      [0.22, 0.22, baseFreq * 2.0],
+    ];
+    for (const [st, d, f0] of chirpNotes) {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(d * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const u = t / d;
+        const sweep = f0 * (1 + 0.14 * Math.sin(u * Math.PI));
+        const env = Math.min(1, t / 0.015) * Math.pow(Math.max(0, 1 - u), 1.1);
+        const air = (Math.random() * 2 - 1) * 0.06 * env;
+        out[s0 + i] += (Math.sin(2 * Math.PI * sweep * t) * 0.62 + Math.sin(4 * Math.PI * sweep * t) * 0.16 + air) * env * 0.85;
+      }
+    }
+    return out;
+  }
+
+  if (defId === 'alevcan') {
+    // Alevçan: sparkling glowing golden temple bell chime!
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const f = baseFreq * 1.5;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.003) * Math.exp(-t * 4.8);
+      const bell =
+        Math.sin(2 * Math.PI * f * t) * 0.56 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.28 * Math.exp(-t * 6.5) +
+        Math.sin(2 * Math.PI * f * 2.98 * t) * 0.16 * Math.exp(-t * 10);
+      out[i] = bell * env * 0.78;
+    }
+    return out;
+  }
+
+  if (defId === 'alevino') {
+    // Alevino: upbeat fiery mini-dino bounce synth groove!
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const hits = [
+      [0.0, 0.18, baseFreq],
+      [0.2, 0.2, baseFreq * 1.189],
+    ];
+    for (const [st, d, f0] of hits) {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(d * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.008) * Math.exp(-t * 10.5);
+        const f = f0 * (1 + 0.18 * Math.exp(-t * 28));
+        const synth = Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.7 + Math.sin(4 * Math.PI * f * t) * 0.35) * 1.7);
+        out[s0 + i] += synth * env * 0.82;
+      }
+    }
+    return out;
+  }
+
   // --- Koro Adası (Choir Island) lush Kral Korosu-style pure voices (zero silly words!) ---
   const synthPureChoir = (durSec: number, rootHz: number, f1: number, f2: number, subMix = 0.2, chord = false): Float32Array => {
     const out = new Float32Array(Math.floor(durSec * sampleRate));
@@ -1515,7 +1574,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Kandilav',
     role: 'Kehribar Org',
     element: 'fire',
-    elements: ['fire', 'amber', 'rare'],
+    elements: ['fire', 'amber'],
     cost: 65,
     baseCoinRate: 13,
     color: '#f59e0b',
@@ -1528,7 +1587,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Amberfener',
     role: 'Amber Çan',
     element: 'fire',
-    elements: ['fire', 'amber', 'water'],
+    elements: ['fire', 'amber'],
     cost: 80,
     baseCoinRate: 15,
     color: '#d97706',
@@ -1541,7 +1600,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Kehritambur',
     role: 'Volkan Davul',
     element: 'fire',
-    elements: ['fire', 'amber', 'earth'],
+    elements: ['fire', 'amber'],
     cost: 95,
     baseCoinRate: 18,
     color: '#b45309',
@@ -1554,7 +1613,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Korçiçek',
     role: 'Altın Ud',
     element: 'fire',
-    elements: ['fire', 'amber', 'plant'],
+    elements: ['fire', 'amber'],
     cost: 110,
     baseCoinRate: 21,
     color: '#65a30d',
@@ -1567,7 +1626,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Ambermamut',
     role: 'Amber Boru',
     element: 'fire',
-    elements: ['fire', 'amber', 'cold'],
+    elements: ['fire', 'amber'],
     cost: 0,
     diamondCost: 44,
     baseCoinRate: 30,
@@ -1575,6 +1634,45 @@ const MONSTERS: MonsterDef[] = [
     accent: '#fde68a',
     steps: [0, 6, 12],
     notes: [196.0, 233.08, 293.66],
+  },
+  {
+    id: 'alevkus',
+    name: 'Alevkuş',
+    role: 'Anka Flüt',
+    element: 'amber',
+    elements: ['fire', 'amber', 'air'],
+    cost: 70,
+    baseCoinRate: 16,
+    color: '#f97316',
+    accent: '#fde047',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 440.0, 392.0, 349.23],
+  },
+  {
+    id: 'alevcan',
+    name: 'Alevçan',
+    role: 'Altın Çan',
+    element: 'amber',
+    elements: ['fire', 'amber'],
+    cost: 85,
+    baseCoinRate: 18,
+    color: '#eab308',
+    accent: '#ef4444',
+    steps: [0, 4, 8, 12],
+    notes: [293.66, 392.0, 349.23, 293.66],
+  },
+  {
+    id: 'alevino',
+    name: 'Alevino',
+    role: 'Kor Ritim',
+    element: 'amber',
+    elements: ['fire', 'amber', 'air'],
+    cost: 105,
+    baseCoinRate: 22,
+    color: '#ea580c',
+    accent: '#facc15',
+    steps: [2, 6, 10, 14],
+    notes: [261.63, 293.66, 311.13, 293.66],
   },
   // Exclusive Koro Adası (Choir Island) Royal Concert Choir!
   {
@@ -2436,6 +2534,9 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     kehritambur: { steps: [0, 3, 6, 8, 11, 14], notes: [196.0, 196.0, 233.08, 196.0, 261.63, 233.08] },
     sazkor: { steps: [1, 5, 9, 13], notes: [293.66, 311.13, 349.23, 392.0] },
     buzalev: { steps: [0, 6, 12], notes: [196.0, 233.08, 293.66] },
+    alevkus: { steps: [1, 5, 9, 13], notes: [392.0, 440.0, 392.0, 349.23] },
+    alevcan: { steps: [0, 4, 8, 12], notes: [293.66, 392.0, 349.23, 293.66] },
+    alevino: { steps: [2, 6, 10, 14], notes: [261.63, 293.66, 311.13, 293.66] },
   },
   // Koro Adası (Choir Island) — 108 BPM majestic D-Major grand royal choir!
   choir: {
@@ -2489,6 +2590,10 @@ const BREED_RECIPES: Record<string, string> = {
   'kaynak+kehritambur': 'amberfok',
   'amberfok+sazkor': 'buzalev',
   'kandilav+kehritambur': 'sazkor',
+  'alevkus+kaynak': 'alevcan',
+  'alevcan+kaynak': 'alevino',
+  'alevcan+alevkus': 'alevino',
+  'kaynak+sazkor': 'alevkus',
   'kraltenor+melekkoro': 'korosef',
   'baskoro+kraltenor': 'koroarp',
   'baskoro+melekkoro': 'koroarp',
@@ -2634,6 +2739,9 @@ const AMBER_ONLY_MONSTERS = new Set([
   'kehritambur',
   'sazkor',
   'buzalev',
+  'alevkus',
+  'alevcan',
+  'alevino',
 ]);
 const CHOIR_ONLY_MONSTERS = new Set([
   'kraltenor',
@@ -2652,6 +2760,7 @@ const ISLAND_FORBIDDEN_ELEMENTS: Partial<Record<IslandId, Set<ElementId>>> = {
   water: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
   fire: new Set(['cold', 'amber', ...ETHEREAL_ELEMENTS]),
   earth: new Set(['amber', ...ETHEREAL_ELEMENTS]),
+  amber: new Set(['plant', 'cold', 'earth', 'water', 'rare', ...ETHEREAL_ELEMENTS]),
 };
 
 function hasForbiddenElement(def: MonsterDef, island: IslandId): boolean {
@@ -3236,6 +3345,39 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="40" r="4" fill="#fff"/><circle cx="49" cy="40" r="2" fill="#451a03"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="7" ry="4" fill="#451a03"/>
       </svg>`;
+    case 'alevkus':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(249,115,22,0.38)"/>
+        <path d="M22 42 Q4 26 14 14 Q26 24 28 38 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M58 42 Q76 26 66 14 Q54 24 52 38 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M34 24 Q40 4 46 24 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+        <circle cx="40" cy="44" r="19" fill="#fb923c" stroke="#7c2d12" stroke-width="2.8"/>
+        <polygon points="34,48 46,48 40,56" fill="#fef08a" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="39" r="4" fill="#fff"/><circle cx="32" cy="39" r="2" fill="#431407"/>
+        <circle cx="48" cy="39" r="4" fill="#fff"/><circle cx="48" cy="39" r="2" fill="#431407"/>
+      </svg>`;
+    case 'alevcan':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(234,179,8,0.38)"/>
+        <circle cx="40" cy="14" r="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M16 58 Q18 20 40 20 Q62 20 64 58 Z" fill="#facc15" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="12" y="54" width="56" height="8" rx="4" fill="#ea580c" stroke="#7c2d12" stroke-width="2.2"/>
+        <circle cx="40" cy="64" r="5" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+        <circle cx="32" cy="40" r="3.8" fill="#451a03"/>
+        <circle cx="48" cy="40" r="3.8" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="5.5" ry="3" fill="#9a3412"/>
+      </svg>`;
+    case 'alevino':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(234,88,12,0.4)"/>
+        <polygon points="18,46 6,34 16,30 22,40" fill="#facc15" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="62,46 74,34 64,30 58,40" fill="#facc15" stroke="#9a3412" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M30 22 L34 8 L40 18 L46 8 L50 22 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="21" fill="#ea580c" stroke="#431407" stroke-width="3"/>
+        <circle cx="31" cy="41" r="4.2" fill="#fef08a"/><circle cx="31" cy="41" r="2" fill="#431407"/>
+        <circle cx="49" cy="41" r="4.2" fill="#fef08a"/><circle cx="49" cy="41" r="2" fill="#431407"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4.5" fill="#431407"/>
+      </svg>`;
     case 'kraltenor':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(161,98,7,0.36)"/>
@@ -3718,7 +3860,7 @@ export function mountFunMusicGame(
     showToast(`Localhost ses: ${ctx ? ctx.state : 'yok'}`);
   });
 
-  topHud.append(islandTitleEl, coinPill, diamondPill, treatPill, countPill, audioBtn);
+  topHud.append(islandTitleEl, coinPill, diamondPill, treatPill);
 
   const skyArea = document.createElement('div');
   skyArea.className = 'fm-island-world';
