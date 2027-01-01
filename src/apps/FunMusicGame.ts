@@ -943,6 +943,43 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'bulbul') {
+    // Bülbül (Tweedle): sweet bright whistling bird soprano!
+    return synthPureChoir(0.9, Math.max(420, Math.min(680, baseFreq * 1.5)), 620, 1480, 0.04, false);
+  }
+
+  if (defId === 'suatesi') {
+    // Su Ateşi (Phangler): bubbly warm aquatic bass bounce!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const taps: Array<[number, number]> = [[0.0, baseFreq * 0.5], [0.2, baseFreq * 0.625]];
+    for (const [st, f0] of taps) {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(0.2 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const f = Math.max(90, f0) * (1 + 0.45 * Math.exp(-t * 32));
+        const env = Math.min(1, t / 0.008) * Math.exp(-t * 11);
+        out[s0 + i] += Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.72 + Math.sin(4 * Math.PI * f * t) * 0.3) * 1.4) * env * 0.85;
+      }
+    }
+    return out;
+  }
+
+  if (defId === 'suparmagi') {
+    // Su Parmağı (Toe Jammer): deep squishy aquatic "bwomp" water bass!
+    const out = new Float32Array(Math.floor(0.52 * sampleRate));
+    const f0 = Math.max(78, baseFreq * 0.5);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.52;
+      // Classic Toe Jammer rounded aquatic dip-and-bloom
+      const f = f0 * (0.82 + 0.34 * Math.sin(Math.min(1, u * 1.8) * Math.PI));
+      const env = Math.min(1, t / 0.018) * Math.exp(-t * 4.8);
+      out[i] = Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.82 + Math.sin(4 * Math.PI * f * t) * 0.22) * 1.2) * env * 0.92;
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2531,6 +2568,45 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [155.56, 196.0],
   },
+  {
+    id: 'bulbul',
+    name: 'Bülbül',
+    role: 'Tweedle Koro',
+    element: 'air',
+    elements: ['air'],
+    cost: 30,
+    baseCoinRate: 11,
+    color: '#f472b6',
+    accent: '#fde047',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 466.16, 392.0, 311.13],
+  },
+  {
+    id: 'suatesi',
+    name: 'Su Ateşi',
+    role: 'Phangler Bas',
+    element: 'water',
+    elements: ['water', 'fire'],
+    cost: 55,
+    baseCoinRate: 14,
+    color: '#f97316',
+    accent: '#38bdf8',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [196.0, 233.08, 196.0, 261.63, 233.08, 196.0],
+  },
+  {
+    id: 'suparmagi',
+    name: 'Su Parmağı',
+    role: 'Su Bası',
+    element: 'water',
+    elements: ['water'],
+    cost: 35,
+    baseCoinRate: 11,
+    color: '#38bdf8',
+    accent: '#bae6fd',
+    steps: [0, 4, 8, 12],
+    notes: [155.56, 196.0, 155.56, 233.08],
+  },
 ];
 
 interface DecoShopItem {
@@ -3148,6 +3224,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     woolabee: { steps: [0, 8], notes: [311.13, 392.0] },
     wynq: { steps: [1, 5, 9, 13], notes: [155.56, 196.0, 233.08, 196.0] },
     sneyser: { steps: [0, 8], notes: [155.56, 196.0] },
+    bulbul: { steps: [1, 5, 9, 13], notes: [392.0, 466.16, 392.0, 311.13] },
+    suatesi: { steps: [0, 3, 6, 8, 11, 14], notes: [196.0, 233.08, 196.0, 261.63, 233.08, 196.0] },
+    suparmagi: { steps: [0, 4, 8, 12], notes: [155.56, 196.0, 155.56, 233.08] },
+    titi: { steps: [0, 4, 8, 12], notes: [155.56, 155.56, 196.0, 233.08] },
   },
 };
 
@@ -3226,6 +3306,10 @@ const BREED_RECIPES: Record<string, string> = {
   'boskus+wynq': 'sneyser',
   'whaddle+wynq': 'sneyser',
   'woolabee+wynq': 'sneyser',
+  'bulbul+suparmagi': 'whaddle',
+  'suatesi+suparmagi': 'sneyser',
+  'bulbul+titi': 'woolabee',
+  'suatesi+titi': 'wynq',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3323,7 +3407,7 @@ function renderElementChips(def: MonsterDef): string {
     .join('')}</div>`;
 }
 
-const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold'];
+const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold', 'fireoasis'];
 const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
 const PLANT_FORBIDDEN_MONSTERS = new Set([
   'piyanos',
@@ -3395,6 +3479,9 @@ const FIREOASIS_ONLY_MONSTERS = new Set([
   'woolabee',
   'wynq',
   'sneyser',
+  'bulbul',
+  'suatesi',
+  'suparmagi',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -3435,7 +3522,7 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (FIREOASIS_ONLY_MONSTERS.has(def.id)) {
     return { island: 'fireoasis', moved: currentIsland !== 'fireoasis' };
   }
-  if (currentIsland === 'fireoasis') {
+  if (currentIsland === 'fireoasis' && def.id !== 'titi') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -3489,8 +3576,8 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Ateş Adası (Fire Haven) allows ONLY the 6 Fire Haven monsters!
   if (island === 'firehaven') return FIREHAVEN_ONLY_MONSTERS.has(def.id);
   if (FIREHAVEN_ONLY_MONSTERS.has(def.id)) return false;
-  // Ateş Sığınağı (Fire Oasis) allows ONLY the 5 Fire Oasis monsters!
-  if (island === 'fireoasis') return FIREOASIS_ONLY_MONSTERS.has(def.id);
+  // Ateş Sığınağı (Fire Oasis) allows Fire Oasis monsters + beloved Mamut!
+  if (island === 'fireoasis') return FIREOASIS_ONLY_MONSTERS.has(def.id) || def.id === 'titi';
   if (FIREOASIS_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
@@ -4252,6 +4339,40 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="50" cy="42" r="4.2" fill="#fef08a"/><circle cx="50" cy="42" r="2" fill="#083344"/>
         <ellipse class="fm-mouth" cx="40" cy="56" rx="10" ry="4.5" fill="#083344"/>
       </svg>`;
+    case 'bulbul':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(244,114,182,0.36)"/>
+        <path d="M22 44 Q6 28 16 18 Q26 28 28 40 Z" fill="#f472b6" stroke="#831843" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M58 44 Q74 28 64 18 Q54 28 52 40 Z" fill="#f472b6" stroke="#831843" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M32 24 L38 10 L42 20 L48 12 L48 24 Z" fill="#ec4899" stroke="#831843" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="40" cy="45" r="19" fill="#f9a8d4" stroke="#831843" stroke-width="2.8"/>
+        <polygon class="fm-mouth" points="34,48 46,48 40,58" fill="#fde047" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="32" cy="39" r="4" fill="#fff"/><circle cx="32" cy="39" r="2" fill="#0f172a"/>
+        <circle cx="48" cy="39" r="4" fill="#fff"/><circle cx="48" cy="39" r="2" fill="#0f172a"/>
+      </svg>`;
+    case 'suatesi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(249,115,22,0.38)"/>
+        <path d="M38 26 Q24 8 18 22" fill="none" stroke="#9a3412" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="18" cy="23" r="5.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.6"/>
+        <path d="M42 26 Q56 8 62 22" fill="none" stroke="#9a3412" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="62" cy="23" r="5.5" fill="#fde047" stroke="#b45309" stroke-width="1.6"/>
+        <ellipse cx="40" cy="48" rx="22" ry="18" fill="#f97316" stroke="#7c2d12" stroke-width="2.8"/>
+        <circle cx="31" cy="43" r="4" fill="#fff"/><circle cx="31" cy="43" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="43" r="4" fill="#fff"/><circle cx="49" cy="43" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="8" ry="4.5" fill="#431407"/>
+      </svg>`;
+    case 'suparmagi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(56,189,248,0.4)"/>
+        <circle cx="18" cy="60" r="6" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        <circle cx="62" cy="60" r="6" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+        <path d="M18 52 C16 26 28 16 40 16 C52 16 64 26 62 52 C62 62 52 68 40 68 C28 68 18 62 18 52 Z" fill="#38bdf8" fill-opacity="0.88" stroke="#0369a1" stroke-width="2.8"/>
+        <ellipse cx="32" cy="30" rx="8" ry="4.5" fill="#e0f2fe" opacity="0.72"/>
+        <circle cx="31" cy="42" r="4.5" fill="#fff"/><circle cx="31" cy="42" r="2.2" fill="#0f172a"/>
+        <circle cx="49" cy="42" r="4.5" fill="#fff"/><circle cx="49" cy="42" r="2.2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="7.5" ry="4.5" fill="#0c4a6e"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -4386,7 +4507,7 @@ function loadSave(): FunMusicSave {
         if (FIREHAVEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'firehaven' && m.island !== 'gold') {
           return { ...m, island: 'firehaven' as IslandId };
         }
-        if (m.island === 'fireoasis' && !FIREOASIS_ONLY_MONSTERS.has(m.defId)) {
+        if (m.island === 'fireoasis' && !FIREOASIS_ONLY_MONSTERS.has(m.defId) && m.defId !== 'titi') {
           return { ...m, island: 'plant' as IslandId };
         }
         if (FIREOASIS_ONLY_MONSTERS.has(m.defId) && m.island !== 'fireoasis' && m.island !== 'gold') {
