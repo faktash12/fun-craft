@@ -1431,6 +1431,28 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return synthPureChoir(1.18, Math.max(196, Math.min(370, baseFreq)), 440, 980, 0.26, true);
   }
 
+  if (defId === 'zombici') {
+    // Zombi: silly playful low cartoon cave-zombie hum ("huu-hıı-grrr!") — pure formant synth, no TTS
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const bp1 = makeBiquadBp(340, 4.2);
+    const bp2 = makeBiquadBp(780, 3.8);
+    const f0 = Math.max(88, Math.min(180, baseFreq * 0.65));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.56;
+      const env = Math.sin(Math.min(1, u) * Math.PI);
+      const pitch = f0 * (1 + 0.08 * Math.sin(u * Math.PI * 2) - 0.1 * u);
+      const raw =
+        Math.sin(2 * Math.PI * pitch * t) * 0.6 +
+        Math.sin(4 * Math.PI * pitch * t) * 0.35 +
+        Math.sin(6 * Math.PI * pitch * t) * 0.22 +
+        (Math.random() * 2 - 1) * 0.06;
+      const f = bp1.step(raw) * 0.8 + bp2.step(raw) * 0.42;
+      out[i] = Math.tanh(f * env * 2.1);
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -3489,6 +3511,19 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [246.94, 329.63],
   },
+  {
+    id: 'zombici',
+    name: 'Zombi',
+    role: 'Mağara Sesi',
+    element: 'shadow',
+    elements: ['earth', 'shadow'],
+    cost: 80,
+    baseCoinRate: 20,
+    color: '#4ade80',
+    accent: '#2563eb',
+    steps: [2, 6, 10, 14],
+    notes: [164.81, 196.0, 146.83, 164.81],
+  },
 ];
 
 interface DecoShopItem {
@@ -4164,6 +4199,7 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     elmasci: { steps: [1, 5, 9, 13], notes: [329.63, 392.0, 493.88, 659.25] },
     komurcu: { steps: [0, 2, 6, 10, 12], notes: [164.81, 164.81, 196.0, 164.81, 220.0] },
     madenkrali: { steps: [0, 8], notes: [246.94, 329.63] },
+    zombici: { steps: [2, 6, 10, 14], notes: [164.81, 196.0, 146.83, 164.81] },
   },
 };
 
@@ -4284,6 +4320,10 @@ const BREED_RECIPES: Record<string, string> = {
   'elmasci+fenerci': 'madenkrali',
   'elmasci+komurcu': 'madenkrali',
   'altinkaya+elmasci': 'madenkrali',
+  'kazmaci+komurcu': 'zombici',
+  'fenerci+komurcu': 'zombici',
+  'altinkaya+zombici': 'madenkrali',
+  'elmasci+zombici': 'madenkrali',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4492,6 +4532,7 @@ const MADEN_ONLY_MONSTERS = new Set([
   'elmasci',
   'komurcu',
   'madenkrali',
+  'zombici',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -5745,6 +5786,19 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="32" cy="44" r="4.2" fill="#fde047"/><circle cx="32" cy="44" r="2" fill="#083344"/>
         <circle cx="48" cy="44" r="4.2" fill="#fde047"/><circle cx="48" cy="44" r="2" fill="#083344"/>
         <ellipse class="fm-mouth" cx="40" cy="56" rx="7.5" ry="4.2" fill="#083344"/>
+      </svg>`;
+    case 'zombici':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(22,163,74,0.34)"/>
+        <rect class="fm-hand-left" x="10" y="42" width="16" height="9" rx="4" fill="#4ade80" stroke="#14532d" stroke-width="2.2"/>
+        <rect class="fm-hand-right" x="54" y="42" width="16" height="9" rx="4" fill="#4ade80" stroke="#14532d" stroke-width="2.2"/>
+        <rect x="24" y="44" width="32" height="24" rx="5" fill="#0284c7" stroke="#0c4a6e" stroke-width="2.6"/>
+        <rect x="20" y="14" width="40" height="32" rx="8" fill="#4ade80" stroke="#14532d" stroke-width="2.8"/>
+        <path d="M20 22 V14 H60 V22 L52 18 L44 23 L34 17 L26 22 Z" fill="#14532d"/>
+        <rect x="27" y="26" width="9" height="8" rx="2" fill="#0f172a"/><circle cx="30" cy="29" r="2" fill="#fef08a"/>
+        <rect x="44" y="27" width="9" height="7" rx="2" fill="#0f172a"/><circle cx="49" cy="30" r="2" fill="#fef08a"/>
+        <ellipse class="fm-mouth" cx="40" cy="39" rx="7" ry="3.6" fill="#14532d"/>
+        <rect x="35" y="36" width="4" height="3.2" rx="0.8" fill="#fef9c3"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
