@@ -6921,6 +6921,18 @@ body,
   border-color: #0c4a6e;
 }
 
+.fm-island-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.28));
+}
+
+.fm-island-emblem svg {
+  display: block;
+}
+
 .fm-island-swatch {
   width: 84px;
   height: 46px;

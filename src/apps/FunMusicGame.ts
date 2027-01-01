@@ -2159,90 +2159,163 @@ function decoSvg(id: string, size = 44): string {
   }
 }
 
-// Hand-crafted MSM castle evolving from humble shack (Lv.1) to dazzling crystal-gold palace (Lv.5+)!
+// Hand-crafted MSM castle evolving across ALL 20 levels (Lv.1 crooked hut -> Lv.20 dazzling palace!)
 function castleSvg(size = 132, level = 1): string {
-  const lv = Math.max(1, Math.min(5, Math.floor(level)));
+  const lv = Math.max(1, Math.min(20, Math.floor(level)));
+  const palettes: Array<{ wall: string; wallDark: string; roof: string; roofDark: string; trim: string; win: string; glow: string }> = [
+    { wall: '#785233', wallDark: '#4e3420', roof: '#5c4028', roofDark: '#2d1d10', trim: '#a8a29e', win: '#94a3b8', glow: 'rgba(0,0,0,0.34)' }, // 1
+    { wall: '#8c6239', wallDark: '#5b3c22', roof: '#713f12', roofDark: '#422006', trim: '#a8a29e', win: '#fde68a', glow: 'rgba(0,0,0,0.34)' }, // 2
+    { wall: '#9ca3af', wallDark: '#6b7280', roof: '#b45309', roofDark: '#78350f', trim: '#d6d3d1', win: '#fef08a', glow: 'rgba(0,0,0,0.34)' }, // 3
+    { wall: '#a8a29e', wallDark: '#78716c', roof: '#c2410c', roofDark: '#7c2d12', trim: '#e7e5e4', win: '#fef08a', glow: 'rgba(0,0,0,0.34)' }, // 4
+    { wall: '#cbd5e1', wallDark: '#64748b', roof: '#dc2626', roofDark: '#7f1d1d', trim: '#94a3b8', win: '#fef08a', glow: 'rgba(0,0,0,0.32)' }, // 5
+    { wall: '#cbd5e1', wallDark: '#475569', roof: '#16a34a', roofDark: '#14532d', trim: '#e2e8f0', win: '#fef08a', glow: 'rgba(22,163,74,0.28)' }, // 6
+    { wall: '#e2e8f0', wallDark: '#64748b', roof: '#2563eb', roofDark: '#1e3a8a', trim: '#f8fafc', win: '#fef08a', glow: 'rgba(37,99,235,0.3)' }, // 7
+    { wall: '#e2e8f0', wallDark: '#64748b', roof: '#7c3aed', roofDark: '#4c1d95', trim: '#fde047', win: '#fef08a', glow: 'rgba(124,58,237,0.32)' }, // 8
+    { wall: '#f1f5f9', wallDark: '#64748b', roof: '#db2777', roofDark: '#831843', trim: '#facc15', win: '#fef08a', glow: 'rgba(219,39,119,0.3)' }, // 9
+    { wall: '#f1f5f9', wallDark: '#475569', roof: '#0284c7', roofDark: '#0c4a6e', trim: '#facc15', win: '#7dd3fc', glow: 'rgba(14,165,233,0.34)' }, // 10
+    { wall: '#f8fafc', wallDark: '#94a3b8', roof: '#0d9488', roofDark: '#115e59', trim: '#facc15', win: '#fef08a', glow: 'rgba(20,184,166,0.36)' }, // 11
+    { wall: '#f8fafc', wallDark: '#94a3b8', roof: '#d97706', roofDark: '#78350f', trim: '#fef08a', win: '#fde047', glow: 'rgba(245,158,11,0.38)' }, // 12
+    { wall: '#fffbeb', wallDark: '#cbd5e1', roof: '#4f46e5', roofDark: '#1e1b4b', trim: '#facc15', win: '#38bdf8', glow: 'rgba(99,102,241,0.4)' }, // 13
+    { wall: '#fffbeb', wallDark: '#fde68a', roof: '#e11d48', roofDark: '#881337', trim: '#facc15', win: '#fef08a', glow: 'rgba(244,63,94,0.4)' }, // 14
+    { wall: '#ffffff', wallDark: '#cbd5e1', roof: '#0891b2', roofDark: '#083344', trim: '#facc15', win: '#67e8f9', glow: 'rgba(6,182,212,0.42)' }, // 15
+    { wall: '#fefce8', wallDark: '#facc15', roof: '#9333ea', roofDark: '#3b0764', trim: '#ffffff', win: '#e879f9', glow: 'rgba(168,85,247,0.44)' }, // 16
+    { wall: '#fef9c3', wallDark: '#eab308', roof: '#0ea5e9', roofDark: '#0c4a6e', trim: '#ffffff', win: '#7dd3fc', glow: 'rgba(56,189,248,0.45)' }, // 17
+    { wall: '#fffbeb', wallDark: '#f59e0b', roof: '#ec4899', roofDark: '#831843', trim: '#fef08a', win: '#67e8f9', glow: 'rgba(244,114,182,0.48)' }, // 18
+    { wall: '#fef9c3', wallDark: '#d97706', roof: '#22d3ee', roofDark: '#0e7490', trim: '#ffffff', win: '#fef08a', glow: 'rgba(250,204,21,0.5)' }, // 19
+    { wall: '#ffffff', wallDark: '#fef08a', roof: '#facc15', roofDark: '#a16207', trim: '#22d3ee', win: '#e879f9', glow: 'rgba(250,204,21,0.62)' }, // 20
+  ];
+  const p = palettes[lv - 1];
+  const stroke = lv >= 12 ? '#78350f' : '#1e293b';
+
   if (lv === 1) {
-    // Level 1: Crooked shabby wooden hut ("çirkin kulübe")
-    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
-      <ellipse cx="60" cy="106" rx="38" ry="8" fill="rgba(0,0,0,0.34)"/>
-      <polygon points="24,104 28,54 90,50 96,104" fill="#785233" stroke="#3b2614" stroke-width="3" stroke-linejoin="round"/>
-      <line x1="30" y1="68" x2="90" y2="65" stroke="#4e3420" stroke-width="2.4"/>
-      <line x1="28" y1="84" x2="92" y2="82" stroke="#4e3420" stroke-width="2.4"/>
-      <polygon points="14,58 58,28 104,52 94,60 22,62" fill="#5c4028" stroke="#2d1d10" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="66" y="42" width="18" height="9" rx="1" fill="#8b6343" stroke="#2d1d10" stroke-width="1.8" transform="rotate(-8 75 46)"/>
-      <rect x="46" y="72" width="24" height="32" rx="2" fill="#3e2715" stroke="#1e1209" stroke-width="2.4"/>
-      <circle cx="64" cy="89" r="2.2" fill="#a8a29e"/>
-      <rect x="33" y="64" width="10" height="10" fill="#a8a29e" stroke="#2d1d10" stroke-width="2"/>
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="38" ry="8" fill="${p.glow}"/>
+      <polygon points="24,106 28,56 90,52 96,106" fill="${p.wall}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="30" y1="70" x2="90" y2="67" stroke="${p.wallDark}" stroke-width="2.4"/>
+      <line x1="28" y1="86" x2="92" y2="84" stroke="${p.wallDark}" stroke-width="2.4"/>
+      <polygon points="14,60 58,30 104,54 94,62 22,64" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="66" y="44" width="18" height="9" rx="1" fill="#8b6343" stroke="${p.roofDark}" stroke-width="1.8" transform="rotate(-8 75 48)"/>
+      <rect x="46" y="74" width="24" height="32" rx="2" fill="#3e2715" stroke="#1e1209" stroke-width="2.4"/>
+      <rect x="33" y="66" width="10" height="10" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
     </svg>`;
   }
+
   if (lv === 2) {
-    // Level 2: Sturdy cobblestone cottage
-    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
-      <ellipse cx="60" cy="107" rx="42" ry="8.5" fill="rgba(0,0,0,0.34)"/>
-      <rect x="76" y="24" width="14" height="28" rx="2" fill="#64748b" stroke="#1e293b" stroke-width="2.6"/>
-      <rect x="20" y="48" width="80" height="58" rx="5" fill="#9ca3af" stroke="#1f2937" stroke-width="3"/>
-      <polygon points="10,54 60,18 110,54" fill="#b45309" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M46 106 V78 A14 14 0 0 1 74 78 V106 Z" fill="#78350f" stroke="#3b1d0a" stroke-width="2.6"/>
-      <rect x="28" y="64" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
-      <rect x="80" y="64" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
-      <circle cx="60" cy="40" r="6" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="40" ry="8" fill="${p.glow}"/>
+      <rect x="24" y="50" width="72" height="56" rx="4" fill="${p.wall}" stroke="${stroke}" stroke-width="3"/>
+      <polygon points="12,56 60,22 108,56" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="48" y="76" width="24" height="30" rx="3" fill="#451a03" stroke="#1e1209" stroke-width="2.4"/>
+      <rect x="30" y="66" width="12" height="12" rx="2" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
+      <rect x="78" y="66" width="12" height="12" rx="2" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
     </svg>`;
   }
-  if (lv === 3) {
-    // Level 3: Neat stone castle with red towers
-    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
-      <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.34)"/>
-      <rect x="16" y="54" width="88" height="52" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
-      <rect x="8" y="34" width="24" height="72" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
-      <rect x="88" y="34" width="24" height="72" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
-      <rect x="38" y="28" width="44" height="78" rx="4" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
-      <polygon points="4,36 20,10 36,36" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>
-      <polygon points="84,36 100,10 116,36" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>
-      <polygon points="32,30 60,6 88,30" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.8" stroke-linejoin="round"/>
-      <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#78350f" stroke="#1e293b" stroke-width="2.8"/>
-      <rect x="15" y="48" width="10" height="14" rx="4" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-      <rect x="95" y="48" width="10" height="14" rx="4" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-      <circle cx="60" cy="46" r="7" fill="#fef08a" stroke="#92400e" stroke-width="2.2"/>
+
+  if (lv <= 4) {
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="42" ry="8.5" fill="${p.glow}"/>
+      <rect x="${lv === 4 ? 76 : 74}" y="22" width="14" height="30" rx="2" fill="${p.wallDark}" stroke="${stroke}" stroke-width="2.6"/>
+      ${lv === 4 ? `<circle cx="83" cy="14" r="5" fill="#e2e8f0" opacity="0.8"/>` : ''}
+      <rect x="18" y="48" width="84" height="58" rx="5" fill="${p.wall}" stroke="${stroke}" stroke-width="3"/>
+      <polygon points="8,54 60,18 112,54" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M45 106 V78 A15 15 0 0 1 75 78 V106 Z" fill="#78350f" stroke="${stroke}" stroke-width="2.6"/>
+      <rect x="26" y="64" width="13" height="13" rx="3" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
+      <rect x="81" y="64" width="13" height="13" rx="3" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
+      <circle cx="60" cy="40" r="6.5" fill="${p.win}" stroke="${p.roofDark}" stroke-width="2"/>
     </svg>`;
   }
-  if (lv === 4) {
-    // Level 4: Bright marble & royal sapphire castle
-    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
-      <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.34)"/>
-      <rect x="12" y="54" width="96" height="52" rx="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
-      <rect x="26" y="40" width="68" height="66" rx="5" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
-      <rect x="6" y="30" width="24" height="76" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
-      <rect x="90" y="30" width="24" height="76" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
-      <rect x="38" y="22" width="44" height="84" rx="4" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
-      <polygon points="2,32 18,6 34,32" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
-      <polygon points="86,32 102,6 118,32" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
-      <polygon points="32,26 60,2 88,26" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#92400e" stroke="#1e293b" stroke-width="2.8"/>
-      <circle cx="53" cy="88" r="2.2" fill="#facc15"/><circle cx="67" cy="88" r="2.2" fill="#facc15"/>
-      <rect x="13" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-      <rect x="97" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-      <circle cx="60" cy="40" r="8" fill="#fef08a" stroke="#92400e" stroke-width="2.4"/>
-      <path d="M60 2 L76 6 L60 11 Z" fill="#facc15" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>
-    </svg>`;
-  }
-  // Level 5+: Dazzling crystal & gold grand castle
+
+  // Levels 5..20: Progressive multi-tower castle -> grand citadel -> legendary diamond-gold palace!
+  const sideTop = Math.max(16, 40 - (lv - 5) * 1.4);
+  const keepTop = Math.max(12, 30 - (lv - 5) * 1.1);
+  const keepW = lv >= 12 ? 48 : 44;
+  const keepX = 60 - keepW / 2;
+  const roofPeakSide = Math.max(2, sideTop - 22);
+  const roofPeakKeep = Math.max(1, keepTop - 20);
+  const hasBanners = lv >= 8;
+  const hasTurrets = lv >= 10;
+  const hasDome = lv >= 14;
+  const hasOrbs = lv >= 16;
+  const hasHalo = lv >= 19;
+
   return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
-    <ellipse cx="60" cy="110" rx="48" ry="9.5" fill="rgba(250,204,21,0.38)"/>
-    <rect x="10" y="52" width="100" height="56" rx="6" fill="#f8fafc" stroke="#854d0e" stroke-width="3"/>
-    <rect x="4" y="28" width="24" height="80" rx="5" fill="#fef08a" stroke="#854d0e" stroke-width="2.8"/>
-    <rect x="92" y="28" width="24" height="80" rx="5" fill="#fef08a" stroke="#854d0e" stroke-width="2.8"/>
-    <rect x="34" y="24" width="52" height="84" rx="6" fill="#fffbeb" stroke="#854d0e" stroke-width="3"/>
-    <polygon points="0,30 16,2 32,30" fill="#22d3ee" stroke="#0c4a6e" stroke-width="2.6" stroke-linejoin="round"/>
-    <polygon points="88,30 104,2 120,30" fill="#22d3ee" stroke="#0c4a6e" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M32 28 Q60 -6 88 28 Z" fill="#facc15" stroke="#854d0e" stroke-width="3" stroke-linejoin="round"/>
-    <polygon points="60,2 67,12 60,22 53,12" fill="#f43f5e" stroke="#881337" stroke-width="1.8"/>
-    <path d="M44 108 V78 A16 16 0 0 1 76 78 V108 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
-    <circle cx="60" cy="46" r="9.5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2.4"/>
-    <rect x="11" y="46" width="10" height="16" rx="5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
-    <rect x="99" y="46" width="10" height="16" rx="5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
-    <circle cx="28" cy="14" r="3" fill="#fef08a"/><circle cx="92" cy="14" r="3" fill="#fef08a"/>
-    <circle cx="60" cy="92" r="3.5" fill="#fff"/>
+    ${hasHalo ? `<circle cx="60" cy="54" r="54" fill="${p.glow}" opacity="0.55"/>` : ''}
+    <ellipse cx="60" cy="110" rx="${Math.min(52, 44 + Math.floor(lv / 3))}" ry="9" fill="${p.glow}"/>
+    ${hasOrbs ? `<circle cx="14" cy="14" r="4" fill="#67e8f9" stroke="#fff" stroke-width="1.4"/><circle cx="106" cy="14" r="4" fill="#f0abfc" stroke="#fff" stroke-width="1.4"/>` : ''}
+    ${hasTurrets ? `<rect x="2" y="${sideTop + 8}" width="10" height="${108 - (sideTop + 8)}" rx="3" fill="${p.wallDark}" stroke="${stroke}" stroke-width="2"/><rect x="108" y="${sideTop + 8}" width="10" height="${108 - (sideTop + 8)}" rx="3" fill="${p.wallDark}" stroke="${stroke}" stroke-width="2"/>` : ''}
+    <rect x="14" y="54" width="92" height="54" rx="5" fill="${p.wall}" stroke="${stroke}" stroke-width="2.8"/>
+    <rect x="8" y="${sideTop}" width="22" height="${108 - sideTop}" rx="4" fill="${p.wallDark}" stroke="${stroke}" stroke-width="2.8"/>
+    <rect x="90" y="${sideTop}" width="22" height="${108 - sideTop}" rx="4" fill="${p.wallDark}" stroke="${stroke}" stroke-width="2.8"/>
+    <rect x="${keepX}" y="${keepTop}" width="${keepW}" height="${108 - keepTop}" rx="5" fill="${p.wall}" stroke="${stroke}" stroke-width="3"/>
+    <polygon points="4,${sideTop + 2} 19,${roofPeakSide} 34,${sideTop + 2}" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="86,${sideTop + 2} 101,${roofPeakSide} 116,${sideTop + 2}" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="2.5" stroke-linejoin="round"/>
+    ${
+      hasDome
+        ? `<path d="M${keepX - 4} ${keepTop + 4} Q60 ${roofPeakKeep - 8} ${keepX + keepW + 4} ${keepTop + 4} Z" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="2.8" stroke-linejoin="round"/>
+           <polygon points="60,${Math.max(1, roofPeakKeep - 6)} 66,${Math.max(8, roofPeakKeep + 4)} 60,${Math.max(15, roofPeakKeep + 14)} 54,${Math.max(8, roofPeakKeep + 4)}" fill="#f43f5e" stroke="#881337" stroke-width="1.6"/>`
+        : `<polygon points="${keepX - 6},${keepTop + 4} 60,${roofPeakKeep} ${keepX + keepW + 6},${keepTop + 4}" fill="${p.roof}" stroke="${p.roofDark}" stroke-width="2.8" stroke-linejoin="round"/>`
+    }
+    ${lv >= 7 ? `<rect x="30" y="46" width="60" height="5" rx="2" fill="${p.trim}" stroke="${stroke}" stroke-width="1.5"/>` : ''}
+    <path d="M44 108 V78 A16 16 0 0 1 76 78 V108 Z" fill="${lv >= 12 ? '#d97706' : '#78350f'}" stroke="${stroke}" stroke-width="2.8"/>
+    <circle cx="53" cy="90" r="2.2" fill="#fef08a"/><circle cx="67" cy="90" r="2.2" fill="#fef08a"/>
+    <rect x="14" y="${sideTop + 14}" width="10" height="14" rx="5" fill="${p.win}" stroke="${stroke}" stroke-width="1.8"/>
+    <rect x="96" y="${sideTop + 14}" width="10" height="14" rx="5" fill="${p.win}" stroke="${stroke}" stroke-width="1.8"/>
+    <circle cx="60" cy="${keepTop + 20}" r="${lv >= 13 ? 9 : 7.5}" fill="${p.win}" stroke="${p.trim}" stroke-width="2.4"/>
+    ${hasBanners ? `<path d="M19 ${roofPeakSide} L31 ${roofPeakSide + 4} L19 ${roofPeakSide + 9} Z" fill="${p.trim}" stroke="${stroke}" stroke-width="1.4"/><path d="M101 ${roofPeakSide} L89 ${roofPeakSide + 4} L101 ${roofPeakSide + 9} Z" fill="${p.trim}" stroke="${stroke}" stroke-width="1.4"/>` : ''}
+    ${lv === 20 ? `<circle cx="38" cy="10" r="3" fill="#fef08a"/><circle cx="82" cy="10" r="3" fill="#fef08a"/><circle cx="60" cy="4" r="3.5" fill="#fff"/>` : ''}
+  </svg>`;
+}
+
+// Max-quality hand-crafted 3D miniature island emblem SVGs for the Map modal (zero Unicode emojis!)
+function islandMapLogoSvg(isl: IslandDef, size = 86): string {
+  const landmark = (() => {
+    switch (isl.id) {
+      case 'plant':
+        return `<rect x="27" y="29" width="5" height="14" rx="2" fill="#78350f"/><circle cx="29.5" cy="24" r="10" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+                <rect x="50" y="31" width="4.5" height="12" rx="2" fill="#78350f"/><circle cx="52.5" cy="27" r="8" fill="#4ade80" stroke="#14532d" stroke-width="1.8"/>`;
+      case 'cold':
+        return `<polygon points="24,42 33,14 42,42" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="44,44 54,20 63,44" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" stroke-linejoin="round"/>`;
+      case 'air':
+        return `<ellipse cx="32" cy="28" rx="14" ry="8" fill="#fff" stroke="#a78bfa" stroke-width="2"/>
+                <ellipse cx="52" cy="24" rx="11" ry="6.5" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.8"/>`;
+      case 'earth':
+        return `<polygon points="18,44 29,18 44,24 50,44" fill="#a8a29e" stroke="#44403c" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="44,44 52,22 65,44" fill="#b45309" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/>`;
+      case 'water':
+        return `<path d="M22 38 Q32 16 42 38 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                <path d="M44 40 Q52 22 62 40 Z" fill="#67e8f9" stroke="#0e7490" stroke-width="1.8"/>
+                <circle cx="42" cy="20" r="4" fill="#e0f2fe"/>`;
+      case 'fire':
+        return `<polygon points="22,44 42,10 62,44" fill="#7c2d12" stroke="#431407" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M35 22 Q42 8 49 22 Z" fill="#f97316"/>
+                <path d="M38 19 Q42 12 46 19 Z" fill="#fde047"/>`;
+      case 'gold':
+        return `<path d="M24 38 L22 18 L34 28 L42 12 L50 28 L62 18 L60 38 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.2" stroke-linejoin="round"/>
+                <circle cx="42" cy="24" r="3" fill="#fff"/>`;
+      case 'sugabush':
+        return `<rect x="27" y="30" width="5" height="14" rx="2" fill="#78350f"/><circle cx="29.5" cy="24" r="10" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>
+                <rect x="52" y="28" width="4" height="16" rx="2" fill="#fff" stroke="#be185d" stroke-width="1.4"/><circle cx="54" cy="22" r="8" fill="#ec4899" stroke="#831843" stroke-width="1.8"/>`;
+      case 'ethereal':
+        return `<polygon points="42,10 54,28 48,44 36,44 30,28" fill="#d946ef" stroke="#f0abfc" stroke-width="2" stroke-linejoin="round"/>
+                <ellipse cx="42" cy="28" rx="24" ry="6.5" fill="none" stroke="#22d3ee" stroke-width="2.4" transform="rotate(-16 42 28)"/>`;
+      case 'amber':
+        return `<polygon points="34,12 46,28 41,44 27,44 22,28" fill="#f59e0b" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M40 20 C44 12 52 10 58 12 C56 20 49 24 40 20 Z" fill="#4ade80" stroke="#14532d" stroke-width="1.6"/>`;
+      case 'choir':
+        return `<rect x="22" y="20" width="12" height="24" rx="2" fill="#f8fafc" stroke="#a16207" stroke-width="1.8"/>
+                <rect x="50" y="20" width="12" height="24" rx="2" fill="#f8fafc" stroke="#a16207" stroke-width="1.8"/>
+                <rect x="19" y="16" width="18" height="5" rx="2" fill="#facc15"/><rect x="47" y="16" width="18" height="5" rx="2" fill="#facc15"/>
+                <circle cx="42" cy="14" r="4" fill="#fde047"/>`;
+    }
+  })();
+  return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
+    <rect x="2" y="2" width="80" height="68" rx="18" fill="${isl.skyTop}" stroke="${isl.accent}" stroke-width="2.6"/>
+    <ellipse cx="42" cy="26" rx="32" ry="18" fill="${isl.skyBottom}" opacity="0.52"/>
+    <ellipse cx="42" cy="54" rx="30" ry="10" fill="${isl.grassSide}"/>
+    <path d="M12 48 L22 62 Q42 70 62 62 L72 48 Z" fill="${isl.grassSide}" opacity="0.92"/>
+    <ellipse cx="42" cy="45" rx="31" ry="11" fill="${isl.grassTop}" stroke="rgba(255,255,255,0.72)" stroke-width="2"/>
+    ${landmark}
   </svg>`;
 }
 
@@ -5259,7 +5332,7 @@ export function mountFunMusicGame(
             const active = save.currentIsland === isl.id;
             return `
             <div class="fm-shop-card fm-island-card" style="border-color:${isl.accent}">
-              <div class="fm-island-swatch" style="background:linear-gradient(180deg, ${isl.skyTop}, ${isl.grassTop})"></div>
+              <div class="fm-island-emblem">${islandMapLogoSvg(isl, 96)}</div>
               <div class="fm-shop-name">${isl.name}</div>
               <div class="fm-shop-role">${isl.bpm} BPM</div>
               <button type="button" class="fm-buy-btn" data-isl="${isl.id}">
@@ -5325,7 +5398,7 @@ export function mountFunMusicGame(
             <div style="font-size:11px;font-weight:800;color:#78350f;">Seviye ${cLevel}</div>
           </div>
           ${
-            cLevel < 5
+            cLevel < 20
               ? `<div style="font-size:24px;font-weight:900;color:#b45309;">&rarr;</div>
                  <div style="text-align:center;">
                    ${castleSvg(98, cLevel + 1)}
