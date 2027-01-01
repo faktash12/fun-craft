@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -97,6 +97,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'ethereal',
   'amber',
   'choir',
+  'firehaven',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -730,6 +731,101 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
   if (defId === 'korosef') {
     return synthPureChoir(1.24, Math.max(240, Math.min(420, baseFreq)), 440, 860, 0.24, true);
+  }
+
+  // --- Ateş Adası (Fire Haven) authentic MSM voices (140 BPM G-minor!) ---
+  if (defId === 'stogg') {
+    // Stogg: deep blocky rhythmic bass synth-bark ("toh-toh!")
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const f0 = Math.max(92, baseFreq * 0.5);
+    const hits = [0.0, 0.2];
+    for (const st of hits) {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(0.18 * sampleRate);
+      let ph = 0;
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const f = f0 * (1 + 0.35 * Math.exp(-t * 36));
+        ph += (2 * Math.PI * f) / sampleRate;
+        const env = Math.min(1, t / 0.006) * Math.exp(-t * 14);
+        const raw = Math.sin(ph) * 0.65 + Math.sin(2 * ph) * 0.42 + Math.sin(3 * ph) * 0.22;
+        out[s0 + i] += Math.tanh(raw * 1.9) * env * 0.85;
+      }
+    }
+    return out;
+  }
+
+  if (defId === 'glowl') {
+    // Glowl: soaring warm operatic magma-bird choir ("oooh-oooh")!
+    return synthPureChoir(1.06, Math.max(320, Math.min(540, baseFreq * 1.25)), 420, 880, 0.1, false);
+  }
+
+  if (defId === 'floogull') {
+    // Floogull: bright joyful brass trumpet fanfare!
+    const out = new Float32Array(Math.floor(0.48 * sampleRate));
+    const notes: Array<[number, number, number]> = [
+      [0.0, 0.2, baseFreq],
+      [0.23, 0.23, baseFreq * 1.189],
+    ];
+    for (const [st, d, f] of notes) {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(d * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.018) * Math.exp(-Math.max(0, t - 0.08) * 6.5);
+        const brass =
+          Math.sin(2 * Math.PI * f * t) * 0.56 +
+          Math.sin(4 * Math.PI * f * t) * 0.36 +
+          Math.sin(6 * Math.PI * f * t) * 0.2 +
+          Math.sin(8 * Math.PI * f * t) * 0.1;
+        out[s0 + i] += Math.tanh(brass * 1.35) * env * 0.82;
+      }
+    }
+    return out;
+  }
+
+  if (defId === 'repatillo') {
+    // Repatillo: fast bouncy wooden xylophone / maraca shell rattle!
+    const out = new Float32Array(Math.floor(0.36 * sampleRate));
+    const taps = [0.0, 0.09, 0.18, 0.27];
+    taps.forEach((st, idx) => {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(0.08 * sampleRate);
+      const f = baseFreq * (idx % 2 === 0 ? 1.5 : 2.0);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.002) * Math.exp(-t * 36);
+        const wood = Math.sin(2 * Math.PI * f * t) * 0.72 + Math.sin(2 * Math.PI * f * 2.9 * t) * 0.25;
+        const click = t < 0.01 ? (Math.random() * 2 - 1) * (1 - t / 0.01) * 0.28 : 0;
+        out[s0 + i] += (wood * env + click) * 0.85;
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'barrb') {
+    // Barrb: deep resonant spiky-cactus choir bass ("boh-rah")!
+    return synthPureChoir(0.92, Math.max(120, Math.min(220, baseFreq * 0.5)), 480, 920, 0.3, false);
+  }
+
+  if (defId === 'tring') {
+    // Tring (Quad-element powerhouse): booming tribal drum + shimmering bronze cymbal crash!
+    const out = new Float32Array(Math.floor(0.76 * sampleRate));
+    const bpCym = makeBiquadBp(5200, 1.4);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const drum = Math.sin(2 * Math.PI * (76 + 120 * Math.exp(-t * 32)) * t) * Math.exp(-t * 8.5) * 0.9;
+      const crash = bpCym.step((Math.random() * 2 - 1) * Math.exp(-t * 3.8)) * 0.55;
+      const ring = Math.sin(2 * Math.PI * 1046.5 * t) * Math.exp(-t * 6.5) * 0.14;
+      out[i] = Math.tanh(drum + crash + ring);
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
+    }
+    return out;
   }
 
   if (defId === 'citcit') {
@@ -1481,6 +1577,18 @@ const ISLANDS: IslandDef[] = [
     grassSide: '#a16207',
     accent: '#facc15',
   },
+  {
+    id: 'firehaven',
+    name: 'Ateş Adası',
+    cost: 700,
+    bpm: 140,
+    keyShift: 1.0,
+    skyTop: '#4c0519',
+    skyBottom: '#fb923c',
+    grassTop: '#f97316',
+    grassSide: '#7c2d12',
+    accent: '#fde047',
+  },
 ];
 
 const MONSTERS: MonsterDef[] = [
@@ -2110,6 +2218,86 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 3, 6, 10, 12],
     notes: [329.63, 415.3, 493.88, 415.3, 369.99],
   },
+  // Exclusive Ateş Adası (Fire Haven) Iconic MSM Sanctuary Band!
+  {
+    id: 'stogg',
+    name: 'Stogg',
+    role: 'Kor Bas',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 20,
+    baseCoinRate: 10,
+    color: '#ea580c',
+    accent: '#facc15',
+    steps: [0, 4, 8, 12],
+    notes: [196.0, 233.08, 196.0, 261.63],
+  },
+  {
+    id: 'glowl',
+    name: 'Glowl',
+    role: 'Işık Vokal',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 65,
+    baseCoinRate: 14,
+    color: '#f472b6',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [392.0, 349.23],
+  },
+  {
+    id: 'floogull',
+    name: 'Floogull',
+    role: 'Ateş Trompet',
+    element: 'fire',
+    elements: ['fire', 'air', 'earth'],
+    cost: 85,
+    baseCoinRate: 18,
+    color: '#eab308',
+    accent: '#ea580c',
+    steps: [2, 6, 10, 14],
+    notes: [293.66, 349.23, 392.0, 311.13],
+  },
+  {
+    id: 'repatillo',
+    name: 'Repatillo',
+    role: 'Ksilofon Zırh',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 95,
+    baseCoinRate: 20,
+    color: '#f97316',
+    accent: '#fef08a',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [293.66, 349.23, 392.0, 293.66, 311.13, 392.0],
+  },
+  {
+    id: 'barrb',
+    name: 'Barrb',
+    role: 'Kaktüs Koro',
+    element: 'fire',
+    elements: ['fire', 'plant'],
+    cost: 110,
+    baseCoinRate: 23,
+    color: '#fb7185',
+    accent: '#65a30d',
+    steps: [4, 12],
+    notes: [196.0, 233.08],
+  },
+  {
+    id: 'tring',
+    name: 'Tring',
+    role: 'Zil & Davul',
+    element: 'fire',
+    elements: ['fire', 'earth', 'rare'],
+    cost: 0,
+    diamondCost: 48,
+    baseCoinRate: 36,
+    color: '#b45309',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [196.0, 233.08],
+  },
 ];
 
 interface DecoShopItem {
@@ -2307,6 +2495,12 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <rect x="50" y="20" width="12" height="24" rx="2" fill="#f8fafc" stroke="#a16207" stroke-width="1.8"/>
                 <rect x="19" y="16" width="18" height="5" rx="2" fill="#facc15"/><rect x="47" y="16" width="18" height="5" rx="2" fill="#facc15"/>
                 <circle cx="42" cy="14" r="4" fill="#fde047"/>`;
+      case 'firehaven':
+        return `<path d="M18 44 Q22 14 42 12 Q62 14 66 44 Z" fill="#9a3412" stroke="#450a0a" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M30 44 Q32 24 42 22 Q52 24 54 44 Z" fill="#f97316"/>
+                <path d="M36 44 Q42 26 48 44 Z" fill="#fef08a"/>
+                <circle cx="24" cy="20" r="3" fill="#fde047"/>
+                <circle cx="60" cy="18" r="2.6" fill="#fb923c"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -2698,6 +2892,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     koroarp: { steps: [2, 6, 10, 14], notes: [293.66, 369.99, 440.0, 329.63] },
     korosef: { steps: [0, 8], notes: [293.66, 440.0] },
   },
+  // Ateş Adası (Fire Haven) — 140 BPM G-minor volcanic core anthem!
+  firehaven: {
+    stogg: { steps: [0, 4, 8, 12], notes: [196.0, 233.08, 196.0, 261.63] },
+    glowl: { steps: [0, 8], notes: [392.0, 349.23] },
+    floogull: { steps: [2, 6, 10, 14], notes: [293.66, 349.23, 392.0, 311.13] },
+    repatillo: { steps: [0, 3, 6, 8, 11, 14], notes: [293.66, 349.23, 392.0, 293.66, 311.13, 392.0] },
+    barrb: { steps: [4, 12], notes: [196.0, 233.08] },
+    tring: { steps: [0, 8], notes: [196.0, 233.08] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -2757,6 +2960,11 @@ const BREED_RECIPES: Record<string, string> = {
   'kraltenor+kraltenor': 'melekkoro',
   'baskoro+korosef': 'koroarp',
   'korosef+kraltenor': 'koroarp',
+  'glowl+stogg': 'floogull',
+  'repatillo+stogg': 'barrb',
+  'barrb+glowl': 'tring',
+  'floogull+repatillo': 'tring',
+  'barrb+floogull': 'tring',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -2909,6 +3117,14 @@ const CHOIR_ONLY_MONSTERS = new Set([
   'koroarp',
   'korosef',
 ]);
+const FIREHAVEN_ONLY_MONSTERS = new Set([
+  'stogg',
+  'glowl',
+  'floogull',
+  'repatillo',
+  'barrb',
+  'tring',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -2938,6 +3154,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   // Altın Ada welcomes EVERY monster!
   if (currentIsland === 'gold') {
     return { island: 'gold', moved: false };
+  }
+  if (FIREHAVEN_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'firehaven', moved: currentIsland !== 'firehaven' };
+  }
+  if (currentIsland === 'firehaven') {
+    return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
     return { island: 'choir', moved: currentIsland !== 'choir' };
@@ -2987,6 +3209,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
 function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Altın Ada welcomes EVERY monster in the game!
   if (island === 'gold') return true;
+  // Ateş Adası (Fire Haven) allows ONLY the 6 Fire Haven monsters!
+  if (island === 'firehaven') return FIREHAVEN_ONLY_MONSTERS.has(def.id);
+  if (FIREHAVEN_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -3600,6 +3825,69 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="49" cy="42" r="4.2" fill="#0f172a"/><circle cx="47.8" cy="40.8" r="1.4" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="53" rx="7" ry="4" fill="#1e3a8a"/>
       </svg>`;
+    case 'stogg':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(234,88,12,0.4)"/>
+        <rect x="18" y="34" width="44" height="30" rx="8" fill="#7c2d12" stroke="#431407" stroke-width="2.8"/>
+        <polygon points="24,34 30,18 38,34" fill="#facc15" stroke="#b45309" stroke-width="1.8"/>
+        <polygon points="38,34 44,16 52,34" fill="#fb923c" stroke="#9a3412" stroke-width="1.8"/>
+        <line x1="22" y1="48" x2="58" y2="48" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4"/>
+        <circle cx="30" cy="42" r="4" fill="#fef08a"/><circle cx="30" cy="42" r="2" fill="#431407"/>
+        <circle cx="50" cy="42" r="4" fill="#fef08a"/><circle cx="50" cy="42" r="2" fill="#431407"/>
+        <ellipse class="fm-mouth" cx="40" cy="57" rx="7" ry="3.8" fill="#f97316"/>
+      </svg>`;
+    case 'glowl':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(244,114,182,0.38)"/>
+        <path d="M22 44 Q4 24 18 14 Q28 24 28 38 Z" fill="#fde047" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M58 44 Q76 24 62 14 Q52 24 52 38 Z" fill="#fde047" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="40" cy="46" r="20" fill="#f472b6" stroke="#831843" stroke-width="2.8"/>
+        <circle cx="32" cy="41" r="4" fill="#fff"/><circle cx="32" cy="41" r="2" fill="#831843"/>
+        <circle cx="48" cy="41" r="4" fill="#fff"/><circle cx="48" cy="41" r="2" fill="#831843"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="4" fill="#831843"/>
+      </svg>`;
+    case 'floogull':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(234,179,8,0.38)"/>
+        <path d="M20 42 Q8 30 14 20 Q24 28 26 40 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
+        <path d="M60 42 Q72 30 66 20 Q56 28 54 40 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
+        <circle cx="40" cy="44" r="20" fill="#eab308" stroke="#713f12" stroke-width="2.8"/>
+        <polygon points="35,47 45,47 40,66" fill="#fb923c" stroke="#7c2d12" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse class="fm-mouth" cx="40" cy="64" rx="7" ry="3.2" fill="#fef08a" stroke="#7c2d12" stroke-width="1.6"/>
+        <circle cx="32" cy="38" r="4.2" fill="#fff"/><circle cx="32" cy="38" r="2" fill="#451a03"/>
+        <circle cx="48" cy="38" r="4.2" fill="#fff"/><circle cx="48" cy="38" r="2" fill="#451a03"/>
+      </svg>`;
+    case 'repatillo':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(249,115,22,0.38)"/>
+        <ellipse cx="40" cy="48" rx="24" ry="18" fill="#f97316" stroke="#7c2d12" stroke-width="2.8"/>
+        <path d="M20 44 Q40 34 60 44" fill="none" stroke="#fef08a" stroke-width="3.6"/>
+        <path d="M22 54 Q40 46 58 54" fill="none" stroke="#fed7aa" stroke-width="3"/>
+        <circle cx="31" cy="38" r="4" fill="#fff"/><circle cx="31" cy="38" r="2" fill="#431407"/>
+        <circle cx="49" cy="38" r="4" fill="#fff"/><circle cx="49" cy="38" r="2" fill="#431407"/>
+        <ellipse class="fm-mouth" cx="40" cy="59" rx="6" ry="3.4" fill="#431407"/>
+      </svg>`;
+    case 'barrb':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(251,113,133,0.38)"/>
+        <circle cx="24" cy="32" r="9" fill="#65a30d" stroke="#365314" stroke-width="2.2"/>
+        <circle cx="56" cy="32" r="9" fill="#65a30d" stroke="#365314" stroke-width="2.2"/>
+        <circle cx="40" cy="24" r="10" fill="#fb7185" stroke="#881337" stroke-width="2.2"/>
+        <circle cx="40" cy="46" r="21" fill="#f43f5e" stroke="#881337" stroke-width="2.8"/>
+        <circle cx="31" cy="42" r="4.2" fill="#fef08a"/><circle cx="31" cy="42" r="2" fill="#4c0519"/>
+        <circle cx="49" cy="42" r="4.2" fill="#fef08a"/><circle cx="49" cy="42" r="2" fill="#4c0519"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="7" ry="4.4" fill="#4c0519"/>
+      </svg>`;
+    case 'tring':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="26" ry="6" fill="rgba(180,83,9,0.42)"/>
+        <polygon points="40,8 68,62 12,62" fill="#b45309" stroke="#451a03" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="40,16 58,56 22,56" fill="#fde047" stroke="#92400e" stroke-width="2"/>
+        <circle class="fm-hand-left" cx="14" cy="48" r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
+        <circle class="fm-hand-right" cx="66" cy="48" r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
+        <circle cx="32" cy="40" r="3.8" fill="#451a03"/><circle cx="48" cy="40" r="3.8" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6.5" ry="3.8" fill="#451a03"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -3727,6 +4015,12 @@ function loadSave(): FunMusicSave {
         }
         if (CHOIR_ONLY_MONSTERS.has(m.defId) && m.island !== 'choir' && m.island !== 'gold') {
           return { ...m, island: 'choir' as IslandId };
+        }
+        if (m.island === 'firehaven' && !FIREHAVEN_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (FIREHAVEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'firehaven' && m.island !== 'gold') {
+          return { ...m, island: 'firehaven' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -4443,6 +4737,19 @@ export function mountFunMusicGame(
           <rect x="14" y="12" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
           <rect x="14" y="64" width="40" height="8" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
           <circle cx="34" cy="6" r="4" fill="#c4b5fd"/>
+        </svg>
+      `;
+    } else if (isl.id === 'firehaven') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 78" width="54" height="60" style="left:4%;top:12%">
+          <path d="M12 66 Q16 14 34 10 Q52 14 56 66 Z" fill="#9a3412" stroke="#450a0a" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M22 66 Q26 26 34 22 Q42 26 46 66 Z" fill="#f97316"/>
+          <path d="M28 66 Q34 34 40 66 Z" fill="#fef08a"/>
+        </svg>
+        <svg viewBox="0 0 68 78" width="50" height="56" style="right:5%;top:14%">
+          <polygon points="34,8 56,64 12,64" fill="#7c2d12" stroke="#431407" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M26 28 Q34 12 42 28 Z" fill="#fb923c"/>
+          <circle cx="34" cy="20" r="4" fill="#fef08a"/>
         </svg>
       `;
     } else {
@@ -5366,7 +5673,9 @@ export function mountFunMusicGame(
                     ? 'kaynak'
                     : id === 'choir'
                       ? 'kraltenor'
-                      : 'davulcu',
+                      : id === 'firehaven'
+                        ? 'stogg'
+                        : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
