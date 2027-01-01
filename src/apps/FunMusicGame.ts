@@ -1539,6 +1539,59 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return synthPureChoir(1.22, Math.max(196, Math.min(350, baseFreq)), 420, 960, 0.28, true);
   }
 
+  if (defId === 'uzundino') {
+    // Uzun Dinozor: deep warm gentle Brachiosaurus low horn melody ("huuu-buuu!")
+    const out = new Float32Array(Math.floor(0.76 * sampleRate));
+    const bpHorn = makeBiquadBp(280, 3.4);
+    const f = Math.max(92, Math.min(196, baseFreq * 0.6));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.76;
+      const env = Math.sin(Math.min(1, u) * Math.PI);
+      const raw =
+        Math.sin(2 * Math.PI * f * t) * 0.65 +
+        Math.sin(4 * Math.PI * f * t) * 0.34 +
+        Math.sin(6 * Math.PI * f * t) * 0.16;
+      const warm = bpHorn.step(raw) * 0.9 + raw * 0.28;
+      out[i] = Math.tanh(warm * env * 1.45);
+    }
+    return out;
+  }
+
+  if (defId === 'ucandino') {
+    // Uçan Dinozor: airy swooping Pterodactyl flute call ("fiyuu-ciyuu!")
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.46;
+      const env = Math.sin(Math.min(1, u) * Math.PI);
+      const glide = baseFreq * (1.25 - 0.32 * Math.sin(u * Math.PI * 1.15));
+      const tone =
+        Math.sin(2 * Math.PI * glide * t) * 0.62 +
+        Math.sin(4 * Math.PI * glide * t) * 0.18;
+      out[i] = tone * env * 0.88;
+    }
+    return out;
+  }
+
+  if (defId === 'firavun') {
+    // Firavun: regal golden brass trumpet-horn fanfare!
+    const out = new Float32Array(Math.floor(0.66 * sampleRate));
+    const bpBrass = makeBiquadBp(760, 2.6);
+    const f = Math.max(196, Math.min(440, baseFreq));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const atk = Math.min(1, t / 0.025);
+      const env = atk * Math.exp(-t * 2.8);
+      let raw = 0;
+      for (let h = 1; h <= 5; h++) {
+        raw += (Math.sin(2 * Math.PI * f * h * t) / (h * 1.1)) * 0.52;
+      }
+      out[i] = Math.tanh((bpBrass.step(raw) * 0.8 + raw * 0.35) * env * 1.35);
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -3714,6 +3767,45 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [220.0, 293.66],
   },
+  {
+    id: 'uzundino',
+    name: 'Uzun Dinozor',
+    role: 'Uzun Boyun Bas',
+    element: 'plant',
+    elements: ['plant', 'earth'],
+    cost: 80,
+    baseCoinRate: 19,
+    color: '#0d9488',
+    accent: '#5eead4',
+    steps: [0, 8],
+    notes: [174.61, 146.83],
+  },
+  {
+    id: 'ucandino',
+    name: 'Uçan Dinozor',
+    role: 'Kanat Flüt',
+    element: 'air',
+    elements: ['air', 'earth'],
+    cost: 85,
+    baseCoinRate: 20,
+    color: '#f97316',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [392.0, 440.0, 349.23, 293.66],
+  },
+  {
+    id: 'firavun',
+    name: 'Firavun',
+    role: 'Altın Boru',
+    element: 'earth',
+    elements: ['earth', 'fire', 'rare'],
+    cost: 115,
+    baseCoinRate: 26,
+    color: '#1d4ed8',
+    accent: '#fde047',
+    steps: [0, 6, 12],
+    notes: [293.66, 349.23, 440.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -4404,6 +4496,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     mehter: { steps: [0, 4, 8, 11, 12], notes: [146.83, 146.83, 174.61, 146.83, 220.0] },
     saztarihi: { steps: [1, 5, 9, 13], notes: [293.66, 349.23, 440.0, 587.33] },
     firavunkral: { steps: [0, 8], notes: [220.0, 293.66] },
+    titi: { steps: [0, 4, 8, 12], notes: [146.83, 174.61, 146.83, 110.0] },
+    uzundino: { steps: [0, 8], notes: [174.61, 146.83] },
+    ucandino: { steps: [2, 6, 10, 14], notes: [392.0, 440.0, 349.23, 293.66] },
+    firavun: { steps: [0, 6, 12], notes: [293.66, 349.23, 440.0] },
   },
 };
 
@@ -4535,6 +4631,13 @@ const BREED_RECIPES: Record<string, string> = {
   'dinoci+saztarihi': 'firavunkral',
   'mehter+saztarihi': 'firavunkral',
   'dinoci+mehter': 'firavunkral',
+  'dinoci+mamyaci': 'uzundino',
+  'dinoci+titi': 'uzundino',
+  'saztarihi+titi': 'ucandino',
+  'sovalye+ucandino': 'firavun',
+  'piramitci+mamyaci': 'firavun',
+  'firavun+uzundino': 'firavunkral',
+  'firavun+ucandino': 'firavunkral',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4632,7 +4735,7 @@ function renderElementChips(def: MonsterDef): string {
     .join('')}</div>`;
 }
 
-const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold', 'fireoasis'];
+const MAMUT_ALLOWED_ISLANDS: IslandId[] = ['plant', 'earth', 'air', 'cold', 'fireoasis', 'tarihi'];
 const WATER_FORBIDDEN_MONSTERS = new Set(['piyanos', 'kralkorosu']);
 const PLANT_FORBIDDEN_MONSTERS = new Set([
   'piyanos',
@@ -4753,6 +4856,9 @@ const TARIHI_ONLY_MONSTERS = new Set([
   'mehter',
   'saztarihi',
   'firavunkral',
+  'uzundino',
+  'ucandino',
+  'firavun',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -4817,7 +4923,7 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (TARIHI_ONLY_MONSTERS.has(def.id)) {
     return { island: 'tarihi', moved: currentIsland !== 'tarihi' };
   }
-  if (currentIsland === 'tarihi') {
+  if (currentIsland === 'tarihi' && def.id !== 'titi') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -4883,8 +4989,8 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Maden Adası (Mine Island) allows ONLY Maden monsters!
   if (island === 'maden') return MADEN_ONLY_MONSTERS.has(def.id);
   if (MADEN_ONLY_MONSTERS.has(def.id)) return false;
-  // Tarihi Ada (Historic Island) allows ONLY Tarihi monsters!
-  if (island === 'tarihi') return TARIHI_ONLY_MONSTERS.has(def.id);
+  // Tarihi Ada (Historic Island) allows Tarihi monsters + beloved Mamut!
+  if (island === 'tarihi') return TARIHI_ONLY_MONSTERS.has(def.id) || def.id === 'titi';
   if (TARIHI_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
@@ -6107,6 +6213,42 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="42" r="4.2" fill="#0f172a"/><circle cx="46.8" cy="40.8" r="1.4" fill="#fde047"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4.2" fill="#78350f"/>
       </svg>`;
+    case 'uzundino':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5.5" fill="rgba(13,148,136,0.34)"/>
+        <path d="M12 60 Q22 48 32 54 V66 H16 Z" fill="#0f766e" stroke="#115e59" stroke-width="2.2"/>
+        <ellipse cx="40" cy="56" rx="20" ry="12" fill="#14b8a6" stroke="#115e59" stroke-width="2.8"/>
+        <rect x="28" y="62" width="8" height="10" rx="3" fill="#0f766e"/>
+        <rect x="44" y="62" width="8" height="10" rx="3" fill="#0f766e"/>
+        <path d="M44 48 Q46 28 42 16 L54 14 Q58 30 56 50 Z" fill="#14b8a6" stroke="#115e59" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="52" cy="14" rx="12" ry="8" fill="#2dd4bf" stroke="#115e59" stroke-width="2.6"/>
+        <circle cx="50" cy="12" r="3" fill="#fff"/><circle cx="51" cy="12" r="1.5" fill="#0f172a"/>
+        <circle cx="58" cy="12" r="3" fill="#fff"/><circle cx="59" cy="12" r="1.5" fill="#0f172a"/>
+        <path d="M48 18 Q54 21 60 17" fill="none" stroke="#115e59" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`;
+    case 'ucandino':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="4.5" fill="rgba(234,88,12,0.28)"/>
+        <polygon points="34,36 4,22 14,44 34,48" fill="#fb923c" stroke="#9a3412" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="46,36 76,22 66,44 46,48" fill="#fb923c" stroke="#9a3412" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="28,22 40,8 50,24" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="40" cy="40" rx="14" ry="18" fill="#f97316" stroke="#7c2d12" stroke-width="2.8"/>
+        <polygon points="34,34 46,34 40,50" fill="#fde047" stroke="#a16207" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="34" cy="29" r="3.4" fill="#fff"/><circle cx="34" cy="29" r="1.8" fill="#0f172a"/>
+        <circle cx="46" cy="29" r="3.4" fill="#fff"/><circle cx="46" cy="29" r="1.8" fill="#0f172a"/>
+      </svg>`;
+    case 'firavun':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(234,179,8,0.4)"/>
+        <path d="M16 54 L12 24 L28 12 H52 L68 24 L64 54 Z" fill="#1d4ed8" stroke="#fde047" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M16 26 H64 M14 36 H66 M15 46 H65" stroke="#fde047" stroke-width="2.6"/>
+        <rect x="26" y="28" width="28" height="34" rx="10" fill="#fbbf24" stroke="#78350f" stroke-width="2.6"/>
+        <path d="M22 58 Q40 70 58 58" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+        <rect x="36" y="54" width="8" height="16" rx="3" fill="#1d4ed8" stroke="#fde047" stroke-width="1.8"/>
+        <circle cx="34" cy="40" r="3.6" fill="#0f172a"/><circle cx="33" cy="39" r="1.2" fill="#fff"/>
+        <circle cx="46" cy="40" r="3.6" fill="#0f172a"/><circle cx="45" cy="39" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="2.8" fill="#78350f"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -6265,7 +6407,7 @@ function loadSave(): FunMusicSave {
         if (MADEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'maden' && m.island !== 'gold') {
           return { ...m, island: 'maden' as IslandId };
         }
-        if (m.island === 'tarihi' && !TARIHI_ONLY_MONSTERS.has(m.defId)) {
+        if (m.island === 'tarihi' && !TARIHI_ONLY_MONSTERS.has(m.defId) && m.defId !== 'titi') {
           return { ...m, island: 'plant' as IslandId };
         }
         if (TARIHI_ONLY_MONSTERS.has(m.defId) && m.island !== 'tarihi' && m.island !== 'gold') {
