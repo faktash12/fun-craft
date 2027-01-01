@@ -1209,6 +1209,134 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return synthPureChoir(1.16, Math.max(196, Math.min(392, baseFreq)), 460, 1020, 0.24, true);
   }
 
+  if (defId === 'kalemci') {
+    // Kalem: crisp pencil tap + short paper scribble rhythm ("tık-çız!")
+    const out = new Float32Array(Math.floor(0.26 * sampleRate));
+    const bpScr = makeBiquadBp(2800, 3.6);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const tap = Math.sin(2 * Math.PI * (baseFreq * 2.2 + 260 * Math.exp(-t * 95)) * t) * Math.exp(-t * 36) * 0.72;
+      const scribble =
+        t > 0.05 && t < 0.2
+          ? bpScr.step((Math.random() * 2 - 1) * Math.sin(((t - 0.05) / 0.15) * Math.PI)) * 0.42
+          : 0;
+      out[i] = Math.tanh((tap + scribble) * 1.25);
+    }
+    return out;
+  }
+
+  if (defId === 'kagitci') {
+    // Kağıt: gentle crisp paper-sheet rustle hi-hat ("hış-hış!")
+    const out = new Float32Array(Math.floor(0.2 * sampleRate));
+    const bpPaper = makeBiquadBp(4200, 1.8);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.008) * Math.exp(-t * 22);
+      out[i] = Math.tanh(bpPaper.step((Math.random() * 2 - 1) * 1.1) * env * 1.15);
+    }
+    return out;
+  }
+
+  if (defId === 'masaci') {
+    // Masa: deep sturdy wooden table knock / marimba bass ("güm-tak!")
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    const f = Math.max(110, Math.min(260, baseFreq * 0.75));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.003) * Math.exp(-t * 8.5);
+      const body =
+        Math.sin(2 * Math.PI * f * t) * 0.78 +
+        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.24 * Math.exp(-t * 14) +
+        Math.sin(2 * Math.PI * f * 3.0 * t) * 0.12 * Math.exp(-t * 24);
+      out[i] = Math.tanh(body * env * 1.3);
+    }
+    return out;
+  }
+
+  if (defId === 'telefoncu') {
+    // Telefon: sweet playful dual-bell telephone ring-chime ("dıt-lıng!")
+    const out = new Float32Array(Math.floor(0.48 * sampleRate));
+    const f1 = Math.max(520, Math.min(980, baseFreq * 1.5));
+    const f2 = f1 * 1.25;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const pulse = (t < 0.14 ? 1 : t > 0.18 && t < 0.34 ? 1 : 0) * Math.exp(-((t % 0.18) * 6.5));
+      const ring = Math.sin(2 * Math.PI * f1 * t) * 0.42 + Math.sin(2 * Math.PI * f2 * t) * 0.38;
+      out[i] = ring * pulse * 0.9;
+    }
+    return out;
+  }
+
+  if (defId === 'kiyafetci') {
+    // Kıyafet: cozy soft fabric shaker + warm kalimba pluck!
+    const out = new Float32Array(Math.floor(0.34 * sampleRate));
+    const bpSoft = makeBiquadBp(1800, 2.2);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 10);
+      const swish = bpSoft.step((Math.random() * 2 - 1) * 0.5) * Math.exp(-t * 18) * 0.55;
+      const pluck = Math.sin(2 * Math.PI * baseFreq * t) * 0.62 + Math.sin(4 * Math.PI * baseFreq * t) * 0.18;
+      out[i] = Math.tanh((swish + pluck * env) * 1.1);
+    }
+    return out;
+  }
+
+  if (defId === 'yemekci') {
+    // Yemek: happy ceramic bowl clink + warm soup bubble pop ("şup-tık!")
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const clink = Math.max(660, Math.min(1320, baseFreq * 2.2));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const bowl = Math.sin(2 * Math.PI * clink * t) * Math.exp(-t * 16) * 0.42;
+      const pop =
+        t > 0.08 && t < 0.24
+          ? Math.sin(2 * Math.PI * (220 + 520 * ((t - 0.08) / 0.16)) * (t - 0.08)) *
+            Math.sin(((t - 0.08) / 0.16) * Math.PI) *
+            0.52
+          : 0;
+      out[i] = Math.tanh((bowl + pop) * 1.2);
+    }
+    return out;
+  }
+
+  if (defId === 'peceteci') {
+    // Peçete: light airy tissue puff / soft snare ("fış-puf!")
+    const out = new Float32Array(Math.floor(0.24 * sampleRate));
+    const bpAir = makeBiquadBp(1500, 1.5);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.sin(Math.min(1, t / 0.24) * Math.PI) * Math.exp(-t * 8);
+      out[i] = bpAir.step((Math.random() * 2 - 1) * 1.2) * env * 0.92;
+    }
+    return out;
+  }
+
+  if (defId === 'tuvaletci') {
+    // Tuvalet: funny bubbly water bloop + crisp cartoon splash-swish ("bılop-şış!")
+    const out = new Float32Array(Math.floor(0.68 * sampleRate));
+    const bpWater = makeBiquadBp(1100, 2.2);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      // Two playful upward bubbles ("bılop-bılop!")
+      const b1 =
+        t < 0.11
+          ? Math.sin(2 * Math.PI * (160 + 480 * (t / 0.11)) * t) * Math.sin((t / 0.11) * Math.PI) * 0.62
+          : 0;
+      const b2 =
+        t > 0.12 && t < 0.23
+          ? Math.sin(2 * Math.PI * (220 + 540 * ((t - 0.12) / 0.11)) * (t - 0.12)) *
+            Math.sin(((t - 0.12) / 0.11) * Math.PI) *
+            0.58
+          : 0;
+      // Soft rushing flush swirl
+      const swirlU = Math.max(0, (t - 0.22) / 0.46);
+      const swishEnv = t > 0.22 ? Math.sin(Math.min(1, swirlU) * Math.PI) * 0.44 : 0;
+      const swish = bpWater.step((Math.random() * 2 - 1), 620 + 780 * Math.sin(swirlU * Math.PI), 2.4) * swishEnv;
+      out[i] = Math.tanh((b1 + b2 + swish) * 1.2);
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -3059,6 +3187,110 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [293.66, 392.0],
   },
+  {
+    id: 'kalemci',
+    name: 'Kalem',
+    role: 'Kalem Tık-Çız',
+    element: 'earth',
+    elements: ['earth', 'plant'],
+    cost: 35,
+    baseCoinRate: 13,
+    color: '#facc15',
+    accent: '#ec4899',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [392.0, 440.0, 392.0, 493.88, 392.0, 329.63],
+  },
+  {
+    id: 'kagitci',
+    name: 'Kağıt',
+    role: 'Hışır Ritim',
+    element: 'plant',
+    elements: ['plant', 'air'],
+    cost: 40,
+    baseCoinRate: 14,
+    color: '#f8fafc',
+    accent: '#94a3b8',
+    steps: [1, 3, 5, 7, 9, 11, 13, 15],
+    notes: [493.88, 493.88, 587.33, 493.88, 493.88, 587.33, 493.88, 659.25],
+  },
+  {
+    id: 'masaci',
+    name: 'Masa',
+    role: 'Ahşap Bas',
+    element: 'earth',
+    elements: ['earth', 'stone'],
+    cost: 60,
+    baseCoinRate: 16,
+    color: '#92400e',
+    accent: '#d97706',
+    steps: [0, 4, 8, 12],
+    notes: [146.83, 196.0, 146.83, 220.0],
+  },
+  {
+    id: 'telefoncu',
+    name: 'Telefon',
+    role: 'Zil Çanı',
+    element: 'air',
+    elements: ['air', 'mech'],
+    cost: 80,
+    baseCoinRate: 19,
+    color: '#3b82f6',
+    accent: '#fde047',
+    steps: [2, 10],
+    notes: [587.33, 493.88],
+  },
+  {
+    id: 'kiyafetci',
+    name: 'Kıyafet',
+    role: 'Tişört Tını',
+    element: 'plant',
+    elements: ['plant', 'water'],
+    cost: 65,
+    baseCoinRate: 17,
+    color: '#ec4899',
+    accent: '#fbcfe8',
+    steps: [1, 4, 9, 12],
+    notes: [329.63, 392.0, 440.0, 392.0],
+  },
+  {
+    id: 'yemekci',
+    name: 'Yemek',
+    role: 'Çanak Ritim',
+    element: 'fire',
+    elements: ['fire', 'plant'],
+    cost: 95,
+    baseCoinRate: 22,
+    color: '#f97316',
+    accent: '#fef08a',
+    steps: [2, 6, 10, 14],
+    notes: [392.0, 493.88, 392.0, 587.33],
+  },
+  {
+    id: 'peceteci',
+    name: 'Peçete',
+    role: 'Yumuşak Puf',
+    element: 'air',
+    elements: ['air', 'cold'],
+    cost: 45,
+    baseCoinRate: 15,
+    color: '#ffffff',
+    accent: '#bae6fd',
+    steps: [4, 12],
+    notes: [523.25, 587.33],
+  },
+  {
+    id: 'tuvaletci',
+    name: 'Tuvalet',
+    role: 'Bılop Sifon',
+    element: 'water',
+    elements: ['water', 'earth'],
+    cost: 120,
+    baseCoinRate: 27,
+    color: '#e0f2fe',
+    accent: '#78350f',
+    steps: [0, 7, 15],
+    notes: [261.63, 329.63, 196.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -3712,6 +3944,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     sobabas: { steps: [0, 6, 8, 14], notes: [196.0, 220.0, 146.83, 196.0] },
     kokukitap: { steps: [2, 6, 10, 14], notes: [293.66, 392.0, 493.88, 587.33] },
     evkrali: { steps: [0, 8], notes: [293.66, 392.0] },
+    kalemci: { steps: [0, 3, 6, 8, 11, 14], notes: [392.0, 440.0, 392.0, 493.88, 392.0, 329.63] },
+    kagitci: { steps: [1, 3, 5, 7, 9, 11, 13, 15], notes: [493.88, 493.88, 587.33, 493.88, 493.88, 587.33, 493.88, 659.25] },
+    masaci: { steps: [0, 4, 8, 12], notes: [146.83, 196.0, 146.83, 220.0] },
+    telefoncu: { steps: [2, 10], notes: [587.33, 493.88] },
+    kiyafetci: { steps: [1, 4, 9, 12], notes: [329.63, 392.0, 440.0, 392.0] },
+    yemekci: { steps: [2, 6, 10, 14], notes: [392.0, 493.88, 392.0, 587.33] },
+    peceteci: { steps: [4, 12], notes: [523.25, 587.33] },
+    tuvaletci: { steps: [0, 7, 15], notes: [261.63, 329.63, 196.0] },
   },
 };
 
@@ -3815,6 +4055,16 @@ const BREED_RECIPES: Record<string, string> = {
   'kokukitap+sobabas': 'evkrali',
   'caydanlik+kokukitap': 'evkrali',
   'guguksaat+kokukitap': 'evkrali',
+  'kagitci+kalemci': 'masaci',
+  'kalemci+sandalyeci': 'kagitci',
+  'kagitci+sandalyeci': 'peceteci',
+  'masaci+sandalyeci': 'telefoncu',
+  'kagitci+kiyafetci': 'peceteci',
+  'kalemci+kiyafetci': 'yemekci',
+  'masaci+yemekci': 'tuvaletci',
+  'peceteci+yemekci': 'tuvaletci',
+  'kiyafetci+telefoncu': 'evkrali',
+  'telefoncu+tuvaletci': 'evkrali',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -4006,6 +4256,14 @@ const KOCAEV_ONLY_MONSTERS = new Set([
   'sobabas',
   'kokukitap',
   'evkrali',
+  'kalemci',
+  'kagitci',
+  'masaci',
+  'telefoncu',
+  'kiyafetci',
+  'yemekci',
+  'peceteci',
+  'tuvaletci',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -5082,6 +5340,103 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="31" cy="47" r="4.2" fill="#7c2d12"/><circle cx="29.8" cy="45.8" r="1.4" fill="#fde047"/>
         <circle cx="49" cy="47" r="4.2" fill="#7c2d12"/><circle cx="47.8" cy="45.8" r="1.4" fill="#fde047"/>
         <ellipse class="fm-mouth" cx="40" cy="58" rx="7.5" ry="4.5" fill="#92400e"/>
+      </svg>`;
+    case 'kalemci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="18" ry="5" fill="rgba(180,83,9,0.28)"/>
+        <rect x="28" y="10" width="24" height="10" rx="4" fill="#ec4899" stroke="#831843" stroke-width="2.4"/>
+        <rect x="28" y="18" width="24" height="6" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <rect x="28" y="24" width="24" height="32" fill="#facc15" stroke="#a16207" stroke-width="2.6"/>
+        <polygon points="28,56 52,56 40,72" fill="#fde68a" stroke="#a16207" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="36,66 44,66 40,72" fill="#1e293b"/>
+        <circle cx="35" cy="36" r="3.4" fill="#0f172a"/><circle cx="34" cy="34.8" r="1.1" fill="#fff"/>
+        <circle cx="45" cy="36" r="3.4" fill="#0f172a"/><circle cx="44" cy="34.8" r="1.1" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="46" rx="5" ry="2.8" fill="#854d0e"/>
+      </svg>`;
+    case 'kagitci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(100,116,139,0.28)"/>
+        <path d="M20 12 H50 L62 24 V66 H20 Z" fill="#f8fafc" stroke="#475569" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M50 12 V24 H62 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="27" y1="26" x2="45" y2="26" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="27" y1="54" x2="53" y2="54" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="27" y1="60" x2="47" y2="60" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="33" cy="38" r="3.8" fill="#0f172a"/><circle cx="31.8" cy="36.8" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="38" r="3.8" fill="#0f172a"/><circle cx="45.8" cy="36.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="46" rx="5.2" ry="2.8" fill="#475569"/>
+      </svg>`;
+    case 'masaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="28" ry="5.5" fill="rgba(120,53,15,0.34)"/>
+        <rect x="14" y="40" width="9" height="28" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2.2"/>
+        <rect x="57" y="40" width="9" height="28" rx="3" fill="#78350f" stroke="#451a03" stroke-width="2.2"/>
+        <rect x="26" y="42" width="7" height="22" rx="2" fill="#92400e" stroke="#451a03" stroke-width="1.8"/>
+        <rect x="47" y="42" width="7" height="22" rx="2" fill="#92400e" stroke="#451a03" stroke-width="1.8"/>
+        <polygon points="6,36 18,22 62,22 74,36" fill="#d97706" stroke="#78350f" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="6" y="34" width="68" height="10" rx="4" fill="#b45309" stroke="#451a03" stroke-width="2.6"/>
+        <circle cx="31" cy="31" r="3.6" fill="#fff"/><circle cx="31" cy="31" r="1.8" fill="#451a03"/>
+        <circle cx="49" cy="31" r="3.6" fill="#fff"/><circle cx="49" cy="31" r="1.8" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="39" rx="5.5" ry="2.6" fill="#451a03"/>
+      </svg>`;
+    case 'telefoncu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(37,99,235,0.34)"/>
+        <rect x="20" y="10" width="40" height="58" rx="10" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+        <rect x="24" y="16" width="32" height="40" rx="5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.8"/>
+        <rect x="34" y="12.5" width="12" height="2.4" rx="1.2" fill="#64748b"/>
+        <circle cx="40" cy="62" r="3" fill="#94a3b8"/>
+        <circle cx="33" cy="32" r="4" fill="#fff"/><circle cx="33" cy="32" r="2" fill="#0f172a"/>
+        <circle cx="47" cy="32" r="4" fill="#fff"/><circle cx="47" cy="32" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="44" rx="6" ry="3.2" fill="#fde047"/>
+        <path d="M12 24 Q8 16 14 10" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M68 24 Q72 16 66 10" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    case 'kiyafetci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(219,39,119,0.3)"/>
+        <path d="M24 18 L10 30 L20 40 L26 34 V66 H54 V34 L60 40 L70 30 L56 18 Q40 28 24 18 Z" fill="#ec4899" stroke="#831843" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M30 19 Q40 29 50 19" fill="none" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="33" cy="40" r="3.8" fill="#fff"/><circle cx="33" cy="40" r="2" fill="#831843"/>
+        <circle cx="47" cy="40" r="3.8" fill="#fff"/><circle cx="47" cy="40" r="2" fill="#831843"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="6" ry="3.2" fill="#831843"/>
+      </svg>`;
+    case 'yemekci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(234,88,12,0.32)"/>
+        <path d="M30 18 Q26 10 32 6" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+        <path d="M44 16 Q40 8 46 4" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="40" cy="34" rx="26" ry="12" fill="#fde047" stroke="#9a3412" stroke-width="2.4"/>
+        <circle cx="29" cy="30" r="5" fill="#991b1b" stroke="#450a0a" stroke-width="1.4"/>
+        <circle cx="42" cy="27" r="5.4" fill="#991b1b" stroke="#450a0a" stroke-width="1.4"/>
+        <circle cx="52" cy="32" r="4.6" fill="#991b1b" stroke="#450a0a" stroke-width="1.4"/>
+        <path d="M12 36 Q14 68 40 68 Q66 68 68 36 Z" fill="#f97316" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="31" cy="49" r="3.8" fill="#fff"/><circle cx="31" cy="49" r="2" fill="#451a03"/>
+        <circle cx="49" cy="49" r="3.8" fill="#fff"/><circle cx="49" cy="49" r="2" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="59" rx="6" ry="3.2" fill="#7c2d12"/>
+      </svg>`;
+    case 'peceteci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(148,163,184,0.3)"/>
+        <path d="M18 46 Q14 18 32 14 Q42 8 50 18 Q68 18 62 46 Q64 62 40 64 Q16 62 18 46 Z" fill="#ffffff" stroke="#64748b" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M26 30 Q40 22 54 32" fill="none" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="32" cy="42" r="3.8" fill="#0f172a"/><circle cx="30.8" cy="40.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="42" r="3.8" fill="#0f172a"/><circle cx="46.8" cy="40.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="5.2" ry="2.8" fill="#64748b"/>
+      </svg>`;
+    case 'tuvaletci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5.5" fill="rgba(56,189,248,0.32)"/>
+        <rect x="20" y="10" width="40" height="24" rx="5" fill="#f0f9ff" stroke="#334155" stroke-width="2.8"/>
+        <rect x="16" y="7" width="48" height="6" rx="3" fill="#e0f2fe" stroke="#334155" stroke-width="2.2"/>
+        <rect x="24" y="18" width="9" height="4" rx="2" fill="#94a3b8"/>
+        <path d="M18 36 H62 L58 58 Q54 68 40 68 Q26 68 22 58 Z" fill="#ffffff" stroke="#334155" stroke-width="2.8" stroke-linejoin="round"/>
+        <ellipse cx="40" cy="36" rx="23" ry="6" fill="#bae6fd" stroke="#0284c7" stroke-width="2.4"/>
+        <ellipse cx="40" cy="35" rx="9" ry="3.5" fill="#78350f" stroke="#451a03" stroke-width="1.4"/>
+        <ellipse cx="40" cy="31" rx="6.5" ry="3" fill="#92400e" stroke="#451a03" stroke-width="1.4"/>
+        <path d="M36 29 Q40 20 44 29 Z" fill="#78350f" stroke="#451a03" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="32" cy="49" r="3.8" fill="#0f172a"/><circle cx="30.8" cy="47.8" r="1.2" fill="#fff"/>
+        <circle cx="48" cy="49" r="3.8" fill="#0f172a"/><circle cx="46.8" cy="47.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="59" rx="6" ry="3.2" fill="#0369a1"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
