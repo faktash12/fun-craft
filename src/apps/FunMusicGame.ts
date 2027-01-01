@@ -2159,38 +2159,90 @@ function decoSvg(id: string, size = 44): string {
   }
 }
 
-// Hand-crafted MSM island structure SVGs (zero Unicode emojis!)
-function castleSvg(size = 132): string {
-  return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
-    <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.32)"/>
-    <!-- Side stone wing walls -->
-    <rect x="12" y="54" width="96" height="52" rx="5" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
-    <rect x="26" y="40" width="68" height="66" rx="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
-    <!-- Left & Right tall corner towers -->
-    <rect x="6" y="32" width="24" height="74" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
-    <rect x="90" y="32" width="24" height="74" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
-    <!-- Center royal keep tower -->
-    <rect x="38" y="22" width="44" height="84" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
-    <!-- Roof cones -->
-    <polygon points="2,34 18,8 34,34" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
-    <polygon points="86,34 102,8 118,34" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
-    <polygon points="32,26 60,2 88,26" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
-    <!-- Battlements -->
-    <g fill="#cbd5e1" stroke="#1e293b" stroke-width="2">
-      <rect x="28" y="34" width="8" height="8"/><rect x="84" y="34" width="8" height="8"/>
-    </g>
-    <!-- Grand wooden arched gate -->
-    <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#78350f" stroke="#1e293b" stroke-width="2.8"/>
-    <path d="M60 62 V106" stroke="#451a03" stroke-width="2.4"/>
-    <circle cx="53" cy="88" r="2.2" fill="#facc15"/>
-    <circle cx="67" cy="88" r="2.2" fill="#facc15"/>
-    <!-- Glowing royal windows -->
-    <rect x="13" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-    <rect x="97" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
-    <circle cx="60" cy="40" r="8" fill="#fef08a" stroke="#92400e" stroke-width="2.4"/>
-    <!-- Fluttering gold banner -->
-    <path d="M60 2 V-2" stroke="#78350f" stroke-width="2.6"/>
-    <path d="M60 2 L74 6 L60 11 Z" fill="#facc15" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>
+// Hand-crafted MSM castle evolving from humble shack (Lv.1) to dazzling crystal-gold palace (Lv.5+)!
+function castleSvg(size = 132, level = 1): string {
+  const lv = Math.max(1, Math.min(5, Math.floor(level)));
+  if (lv === 1) {
+    // Level 1: Crooked shabby wooden hut ("çirkin kulübe")
+    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="106" rx="38" ry="8" fill="rgba(0,0,0,0.34)"/>
+      <polygon points="24,104 28,54 90,50 96,104" fill="#785233" stroke="#3b2614" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="30" y1="68" x2="90" y2="65" stroke="#4e3420" stroke-width="2.4"/>
+      <line x1="28" y1="84" x2="92" y2="82" stroke="#4e3420" stroke-width="2.4"/>
+      <polygon points="14,58 58,28 104,52 94,60 22,62" fill="#5c4028" stroke="#2d1d10" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="66" y="42" width="18" height="9" rx="1" fill="#8b6343" stroke="#2d1d10" stroke-width="1.8" transform="rotate(-8 75 46)"/>
+      <rect x="46" y="72" width="24" height="32" rx="2" fill="#3e2715" stroke="#1e1209" stroke-width="2.4"/>
+      <circle cx="64" cy="89" r="2.2" fill="#a8a29e"/>
+      <rect x="33" y="64" width="10" height="10" fill="#a8a29e" stroke="#2d1d10" stroke-width="2"/>
+    </svg>`;
+  }
+  if (lv === 2) {
+    // Level 2: Sturdy cobblestone cottage
+    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="107" rx="42" ry="8.5" fill="rgba(0,0,0,0.34)"/>
+      <rect x="76" y="24" width="14" height="28" rx="2" fill="#64748b" stroke="#1e293b" stroke-width="2.6"/>
+      <rect x="20" y="48" width="80" height="58" rx="5" fill="#9ca3af" stroke="#1f2937" stroke-width="3"/>
+      <polygon points="10,54 60,18 110,54" fill="#b45309" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M46 106 V78 A14 14 0 0 1 74 78 V106 Z" fill="#78350f" stroke="#3b1d0a" stroke-width="2.6"/>
+      <rect x="28" y="64" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
+      <rect x="80" y="64" width="12" height="12" rx="2" fill="#fef08a" stroke="#451a03" stroke-width="2"/>
+      <circle cx="60" cy="40" r="6" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+    </svg>`;
+  }
+  if (lv === 3) {
+    // Level 3: Neat stone castle with red towers
+    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.34)"/>
+      <rect x="16" y="54" width="88" height="52" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+      <rect x="8" y="34" width="24" height="72" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+      <rect x="88" y="34" width="24" height="72" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+      <rect x="38" y="28" width="44" height="78" rx="4" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+      <polygon points="4,36 20,10 36,36" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>
+      <polygon points="84,36 100,10 116,36" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>
+      <polygon points="32,30 60,6 88,30" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#78350f" stroke="#1e293b" stroke-width="2.8"/>
+      <rect x="15" y="48" width="10" height="14" rx="4" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+      <rect x="95" y="48" width="10" height="14" rx="4" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+      <circle cx="60" cy="46" r="7" fill="#fef08a" stroke="#92400e" stroke-width="2.2"/>
+    </svg>`;
+  }
+  if (lv === 4) {
+    // Level 4: Bright marble & royal sapphire castle
+    return `<svg viewBox="0 0 120 118" width="${size}" height="${size}" aria-hidden="true">
+      <ellipse cx="60" cy="108" rx="46" ry="9" fill="rgba(0,0,0,0.34)"/>
+      <rect x="12" y="54" width="96" height="52" rx="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+      <rect x="26" y="40" width="68" height="66" rx="5" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
+      <rect x="6" y="30" width="24" height="76" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+      <rect x="90" y="30" width="24" height="76" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3"/>
+      <rect x="38" y="22" width="44" height="84" rx="4" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
+      <polygon points="2,32 18,6 34,32" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
+      <polygon points="86,32 102,6 118,32" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.8" stroke-linejoin="round"/>
+      <polygon points="32,26 60,2 88,26" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 106 V78 A16 16 0 0 1 76 78 V106 Z" fill="#92400e" stroke="#1e293b" stroke-width="2.8"/>
+      <circle cx="53" cy="88" r="2.2" fill="#facc15"/><circle cx="67" cy="88" r="2.2" fill="#facc15"/>
+      <rect x="13" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+      <rect x="97" y="48" width="10" height="14" rx="5" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+      <circle cx="60" cy="40" r="8" fill="#fef08a" stroke="#92400e" stroke-width="2.4"/>
+      <path d="M60 2 L76 6 L60 11 Z" fill="#facc15" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  // Level 5+: Dazzling crystal & gold grand castle
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+    <ellipse cx="60" cy="110" rx="48" ry="9.5" fill="rgba(250,204,21,0.38)"/>
+    <rect x="10" y="52" width="100" height="56" rx="6" fill="#f8fafc" stroke="#854d0e" stroke-width="3"/>
+    <rect x="4" y="28" width="24" height="80" rx="5" fill="#fef08a" stroke="#854d0e" stroke-width="2.8"/>
+    <rect x="92" y="28" width="24" height="80" rx="5" fill="#fef08a" stroke="#854d0e" stroke-width="2.8"/>
+    <rect x="34" y="24" width="52" height="84" rx="6" fill="#fffbeb" stroke="#854d0e" stroke-width="3"/>
+    <polygon points="0,30 16,2 32,30" fill="#22d3ee" stroke="#0c4a6e" stroke-width="2.6" stroke-linejoin="round"/>
+    <polygon points="88,30 104,2 120,30" fill="#22d3ee" stroke="#0c4a6e" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M32 28 Q60 -6 88 28 Z" fill="#facc15" stroke="#854d0e" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="60,2 67,12 60,22 53,12" fill="#f43f5e" stroke="#881337" stroke-width="1.8"/>
+    <path d="M44 108 V78 A16 16 0 0 1 76 78 V108 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+    <circle cx="60" cy="46" r="9.5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2.4"/>
+    <rect x="11" y="46" width="10" height="16" rx="5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+    <rect x="99" y="46" width="10" height="16" rx="5" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/>
+    <circle cx="28" cy="14" r="3" fill="#fef08a"/><circle cx="92" cy="14" r="3" fill="#fef08a"/>
+    <circle cx="60" cy="92" r="3.5" fill="#fff"/>
   </svg>`;
 }
 
@@ -4184,6 +4236,7 @@ export function mountFunMusicGame(
     stage.style.setProperty('--fm-grass-top', isl.grassTop);
     stage.style.setProperty('--fm-grass-side', isl.grassSide);
     stage.style.setProperty('--fm-accent', isl.accent);
+    floatingIsland.dataset.island = isl.id;
     syncPlayBtn();
     syncPiggyBank();
   };
@@ -4435,7 +4488,7 @@ export function mountFunMusicGame(
         label: 'Kale',
         defX: 50,
         defY: 18,
-        svg: castleSvg(Math.min(176, 148 + ((save.castleLevel ?? 1) - 1) * 8)),
+        svg: castleSvg(Math.min(176, 148 + ((save.castleLevel ?? 1) - 1) * 8), save.castleLevel ?? 1),
         onTap: () => {
           activeModal = 'castle';
           selectedUid = null;
@@ -5266,8 +5319,22 @@ export function mountFunMusicGame(
           <button type="button" class="fm-modal-close">Kapat</button>
         </div>
         <p class="fm-modal-sub">Bu adada ${usedBeds} / ${maxBeds} yatak dolu. Kaleni yükseltip daha fazla canavar yerleştir!</p>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 0;">
-          ${castleSvg(96)}
+        <div style="display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 0;">
+          <div style="text-align:center;">
+            ${castleSvg(88, cLevel)}
+            <div style="font-size:11px;font-weight:800;color:#78350f;">Seviye ${cLevel}</div>
+          </div>
+          ${
+            cLevel < 5
+              ? `<div style="font-size:24px;font-weight:900;color:#b45309;">&rarr;</div>
+                 <div style="text-align:center;">
+                   ${castleSvg(98, cLevel + 1)}
+                   <div style="font-size:11px;font-weight:800;color:#15803d;">Seviye ${cLevel + 1}</div>
+                 </div>`
+              : ''
+          }
+        </div>
+        <div style="display:flex;justify-content:center;padding-bottom:6px;">
           <button type="button" class="fm-buy-btn" id="fm-upgrade-castle">${coinIconSvg(14)} Yükselt (+4 Yatak · ${upgradeCost})</button>
         </div>
       `;
