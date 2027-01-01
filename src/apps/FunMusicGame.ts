@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -98,6 +98,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'amber',
   'choir',
   'firehaven',
+  'fireoasis',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -870,6 +871,78 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Ateş Sığınağı (Fire Oasis) authentic MSM voices (120 BPM Eb-major!) ---
+  if (defId === 'boskus') {
+    // Boskus: quirky brassy low horn blast!
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    const f = Math.max(115, baseFreq * 0.5);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.015) * Math.exp(-Math.max(0, t - 0.1) * 7.5);
+      const horn =
+        Math.sin(2 * Math.PI * f * t) * 0.56 +
+        Math.sin(4 * Math.PI * f * t) * 0.36 +
+        Math.sin(6 * Math.PI * f * t) * 0.24 +
+        Math.sin(8 * Math.PI * f * t) * 0.12;
+      out[i] = Math.tanh(horn * 1.35) * env * 0.84;
+    }
+    return out;
+  }
+
+  if (defId === 'whaddle') {
+    // Whaddle: bouncy wooden marimba mallet melody!
+    const out = new Float32Array(Math.floor(0.44 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.26];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.14 * sampleRate);
+      const len = Math.floor(0.24 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.003) * Math.exp(-t * 11);
+        out[s0 + i] += (Math.sin(2 * Math.PI * f * t) * 0.72 + Math.sin(2 * Math.PI * f * 3.0 * t) * 0.24 * Math.exp(-t * 20)) * env * 0.88;
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'woolabee') {
+    // Woolabee: warm airy fluffy-sheep soprano choir!
+    return synthPureChoir(0.98, Math.max(300, Math.min(520, baseFreq * 1.12)), 520, 1080, 0.08, false);
+  }
+
+  if (defId === 'wynq') {
+    // Wynq: rhythmic deep bubbly bass vocal bounce!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    const taps = [0.0, 0.15, 0.3];
+    taps.forEach((st, idx) => {
+      const s0 = Math.floor(st * sampleRate);
+      const len = Math.floor(0.14 * sampleRate);
+      const f0 = Math.max(95, baseFreq * 0.5) * (idx === 1 ? 1.189 : 1.0);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const f = f0 * (1 + 0.28 * Math.exp(-t * 42));
+        const env = Math.min(1, t / 0.008) * Math.exp(-t * 14);
+        out[s0 + i] += Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.75 + Math.sin(4 * Math.PI * f * t) * 0.3) * 1.5) * env * 0.85;
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'sneyser') {
+    // Sneyser (Quad-element geyser titan): massive warm sub-bass synth + soft steam puff!
+    const out = new Float32Array(Math.floor(0.84 * sampleRate));
+    const bpSteam = makeBiquadBp(2800, 1.6);
+    const f = Math.max(65, baseFreq * 0.25);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.03) * Math.exp(-t * 2.8);
+      const sub = Math.sin(2 * Math.PI * f * t) * 0.78 + Math.sin(4 * Math.PI * f * t) * 0.36 + Math.sin(6 * Math.PI * f * t) * 0.14;
+      const steam = t < 0.35 ? bpSteam.step((Math.random() * 2 - 1) * Math.exp(-t * 6.5)) * 0.22 : 0;
+      out[i] = Math.tanh((sub * env + steam) * 1.35);
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -1631,6 +1704,18 @@ const ISLANDS: IslandDef[] = [
     grassSide: '#7c2d12',
     accent: '#fde047',
   },
+  {
+    id: 'fireoasis',
+    name: 'Ateş Sığınağı',
+    cost: 760,
+    bpm: 120,
+    keyShift: 1.0,
+    skyTop: '#581c87',
+    skyBottom: '#fb7185',
+    grassTop: '#fde68a',
+    grassSide: '#0891b2',
+    accent: '#67e8f9',
+  },
 ];
 
 const MONSTERS: MonsterDef[] = [
@@ -2379,6 +2464,73 @@ const MONSTERS: MonsterDef[] = [
     steps: [2, 6, 10, 14],
     notes: [233.08, 261.63, 233.08, 196.0],
   },
+  // Exclusive Ateş Sığınağı (Fire Oasis) Blown-Glass Resort Band!
+  {
+    id: 'boskus',
+    name: 'Boskus',
+    role: 'Vaha Boru',
+    element: 'fire',
+    elements: ['fire', 'cold'],
+    cost: 20,
+    baseCoinRate: 10,
+    color: '#3b82f6',
+    accent: '#fde047',
+    steps: [0, 4, 8, 12],
+    notes: [311.13, 261.63, 233.08, 293.66],
+  },
+  {
+    id: 'whaddle',
+    name: 'Whaddle',
+    role: 'Su Marimba',
+    element: 'fire',
+    elements: ['fire', 'water'],
+    cost: 65,
+    baseCoinRate: 14,
+    color: '#fb7185',
+    accent: '#fb923c',
+    steps: [2, 6, 10, 14],
+    notes: [311.13, 392.0, 466.16, 392.0],
+  },
+  {
+    id: 'woolabee',
+    name: 'Woolabee',
+    role: 'Yün Koro',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 85,
+    baseCoinRate: 18,
+    color: '#fef3c7',
+    accent: '#f59e0b',
+    steps: [0, 8],
+    notes: [311.13, 392.0],
+  },
+  {
+    id: 'wynq',
+    name: 'Wynq',
+    role: 'Tek Göz Bas',
+    element: 'fire',
+    elements: ['fire', 'water', 'cold'],
+    cost: 105,
+    baseCoinRate: 22,
+    color: '#c084fc',
+    accent: '#f472b6',
+    steps: [1, 5, 9, 13],
+    notes: [155.56, 196.0, 233.08, 196.0],
+  },
+  {
+    id: 'sneyser',
+    name: 'Sneyser',
+    role: 'Gayzer Bas',
+    element: 'fire',
+    elements: ['fire', 'air', 'water', 'cold'],
+    cost: 0,
+    diamondCost: 50,
+    baseCoinRate: 40,
+    color: '#0e7490',
+    accent: '#67e8f9',
+    steps: [0, 8],
+    notes: [155.56, 196.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -2582,6 +2734,10 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <path d="M36 44 Q42 26 48 44 Z" fill="#fef08a"/>
                 <circle cx="24" cy="20" r="3" fill="#fde047"/>
                 <circle cx="60" cy="18" r="2.6" fill="#fb923c"/>`;
+      case 'fireoasis':
+        return `<path d="M16 44 A26 26 0 0 1 68 44" fill="rgba(103,232,249,0.28)" stroke="#e0f2fe" stroke-width="2.4"/>
+                <path d="M28 44 Q30 22 42 22 Q54 22 56 44 Z" fill="#fb7185" stroke="#881337" stroke-width="1.8"/>
+                <circle cx="42" cy="18" r="5" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.6"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -2985,6 +3141,14 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     alevsiniri: { steps: [0, 4, 8, 12], notes: [196.0, 196.0, 233.08, 196.0] },
     ateskulu: { steps: [2, 6, 10, 14], notes: [233.08, 261.63, 233.08, 196.0] },
   },
+  // Ateş Sığınağı (Fire Oasis) — 120 BPM Eb-major blown-glass tropical geyser anthem!
+  fireoasis: {
+    boskus: { steps: [0, 4, 8, 12], notes: [311.13, 261.63, 233.08, 293.66] },
+    whaddle: { steps: [2, 6, 10, 14], notes: [311.13, 392.0, 466.16, 392.0] },
+    woolabee: { steps: [0, 8], notes: [311.13, 392.0] },
+    wynq: { steps: [1, 5, 9, 13], notes: [155.56, 196.0, 233.08, 196.0] },
+    sneyser: { steps: [0, 8], notes: [155.56, 196.0] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -3056,6 +3220,12 @@ const BREED_RECIPES: Record<string, string> = {
   'alevsiniri+ateskulu': 'tring',
   'alevkiz_fh+stogg': 'alevsiniri',
   'alevkiz_fh+alevsiniri': 'ateskulu',
+  'boskus+whaddle': 'woolabee',
+  'boskus+woolabee': 'wynq',
+  'whaddle+woolabee': 'wynq',
+  'boskus+wynq': 'sneyser',
+  'whaddle+wynq': 'sneyser',
+  'woolabee+wynq': 'sneyser',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3219,6 +3389,13 @@ const FIREHAVEN_ONLY_MONSTERS = new Set([
   'alevsiniri',
   'ateskulu',
 ]);
+const FIREOASIS_ONLY_MONSTERS = new Set([
+  'boskus',
+  'whaddle',
+  'woolabee',
+  'wynq',
+  'sneyser',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -3253,6 +3430,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'firehaven', moved: currentIsland !== 'firehaven' };
   }
   if (currentIsland === 'firehaven') {
+    return { island: 'plant', moved: true };
+  }
+  if (FIREOASIS_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'fireoasis', moved: currentIsland !== 'fireoasis' };
+  }
+  if (currentIsland === 'fireoasis') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -3306,6 +3489,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Ateş Adası (Fire Haven) allows ONLY the 6 Fire Haven monsters!
   if (island === 'firehaven') return FIREHAVEN_ONLY_MONSTERS.has(def.id);
   if (FIREHAVEN_ONLY_MONSTERS.has(def.id)) return false;
+  // Ateş Sığınağı (Fire Oasis) allows ONLY the 5 Fire Oasis monsters!
+  if (island === 'fireoasis') return FIREOASIS_ONLY_MONSTERS.has(def.id);
+  if (FIREOASIS_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -4018,6 +4204,54 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="41" r="4" fill="#fef08a"/><circle cx="48" cy="41" r="2" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="55" rx="6.5" ry="3.8" fill="#1e293b"/>
       </svg>`;
+    case 'boskus':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(59,130,246,0.38)"/>
+        <circle cx="40" cy="44" r="21" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.8"/>
+        <rect x="35" y="42" width="10" height="22" rx="5" fill="#60a5fa" stroke="#1e3a8a" stroke-width="2.2"/>
+        <circle cx="31" cy="36" r="4.2" fill="#fff"/><circle cx="31" cy="36" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="36" r="4.2" fill="#fff"/><circle cx="49" cy="36" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="9" ry="4" fill="#1e3a8a"/>
+      </svg>`;
+    case 'whaddle':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(251,113,133,0.38)"/>
+        <circle cx="40" cy="46" r="22" fill="#fb7185" stroke="#881337" stroke-width="2.8"/>
+        <ellipse class="fm-mouth" cx="40" cy="52" rx="11" ry="6" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="31" cy="37" r="4.2" fill="#fff"/><circle cx="31" cy="37" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="37" r="4.2" fill="#fff"/><circle cx="49" cy="37" r="2" fill="#0f172a"/>
+      </svg>`;
+    case 'woolabee':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(245,158,11,0.3)"/>
+        <ellipse cx="18" cy="40" rx="10" ry="6" fill="#fde68a" stroke="#92400e" stroke-width="2" transform="rotate(-24 18 40)"/>
+        <ellipse cx="62" cy="40" rx="10" ry="6" fill="#fde68a" stroke="#92400e" stroke-width="2" transform="rotate(24 62 40)"/>
+        <circle cx="28" cy="28" r="11" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <circle cx="52" cy="28" r="11" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <circle cx="40" cy="24" r="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <circle cx="40" cy="46" r="19" fill="#fef3c7" stroke="#92400e" stroke-width="2.6"/>
+        <circle cx="32" cy="43" r="3.8" fill="#451a03"/>
+        <circle cx="48" cy="43" r="3.8" fill="#451a03"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6" ry="3.8" fill="#78350f"/>
+      </svg>`;
+    case 'wynq':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="25" ry="6" fill="rgba(192,132,252,0.4)"/>
+        <ellipse cx="40" cy="48" rx="24" ry="20" fill="#c084fc" stroke="#581c87" stroke-width="3"/>
+        <circle cx="40" cy="36" r="10" fill="#fff" stroke="#581c87" stroke-width="2.2"/>
+        <circle cx="40" cy="36" r="4.6" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="11" ry="5" fill="#f472b6" stroke="#831843" stroke-width="2"/>
+      </svg>`;
+    case 'sneyser':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="26" ry="6" fill="rgba(14,116,144,0.42)"/>
+        <ellipse cx="40" cy="24" rx="14" ry="6" fill="#67e8f9" stroke="#e0f2fe" stroke-width="2"/>
+        <circle cx="36" cy="14" r="3.5" fill="#e0f2fe"/><circle cx="46" cy="10" r="2.8" fill="#a5f3fc"/>
+        <rect x="16" y="28" width="48" height="38" rx="14" fill="#0e7490" stroke="#083344" stroke-width="3"/>
+        <circle cx="30" cy="42" r="4.2" fill="#fef08a"/><circle cx="30" cy="42" r="2" fill="#083344"/>
+        <circle cx="50" cy="42" r="4.2" fill="#fef08a"/><circle cx="50" cy="42" r="2" fill="#083344"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="10" ry="4.5" fill="#083344"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -4151,6 +4385,12 @@ function loadSave(): FunMusicSave {
         }
         if (FIREHAVEN_ONLY_MONSTERS.has(m.defId) && m.island !== 'firehaven' && m.island !== 'gold') {
           return { ...m, island: 'firehaven' as IslandId };
+        }
+        if (m.island === 'fireoasis' && !FIREOASIS_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (FIREOASIS_ONLY_MONSTERS.has(m.defId) && m.island !== 'fireoasis' && m.island !== 'gold') {
+          return { ...m, island: 'fireoasis' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -4880,6 +5120,18 @@ export function mountFunMusicGame(
           <polygon points="34,8 56,64 12,64" fill="#7c2d12" stroke="#431407" stroke-width="2.6" stroke-linejoin="round"/>
           <path d="M26 28 Q34 12 42 28 Z" fill="#fb923c"/>
           <circle cx="34" cy="20" r="4" fill="#fef08a"/>
+        </svg>
+      `;
+    } else if (isl.id === 'fireoasis') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 78" width="54" height="60" style="left:4%;top:12%">
+          <path d="M10 60 A24 24 0 0 1 58 60 Z" fill="rgba(103,232,249,0.28)" stroke="#e0f2fe" stroke-width="2.6"/>
+          <circle cx="34" cy="40" r="8" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.8"/>
+        </svg>
+        <svg viewBox="0 0 68 78" width="50" height="56" style="right:5%;top:14%">
+          <rect x="28" y="34" width="12" height="30" rx="5" fill="#fb7185" stroke="#881337" stroke-width="2.2"/>
+          <circle cx="34" cy="22" r="8" fill="#67e8f9" stroke="#e0f2fe" stroke-width="2"/>
+          <circle cx="24" cy="14" r="3" fill="#e0f2fe"/>
         </svg>
       `;
     } else {
@@ -5805,7 +6057,9 @@ export function mountFunMusicGame(
                       ? 'kraltenor'
                       : id === 'firehaven'
                         ? 'stogg'
-                        : 'davulcu',
+                        : id === 'fireoasis'
+                          ? 'boskus'
+                          : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
