@@ -828,6 +828,48 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'alevkiz_fh') {
+    // Alevkız (Fire Haven): bright warm fiery harp-chime sparkle!
+    const out = new Float32Array(Math.floor(0.52 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.189, baseFreq * 1.498];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.07 * sampleRate);
+      const len = Math.floor(0.32 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-t * 8.5);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.56 + Math.sin(4 * Math.PI * f * t) * 0.22);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'alevsiniri') {
+    // Alevsiniri: angry stomping fiery bass drum + blazing growl!
+    const out = new Float32Array(Math.floor(0.48 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const stomp = Math.sin(2 * Math.PI * (70 + 140 * Math.exp(-t * 36)) * t) * Math.exp(-t * 9.5) * 0.95;
+      const fire = (Math.random() * 2 - 1) * Math.exp(-t * 14) * 0.28;
+      const grr = Math.sin(2 * Math.PI * Math.max(82, baseFreq * 0.5) * t) * Math.sin(2 * Math.PI * 24 * t) * Math.exp(-t * 8) * 0.45;
+      out[i] = Math.tanh((stomp + fire + grr) * 1.4);
+    }
+    return out;
+  }
+
+  if (defId === 'ateskulu') {
+    // Ateşkülü: warm smoky ash shaker + soft glowing ember pulse!
+    const out = new Float32Array(Math.floor(0.38 * sampleRate));
+    const bpAsh = makeBiquadBp(2200, 1.8);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const shake = bpAsh.step((Math.random() * 2 - 1) * Math.exp(-t * 14)) * 0.58;
+      const pulse = Math.sin(2 * Math.PI * Math.max(110, baseFreq * 0.5) * t) * Math.exp(-t * 9) * 0.48;
+      out[i] = Math.tanh((shake + pulse) * 1.25);
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2298,6 +2340,45 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [196.0, 233.08],
   },
+  {
+    id: 'alevkiz_fh',
+    name: 'Alevkız',
+    role: 'Kor Arp',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 40,
+    baseCoinRate: 12,
+    color: '#fb7185',
+    accent: '#fde047',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 349.23, 293.66, 349.23],
+  },
+  {
+    id: 'alevsiniri',
+    name: 'Alevsiniri',
+    role: 'Öfkeli Davul',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 75,
+    baseCoinRate: 16,
+    color: '#dc2626',
+    accent: '#facc15',
+    steps: [0, 4, 8, 12],
+    notes: [196.0, 196.0, 233.08, 196.0],
+  },
+  {
+    id: 'ateskulu',
+    name: 'Ateşkülü',
+    role: 'Kül Ritim',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 90,
+    baseCoinRate: 19,
+    color: '#64748b',
+    accent: '#fb923c',
+    steps: [2, 6, 10, 14],
+    notes: [233.08, 261.63, 233.08, 196.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -2900,6 +2981,9 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     repatillo: { steps: [0, 3, 6, 8, 11, 14], notes: [293.66, 349.23, 392.0, 293.66, 311.13, 392.0] },
     barrb: { steps: [4, 12], notes: [196.0, 233.08] },
     tring: { steps: [0, 8], notes: [196.0, 233.08] },
+    alevkiz_fh: { steps: [1, 5, 9, 13], notes: [392.0, 349.23, 293.66, 349.23] },
+    alevsiniri: { steps: [0, 4, 8, 12], notes: [196.0, 196.0, 233.08, 196.0] },
+    ateskulu: { steps: [2, 6, 10, 14], notes: [233.08, 261.63, 233.08, 196.0] },
   },
 };
 
@@ -2965,6 +3049,13 @@ const BREED_RECIPES: Record<string, string> = {
   'barrb+glowl': 'tring',
   'floogull+repatillo': 'tring',
   'barrb+floogull': 'tring',
+  'floogull+glowl': 'tring',
+  'floogull+stogg': 'tring',
+  'barrb+stogg': 'tring',
+  'barrb+repatillo': 'tring',
+  'alevsiniri+ateskulu': 'tring',
+  'alevkiz_fh+stogg': 'alevsiniri',
+  'alevkiz_fh+alevsiniri': 'ateskulu',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3124,6 +3215,9 @@ const FIREHAVEN_ONLY_MONSTERS = new Set([
   'repatillo',
   'barrb',
   'tring',
+  'alevkiz_fh',
+  'alevsiniri',
+  'ateskulu',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -3887,6 +3981,42 @@ function monsterSvg(defId: string, size = 72): string {
         <circle class="fm-hand-right" cx="66" cy="48" r="6" fill="#f59e0b" stroke="#451a03" stroke-width="2"/>
         <circle cx="32" cy="40" r="3.8" fill="#451a03"/><circle cx="48" cy="40" r="3.8" fill="#451a03"/>
         <ellipse class="fm-mouth" cx="40" cy="51" rx="6.5" ry="3.8" fill="#451a03"/>
+      </svg>`;
+    case 'alevkiz_fh':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(251,113,133,0.38)"/>
+        <path d="M22 36 Q6 22 14 10 Q24 22 26 36 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M58 36 Q74 22 66 10 Q56 22 54 36 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M28 24 Q40 8 52 24 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+        <circle cx="40" cy="46" r="20" fill="#fb7185" stroke="#881337" stroke-width="2.8"/>
+        <circle cx="31" cy="41" r="4.2" fill="#fff"/><circle cx="31" cy="41" r="2" fill="#4c0519"/>
+        <circle cx="49" cy="41" r="4.2" fill="#fff"/><circle cx="49" cy="41" r="2" fill="#4c0519"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="4" fill="#881337"/>
+      </svg>`;
+    case 'alevsiniri':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(220,38,38,0.44)"/>
+        <g class="fm-angry-flame">
+          <path d="M20 32 Q22 6 34 20 Q40 0 48 18 Q58 6 60 32 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M28 30 Q34 12 40 22 Q46 10 52 30 Z" fill="#fde047"/>
+        </g>
+        <circle cx="40" cy="48" r="21" fill="#dc2626" stroke="#450a0a" stroke-width="3"/>
+        <line x1="25" y1="36" x2="36" y2="41" stroke="#450a0a" stroke-width="3.6" stroke-linecap="round"/>
+        <line x1="55" y1="36" x2="44" y2="41" stroke="#450a0a" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="31" cy="45" r="4" fill="#fef08a"/><circle cx="31" cy="45" r="2" fill="#450a0a"/>
+        <circle cx="49" cy="45" r="4" fill="#fef08a"/><circle cx="49" cy="45" r="2" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="57" rx="8" ry="4.5" fill="#450a0a"/>
+      </svg>`;
+    case 'ateskulu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(100,116,139,0.4)"/>
+        <circle cx="26" cy="30" r="10" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+        <circle cx="54" cy="30" r="10" fill="#94a3b8" stroke="#334155" stroke-width="2"/>
+        <circle cx="40" cy="46" r="22" fill="#64748b" stroke="#1e293b" stroke-width="2.8"/>
+        <circle cx="28" cy="50" r="3" fill="#fb923c"/><circle cx="52" cy="48" r="2.6" fill="#fde047"/>
+        <circle cx="32" cy="41" r="4" fill="#fef08a"/><circle cx="32" cy="41" r="2" fill="#0f172a"/>
+        <circle cx="48" cy="41" r="4" fill="#fef08a"/><circle cx="48" cy="41" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="6.5" ry="3.8" fill="#1e293b"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
@@ -5694,7 +5824,14 @@ export function mountFunMusicGame(
       const cLevel = save.castleLevel ?? 1;
       const maxBeds = MAX_MONSTERS_PER_ISLAND + (cLevel - 1) * 4;
       const usedBeds = islandMonsters().length;
-      const upgradeCost = 80 + cLevel * 50;
+      const CASTLE_COSTS = [
+        100, 250, 600, 1500, 3500, 8500, 20000, 50000, 120000, 300000,
+        700000, 1600000, 3800000, 9000000, 22000000, 52000000, 120000000, 280000000, 650000000,
+      ];
+      const upgradeCost = Math.min(
+        950_000_000,
+        CASTLE_COSTS[Math.min(CASTLE_COSTS.length - 1, Math.max(0, cLevel - 1))],
+      );
       modalCard.innerHTML = `
         <div class="fm-modal-head">
           <h3>Kale · Seviye ${cLevel}</h3>
@@ -5717,7 +5854,7 @@ export function mountFunMusicGame(
           }
         </div>
         <div style="display:flex;justify-content:center;padding-bottom:6px;">
-          <button type="button" class="fm-buy-btn" id="fm-upgrade-castle">${coinIconSvg(14)} Yükselt (+4 Yatak · ${upgradeCost})</button>
+          <button type="button" class="fm-buy-btn" id="fm-upgrade-castle">${coinIconSvg(14)} Yükselt (+4 Yatak · ${upgradeCost.toLocaleString('tr-TR')})</button>
         </div>
       `;
       modalCard.querySelector('#fm-upgrade-castle')?.addEventListener('click', () => {

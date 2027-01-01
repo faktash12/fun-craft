@@ -6941,6 +6941,16 @@ body,
   display: block;
 }
 
+.fm-angry-flame {
+  transform-origin: 40px 30px;
+  animation: fmAngryFlameFlicker 0.34s ease-in-out infinite alternate;
+}
+
+@keyframes fmAngryFlameFlicker {
+  from { transform: scale(1, 0.94) rotate(-2deg); }
+  to { transform: scale(1.08, 1.12) rotate(2deg); }
+}
+
 .fm-island-swatch {
   width: 84px;
   height: 46px;
