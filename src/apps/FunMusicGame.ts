@@ -12,7 +12,7 @@ import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
 type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir';
-type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber';
+type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
   id: string;
@@ -604,17 +604,42 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
   }
 
   if (defId === 'alevcan') {
-    // Alevçan: sparkling glowing golden temple bell chime!
-    const out = new Float32Array(Math.floor(0.68 * sampleRate));
-    const f = baseFreq * 1.5;
-    for (let i = 0; i < out.length; i++) {
-      const t = i / sampleRate;
-      const env = Math.min(1, t / 0.003) * Math.exp(-t * 4.8);
-      const bell =
-        Math.sin(2 * Math.PI * f * t) * 0.56 +
-        Math.sin(2 * Math.PI * f * 2.0 * t) * 0.28 * Math.exp(-t * 6.5) +
-        Math.sin(2 * Math.PI * f * 2.98 * t) * 0.16 * Math.exp(-t * 10);
-      out[i] = bell * env * 0.78;
+    // Alevçan: unmistakable shimmering golden bronze bell ring ("DİNG! DİNG!")
+    const durSec = 1.05;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const addBellStrike = (startSec: number, root: number, amp: number) => {
+      const s0 = Math.floor(startSec * sampleRate);
+      const len = Math.floor((durSec - startSec) * sampleRate);
+      // Real bronze bell overtone ratios: hum(0.5), prime(1.0), minor-3rd(1.189), tierce(2.0), nominal(2.4), superquint(3.0), high(4.2)
+      const partials: Array<[number, number, number]> = [
+        [0.5, 0.22, 2.2],
+        [1.0, 0.52, 2.8],
+        [1.189, 0.24, 3.8],
+        [2.0, 0.36, 4.4],
+        [2.4, 0.24, 5.8],
+        [3.0, 0.18, 7.6],
+        [4.2, 0.1, 10.5],
+      ];
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const atk = Math.min(1, t / 0.002);
+        let s = 0;
+        for (const [ratio, gain, decay] of partials) {
+          s += Math.sin(2 * Math.PI * root * ratio * t) * gain * Math.exp(-t * decay);
+        }
+        // Crisp metallic clapper tap at moment of impact
+        const tap = t < 0.015 ? (Math.random() * 2 - 1) * Math.exp(-t * 180) * 0.22 : 0;
+        out[s0 + i] += (s * atk + tap) * amp;
+      }
+    };
+    const root = Math.max(440, Math.min(880, baseFreq * 2.0));
+    addBellStrike(0.0, root, 0.9);
+    addBellStrike(0.32, root * 1.122, 0.72);
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
     }
     return out;
   }
@@ -1463,7 +1488,8 @@ const MONSTERS: MonsterDef[] = [
     id: 'davulcu',
     name: 'Taş Davulu',
     role: 'Taş Davul',
-    element: 'earth',
+    element: 'stone',
+    elements: ['stone'],
     cost: 20,
     baseCoinRate: 3,
     color: '#78716c',
@@ -1600,7 +1626,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Kehritambur',
     role: 'Volkan Davul',
     element: 'fire',
-    elements: ['fire', 'amber'],
+    elements: ['fire', 'amber', 'amberstone'],
     cost: 95,
     baseCoinRate: 18,
     color: '#b45309',
@@ -2633,6 +2659,8 @@ const ELEMENT_LABELS: Record<ElementId, string> = {
   crystal: 'Kristal',
   poison: 'Zehir',
   amber: 'Kehribar',
+  stone: 'Taş',
+  amberstone: 'Kehribar Taş',
 };
 
 const ELEMENT_COLORS: Record<ElementId, string> = {
@@ -2649,6 +2677,8 @@ const ELEMENT_COLORS: Record<ElementId, string> = {
   crystal: '#0891b2',
   poison: '#65a30d',
   amber: '#d97706',
+  stone: '#64748b',
+  amberstone: '#b45309',
 };
 
 function monsterElements(def: MonsterDef): ElementId[] {
@@ -2683,6 +2713,10 @@ function elementIconSvg(el: ElementId, size = 11): string {
       return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M6 2h4v3l3.6 6.4A2.5 2.5 0 0 1 11.4 15H4.6a2.5 2.5 0 0 1-2.2-3.6L6 5V2Z" fill="currentColor"/><circle cx="7" cy="11.2" r="1.2" fill="rgba(0,0,0,0.35)"/><circle cx="10" cy="12.5" r="0.9" fill="rgba(255,255,255,0.6)"/></svg>`;
     case 'amber':
       return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="7,2.4 12,6.4 10.6,13.8 3.4,13.8 2,6.4" fill="#fde047" stroke="#78350f" stroke-width="1"/><polygon points="7,2.4 9.5,6.8 7,13.4 4.5,6.8" fill="#fbbf24"/><path d="M8.5 5.2 C9.5 1.8 12.6 0.8 14.8 1.4 C14.6 3.8 12.4 5.8 8.5 5.2 Z" fill="#4ade80" stroke="#14532d" stroke-width="0.8"/></svg>`;
+    case 'stone':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="3,13 2,8 6,3 11,3.5 14,8.5 12.5,13" fill="#cbd5e1" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/><polygon points="6,3 11,3.5 9,8 4.5,8" fill="#f1f5f9"/></svg>`;
+    case 'amberstone':
+      return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><polygon points="2.5,13.5 1.8,8.5 5.5,4 11.5,4.2 14.2,9 12.5,13.5" fill="#94a3b8" stroke="#334155" stroke-width="1.1" stroke-linejoin="round"/><polygon points="8,5 11.2,8.2 9.8,12.5 6.2,12.5 4.8,8.2" fill="#facc15" stroke="#78350f" stroke-width="0.9"/><path d="M9.5 5.2 C10.6 2.2 13 1.4 14.8 2 C14.5 4.2 12.6 5.8 9.5 5.2 Z" fill="#4ade80" stroke="#14532d" stroke-width="0.7"/></svg>`;
   }
 }
 
@@ -2754,13 +2788,13 @@ const CHOIR_ONLY_MONSTERS = new Set([
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
 const ISLAND_FORBIDDEN_ELEMENTS: Partial<Record<IslandId, Set<ElementId>>> = {
-  plant: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
-  cold: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
-  air: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
-  water: new Set(['fire', 'amber', ...ETHEREAL_ELEMENTS]),
-  fire: new Set(['cold', 'amber', ...ETHEREAL_ELEMENTS]),
-  earth: new Set(['amber', ...ETHEREAL_ELEMENTS]),
-  amber: new Set(['plant', 'cold', 'earth', 'water', 'rare', ...ETHEREAL_ELEMENTS]),
+  plant: new Set(['fire', 'amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  cold: new Set(['fire', 'amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  air: new Set(['fire', 'amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  water: new Set(['fire', 'amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  fire: new Set(['cold', 'amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  earth: new Set(['amber', 'amberstone', ...ETHEREAL_ELEMENTS]),
+  amber: new Set(['plant', 'cold', 'earth', 'water', 'rare', 'stone', ...ETHEREAL_ELEMENTS]),
 };
 
 function hasForbiddenElement(def: MonsterDef, island: IslandId): boolean {
