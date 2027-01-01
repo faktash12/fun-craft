@@ -5983,10 +5983,10 @@ body,
 
 .fm-floating-island[data-island="fireoasis"] {
   background:
-    radial-gradient(ellipse at 28% 22%, rgba(224, 242, 254, 0.72) 0%, transparent 44%),
-    radial-gradient(circle at 72% 64%, rgba(251, 113, 133, 0.45) 0%, transparent 36%),
-    linear-gradient(155deg, #fef08a 0%, #67e8f9 52%, #0891b2 100%);
-  border-color: rgba(224, 242, 254, 0.94);
+    radial-gradient(ellipse at 28% 22%, rgba(255, 251, 235, 0.78) 0%, transparent 46%),
+    radial-gradient(circle at 72% 64%, rgba(245, 158, 11, 0.52) 0%, transparent 34%),
+    linear-gradient(155deg, #fef08a 0%, #facc15 52%, #ca8a04 100%);
+  border-color: rgba(254, 249, 195, 0.94);
 }
 
 .fm-island-deco svg {

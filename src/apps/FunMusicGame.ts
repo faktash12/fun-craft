@@ -980,6 +980,42 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  if (defId === 'alevkiz_oasis') {
+    // Alevkız (Fire Oasis): bright cheerful warm flame-harp melody!
+    const out = new Float32Array(Math.floor(0.54 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.26, baseFreq * 1.498];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.08 * sampleRate);
+      const len = Math.floor(0.32 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.004) * Math.exp(-t * 8.0);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.56 + Math.sin(4 * Math.PI * f * t) * 0.22);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'nasrettin') {
+    // Nasrettin Canavar: joyful warm Turkish saz / bağlama plucked melody!
+    const out = new Float32Array(Math.floor(0.64 * sampleRate));
+    const notes = [baseFreq, baseFreq * 1.122, baseFreq * 1.26, baseFreq * 1.498];
+    notes.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.11 * sampleRate);
+      const len = Math.floor(0.28 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.003) * Math.exp(-t * 9.5);
+        const saz =
+          Math.sin(2 * Math.PI * f * t) * 0.5 +
+          Math.sin(4 * Math.PI * f * t) * 0.34 * Math.exp(-t * 12) +
+          Math.sin(6 * Math.PI * f * t) * 0.18 * Math.exp(-t * 18);
+        out[s0 + i] += Math.tanh(saz * 1.3) * env * 0.85;
+      }
+    });
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -1749,9 +1785,9 @@ const ISLANDS: IslandDef[] = [
     keyShift: 1.0,
     skyTop: '#581c87',
     skyBottom: '#fb7185',
-    grassTop: '#fde68a',
-    grassSide: '#0891b2',
-    accent: '#67e8f9',
+    grassTop: '#facc15',
+    grassSide: '#a16207',
+    accent: '#fde047',
   },
 ];
 
@@ -2607,6 +2643,33 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 4, 8, 12],
     notes: [155.56, 196.0, 155.56, 233.08],
   },
+  {
+    id: 'alevkiz_oasis',
+    name: 'Alevkız',
+    role: 'Alev Arp',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 45,
+    baseCoinRate: 13,
+    color: '#fb7185',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [311.13, 392.0, 349.23, 311.13],
+  },
+  {
+    id: 'nasrettin',
+    name: 'Nasrettin Canavar',
+    role: 'Bağlama & Neşe',
+    element: 'rare',
+    elements: ['rare', 'fire', 'air'],
+    cost: 0,
+    diamondCost: 52,
+    baseCoinRate: 44,
+    color: '#0d9488',
+    accent: '#fef08a',
+    steps: [0, 4, 8, 12],
+    notes: [261.63, 293.66, 311.13, 392.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -3228,6 +3291,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     suatesi: { steps: [0, 3, 6, 8, 11, 14], notes: [196.0, 233.08, 196.0, 261.63, 233.08, 196.0] },
     suparmagi: { steps: [0, 4, 8, 12], notes: [155.56, 196.0, 155.56, 233.08] },
     titi: { steps: [0, 4, 8, 12], notes: [155.56, 155.56, 196.0, 233.08] },
+    alevkiz_oasis: { steps: [2, 6, 10, 14], notes: [311.13, 392.0, 349.23, 311.13] },
+    nasrettin: { steps: [0, 4, 8, 12], notes: [261.63, 293.66, 311.13, 392.0] },
   },
 };
 
@@ -3310,6 +3375,11 @@ const BREED_RECIPES: Record<string, string> = {
   'suatesi+suparmagi': 'sneyser',
   'bulbul+titi': 'woolabee',
   'suatesi+titi': 'wynq',
+  'boskus+suatesi': 'nasrettin',
+  'alevkiz_oasis+sneyser': 'nasrettin',
+  'alevkiz_oasis+suparmagi': 'nasrettin',
+  'titi+suparmagi': 'nasrettin',
+  'boskus+bulbul': 'alevkiz_oasis',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3482,6 +3552,8 @@ const FIREOASIS_ONLY_MONSTERS = new Set([
   'bulbul',
   'suatesi',
   'suparmagi',
+  'alevkiz_oasis',
+  'nasrettin',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -4372,6 +4444,36 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="31" cy="42" r="4.5" fill="#fff"/><circle cx="31" cy="42" r="2.2" fill="#0f172a"/>
         <circle cx="49" cy="42" r="4.5" fill="#fff"/><circle cx="49" cy="42" r="2.2" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="56" rx="7.5" ry="4.5" fill="#0c4a6e"/>
+      </svg>`;
+    case 'alevkiz_oasis':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="22" ry="5.5" fill="rgba(251,113,133,0.38)"/>
+        <path d="M22 36 Q6 22 14 10 Q24 22 26 36 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M58 36 Q74 22 66 10 Q56 22 54 36 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M28 24 Q40 8 52 24 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+        <circle cx="40" cy="46" r="20" fill="#fb7185" stroke="#881337" stroke-width="2.8"/>
+        <circle cx="31" cy="41" r="4.2" fill="#fff"/><circle cx="31" cy="41" r="2" fill="#4c0519"/>
+        <circle cx="49" cy="41" r="4.2" fill="#fff"/><circle cx="49" cy="41" r="2" fill="#4c0519"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="4" fill="#881337"/>
+      </svg>`;
+    case 'nasrettin':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(13,148,136,0.4)"/>
+        <!-- White turban (kavuk) -->
+        <ellipse cx="40" cy="22" rx="20" ry="12" fill="#f8fafc" stroke="#334155" stroke-width="2.6"/>
+        <path d="M24 22 Q40 12 56 22" fill="none" stroke="#cbd5e1" stroke-width="2.4"/>
+        <circle cx="40" cy="18" r="4" fill="#0d9488"/>
+        <!-- Body & cheerful face -->
+        <circle cx="40" cy="46" r="20" fill="#0d9488" stroke="#115e59" stroke-width="2.8"/>
+        <circle cx="40" cy="44" r="14" fill="#fed7aa" stroke="#9a3412" stroke-width="1.8"/>
+        <!-- Cute white beard -->
+        <path d="M26 48 Q40 68 54 48 Q46 56 40 54 Q34 56 26 48 Z" fill="#ffffff" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="33" cy="41" r="3.4" fill="#0f172a"/><circle cx="32" cy="39.8" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="41" r="3.4" fill="#0f172a"/><circle cx="46" cy="39.8" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="5.5" ry="3" fill="#9a3412"/>
+        <!-- Little saz/bağlama neck -->
+        <line x1="56" y1="60" x2="72" y2="38" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="54" cy="61" rx="8" ry="6" fill="#d97706" stroke="#78350f" stroke-width="2"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
