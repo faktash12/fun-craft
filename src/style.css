@@ -5989,6 +5989,14 @@ body,
   border-color: rgba(254, 249, 195, 0.94);
 }
 
+.fm-floating-island[data-island="storm"] {
+  background:
+    radial-gradient(ellipse at 28% 22%, rgba(253, 224, 71, 0.36) 0%, transparent 42%),
+    radial-gradient(circle at 72% 64%, rgba(56, 189, 248, 0.34) 0%, transparent 36%),
+    linear-gradient(155deg, #64748b 0%, #334155 52%, #0f172a 100%);
+  border-color: rgba(253, 224, 71, 0.85);
+}
+
 .fm-island-deco svg {
   position: absolute;
   pointer-events: none;

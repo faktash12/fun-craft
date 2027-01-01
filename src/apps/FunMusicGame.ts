@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -99,6 +99,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'choir',
   'firehaven',
   'fireoasis',
+  'storm',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -1016,6 +1017,70 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return out;
   }
 
+  // --- Fırtına Adası (Storm Island) electric thunder & rain voices (136 BPM C-minor!) ---
+  if (defId === 'ruzgarci') {
+    // Rüzgarcı: swirling airy storm-flute breeze!
+    const out = new Float32Array(Math.floor(0.56 * sampleRate));
+    const bpWind = makeBiquadBp(980, 3.2);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const u = t / 0.56;
+      const env = Math.sin(Math.min(1, u) * Math.PI);
+      const wind = bpWind.step((Math.random() * 2 - 1), 760 + 480 * Math.sin(u * Math.PI), 3.2) * 0.38;
+      const flute = Math.sin(2 * Math.PI * baseFreq * (1 + 0.02 * Math.sin(2 * Math.PI * 5.2 * t)) * t) * 0.52;
+      out[i] = (wind + flute) * env * 0.88;
+    }
+    return out;
+  }
+
+  if (defId === 'simsekdavul') {
+    // Şimşek Davul: sharp lightning snap + booming thunder tom!
+    const out = new Float32Array(Math.floor(0.46 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const zap = t < 0.04 ? (Math.random() * 2 - 1) * Math.exp(-t * 58) * 0.82 : 0;
+      const boom = Math.sin(2 * Math.PI * (68 + 145 * Math.exp(-t * 28)) * t) * Math.exp(-t * 9.5) * 0.94;
+      out[i] = Math.tanh((zap + boom) * 1.35);
+    }
+    return out;
+  }
+
+  if (defId === 'gokgurultusu') {
+    // Gökgürültüsü: deep rolling cloud-thunder bass rumble!
+    const out = new Float32Array(Math.floor(0.82 * sampleRate));
+    const bpLow = makeBiquadBp(190, 1.5);
+    const f = Math.max(65, baseFreq * 0.25);
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const env = Math.min(1, t / 0.04) * Math.exp(-t * 2.6);
+      const rumble = bpLow.step((Math.random() * 2 - 1) * 0.9) * 0.72;
+      const sub = Math.sin(2 * Math.PI * f * t) * 0.75 + Math.sin(4 * Math.PI * f * t) * 0.28;
+      out[i] = Math.tanh((rumble + sub) * env * 1.35);
+    }
+    return out;
+  }
+
+  if (defId === 'yagmurcan') {
+    // Yağmurçan: sparkling crystalline rain-bell chimes!
+    const out = new Float32Array(Math.floor(0.62 * sampleRate));
+    const drops = [baseFreq * 1.5, baseFreq * 2.0, baseFreq * 2.4];
+    drops.forEach((f, idx) => {
+      const s0 = Math.floor(idx * 0.1 * sampleRate);
+      const len = Math.floor(0.36 * sampleRate);
+      for (let i = 0; i < len && s0 + i < out.length; i++) {
+        const t = i / sampleRate;
+        const env = Math.min(1, t / 0.002) * Math.exp(-t * 7.5);
+        out[s0 + i] += env * (Math.sin(2 * Math.PI * f * t) * 0.56 + Math.sin(4 * Math.PI * f * t) * 0.24);
+      }
+    });
+    return out;
+  }
+
+  if (defId === 'firtinakrali') {
+    // Fırtına Kralı: epic crowned lightning choir & thunder horn!
+    return synthPureChoir(1.18, Math.max(196, Math.min(360, baseFreq)), 420, 920, 0.28, true);
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -1787,6 +1852,18 @@ const ISLANDS: IslandDef[] = [
     skyBottom: '#fb7185',
     grassTop: '#facc15',
     grassSide: '#a16207',
+    accent: '#fde047',
+  },
+  {
+    id: 'storm',
+    name: 'Fırtına Adası',
+    cost: 820,
+    bpm: 136,
+    keyShift: 1.0,
+    skyTop: '#0f172a',
+    skyBottom: '#334155',
+    grassTop: '#475569',
+    grassSide: '#0f172a',
     accent: '#fde047',
   },
 ];
@@ -2670,6 +2747,73 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 4, 8, 12],
     notes: [261.63, 293.66, 311.13, 392.0],
   },
+  // Exclusive Fırtına Adası (Storm Island) Thunder & Lightning Band!
+  {
+    id: 'ruzgarci',
+    name: 'Rüzgarcı',
+    role: 'Kasırga Flüt',
+    element: 'air',
+    elements: ['air'],
+    cost: 20,
+    baseCoinRate: 11,
+    color: '#94a3b8',
+    accent: '#e0f2fe',
+    steps: [0, 4, 8, 12],
+    notes: [261.63, 311.13, 392.0, 311.13],
+  },
+  {
+    id: 'simsekdavul',
+    name: 'Şimşek Davul',
+    role: 'Yıldırım Davul',
+    element: 'air',
+    elements: ['air', 'earth'],
+    cost: 65,
+    baseCoinRate: 15,
+    color: '#334155',
+    accent: '#fde047',
+    steps: [0, 3, 6, 8, 11, 14],
+    notes: [130.81, 130.81, 155.56, 130.81, 196.0, 155.56],
+  },
+  {
+    id: 'gokgurultusu',
+    name: 'Gökgürültüsü',
+    role: 'Bulut Bas',
+    element: 'water',
+    elements: ['water', 'air'],
+    cost: 85,
+    baseCoinRate: 19,
+    color: '#1e293b',
+    accent: '#38bdf8',
+    steps: [0, 8],
+    notes: [130.81, 155.56],
+  },
+  {
+    id: 'yagmurcan',
+    name: 'Yağmurçan',
+    role: 'Yağmur Çanı',
+    element: 'water',
+    elements: ['water', 'cold'],
+    cost: 100,
+    baseCoinRate: 23,
+    color: '#0284c7',
+    accent: '#bae6fd',
+    steps: [2, 6, 10, 14],
+    notes: [311.13, 392.0, 349.23, 261.63],
+  },
+  {
+    id: 'firtinakrali',
+    name: 'Fırtına Kralı',
+    role: 'Şimşek Koro',
+    element: 'rare',
+    elements: ['air', 'water', 'cold', 'rare'],
+    cost: 0,
+    diamondCost: 54,
+    baseCoinRate: 48,
+    color: '#4338ca',
+    accent: '#fde047',
+    steps: [0, 8],
+    notes: [261.63, 311.13],
+  },
 ];
 
 interface DecoShopItem {
@@ -2877,6 +3021,9 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
         return `<path d="M16 44 A26 26 0 0 1 68 44" fill="rgba(103,232,249,0.28)" stroke="#e0f2fe" stroke-width="2.4"/>
                 <path d="M28 44 Q30 22 42 22 Q54 22 56 44 Z" fill="#fb7185" stroke="#881337" stroke-width="1.8"/>
                 <circle cx="42" cy="18" r="5" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.6"/>`;
+      case 'storm':
+        return `<path d="M22 32 A10 10 0 0 1 34 22 A12 12 0 0 1 56 24 A9 9 0 0 1 60 36 H22 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.8"/>
+                <polygon points="44,30 34,42 41,42 36,52 50,38 43,38" fill="#fde047" stroke="#ca8a04" stroke-width="1.4" stroke-linejoin="round"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -3294,6 +3441,15 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     alevkiz_oasis: { steps: [2, 6, 10, 14], notes: [311.13, 392.0, 349.23, 311.13] },
     nasrettin: { steps: [0, 4, 8, 12], notes: [261.63, 293.66, 311.13, 392.0] },
   },
+  // Fırtına Adası (Storm Island) — 136 BPM C-minor electric thunder anthem!
+  storm: {
+    firtina: { steps: [0, 8], notes: [261.63, 311.13] },
+    ruzgarci: { steps: [0, 4, 8, 12], notes: [261.63, 311.13, 392.0, 311.13] },
+    simsekdavul: { steps: [0, 3, 6, 8, 11, 14], notes: [130.81, 130.81, 155.56, 130.81, 196.0, 155.56] },
+    gokgurultusu: { steps: [0, 8], notes: [130.81, 155.56] },
+    yagmurcan: { steps: [2, 6, 10, 14], notes: [311.13, 392.0, 349.23, 261.63] },
+    firtinakrali: { steps: [0, 8], notes: [261.63, 311.13] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -3380,6 +3536,12 @@ const BREED_RECIPES: Record<string, string> = {
   'alevkiz_oasis+suparmagi': 'nasrettin',
   'titi+suparmagi': 'nasrettin',
   'boskus+bulbul': 'alevkiz_oasis',
+  'ruzgarci+simsekdavul': 'gokgurultusu',
+  'gokgurultusu+ruzgarci': 'yagmurcan',
+  'simsekdavul+yagmurcan': 'firtinakrali',
+  'gokgurultusu+yagmurcan': 'firtinakrali',
+  'firtina+simsekdavul': 'firtinakrali',
+  'firtina+gokgurultusu': 'yagmurcan',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3555,6 +3717,13 @@ const FIREOASIS_ONLY_MONSTERS = new Set([
   'alevkiz_oasis',
   'nasrettin',
 ]);
+const STORM_ONLY_MONSTERS = new Set([
+  'ruzgarci',
+  'simsekdavul',
+  'gokgurultusu',
+  'yagmurcan',
+  'firtinakrali',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -3595,6 +3764,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'fireoasis', moved: currentIsland !== 'fireoasis' };
   }
   if (currentIsland === 'fireoasis' && def.id !== 'titi') {
+    return { island: 'plant', moved: true };
+  }
+  if (STORM_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'storm', moved: currentIsland !== 'storm' };
+  }
+  if (currentIsland === 'storm' && def.id !== 'firtina') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -3651,6 +3826,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Ateş Sığınağı (Fire Oasis) allows Fire Oasis monsters + beloved Mamut!
   if (island === 'fireoasis') return FIREOASIS_ONLY_MONSTERS.has(def.id) || def.id === 'titi';
   if (FIREOASIS_ONLY_MONSTERS.has(def.id)) return false;
+  // Fırtına Adası (Storm Island) allows Storm monsters + beloved Fırtına!
+  if (island === 'storm') return STORM_ONLY_MONSTERS.has(def.id) || def.id === 'firtina';
+  if (STORM_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -4475,6 +4653,57 @@ function monsterSvg(defId: string, size = 72): string {
         <line x1="56" y1="60" x2="72" y2="38" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
         <ellipse cx="54" cy="61" rx="8" ry="6" fill="#d97706" stroke="#78350f" stroke-width="2"/>
       </svg>`;
+    case 'ruzgarci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="20" ry="5" fill="rgba(148,163,184,0.38)"/>
+        <path d="M18 54 Q40 68 62 54 Q52 40 40 42 Q28 40 18 54 Z" fill="#cbd5e1" stroke="#334155" stroke-width="2.2"/>
+        <circle cx="40" cy="38" r="19" fill="#e2e8f0" stroke="#334155" stroke-width="2.8"/>
+        <circle cx="32" cy="34" r="4" fill="#0f172a"/><circle cx="30.8" cy="32.8" r="1.3" fill="#fff"/>
+        <circle cx="48" cy="34" r="4" fill="#0f172a"/><circle cx="46.8" cy="32.8" r="1.3" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="45" rx="6" ry="3.4" fill="#334155"/>
+      </svg>`;
+    case 'simsekdavul':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="24" ry="5.5" fill="rgba(51,65,85,0.44)"/>
+        <polygon points="44,4 32,22 41,22 36,34 52,16 42,16" fill="#fde047" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="18" y="30" width="44" height="36" rx="12" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+        <circle class="fm-hand-left" cx="12" cy="48" r="6" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+        <circle class="fm-hand-right" cx="68" cy="48" r="6" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="31" cy="43" r="4" fill="#fde047"/><circle cx="31" cy="43" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="43" r="4" fill="#fde047"/><circle cx="49" cy="43" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="7" ry="4" fill="#0f172a"/>
+      </svg>`;
+    case 'gokgurultusu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="25" ry="6" fill="rgba(15,23,42,0.45)"/>
+        <circle cx="24" cy="36" r="15" fill="#1e293b" stroke="#475569" stroke-width="2.4"/>
+        <circle cx="56" cy="36" r="15" fill="#1e293b" stroke="#475569" stroke-width="2.4"/>
+        <circle cx="40" cy="30" r="18" fill="#334155" stroke="#64748b" stroke-width="2.6"/>
+        <ellipse cx="40" cy="48" rx="24" ry="16" fill="#1e293b" stroke="#0f172a" stroke-width="2.8"/>
+        <circle cx="31" cy="42" r="4.2" fill="#38bdf8"/><circle cx="31" cy="42" r="2" fill="#0f172a"/>
+        <circle cx="49" cy="42" r="4.2" fill="#38bdf8"/><circle cx="49" cy="42" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="8.5" ry="4.5" fill="#0f172a"/>
+      </svg>`;
+    case 'yagmurcan':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(2,132,199,0.38)"/>
+        <path d="M18 26 A22 14 0 0 1 62 26 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.2"/>
+        <path d="M40 28 C54 38 58 52 54 62 C50 68 30 68 26 62 C22 52 26 38 40 28 Z" fill="#0284c7" stroke="#0c4a6e" stroke-width="2.8"/>
+        <circle cx="33" cy="46" r="4" fill="#fff"/><circle cx="33" cy="46" r="2" fill="#0f172a"/>
+        <circle cx="47" cy="46" r="4" fill="#fff"/><circle cx="47" cy="46" r="2" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="57" rx="5.5" ry="3.2" fill="#0c4a6e"/>
+      </svg>`;
+    case 'firtinakrali':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="25" ry="6" fill="rgba(253,224,71,0.4)"/>
+        <path d="M22 26 L18 6 L32 18 L40 4 L48 18 L62 6 L58 26 Z" fill="#fde047" stroke="#a16207" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="18,40 4,24 14,22 24,34" fill="#fde047" stroke="#a16207" stroke-width="1.8"/>
+        <polygon points="62,40 76,24 66,22 56,34" fill="#fde047" stroke="#a16207" stroke-width="1.8"/>
+        <circle cx="40" cy="46" r="21" fill="#4338ca" stroke="#1e1b4b" stroke-width="3"/>
+        <circle cx="31" cy="41" r="4.4" fill="#fde047"/><circle cx="31" cy="41" r="2" fill="#1e1b4b"/>
+        <circle cx="49" cy="41" r="4.4" fill="#fde047"/><circle cx="49" cy="41" r="2" fill="#1e1b4b"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4.5" fill="#1e1b4b"/>
+      </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="70" rx="22" ry="6" fill="rgba(0,0,0,0.22)"/>
@@ -4614,6 +4843,12 @@ function loadSave(): FunMusicSave {
         }
         if (FIREOASIS_ONLY_MONSTERS.has(m.defId) && m.island !== 'fireoasis' && m.island !== 'gold') {
           return { ...m, island: 'fireoasis' as IslandId };
+        }
+        if (m.island === 'storm' && !STORM_ONLY_MONSTERS.has(m.defId) && m.defId !== 'firtina') {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (STORM_ONLY_MONSTERS.has(m.defId) && m.island !== 'storm' && m.island !== 'gold') {
+          return { ...m, island: 'storm' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -5355,6 +5590,17 @@ export function mountFunMusicGame(
           <rect x="28" y="34" width="12" height="30" rx="5" fill="#fb7185" stroke="#881337" stroke-width="2.2"/>
           <circle cx="34" cy="22" r="8" fill="#67e8f9" stroke="#e0f2fe" stroke-width="2"/>
           <circle cx="24" cy="14" r="3" fill="#e0f2fe"/>
+        </svg>
+      `;
+    } else if (isl.id === 'storm') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 68 78" width="54" height="60" style="left:4%;top:12%">
+          <path d="M12 36 A12 12 0 0 1 28 24 A14 14 0 0 1 52 26 A10 10 0 0 1 58 40 H12 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.2"/>
+          <polygon points="38,34 26,52 35,52 29,68 48,46 38,46" fill="#fde047" stroke="#ca8a04" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+        <svg viewBox="0 0 68 78" width="50" height="56" style="right:5%;top:14%">
+          <rect x="30" y="18" width="8" height="46" rx="3" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="34" cy="14" r="7" fill="#fde047" stroke="#a16207" stroke-width="2"/>
         </svg>
       `;
     } else {
@@ -6282,7 +6528,9 @@ export function mountFunMusicGame(
                         ? 'stogg'
                         : id === 'fireoasis'
                           ? 'boskus'
-                          : 'davulcu',
+                          : id === 'storm'
+                            ? 'ruzgarci'
+                            : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
