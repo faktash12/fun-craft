@@ -2331,7 +2331,7 @@ const MONSTERS: MonsterDef[] = [
     name: 'Tring',
     role: 'Zil & Davul',
     element: 'fire',
-    elements: ['fire', 'earth', 'rare'],
+    elements: ['fire', 'air', 'plant', 'earth'],
     cost: 0,
     diamondCost: 48,
     baseCoinRate: 36,
