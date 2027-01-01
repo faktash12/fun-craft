@@ -5991,15 +5991,15 @@ body,
 
 .fm-floating-island[data-island="storm"] {
   border-radius: 50%;
-  border: 6px dashed rgba(253, 224, 71, 0.72);
+  border: none;
   background:
-    repeating-radial-gradient(circle at 50% 50%, rgba(148, 163, 184, 0.45) 0 18px, rgba(30, 41, 59, 0.55) 18px 36px),
-    radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.4) 0%, rgba(15, 23, 42, 0.85) 68%, transparent 100%);
+    repeating-radial-gradient(circle at 50% 50%, rgba(148, 163, 184, 0.42) 0 18px, rgba(30, 41, 59, 0.5) 18px 36px),
+    radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.38) 0%, rgba(15, 23, 42, 0.72) 64%, transparent 100%);
   box-shadow:
-    0 0 42px rgba(253, 224, 71, 0.45),
-    0 0 90px rgba(56, 189, 248, 0.32),
-    0 46px 90px rgba(15, 23, 42, 0.72),
-    inset 0 0 46px rgba(253, 224, 71, 0.25);
+    0 0 56px rgba(253, 224, 71, 0.38),
+    0 0 110px rgba(56, 189, 248, 0.3),
+    0 46px 96px rgba(15, 23, 42, 0.68),
+    inset 0 0 48px rgba(253, 224, 71, 0.22);
   animation: fmStormHover 3.4s ease-in-out infinite;
 }
 
