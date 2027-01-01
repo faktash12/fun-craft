@@ -1905,11 +1905,11 @@ const ISLANDS: IslandDef[] = [
     cost: 820,
     bpm: 136,
     keyShift: 1.0,
-    skyTop: '#0f172a',
-    skyBottom: '#334155',
-    grassTop: '#475569',
-    grassSide: '#0f172a',
-    accent: '#fde047',
+    skyTop: '#070c16',
+    skyBottom: '#1e2c3e',
+    grassTop: '#334155',
+    grassSide: '#070c16',
+    accent: '#7dd3fc',
   },
 ];
 
@@ -5264,6 +5264,63 @@ export function mountFunMusicGame(
       <span class="fm-mote" style="left:76%;top:60%;animation-delay:1.5s"></span>
       <span class="fm-mote" style="left:54%;top:14%;animation-delay:2.6s"></span>
     </div>
+    <div class="fm-storm-fx">
+      <div class="fm-storm-cloud-bank"></div>
+      <div class="fm-storm-cloud-glow fm-storm-cloud-glow-a"></div>
+      <div class="fm-storm-cloud-glow fm-storm-cloud-glow-b"></div>
+      <div class="fm-storm-wind">
+        <span class="fm-wind-streak" style="top:18%;width:220px;animation-delay:0s;animation-duration:1.9s"></span>
+        <span class="fm-wind-streak" style="top:34%;width:300px;animation-delay:-0.8s;animation-duration:1.5s"></span>
+        <span class="fm-wind-streak" style="top:52%;width:260px;animation-delay:-1.3s;animation-duration:2.1s"></span>
+        <span class="fm-wind-streak" style="top:68%;width:200px;animation-delay:-0.4s;animation-duration:1.7s"></span>
+        <span class="fm-wind-streak" style="top:82%;width:280px;animation-delay:-1.6s;animation-duration:2.3s"></span>
+      </div>
+      <div class="fm-storm-rain fm-rain-far"></div>
+      <div class="fm-storm-rain fm-rain-mid"></div>
+      <div class="fm-storm-rain fm-rain-near"></div>
+      <svg class="fm-lightning-bolt fm-bolt-left" viewBox="0 0 120 340" preserveAspectRatio="none">
+        <defs>
+          <filter id="fmBoltGlowL" x="-80%" y="-20%" width="260%" height="140%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g filter="url(#fmBoltGlowL)">
+          <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+          <path d="M62 0 L48 56 L70 72 L36 146 L62 162 L28 248 L52 260 L22 340" fill="none" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M48 56 L22 98 L30 112 L10 156" fill="none" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+          <path d="M62 162 L92 204 L82 222 L108 268" fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+        </g>
+      </svg>
+      <svg class="fm-lightning-bolt fm-bolt-center" viewBox="0 0 140 360" preserveAspectRatio="none">
+        <defs>
+          <filter id="fmBoltGlowC" x="-80%" y="-20%" width="260%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g filter="url(#fmBoltGlowC)">
+          <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+          <path d="M74 0 L58 64 L84 82 L48 164 L76 184 L38 272 L64 288 L30 360" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M84 82 L114 130 L102 152 L130 206" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+          <path d="M48 164 L18 212 L28 228 L8 270" fill="none" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.68"/>
+        </g>
+      </svg>
+      <svg class="fm-lightning-bolt fm-bolt-right" viewBox="0 0 120 320" preserveAspectRatio="none">
+        <defs>
+          <filter id="fmBoltGlowR" x="-80%" y="-20%" width="260%" height="140%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g filter="url(#fmBoltGlowR)">
+          <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fde047" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          <path d="M54 0 L72 52 L48 74 L82 148 L56 168 L90 244 L66 262 L96 320" fill="none" stroke="#fefce8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M82 148 L108 188 L98 206" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+        </g>
+      </svg>
+      <div class="fm-storm-flash"></div>
+    </div>
   `;
   skyArea.appendChild(atmosphere);
 
@@ -5529,6 +5586,7 @@ export function mountFunMusicGame(
     stage.style.setProperty('--fm-grass-top', isl.grassTop);
     stage.style.setProperty('--fm-grass-side', isl.grassSide);
     stage.style.setProperty('--fm-accent', isl.accent);
+    stage.dataset.island = isl.id;
     floatingIsland.dataset.island = isl.id;
     syncPlayBtn();
     syncPiggyBank();
@@ -5692,13 +5750,17 @@ export function mountFunMusicGame(
       `;
     } else if (isl.id === 'storm') {
       deco.innerHTML = `
-        <svg viewBox="0 0 68 78" width="54" height="60" style="left:4%;top:12%">
-          <path d="M12 36 A12 12 0 0 1 28 24 A14 14 0 0 1 52 26 A10 10 0 0 1 58 40 H12 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.2"/>
-          <polygon points="38,34 26,52 35,52 29,68 48,46 38,46" fill="#fde047" stroke="#ca8a04" stroke-width="1.8" stroke-linejoin="round"/>
+        <div class="fm-vortex-swirl-outer" aria-hidden="true"></div>
+        <div class="fm-vortex-swirl-inner" aria-hidden="true"></div>
+        <div class="fm-vortex-eye" aria-hidden="true"></div>
+        <div class="fm-vortex-funnel" aria-hidden="true"></div>
+        <svg class="fm-vortex-arc fm-vortex-arc-a" viewBox="0 0 180 60" width="160" height="54" aria-hidden="true">
+          <path d="M8 38 L34 22 L46 34 L76 14 L92 30 L126 16 L142 32 L172 18" fill="none" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+          <path d="M8 38 L34 22 L46 34 L76 14 L92 30 L126 16 L142 32 L172 18" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <svg viewBox="0 0 68 78" width="50" height="56" style="right:5%;top:14%">
-          <rect x="30" y="18" width="8" height="46" rx="3" fill="#64748b" stroke="#0f172a" stroke-width="2"/>
-          <circle cx="34" cy="14" r="7" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+        <svg class="fm-vortex-arc fm-vortex-arc-b" viewBox="0 0 160 56" width="144" height="50" aria-hidden="true">
+          <path d="M10 18 L36 34 L54 16 L84 36 L108 18 L132 32 L152 20" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+          <path d="M10 18 L36 34 L54 16 L84 36 L108 18 L132 32 L152 20" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       `;
     } else {
