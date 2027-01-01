@@ -1081,6 +1081,51 @@ function buildMonsterSamples(defId: string, baseFreq: number, sampleRate = WAV_R
     return synthPureChoir(1.18, Math.max(196, Math.min(360, baseFreq)), 420, 920, 0.28, true);
   }
 
+  if (defId === 'simsek') {
+    // Şimşek: crackling electric zap + bright lightning synth lead!
+    const out = new Float32Array(Math.floor(0.42 * sampleRate));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const zap = t < 0.06 ? (Math.random() * 2 - 1) * Math.exp(-t * 48) * 0.65 : 0;
+      const f = baseFreq * (1 + 0.35 * Math.exp(-t * 24));
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 8.5);
+      const wave = Math.tanh((Math.sin(2 * Math.PI * f * t) * 0.65 + Math.sin(4 * Math.PI * f * t) * 0.45) * 1.9);
+      out[i] = Math.tanh((zap + wave * env) * 1.15);
+    }
+    return out;
+  }
+
+  if (defId === 'simsekcani') {
+    // Şimşek Çanı: shimmering electric storm bronze bell ("ZİNG! DİNG!")
+    const durSec = 0.96;
+    const out = new Float32Array(Math.floor(durSec * sampleRate));
+    const root = Math.max(520, Math.min(960, baseFreq * 2.0));
+    const partials: Array<[number, number, number]> = [
+      [1.0, 0.52, 2.8],
+      [1.5, 0.22, 3.8],
+      [2.0, 0.36, 4.4],
+      [2.42, 0.24, 5.6],
+      [3.0, 0.18, 7.2],
+    ];
+    for (let i = 0; i < out.length; i++) {
+      const t = i / sampleRate;
+      const atk = Math.min(1, t / 0.002);
+      const zap = t < 0.018 ? (Math.random() * 2 - 1) * Math.exp(-t * 140) * 0.28 : 0;
+      let s = 0;
+      for (const [r, g, d] of partials) {
+        s += Math.sin(2 * Math.PI * root * r * t) * g * Math.exp(-t * d);
+      }
+      out[i] = s * atk + zap;
+    }
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0.001) {
+      const g = 0.92 / peak;
+      for (let i = 0; i < out.length; i++) out[i] *= g;
+    }
+    return out;
+  }
+
   if (defId === 'citcit') {
     // Crisp snappy handclap / snare!
     const out = new Float32Array(Math.floor(0.18 * sampleRate));
@@ -2814,6 +2859,32 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8],
     notes: [261.63, 311.13],
   },
+  {
+    id: 'simsek',
+    name: 'Şimşek',
+    role: 'Yıldırım Synth',
+    element: 'air',
+    elements: ['air', 'rare'],
+    cost: 50,
+    baseCoinRate: 14,
+    color: '#facc15',
+    accent: '#38bdf8',
+    steps: [1, 5, 9, 13],
+    notes: [392.0, 311.13, 261.63, 392.0],
+  },
+  {
+    id: 'simsekcani',
+    name: 'Şimşek Çanı',
+    role: 'Fırtına Çanı',
+    element: 'air',
+    elements: ['air', 'water'],
+    cost: 75,
+    baseCoinRate: 18,
+    color: '#38bdf8',
+    accent: '#fde047',
+    steps: [0, 4, 8, 12],
+    notes: [311.13, 392.0, 261.63, 311.13],
+  },
 ];
 
 interface DecoShopItem {
@@ -3449,6 +3520,8 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     gokgurultusu: { steps: [0, 8], notes: [130.81, 155.56] },
     yagmurcan: { steps: [2, 6, 10, 14], notes: [311.13, 392.0, 349.23, 261.63] },
     firtinakrali: { steps: [0, 8], notes: [261.63, 311.13] },
+    simsek: { steps: [1, 5, 9, 13], notes: [392.0, 311.13, 261.63, 392.0] },
+    simsekcani: { steps: [0, 4, 8, 12], notes: [311.13, 392.0, 261.63, 311.13] },
   },
 };
 
@@ -3542,6 +3615,9 @@ const BREED_RECIPES: Record<string, string> = {
   'gokgurultusu+yagmurcan': 'firtinakrali',
   'firtina+simsekdavul': 'firtinakrali',
   'firtina+gokgurultusu': 'yagmurcan',
+  'ruzgarci+simsek': 'simsekcani',
+  'simsek+yagmurcan': 'simsekcani',
+  'simsek+simsekcani': 'firtinakrali',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -3723,6 +3799,8 @@ const STORM_ONLY_MONSTERS = new Set([
   'gokgurultusu',
   'yagmurcan',
   'firtinakrali',
+  'simsek',
+  'simsekcani',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -4703,6 +4781,26 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="31" cy="41" r="4.4" fill="#fde047"/><circle cx="31" cy="41" r="2" fill="#1e1b4b"/>
         <circle cx="49" cy="41" r="4.4" fill="#fde047"/><circle cx="49" cy="41" r="2" fill="#1e1b4b"/>
         <ellipse class="fm-mouth" cx="40" cy="54" rx="7.5" ry="4.5" fill="#1e1b4b"/>
+      </svg>`;
+    case 'simsek':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="21" ry="5" fill="rgba(250,204,21,0.45)"/>
+        <polygon points="46,6 22,42 38,42 30,70 60,34 44,34" fill="#fde047" stroke="#a16207" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="36" cy="36" r="3.4" fill="#0f172a"/>
+        <circle cx="46" cy="36" r="3.4" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="41" cy="45" rx="5.5" ry="3.2" fill="#a16207"/>
+        <circle cx="16" cy="24" r="3" fill="#38bdf8"/><circle cx="64" cy="48" r="3" fill="#38bdf8"/>
+      </svg>`;
+    case 'simsekcani':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="72" rx="23" ry="5.5" fill="rgba(56,189,248,0.42)"/>
+        <polygon points="40,4 32,16 40,16 36,24 48,12 40,12" fill="#fde047" stroke="#a16207" stroke-width="1.6"/>
+        <path d="M16 58 Q18 22 40 22 Q62 22 64 58 Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="12" y="54" width="56" height="8" rx="4" fill="#fde047" stroke="#a16207" stroke-width="2.2"/>
+        <circle cx="40" cy="64" r="5" fill="#fef08a" stroke="#a16207" stroke-width="2"/>
+        <circle cx="32" cy="41" r="3.8" fill="#0c4a6e"/>
+        <circle cx="48" cy="41" r="3.8" fill="#0c4a6e"/>
+        <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="3" fill="#0c4a6e"/>
       </svg>`;
     default:
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
