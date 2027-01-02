@@ -494,8 +494,9 @@ export function mountWeatherGuysGame(
   let parkourBombs: ParkourBomb[] = [];
   let parkourBombTimer = 0;
   let parkourCamX = 0;
-  const PK_W = 5250;
+  const PK_W = 8200;
   const PK_H = 540;
+  let mazeFogCanvas: HTMLCanvasElement | null = null;
   let mazeGoalX = 800;
   let mazeGoalY = 270;
   let mazeSeed = 12345;
@@ -1638,7 +1639,7 @@ export function mountWeatherGuysGame(
             : mode === 'asci'
               ? 35
               : mode === 'parkour'
-                ? 115
+                ? 175
                 : mode === 'labirent'
                   ? 55
                   : 75;
@@ -1781,8 +1782,41 @@ export function mountWeatherGuysGame(
         { x: 4895, y: 56, w: 40, h: 76, kind: 'invisWall' },
         { x: 4895, y: 237, w: 40, h: 78, kind: 'invisWall' },
         { x: 4895, y: 420, w: 40, h: 64, kind: 'invisWall' },
+        // Checkpoint 9 (Ultra-Long Parkour Part 2!)
+        { x: 5140, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 9: Triple Saws + Fast Crushers Tunnel
+        { x: 5250, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 170, speed: 3.6, phase: 0 },
+        { x: 5405, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.2, phase: 0.7, gap: 105 },
+        { x: 5560, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 4.0, phase: 1.9 },
+        { x: 5715, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.5, phase: 2.4, gap: 100 },
+        // Checkpoint 10 (Before Giant Lake 2!)
+        { x: 5880, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 10: Giant Second Lake + 4 Alternating Bridges & Islands (zero gaps!)
+        { x: 5945, y: 56, w: 820, h: 428, kind: 'lake' },
+        { x: 5930, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.7, phase: 0 },
+        { x: 6120, y: 195, w: 155, h: 150, kind: 'island' },
+        { x: 6255, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.1, phase: 2.3 },
+        { x: 6445, y: 195, w: 155, h: 150, kind: 'island' },
+        { x: 6580, y: 220, w: 205, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.0, phase: 4.2 },
+        // Checkpoint 11 (Before Super Bombardment + Bananas!)
+        { x: 6815, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 11: Super Bombardment (x: 6890..7460) + Bananas & Trampolines
+        { x: 6965, y: 130, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7115, y: 345, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7265, y: 215, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 7395, y: 115, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7405, y: 360, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        // Checkpoint 12 (Final Question!)
+        { x: 7540, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 12: Final Math Question "12 x 3 kaç?" -> 36 vs 39 -> Finish!
+        { x: 7605, y: 64, w: 205, h: 48, kind: 'quizBoard', label: '12 x 3 kaç?' },
+        { x: 7655, y: 132, w: 120, h: 105, kind: 'quizPad', label: '36', correct: true },
+        { x: 7655, y: 315, w: 120, h: 105, kind: 'quizPad', label: '39', correct: false },
+        { x: 7695, y: 56, w: 40, h: 76, kind: 'invisWall' },
+        { x: 7695, y: 237, w: 40, h: 78, kind: 'invisWall' },
+        { x: 7695, y: 420, w: 40, h: 64, kind: 'invisWall' },
         // Finish zone!
-        { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
+        { x: 8050, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'labirent') {
       // Generate a crisp, always-solvable 9x5 Maze with DFS + compute BFS path for bots!
@@ -1979,8 +2013,41 @@ export function mountWeatherGuysGame(
         { x: 4895, y: 56, w: 40, h: 76, kind: 'invisWall' },
         { x: 4895, y: 237, w: 40, h: 78, kind: 'invisWall' },
         { x: 4895, y: 420, w: 40, h: 64, kind: 'invisWall' },
+        // Checkpoint 9 (Ultra-Long Parkour Part 2!)
+        { x: 5140, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 9: Triple Saws + Fast Crushers Tunnel
+        { x: 5250, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 170, speed: 3.6, phase: 0 },
+        { x: 5405, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.2, phase: 0.7, gap: 105 },
+        { x: 5560, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 4.0, phase: 1.9 },
+        { x: 5715, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.5, phase: 2.4, gap: 100 },
+        // Checkpoint 10 (Before Giant Lake 2!)
+        { x: 5880, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 10: Giant Second Lake + 4 Alternating Bridges & Islands (zero gaps!)
+        { x: 5945, y: 56, w: 820, h: 428, kind: 'lake' },
+        { x: 5930, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.7, phase: 0 },
+        { x: 6120, y: 195, w: 155, h: 150, kind: 'island' },
+        { x: 6255, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.1, phase: 2.3 },
+        { x: 6445, y: 195, w: 155, h: 150, kind: 'island' },
+        { x: 6580, y: 220, w: 205, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.0, phase: 4.2 },
+        // Checkpoint 11 (Before Super Bombardment + Bananas!)
+        { x: 6815, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 11: Super Bombardment (x: 6890..7460) + Bananas & Trampolines
+        { x: 6965, y: 130, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7115, y: 345, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7265, y: 215, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 7395, y: 115, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 7405, y: 360, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        // Checkpoint 12 (Final Question!)
+        { x: 7540, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 12: Final Math Question "12 x 3 kaç?" -> 36 vs 39 -> Finish!
+        { x: 7605, y: 64, w: 205, h: 48, kind: 'quizBoard', label: '12 x 3 kaç?' },
+        { x: 7655, y: 132, w: 120, h: 105, kind: 'quizPad', label: '36', correct: true },
+        { x: 7655, y: 315, w: 120, h: 105, kind: 'quizPad', label: '39', correct: false },
+        { x: 7695, y: 56, w: 40, h: 76, kind: 'invisWall' },
+        { x: 7695, y: 237, w: 40, h: 78, kind: 'invisWall' },
+        { x: 7695, y: 420, w: 40, h: 64, kind: 'invisWall' },
         // Finish zone!
-        { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
+        { x: 8050, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'labirent') {
       // Generate a crisp, always-solvable 9x5 Maze with DFS + compute BFS path for bots!
@@ -2771,7 +2838,7 @@ export function mountWeatherGuysGame(
         }
       }
     } else if (activeMode === 'parkour') {
-      const elapsed = 115 - roundTimer;
+      const elapsed = 175 - roundTimer;
       for (const pl of parkourPlats) {
         if ((pl.kind === 'saw' || pl.kind === 'shark') && pl.baseY !== undefined) {
           pl.y = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
@@ -2791,13 +2858,15 @@ export function mountWeatherGuysGame(
         }
       }
 
-      // Bombardment: spawn falling bombs with clear target rings!
+      // Bombardment: spawn falling bombs in both Bomb Zones (3155..3515 & 6890..7460)!
       parkourBombTimer -= dt;
       if (parkourBombTimer <= 0) {
-        parkourBombTimer = 0.42;
-        if (parkourBombs.length < 10) {
+        parkourBombTimer = 0.38;
+        if (parkourBombs.length < 12) {
+          const inZone2 = playersState.some((p) => p.x > 6600);
+          const bx = inZone2 ? 6900 + Math.random() * 550 : 3155 + Math.random() * 360;
           parkourBombs.push({
-            x: 3155 + Math.random() * 360,
+            x: bx,
             y: 95 + Math.random() * (PK_H - 190),
             r: 40,
             timer: 1.25,
@@ -4039,11 +4108,14 @@ export function mountWeatherGuysGame(
 
       // Stage dividers on track
       ctx.fillStyle = '#94a3b8';
-      [640, 1265, 1915, 2460, 3085, 3555, 3985, 4485].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
+      [640, 1265, 1915, 2460, 3085, 3555, 3985, 4485, 5140, 5880, 6815, 7540].forEach((sx) =>
+        ctx.fillRect(sx - 3, 56, 6, PK_H - 112),
+      );
 
-      // Bombardment danger zone floor tint
+      // Bombardment danger zone floor tints
       ctx.fillStyle = 'rgba(239,68,68,0.09)';
       ctx.fillRect(3130, 56, 410, PK_H - 112);
+      ctx.fillRect(6880, 56, 600, PK_H - 112);
 
       // Draw lakes & swimming pool first, then bridges/islands, then traps, checkpoints, finish!
       for (const pl of parkourPlats) {
@@ -4200,8 +4272,45 @@ export function mountWeatherGuysGame(
         }
       }
 
+      const mazeFocusIdx = roomRole === 'guest' ? mySlot : 0;
+      const me = playersState[mazeFocusIdx] || playersState[0];
+      const sightR = 132;
+
       for (const p of playersState) {
+        // Hide other players outside your clear smoke visibility circle!
+        if (me && p.idx !== me.idx && Math.hypot(p.x - me.x, p.y - me.y) > sightR - 14) {
+          continue;
+        }
         drawGuy(p, 1);
+      }
+
+      // Thick mysterious smoke / fog-of-war overlay (lightweight 1-drawImage offscreen mask!)
+      if (me) {
+        const fw = Math.max(1, Math.round(worldW));
+        const fh = Math.max(1, Math.round(worldH));
+        if (!mazeFogCanvas || mazeFogCanvas.width !== fw || mazeFogCanvas.height !== fh) {
+          mazeFogCanvas = document.createElement('canvas');
+          mazeFogCanvas.width = fw;
+          mazeFogCanvas.height = fh;
+        }
+        const fctx = mazeFogCanvas.getContext('2d');
+        if (fctx) {
+          fctx.globalCompositeOperation = 'source-over';
+          fctx.clearRect(0, 0, fw, fh);
+          fctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          fctx.fillRect(0, 0, fw, fh);
+          fctx.globalCompositeOperation = 'destination-out';
+          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.42, me.x, me.y, sightR);
+          fogHole.addColorStop(0, 'rgba(0,0,0,1)');
+          fogHole.addColorStop(0.7, 'rgba(0,0,0,0.82)');
+          fogHole.addColorStop(1, 'rgba(0,0,0,0)');
+          fctx.fillStyle = fogHole;
+          fctx.beginPath();
+          fctx.arc(me.x, me.y, sightR, 0, Math.PI * 2);
+          fctx.fill();
+          fctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.drawImage(mazeFogCanvas, 0, 0, worldW, worldH);
       }
 
       // Spinning metal sawblades & patrolling swimming sharks!
@@ -4321,7 +4430,7 @@ export function mountWeatherGuysGame(
       ctx.roundRect(bx, 10, barW, 18, 9);
       ctx.fill();
       for (const p of playersState) {
-        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 5110)) * (barW - 16);
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 8050)) * (barW - 16);
         ctx.fillStyle = PLAYERS[p.idx].color;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
@@ -4371,8 +4480,45 @@ export function mountWeatherGuysGame(
       ctx.textBaseline = 'middle';
       ctx.fillText('ÇIKIŞ', mazeGoalX, mazeGoalY);
 
+      const mazeFocusIdx = roomRole === 'guest' ? mySlot : 0;
+      const me = playersState[mazeFocusIdx] || playersState[0];
+      const sightR = 132;
+
       for (const p of playersState) {
+        // Hide other players outside your clear smoke visibility circle!
+        if (me && p.idx !== me.idx && Math.hypot(p.x - me.x, p.y - me.y) > sightR - 14) {
+          continue;
+        }
         drawGuy(p, 1);
+      }
+
+      // Thick mysterious smoke / fog-of-war overlay (lightweight 1-drawImage offscreen mask!)
+      if (me) {
+        const fw = Math.max(1, Math.round(worldW));
+        const fh = Math.max(1, Math.round(worldH));
+        if (!mazeFogCanvas || mazeFogCanvas.width !== fw || mazeFogCanvas.height !== fh) {
+          mazeFogCanvas = document.createElement('canvas');
+          mazeFogCanvas.width = fw;
+          mazeFogCanvas.height = fh;
+        }
+        const fctx = mazeFogCanvas.getContext('2d');
+        if (fctx) {
+          fctx.globalCompositeOperation = 'source-over';
+          fctx.clearRect(0, 0, fw, fh);
+          fctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          fctx.fillRect(0, 0, fw, fh);
+          fctx.globalCompositeOperation = 'destination-out';
+          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.42, me.x, me.y, sightR);
+          fogHole.addColorStop(0, 'rgba(0,0,0,1)');
+          fogHole.addColorStop(0.7, 'rgba(0,0,0,0.82)');
+          fogHole.addColorStop(1, 'rgba(0,0,0,0)');
+          fctx.fillStyle = fogHole;
+          fctx.beginPath();
+          fctx.arc(me.x, me.y, sightR, 0, Math.PI * 2);
+          fctx.fill();
+          fctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.drawImage(mazeFogCanvas, 0, 0, worldW, worldH);
       }
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
