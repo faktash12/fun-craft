@@ -1056,7 +1056,6 @@ export function mountWeatherGuysGame(
       });
       return;
     }
-    }
 
     if (screen === 'roundEnd') {
       const winnersText =
