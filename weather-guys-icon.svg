@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="wgBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <radialGradient id="wgSun" cx="40%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="100%" stop-color="#facc15"/>
+    </radialGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#wgBg)" stroke="#ffffff" stroke-width="5"/>
+  <!-- Little party rays -->
+  <g stroke="#fef08a" stroke-width="5" stroke-linecap="round" opacity="0.85">
+    <line x1="42" y1="18" x2="42" y2="27"/>
+    <line x1="20" y1="28" x2="27" y2="34"/>
+    <line x1="64" y1="28" x2="57" y2="34"/>
+    <line x1="16" y1="48" x2="24" y2="48"/>
+  </g>
+  <!-- Sun Guy -->
+  <circle cx="42" cy="48" r="20" fill="url(#wgSun)" stroke="#a16207" stroke-width="3.5"/>
+  <circle cx="35" cy="44" r="3.4" fill="#0f172a"/><circle cx="34" cy="42.8" r="1.1" fill="#fff"/>
+  <circle cx="49" cy="44" r="3.4" fill="#0f172a"/><circle cx="48" cy="42.8" r="1.1" fill="#fff"/>
+  <path d="M35 53 Q42 60 49 53" fill="none" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cloud Guy -->
+  <path d="M52 80 A14 14 0 0 1 68 58 A18 18 0 0 1 100 62 A12 12 0 0 1 106 84 H56 A12 12 0 0 1 52 80 Z" fill="#ffffff" stroke="#0369a1" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="71" cy="70" r="3" fill="#0f172a"/>
+  <circle cx="87" cy="70" r="3" fill="#0f172a"/>
+  <path d="M74 76 Q79 81 84 76" fill="none" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Raindrop Guy -->
+  <path d="M30 74 C40 86 42 96 36 102 C30 107 22 104 20 96 C18 89 22 82 30 74 Z" fill="#38bdf8" stroke="#0c4a6e" stroke-width="3"/>
+  <circle cx="26" cy="91" r="2.2" fill="#0f172a"/>
+  <circle cx="34" cy="91" r="2.2" fill="#0f172a"/>
+  <!-- Lightning bolt Guy badge -->
+  <polygon points="94,16 80,40 90,40 84,56 104,34 93,34" fill="#fde047" stroke="#92400e" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- 2-3-4 party badge -->
+  <rect x="46" y="92" width="66" height="24" rx="12" fill="#0f172a" stroke="#fef08a" stroke-width="2.5"/>
+  <text x="79" y="109" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="14" fill="#fef08a">2-3-4</text>
+</svg>
