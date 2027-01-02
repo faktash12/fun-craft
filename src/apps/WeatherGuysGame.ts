@@ -1182,19 +1182,78 @@ export function mountWeatherGuysGame(
     renderOverlay();
   };
 
+  // Smooth, calm, professional AI steering helper (prevents jitter/erratic flipping!)
+  const smoothSteer = (p: PlayerState, rawX: number, rawY: number, gain = 0.16): [number, number] => {
+    const rl = Math.hypot(rawX, rawY);
+    const tx = rl > 0.05 ? rawX / rl : 0;
+    const ty = rl > 0.05 ? rawY / rl : 0;
+    p.vx += (tx - p.vx) * gain;
+    p.vy += (ty - p.vy) * gain;
+    const l = Math.hypot(p.vx, p.vy);
+    if (l < 0.06) return [0, 0];
+    if (l > 1) return [p.vx / l, p.vy / l];
+    return [p.vx, p.vy];
+  };
+
+  const hasClearShot = (ax: number, ay: number, bx: number, by: number): boolean => {
+    const steps = 10;
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const sx = ax + (bx - ax) * t;
+      const sy = ay + (by - ay) * t;
+      for (const w of walls) {
+        if (sx > w.x - 4 && sx < w.x + w.w + 4 && sy > w.y - 4 && sy < w.y + w.h + 4) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
   const computeBotInput = (p: PlayerState): [number, number, boolean] => {
+    const cx = worldW / 2;
+    const cy = worldH / 2;
+
     if (activeMode === 'dev') {
+      // Pro dodging: smoothly circle away from Giant, softly pull away from walls & other players!
       const dx = p.x - giantX;
       const dy = p.y - giantY;
       const d = Math.hypot(dx, dy) || 1;
-      let ax = dx / d;
-      let ay = dy / d;
-      if (p.x < 80) ax += 0.9;
-      if (p.x > worldW - 80) ax -= 0.9;
-      if (p.y < 90) ay += 0.9;
-      if (p.y > worldH - 80) ay -= 0.9;
-      const l = Math.hypot(ax, ay) || 1;
-      return [ax / l, ay / l, false];
+      let ax = 0;
+      let ay = 0;
+      if (d < 290) {
+        const urgency = (290 - d) / 290;
+        ax += (dx / d) * (1.2 + urgency);
+        ay += (dy / d) * (1.2 + urgency);
+        // Gentle curved flank so bots never get corner-trapped!
+        const side = p.idx % 2 === 0 ? 1 : -1;
+        ax += (-dy / d) * 0.48 * side;
+        ay += (dx / d) * 0.48 * side;
+      } else {
+        // Calm idle orbit near safe meadow zone
+        const ang = (p.idx * 2.1) + performance.now() * 0.0005;
+        ax += Math.cos(ang) * 0.35;
+        ay += Math.sin(ang) * 0.35;
+      }
+      // Smooth wall-margin pull
+      const m = 115;
+      if (p.x < m) ax += ((m - p.x) / m) * 1.6;
+      if (p.x > worldW - m) ax -= ((p.x - (worldW - m)) / m) * 1.6;
+      if (p.y < m) ay += ((m - p.y) / m) * 1.6;
+      if (p.y > worldH - m) ay -= ((p.y - (worldH - m)) / m) * 1.6;
+      // Friendly spacing between teammates
+      for (const o of playersState) {
+        if (!o.alive || o.idx === p.idx) continue;
+        const ox = p.x - o.x;
+        const oy = p.y - o.y;
+        const od = Math.hypot(ox, oy);
+        if (od > 1 && od < 74) {
+          ax += (ox / od) * 0.65;
+          ay += (oy / od) * 0.65;
+        }
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.14);
+      return [sx, sy, false];
     }
 
     if (activeMode === 'tank') {
@@ -1209,66 +1268,137 @@ export function mountWeatherGuysGame(
         }
       }
       if (!target) return [0, 0, false];
+
+      let ax = 0;
+      let ay = 0;
+      // Dodging incoming bullets gracefully
+      for (const b of bullets) {
+        if (b.owner === p.idx) continue;
+        const bx = p.x - b.x;
+        const by = p.y - b.y;
+        const bd = Math.hypot(bx, by);
+        if (bd < 130 && bd > 1) {
+          ax += (bx / bd) * 1.8;
+          ay += (by / bd) * 1.8;
+        }
+      }
+
+      // Tactical positioning: keep clean mid-range & aim toward target
       const dx = target.x - p.x;
       const dy = target.y - p.y;
       const d = Math.max(1, best);
-      const strafe = Math.sin(p.bobPhase * 0.6 + p.idx) * 0.55;
-      const vx = dx / d - (dy / d) * strafe;
-      const vy = dy / d + (dx / d) * strafe;
-      const l = Math.hypot(vx, vy) || 1;
-      return [vx / l, vy / l, best < 420 && Math.random() < 0.08];
+      if (d > 240) {
+        ax += (dx / d) * 0.9;
+        ay += (dy / d) * 0.9;
+      } else if (d < 130) {
+        ax -= (dx / d) * 0.85;
+        ay -= (dy / d) * 0.85;
+      } else {
+        const orbit = p.idx % 2 === 0 ? 1 : -1;
+        ax += (-dy / d) * 0.5 * orbit;
+        ay += (dx / d) * 0.5 * orbit;
+      }
+
+      // Smooth wall avoidance
+      for (const w of walls) {
+        const wx = Math.max(w.x, Math.min(p.x, w.x + w.w));
+        const wy = Math.max(w.y, Math.min(p.y, w.y + w.h));
+        const rx = p.x - wx;
+        const ry = p.y - wy;
+        const rd = Math.hypot(rx, ry);
+        if (rd < 56 && rd > 0.5) {
+          ax += (rx / rd) * 1.65;
+          ay += (ry / rd) * 1.65;
+        }
+      }
+      // Keep away from edges
+      if (p.x < 70) ax += 1.2;
+      if (p.x > worldW - 70) ax -= 1.2;
+      if (p.y < 80) ay += 1.2;
+      if (p.y > worldH - 70) ay -= 1.2;
+
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.14);
+      const aimAngle = Math.atan2(dy, dx);
+      const angleDiff = Math.abs(Math.atan2(Math.sin(aimAngle - p.angle), Math.cos(aimAngle - p.angle)));
+      const fire = best < 420 && angleDiff < 0.34 && hasClearShot(p.x, p.y, target.x, target.y);
+      return [sx, sy, fire];
     }
 
     if (activeMode === 'asci') {
       const counterY = 74;
+      let ax = 0;
+      let ay = 0;
       if (p.carrying) {
-        const dx = worldW / 2 - p.x;
-        const dy = counterY + 28 - p.y;
-        const l = Math.hypot(dx, dy) || 1;
-        return [dx / l, dy / l, false];
-      }
-      let bestF: FoodPickup | null = null;
-      let bestD = Infinity;
-      for (const f of foods) {
-        if (f.kind !== wantedFood) continue;
-        const d = Math.hypot(f.x - p.x, f.y - p.y);
-        if (d < bestD) {
-          bestD = d;
-          bestF = f;
+        ax = cx - p.x;
+        ay = counterY + 26 - p.y;
+      } else {
+        let bestF: FoodPickup | null = null;
+        let bestD = Infinity;
+        for (const f of foods) {
+          if (f.kind !== wantedFood) continue;
+          const d = Math.hypot(f.x - p.x, f.y - p.y);
+          if (d < bestD) {
+            bestD = d;
+            bestF = f;
+          }
+        }
+        if (bestF) {
+          ax = bestF.x - p.x;
+          ay = bestF.y - p.y;
         }
       }
-      if (!bestF) return [0, 0, false];
-      const dx = bestF.x - p.x;
-      const dy = bestF.y - p.y;
-      const l = Math.hypot(dx, dy) || 1;
-      return [dx / l, dy / l, false];
+      // Slight gentle spacing so chef bots don't stack on top of each other
+      for (const o of playersState) {
+        if (o.idx === p.idx) continue;
+        const ox = p.x - o.x;
+        const oy = p.y - o.y;
+        const od = Math.hypot(ox, oy);
+        if (od > 1 && od < 52) {
+          ax += (ox / od) * 28;
+          ay += (oy / od) * 28;
+        }
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.22);
+      return [sx, sy, false];
     }
 
     if (activeMode === 'saklambac') {
       if (p.idx === seekerIdx) {
+        // Check visible exposed hiders first; otherwise calmly patrol hiding spots one by one!
         let target: PlayerState | null = null;
         let best = Infinity;
         for (const o of playersState) {
           if (o.idx === seekerIdx || o.found) continue;
+          const isHidden = hidingSpots.some((h) => Math.hypot(o.x - h.x, o.y - h.y) < h.r - 4);
           const d = Math.hypot(o.x - p.x, o.y - p.y);
-          if (d < best) {
+          if (!isHidden && d < best) {
             best = d;
             target = o;
           }
         }
-        if (!target) return [0, 0, false];
-        const dx = target.x - p.x;
-        const dy = target.y - p.y;
-        const l = Math.hypot(dx, dy) || 1;
-        return [dx / l, dy / l, false];
+        if (target) {
+          const [sx, sy] = smoothSteer(p, target.x - p.x, target.y - p.y, 0.16);
+          return [sx, sy, false];
+        }
+        if (hidingSpots.length > 0) {
+          const spotIdx = Math.floor((30 - roundTimer) / 3.8) % hidingSpots.length;
+          const spot = hidingSpots[spotIdx];
+          const [sx, sy] = smoothSteer(p, spot.x - p.x, spot.y - p.y, 0.12);
+          return [sx, sy, false];
+        }
+        return [0, 0, false];
       }
       const spot = hidingSpots[p.idx % Math.max(1, hidingSpots.length)];
       if (!spot) return [0, 0, false];
       const dx = spot.x - p.x;
       const dy = spot.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d < 10) return [0, 0, false];
-      return [dx / d, dy / d, false];
+      if (Math.hypot(dx, dy) < 12) {
+        p.vx *= 0.6;
+        p.vy *= 0.6;
+        return [0, 0, false];
+      }
+      const [sx, sy] = smoothSteer(p, dx, dy, 0.18);
+      return [sx, sy, false];
     }
 
     return [0, 0, false];
