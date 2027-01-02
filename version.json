@@ -1,4 +1,4 @@
 {
-  "version": "2027-01-02-wg-v19",
-  "message": "Artık iki farklı telefondan gerçek canlı bağlanıp (PeerJS WebRTC) kardeşinle oynayabilirsin!"
+  "version": "2027-01-02-wg-v20",
+  "message": "Artık EMQX + HiveMQ canlı WebSocket sunucularıyla iki telefon anında bağlanır!"
 }
