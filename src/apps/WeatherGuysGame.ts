@@ -274,10 +274,13 @@ function diceFaceSvg(val: number, size = 56): string {
   </svg>`;
 }
 
-function makeFakeRoomIp(): string {
-  const a = 10 + Math.floor(Math.random() * 80);
-  const b = 100 + Math.floor(Math.random() * 140);
-  return `192.168.${a}.${b}`;
+function makeRoomPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
 }
 
 function miniGuySvg(kind: PlayerConfig['kind'], color: string, stroke: string, size = 28): string {
@@ -376,6 +379,7 @@ export function mountWeatherGuysGame(
   // Room / IP Address lobby state (NO bots when playing in a room; bots ONLY when playing solo!)
   let roomOpen = false;
   let ipModalOpen = false;
+  let ipModalMode: 'create' | 'join' = 'join';
   let roomCode = '';
   let roomRole: 'none' | 'host' | 'guest' = 'none';
   let roomMembers: RoomMember[] = [];
@@ -389,7 +393,8 @@ export function mountWeatherGuysGame(
   ];
   let botRollTimer = 0;
 
-  const isBotPlayer = (idx: number): boolean => roomRole === 'none' && idx > 0;
+  const isBotPlayer = (idx: number): boolean =>
+    roomRole === 'none' ? idx > 0 : roomMembers.length <= 1 ? idx > 0 : false;
   const escHtml = (s: string): string =>
     s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
@@ -538,7 +543,7 @@ export function mountWeatherGuysGame(
       <div class="wg-overlay" id="wg-overlay"></div>
       <div class="wg-corner-bl" id="wg-corner-bl">
         <button type="button" class="wg-ip-btn" id="wg-btn-ip">IP Adress</button>
-        <button type="button" class="wg-start-btn hidden" id="wg-btn-start">Başla</button>
+        <button type="button" class="wg-start-btn hidden" id="wg-btn-start">Oyuna Başla</button>
       </div>
       <div class="wg-dice-panel hidden" id="wg-dice-panel"></div>
       <div class="wg-chat-panel hidden" id="wg-chat-panel"></div>
@@ -670,8 +675,9 @@ export function mountWeatherGuysGame(
 
   const renderRoomCornerUI = (): void => {
     const inLobby = screen === 'menu';
-    btnIp.classList.toggle('hidden', !inLobby || everyoneJoined());
-    btnStart.classList.toggle('hidden', !inLobby || !everyoneJoined());
+    const canHostStart = inLobby && roomRole === 'host' && (everyoneJoined() || roomMembers.length === 1);
+    btnIp.classList.toggle('hidden', !inLobby || roomRole === 'host' || everyoneJoined());
+    btnStart.classList.toggle('hidden', !canHostStart);
     btnCreateRoom.textContent = roomRole === 'host' ? `Oda: ${roomCode}` : 'Oda Kur';
     renderScoreboard();
   };
@@ -683,36 +689,65 @@ export function mountWeatherGuysGame(
       return;
     }
     ipModalEl.classList.remove('hidden');
+    const isCreate = ipModalMode === 'create';
+    const defaultVal = isCreate ? roomCode || makeRoomPassword() : roomCode;
     ipModalEl.innerHTML = `
       <div class="wg-modal-card">
-        <h3 class="wg-modal-title">IP Adress ile Odaya Katıl</h3>
-        <p class="wg-modal-desc">Arkadaşının oda kurunca aldığı IP adresini yaz:</p>
-        <input type="text" class="wg-ip-input" id="wg-ip-input" placeholder="Örn: 192.168.42.120" value="${roomCode}" />
-        <p class="wg-modal-note">Aynı bilgisayardaki başka bir sekmeden bu IP ile canlı bağlanabilirsin. Farklı evlerden oynamak için ileride çevrimiçi sunucu gerekir.</p>
+        <h3 class="wg-modal-title">${isCreate ? 'Oda Kur (En Az 6 Karakter Şifre)' : 'Şifre / IP ile Odaya Katıl'}</h3>
+        <p class="wg-modal-desc">${
+          isCreate
+            ? 'Kendi oda şifreni yaz veya rastgele üret (en az 6 karakter olsun):'
+            : 'Oda kurucusunun belirlediği en az 6 karakterli şifreyi yaz:'
+        }</p>
+        <input type="text" class="wg-ip-input" id="wg-ip-input" minlength="6" maxlength="24" placeholder="En az 6 karakter şifre..." value="${escHtml(defaultVal)}" />
+        <p class="wg-modal-note" id="wg-ip-error">${
+          isCreate
+            ? 'Arkadaşların aynı şifreyle katılabilir. Sadece oda kurucusu sol alttan Oyuna Başla tuşuna basabilir.'
+            : 'Aynı cihazdaki başka sekmeden bağlanabilirsin. Şifre en az 6 karakter olmalı.'
+        }</p>
         <div class="wg-modal-actions">
-          <button type="button" class="wg-cup-btn" id="wg-ip-join">Katıl</button>
+          ${isCreate ? '<button type="button" class="wg-reset-btn" id="wg-ip-rand">Yeni Şifre</button>' : ''}
+          <button type="button" class="wg-cup-btn" id="wg-ip-join">${isCreate ? 'Odayı Kur' : 'Katıl'}</button>
           <button type="button" class="wg-reset-btn" id="wg-ip-cancel">Kapat</button>
         </div>
       </div>
     `;
     const input = ipModalEl.querySelector('#wg-ip-input') as HTMLInputElement;
+    const errEl = ipModalEl.querySelector('#wg-ip-error') as HTMLParagraphElement;
     input.focus();
+    ipModalEl.querySelector('#wg-ip-rand')?.addEventListener('click', () => {
+      input.value = makeRoomPassword();
+      errEl.style.color = '';
+      playTone(540, 0.05);
+    });
     ipModalEl.querySelector('#wg-ip-join')?.addEventListener('click', () => {
       const code = input.value.trim();
-      if (!code) {
-        input.placeholder = 'Lütfen bir IP adresi yaz!';
+      if (code.length < 6) {
+        errEl.textContent = 'Şifre en az 6 karakter olmalı! (Örn: OMER12)';
+        errEl.style.color = '#dc2626';
+        input.focus();
+        playTone(260, 0.1);
         return;
       }
       roomCode = code;
-      roomRole = 'guest';
-      roomOpen = true;
-      roomMembers = [
-        { id: 'host', slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: false },
-        { id: myPeerId, slot: 1, name: `O2 ${PLAYERS[1].name}`, isLocal: true },
-      ];
-      connectChannel(code);
-      channel?.postMessage({ type: 'join', peerId: myPeerId, name: `Oyuncu` });
-      roomStatusMsg = `${code} odasına katılma isteği gönderildi!`;
+      if (isCreate) {
+        roomRole = 'host';
+        roomOpen = true;
+        roomMembers = [{ id: myPeerId, slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: true }];
+        roomStatusMsg = `Oda kuruldu! Şifre: ${roomCode} · Sol alttan Oyuna Başla tuşuna sadece sen basabilirsin!`;
+        connectChannel(code);
+        screen = 'menu';
+      } else {
+        roomRole = 'guest';
+        roomOpen = true;
+        roomMembers = [
+          { id: 'host', slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: false },
+          { id: myPeerId, slot: 1, name: `O2 ${PLAYERS[1].name}`, isLocal: true },
+        ];
+        connectChannel(code);
+        channel?.postMessage({ type: 'join', peerId: myPeerId, name: 'Oyuncu' });
+        roomStatusMsg = `${code} odasına katıldın! Oda kurucusunun başlatması bekleniyor...`;
+      }
       ipModalOpen = false;
       playTone(620, 0.1);
       renderIpModal();
@@ -1025,8 +1060,13 @@ export function mountWeatherGuysGame(
         ? `
           <div class="wg-room-banner">
             <div>
-              <div class="wg-room-title">Oda IP: <strong>${roomCode}</strong> (${roomMembers.length}/${targetPlayers} Oyuncu)</div>
-              <div class="wg-room-sub">${roomStatusMsg || 'Herkes katılınca sol alttan Başla tuşuna bas!'}</div>
+              <div class="wg-room-title">Oda Şifresi: <strong>${escHtml(roomCode)}</strong> (${roomMembers.length}/${targetPlayers} Oyuncu)</div>
+              <div class="wg-room-sub">${
+                roomStatusMsg ||
+                (roomRole === 'host'
+                  ? 'Sol alttan Oyuna Başla tuşuna sadece sen basabilirsin!'
+                  : 'Oda kurucusunun oyunu başlatması bekleniyor...')
+              }</div>
             </div>
             <div class="wg-room-actions">
               ${
@@ -1146,10 +1186,15 @@ export function mountWeatherGuysGame(
           selectedMenuMode = id;
           cupMode = false;
           playTone(560, 0.07);
+          if (roomRole === 'guest') {
+            roomStatusMsg = 'Sadece oda kurucusu oyunu başlatabilir!';
+            renderOverlay();
+            return;
+          }
           if (roomRole === 'host') {
             channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
-            if (!everyoneJoined()) {
-              roomStatusMsg = `${MODES.find((m) => m.id === id)?.title} seçildi! Herkes katılınca Başla tuşuna bas!`;
+            if (!everyoneJoined() && roomMembers.length !== 1) {
+              roomStatusMsg = `${MODES.find((m) => m.id === id)?.title} seçildi! Herkes katılınca sol alttan Oyuna Başla tuşuna bas!`;
               renderOverlay();
               return;
             }
@@ -3045,26 +3090,27 @@ export function mountWeatherGuysGame(
   });
 
   btnCreateRoom.addEventListener('click', () => {
-    roomCode = makeFakeRoomIp();
-    roomRole = 'host';
-    roomOpen = true;
-    roomMembers = [{ id: myPeerId, slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: true }];
-    roomStatusMsg = `Oda kuruldu! IP: ${roomCode}`;
-    connectChannel(roomCode);
-    screen = 'menu';
-    playTone(640, 0.1);
-    renderOverlay();
+    ipModalMode = 'create';
+    ipModalOpen = true;
+    renderIpModal();
   });
 
   btnIp.addEventListener('click', () => {
+    ipModalMode = 'join';
     ipModalOpen = true;
     renderIpModal();
   });
 
   btnStart.addEventListener('click', () => {
-    if (!everyoneJoined()) return;
+    if (roomRole !== 'host') return;
+    if (!everyoneJoined() && roomMembers.length !== 1) return;
     cupMode = false;
-    startRound(selectedMenuMode, roomRole === 'host');
+    if (selectedMenuMode === 'kutu') {
+      screen = 'kutuTheme';
+      renderOverlay();
+      return;
+    }
+    startRound(selectedMenuMode, true);
   });
 
   window.addEventListener('keydown', onKeyDown, { passive: false });
