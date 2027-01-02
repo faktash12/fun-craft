@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -87,6 +87,24 @@ interface PlayerState {
   touchX: number;
   touchY: number;
   touchFire: boolean;
+  onGround: boolean;
+  jumpsLeft: number;
+  jumpHeld: boolean;
+  cpX: number;
+  cpY: number;
+}
+
+interface ParkourPlat {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: 'solid' | 'move' | 'bounce' | 'spike' | 'checkpoint' | 'finish';
+  baseX?: number;
+  range?: number;
+  speed?: number;
+  phase?: number;
+  color?: string;
 }
 
 interface Bullet {
@@ -221,6 +239,7 @@ const MODES: ModeDef[] = [
   { id: 'kutu', title: 'Kutu Oyunu', desc: 'Zar at, 1’den 100’e ilerle! Merdivene çık, yılandan kaç!', accent: '#eab308' },
   { id: 'asci', title: 'Aşçı Hizmeti', desc: 'İstenen yemeği kapıp üst tezgaha hızlıca götür!', accent: '#ea580c' },
   { id: 'saklambac', title: 'Saklambaç Oyunu', desc: 'Ebe arasın, diğerleri çalı ve kutulara saklansın!', accent: '#16a34a' },
+  { id: 'parkour', title: 'Parkour', desc: '234 Games tarzı engellerden zıpla, bitiş bayrağına ilk ulaş!', accent: '#8b5cf6' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -359,6 +378,14 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <circle cx="23" cy="26" r="3" fill="#fff"/><circle cx="23" cy="26" r="1.5" fill="#0f172a"/>
         <circle cx="33" cy="26" r="3" fill="#fff"/><circle cx="33" cy="26" r="1.5" fill="#0f172a"/>
       </svg>`;
+    case 'parkour':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="38" width="16" height="10" rx="3" fill="#22c55e" stroke="#14532d" stroke-width="2.4"/>
+        <rect x="24" y="28" width="14" height="10" rx="3" fill="#a855f7" stroke="#581c87" stroke-width="2.4"/>
+        <rect x="38" y="16" width="12" height="10" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.4"/>
+        <path d="M14 34 Q22 14 31 24" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/>
+        <circle cx="31" cy="22" r="4" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>
+      </svg>`;
   }
 }
 
@@ -429,6 +456,10 @@ export function mountWeatherGuysGame(
   let walls: WallRect[] = [];
   let foods: FoodPickup[] = [];
   let hidingSpots: HidingSpot[] = [];
+  let parkourPlats: ParkourPlat[] = [];
+  let parkourCamX = 0;
+  const PK_W = 2400;
+  const PK_H = 540;
   let particles: Particle[] = [];
   let keys = new Set<string>();
   let lastTime = 0;
@@ -609,7 +640,7 @@ export function mountWeatherGuysGame(
       const st = msg.state;
       roundTimer = st.roundTimer;
       hidePhaseTimer = st.hidePhaseTimer;
-      const arena = activeMode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
+      const arena = activeMode === 'saklambac' ? getSakSize() : activeMode === 'parkour' ? { w: PK_W, h: PK_H } : { w: worldW, h: worldH };
       giantX = st.giantX * worldW;
       giantY = st.giantY * worldH;
       wantedFood = st.wantedFood;
@@ -1108,11 +1139,11 @@ export function mountWeatherGuysGame(
       base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
-      if (activeMode === 'tank') {
+      if (activeMode === 'tank' || activeMode === 'parkour') {
         const fireBig = document.createElement('button');
         fireBig.type = 'button';
         fireBig.className = 'wg-fire-big';
-        fireBig.textContent = 'ATEŞ';
+        fireBig.textContent = activeMode === 'parkour' ? 'ZIPLA' : 'ATEŞ';
         let firePid: number | null = null;
         const fireStop = (e: PointerEvent) => {
           if (firePid !== e.pointerId) return;
@@ -1154,7 +1185,7 @@ export function mountWeatherGuysGame(
             <button type="button" data-dx="1" data-dy="0" class="wg-dp wg-dp-r" aria-label="Sağ"></button>
             <button type="button" data-dx="0" data-dy="1" class="wg-dp wg-dp-d" aria-label="Aşağı"></button>
           </div>
-          ${activeMode === 'tank' ? '<button type="button" class="wg-dp-fire">ATEŞ</button>' : ''}
+          ${activeMode === 'tank' ? '<button type="button" class="wg-dp-fire">ATEŞ</button>' : activeMode === 'parkour' ? '<button type="button" class="wg-dp-fire">ZIPLA</button>' : ''}
         </div>
       `;
       pad.querySelectorAll('.wg-dp').forEach((btn) => {
@@ -1595,7 +1626,18 @@ export function mountWeatherGuysGame(
     hidingSpots = [];
     particles = [];
     hidePhaseTimer = mode === 'saklambac' ? 8 : mode === 'dev' ? 2.5 : 0;
-    roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 25 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 75;
+    roundTimer =
+      mode === 'tank'
+        ? 45
+        : mode === 'dev'
+          ? 25
+          : mode === 'kutu'
+            ? 28
+            : mode === 'asci'
+              ? 35
+              : mode === 'parkour'
+                ? 60
+                : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -1612,8 +1654,8 @@ export function mountWeatherGuysGame(
       const devSpread = count <= 1 ? 0.5 : 0.16 + (i / (count - 1)) * 0.68;
       playersState.push({
         idx: i,
-        x: mode === 'dev' ? worldW * devSpread : cx + Math.cos(ang) * rx,
-        y: mode === 'dev' ? worldH * 0.78 : cy + Math.sin(ang) * ry,
+        x: mode === 'parkour' ? 70 + i * 16 : mode === 'dev' ? worldW * devSpread : cx + Math.cos(ang) * rx,
+        y: mode === 'parkour' ? 390 : mode === 'dev' ? worldH * 0.78 : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
         angle: ang + Math.PI,
@@ -1627,6 +1669,11 @@ export function mountWeatherGuysGame(
         touchX: 0,
         touchY: 0,
         touchFire: false,
+        onGround: false,
+        jumpsLeft: 2,
+        jumpHeld: false,
+        cpX: 80,
+        cpY: 380,
       });
     }
 
@@ -1640,6 +1687,27 @@ export function mountWeatherGuysGame(
         { x: cx - 14, y: cy - 75, w: 28, h: 150 },
         { x: cx - cw, y: cy - 14, w: 110, h: 28 },
         { x: cx + cw - 110, y: cy - 14, w: 110, h: 28 },
+      ];
+    } else if (mode === 'parkour') {
+      parkourCamX = 0;
+      parkourPlats = [
+        { x: 0, y: 430, w: 260, h: 120, kind: 'solid', color: '#22c55e' },
+        { x: 315, y: 390, w: 140, h: 28, kind: 'solid', color: '#38bdf8' },
+        { x: 505, y: 345, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
+        { x: 555, y: 332, w: 42, h: 14, kind: 'spike' },
+        { x: 705, y: 390, w: 160, h: 160, kind: 'solid', color: '#22c55e' },
+        { x: 765, y: 334, w: 32, h: 56, kind: 'checkpoint' },
+        { x: 920, y: 350, w: 110, h: 24, kind: 'move', baseX: 960, range: 65, speed: 1.9, phase: 0, color: '#f59e0b' },
+        { x: 1140, y: 390, w: 110, h: 28, kind: 'solid', color: '#38bdf8' },
+        { x: 1170, y: 374, w: 54, h: 16, kind: 'bounce' },
+        { x: 1320, y: 245, w: 140, h: 28, kind: 'solid', color: '#ec4899' },
+        { x: 1500, y: 310, w: 160, h: 240, kind: 'solid', color: '#22c55e' },
+        { x: 1560, y: 254, w: 32, h: 56, kind: 'checkpoint' },
+        { x: 1715, y: 270, w: 110, h: 24, kind: 'move', baseX: 1765, range: 70, speed: 2.2, phase: 1.4, color: '#f59e0b' },
+        { x: 1935, y: 295, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
+        { x: 1985, y: 282, w: 42, h: 14, kind: 'spike' },
+        { x: 2145, y: 340, w: 260, h: 210, kind: 'solid', color: '#22c55e' },
+        { x: 2265, y: 245, w: 44, h: 95, kind: 'finish' },
       ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
@@ -1674,6 +1742,27 @@ export function mountWeatherGuysGame(
         { x: sw * 0.86, y: sh * 0.5, r: 44, kind: 'bush' },
         { x: sw * 0.39, y: sh * 0.45, r: 40, kind: 'barrel' },
         { x: sw * 0.61, y: sh * 0.55, r: 48, kind: 'cloud' },
+      ];
+    } else if (mode === 'parkour') {
+      parkourCamX = 0;
+      parkourPlats = [
+        { x: 0, y: 430, w: 260, h: 120, kind: 'solid', color: '#22c55e' },
+        { x: 315, y: 390, w: 140, h: 28, kind: 'solid', color: '#38bdf8' },
+        { x: 505, y: 345, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
+        { x: 555, y: 332, w: 42, h: 14, kind: 'spike' },
+        { x: 705, y: 390, w: 160, h: 160, kind: 'solid', color: '#22c55e' },
+        { x: 765, y: 334, w: 32, h: 56, kind: 'checkpoint' },
+        { x: 920, y: 350, w: 110, h: 24, kind: 'move', baseX: 960, range: 65, speed: 1.9, phase: 0, color: '#f59e0b' },
+        { x: 1140, y: 390, w: 110, h: 28, kind: 'solid', color: '#38bdf8' },
+        { x: 1170, y: 374, w: 54, h: 16, kind: 'bounce' },
+        { x: 1320, y: 245, w: 140, h: 28, kind: 'solid', color: '#ec4899' },
+        { x: 1500, y: 310, w: 160, h: 240, kind: 'solid', color: '#22c55e' },
+        { x: 1560, y: 254, w: 32, h: 56, kind: 'checkpoint' },
+        { x: 1715, y: 270, w: 110, h: 24, kind: 'move', baseX: 1765, range: 70, speed: 2.2, phase: 1.4, color: '#f59e0b' },
+        { x: 1935, y: 295, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
+        { x: 1985, y: 282, w: 42, h: 14, kind: 'spike' },
+        { x: 2145, y: 340, w: 260, h: 210, kind: 'solid', color: '#22c55e' },
+        { x: 2265, y: 245, w: 44, h: 95, kind: 'finish' },
       ];
     }
 
@@ -1939,6 +2028,20 @@ export function mountWeatherGuysGame(
       }
       const [sx, sy] = smoothSteer(p, dx, dy, 0.18);
       return [sx, sy, false];
+    }
+
+    if (activeMode === 'parkour') {
+      // Bots run right and jump over gaps, spikes, and onto higher platforms!
+      const aheadSpike = parkourPlats.some(
+        (pl) => pl.kind === 'spike' && pl.x > p.x - 10 && pl.x < p.x + 75 && Math.abs(pl.y - p.y) < 55,
+      );
+      const onPlat = parkourPlats.find(
+        (pl) => (pl.kind === 'solid' || pl.kind === 'move') && p.x >= pl.x - 8 && p.x <= pl.x + pl.w + 8 && Math.abs(p.y + 20 - pl.y) < 28,
+      );
+      const nearEdge = !onPlat || p.x > onPlat.x + onPlat.w - 28;
+      const shouldJump = (aheadSpike || nearEdge) && (p.onGround || (p.vy > 110 && p.jumpsLeft > 0));
+      const speedMod = 0.8 + ((p.idx * 7) % 3) * 0.06;
+      return [speedMod, 0, shouldJump];
     }
 
     return [0, 0, false];
@@ -2308,6 +2411,85 @@ export function mountWeatherGuysGame(
           finishRound(hiddenLeft.map((p) => p.idx));
         }
       }
+    } else if (activeMode === 'parkour') {
+      const elapsed = 60 - roundTimer;
+      for (const pl of parkourPlats) {
+        if (pl.kind === 'move' && pl.baseX !== undefined) {
+          pl.x = pl.baseX + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 60);
+        }
+      }
+      let winner: number | null = null;
+      for (const p of playersState) {
+        const [ix, iy, jumpBtn] = readInput(p);
+        const wantJump = jumpBtn || iy < -0.55;
+        if (wantJump && !p.jumpHeld && (p.onGround || p.jumpsLeft > 0)) {
+          p.vy = p.onGround ? -535 : -490;
+          p.onGround = false;
+          p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
+          playTone(540, 0.06);
+        }
+        p.jumpHeld = wantJump;
+        p.vx = ix * 260;
+        p.vy = Math.min(820, p.vy + 1380 * dt);
+        const prevBottom = p.y + 20;
+        p.x = Math.max(20, Math.min(PK_W - 20, p.x + p.vx * dt));
+        p.y += p.vy * dt;
+        p.bobPhase += Math.abs(ix) > 0.1 && p.onGround ? dt * 11 : dt * 3;
+        p.onGround = false;
+
+        for (const pl of parkourPlats) {
+          if (pl.kind === 'solid' || pl.kind === 'move') {
+            if (p.vy >= 0 && p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && prevBottom <= pl.y + 14 && p.y + 20 >= pl.y) {
+              p.y = pl.y - 20;
+              p.vy = 0;
+              p.onGround = true;
+              p.jumpsLeft = 2;
+            }
+          } else if (pl.kind === 'bounce') {
+            if (p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && p.y + 20 >= pl.y && p.y - 16 <= pl.y + pl.h) {
+              p.vy = -780;
+              p.onGround = false;
+              p.jumpsLeft = 1;
+              spawnBurst(p.x, pl.y, '#fde047', 10, 140);
+              playTone(760, 0.08);
+            }
+          } else if (pl.kind === 'checkpoint') {
+            if (Math.abs(p.x - (pl.x + pl.w / 2)) < 34 && Math.abs(p.y - (pl.y + pl.h)) < 75) {
+              p.cpX = pl.x + pl.w / 2;
+              p.cpY = pl.y + pl.h - 24;
+            }
+          } else if (pl.kind === 'spike') {
+            if (p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && p.y + 18 > pl.y && p.y - 12 < pl.y + pl.h) {
+              spawnBurst(p.x, p.y, '#ef4444', 12, 160);
+              playTone(210, 0.09);
+              p.x = p.cpX;
+              p.y = p.cpY;
+              p.vx = 0;
+              p.vy = 0;
+            }
+          } else if (pl.kind === 'finish') {
+            if (p.x + 14 > pl.x && Math.abs(p.y - (pl.y + pl.h)) < 110) {
+              winner = p.idx;
+            }
+          }
+        }
+
+        if (p.y > PK_H + 45) {
+          spawnBurst(p.x, PK_H - 10, PLAYERS[p.idx].color, 12, 140);
+          playTone(210, 0.09);
+          p.x = p.cpX;
+          p.y = p.cpY;
+          p.vx = 0;
+          p.vy = 0;
+        }
+      }
+      if (winner !== null) {
+        finishRound([winner]);
+      } else if (roundTimer <= 0) {
+        let bestX = -1;
+        for (const p of playersState) bestX = Math.max(bestX, p.x);
+        finishRound(playersState.filter((p) => Math.abs(p.x - bestX) < 10).map((p) => p.idx));
+      }
     }
 
     // Host broadcasts live normalized game state (~20 Hz) to connected brothers/friends!
@@ -2315,7 +2497,7 @@ export function mountWeatherGuysGame(
       netSyncAcc += dt;
       if (netSyncAcc >= 0.05) {
         netSyncAcc = 0;
-        const arena = activeMode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
+        const arena = activeMode === 'saklambac' ? getSakSize() : activeMode === 'parkour' ? { w: PK_W, h: PK_H } : { w: worldW, h: worldH };
         sendNet({
           type: 'state',
           state: {
@@ -3343,6 +3525,129 @@ export function mountWeatherGuysGame(
       for (const f of foods) {
         drawFoodBadge(f.kind, f.x, f.y, 26);
       }
+    } else if (activeMode === 'parkour') {
+      // Bright 3D Rooftop / Obby Parkour sky race!
+      const sky = ctx.createLinearGradient(0, 0, 0, worldH);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.55, '#7dd3fc');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      const scale = worldH / PK_H;
+      const viewW = worldW / scale;
+      const focusIdx = roomRole === 'guest' ? mySlot : 0;
+      const focusP = playersState[focusIdx] || playersState[0];
+      if (focusP) {
+        const targetCam = Math.max(0, Math.min(PK_W - viewW, focusP.x - viewW * 0.36));
+        parkourCamX += (targetCam - parkourCamX) * 0.16;
+      }
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-parkourCamX, 0);
+
+      // Soft scrolling clouds in background
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      for (let cx = 140; cx < PK_W; cx += 340) {
+        const cy = 95 + ((cx * 17) % 90);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.arc(cx + 30, cy + 6, 26, 0, Math.PI * 2);
+        ctx.arc(cx - 28, cy + 8, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Platforms, springs, spikes, checkpoints, and finish flag!
+      for (const pl of parkourPlats) {
+        if (pl.kind === 'solid' || pl.kind === 'move') {
+          ctx.fillStyle = pl.color || '#22c55e';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.32)';
+          ctx.fillRect(pl.x + 6, pl.y + 4, pl.w - 12, 6);
+        } else if (pl.kind === 'bounce') {
+          ctx.fillStyle = '#fde047';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6);
+          ctx.fill();
+          ctx.stroke();
+        } else if (pl.kind === 'spike') {
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 2;
+          const cnt = Math.max(2, Math.floor(pl.w / 14));
+          const sw = pl.w / cnt;
+          for (let s = 0; s < cnt; s++) {
+            const sx = pl.x + s * sw;
+            ctx.beginPath();
+            ctx.moveTo(sx, pl.y + pl.h);
+            ctx.lineTo(sx + sw / 2, pl.y);
+            ctx.lineTo(sx + sw, pl.y + pl.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (pl.kind === 'checkpoint') {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(pl.x + 4, pl.y, 5, pl.h);
+          const reached = focusP && focusP.cpX >= pl.x;
+          ctx.fillStyle = reached ? '#22c55e' : '#facc15';
+          ctx.beginPath();
+          ctx.moveTo(pl.x + 9, pl.y + 2);
+          ctx.lineTo(pl.x + 34, pl.y + 12);
+          ctx.lineTo(pl.x + 9, pl.y + 22);
+          ctx.closePath();
+          ctx.fill();
+        } else if (pl.kind === 'finish') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pl.x + 4, pl.y, 6, pl.h);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(pl.x + 10, pl.y + 2, 34, 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('BİTİŞ', pl.x + 27, pl.y + 17);
+        }
+      }
+
+      for (const p of playersState) {
+        drawGuy(p, 1);
+      }
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      // Top race progress bar
+      const barW = Math.min(340, worldW - 40);
+      const bx = worldW / 2 - barW / 2;
+      ctx.fillStyle = 'rgba(15,23,42,0.72)';
+      ctx.beginPath();
+      ctx.roundRect(bx, 10, barW, 18, 9);
+      ctx.fill();
+      for (const p of playersState) {
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 2265)) * (barW - 16);
+        ctx.fillStyle = PLAYERS[p.idx].color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, 19, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
