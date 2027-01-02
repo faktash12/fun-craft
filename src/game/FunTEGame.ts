@@ -459,8 +459,8 @@ export class FunTEGame {
       240,
     );
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.1));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault());
     container.appendChild(this.renderer.domElement);

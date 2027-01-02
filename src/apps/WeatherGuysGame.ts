@@ -817,7 +817,7 @@ export function mountWeatherGuysGame(
   container.appendChild(root);
 
   const canvas = root.querySelector('#wg-canvas') as HTMLCanvasElement;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
   const scoreboardEl = root.querySelector('#wg-scoreboard') as HTMLDivElement;
   const modeBadgeEl = root.querySelector('#wg-mode-badge') as HTMLDivElement;
   const timerPillEl = root.querySelector('#wg-timer-pill') as HTMLDivElement;
@@ -911,7 +911,7 @@ export function mountWeatherGuysGame(
 
   const resizeCanvas = (): void => {
     const rect = canvas.parentElement!.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     worldW = Math.max(320, Math.floor(rect.width));
     worldH = Math.max(260, Math.floor(rect.height));
     canvas.width = Math.floor(worldW * dpr);
@@ -2569,10 +2569,9 @@ export function mountWeatherGuysGame(
     ctx.fill();
 
     if (activeMode === 'tank') {
-      // Detailed 3D Armored Mini-Tank with treads, bevel hull, turret dome & glowing barrel!
+      // Lightweight 3D Armored Mini-Tank (zero per-frame gradient allocations!)
       ctx.save();
       ctx.rotate(p.angle);
-      // Treads with segments
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.roundRect(-24, -20, 48, 9, 4);
@@ -2583,43 +2582,31 @@ export function mountWeatherGuysGame(
         ctx.fillRect(tx, -19, 3, 7);
         ctx.fillRect(tx, 12, 3, 7);
       }
-      // 3D beveled hull
-      const hg = ctx.createLinearGradient(-20, -14, 20, 14);
-      hg.addColorStop(0, '#ffffff');
-      hg.addColorStop(0.2, cfg.color);
-      hg.addColorStop(1, cfg.stroke);
-      ctx.fillStyle = hg;
+      ctx.fillStyle = cfg.color;
       ctx.strokeStyle = cfg.stroke;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.roundRect(-21, -15, 42, 30, 8);
       ctx.fill();
       ctx.stroke();
-      // Cannon barrel with metallic sheen
-      const bg = ctx.createLinearGradient(0, -5, 0, 5);
-      bg.addColorStop(0, '#f8fafc');
-      bg.addColorStop(0.5, '#cbd5e1');
-      bg.addColorStop(1, '#475569');
-      ctx.fillStyle = bg;
+      ctx.fillStyle = '#cbd5e1';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(6, -5, 25, 10, 3);
       ctx.fill();
       ctx.stroke();
-      // Muzzle tip
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(28, -6, 4, 12);
-      // 3D glossy turret dome
-      const tg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13);
-      tg.addColorStop(0, '#ffffff');
-      tg.addColorStop(0.45, cfg.color);
-      tg.addColorStop(1, cfg.stroke);
-      ctx.fillStyle = tg;
+      ctx.fillStyle = cfg.color;
       ctx.beginPath();
       ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(-4, -4, 4.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     } else {
       // Lightweight 3D glossy Element character (zero per-frame gradient allocation for 60fps!)
@@ -2739,11 +2726,8 @@ export function mountWeatherGuysGame(
     ctx.beginPath();
     ctx.ellipse(0, r * 0.85, r * 0.92, r * 0.32, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Glossy porcelain plate
-    const pg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-    pg.addColorStop(0, '#ffffff');
-    pg.addColorStop(1, '#e2e8f0');
-    ctx.fillStyle = pg;
+    // Crisp porcelain plate (fast flat fill, no per-frame gradient)
+    ctx.fillStyle = '#f8fafc';
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = Math.max(1.4, r * 0.08);
     ctx.beginPath();
@@ -2950,12 +2934,8 @@ export function mountWeatherGuysGame(
       ctx.fill();
       ctx.stroke();
 
-      // 3D shaded Giant body
-      const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 38);
-      gg.addColorStop(0, '#e9d5ff');
-      gg.addColorStop(0.28, '#a855f7');
-      gg.addColorStop(1, '#581c87');
-      ctx.fillStyle = gg;
+      // Lightweight 3D Giant body
+      ctx.fillStyle = '#9333ea';
       ctx.strokeStyle = '#3b0764';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -2998,36 +2978,46 @@ export function mountWeatherGuysGame(
       ctx.fillText(hidePhaseTimer > 0 ? 'HAZIR!' : 'DEV', 0, -44);
       ctx.restore();
     } else if (activeMode === 'tank') {
-      // Tactical 3D brushed-steel tank arena with grid tiles & beveled walls!
-      const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-      bg.addColorStop(0, '#cbd5e1');
-      bg.addColorStop(1, '#94a3b8');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, worldW, worldH);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < worldW; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, worldH);
-        ctx.stroke();
+      // Cached tactical brushed-steel tank arena for silky 60fps!
+      const bgW = Math.max(1, Math.round(worldW));
+      const bgH = Math.max(1, Math.round(worldH));
+      const tankKey = `tank:${bgW}x${bgH}`;
+      if (!modeBgCache || modeBgCacheKey !== tankKey) {
+        const off = document.createElement('canvas');
+        off.width = bgW;
+        off.height = bgH;
+        const bctx = off.getContext('2d');
+        if (bctx) {
+          const bg = bctx.createLinearGradient(0, 0, 0, worldH);
+          bg.addColorStop(0, '#cbd5e1');
+          bg.addColorStop(1, '#94a3b8');
+          bctx.fillStyle = bg;
+          bctx.fillRect(0, 0, worldW, worldH);
+          bctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          bctx.lineWidth = 1;
+          for (let x = 0; x < worldW; x += 48) {
+            bctx.beginPath();
+            bctx.moveTo(x, 0);
+            bctx.lineTo(x, worldH);
+            bctx.stroke();
+          }
+          for (let y = 0; y < worldH; y += 48) {
+            bctx.beginPath();
+            bctx.moveTo(0, y);
+            bctx.lineTo(worldW, y);
+            bctx.stroke();
+          }
+        }
+        modeBgCache = off;
+        modeBgCacheKey = tankKey;
       }
-      for (let y = 0; y < worldH; y += 48) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(worldW, y);
-        ctx.stroke();
-      }
+      if (modeBgCache) ctx.drawImage(modeBgCache, 0, 0, worldW, worldH);
 
-      // 3D beveled steel walls with cast shadows
+      // Steel walls with cast shadows
       for (const w of walls) {
         ctx.fillStyle = 'rgba(15,23,42,0.34)';
         ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
-        const wg = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
-        wg.addColorStop(0, '#64748b');
-        wg.addColorStop(0.25, '#334155');
-        wg.addColorStop(1, '#0f172a');
-        ctx.fillStyle = wg;
+        ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -3036,7 +3026,7 @@ export function mountWeatherGuysGame(
         ctx.stroke();
       }
 
-      // Glowing energy shots with luminous trails
+      // Crisp energy shots
       for (const b of bullets) {
         ctx.strokeStyle = PLAYERS[b.owner].color;
         ctx.globalAlpha = 0.35;
@@ -3046,13 +3036,16 @@ export function mountWeatherGuysGame(
         ctx.lineTo(b.x - b.vx * 0.045, b.y - b.vy * 0.045);
         ctx.stroke();
         ctx.globalAlpha = 1;
-        const shotG = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 8);
-        shotG.addColorStop(0, '#ffffff');
-        shotG.addColorStop(0.45, PLAYERS[b.owner].color);
-        shotG.addColorStop(1, PLAYERS[b.owner].stroke);
-        ctx.fillStyle = shotG;
+        ctx.fillStyle = PLAYERS[b.owner].color;
+        ctx.strokeStyle = PLAYERS[b.owner].stroke;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(b.x - 2, b.y - 2, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (activeMode === 'kutu') {
@@ -3517,22 +3510,35 @@ export function mountWeatherGuysGame(
       ctx.globalAlpha = 1;
       return;
     } else if (activeMode === 'asci') {
-      // Cozy sunlit 3D bakery/kitchen checkerboard floor!
-      const tile = 48;
-      for (let y = 0; y < worldH; y += tile) {
-        for (let x = 0; x < worldW; x += tile) {
-          ctx.fillStyle = ((x / tile + y / tile) | 0) % 2 === 0 ? '#fffbeb' : '#fed7aa';
-          ctx.fillRect(x, y, tile, tile);
+      // Cached kitchen checkerboard floor & wooden counter for silky 60fps!
+      const bgW = Math.max(1, Math.round(worldW));
+      const bgH = Math.max(1, Math.round(worldH));
+      const asciKey = `asci:${bgW}x${bgH}`;
+      if (!modeBgCache || modeBgCacheKey !== asciKey) {
+        const off = document.createElement('canvas');
+        off.width = bgW;
+        off.height = bgH;
+        const bctx = off.getContext('2d');
+        if (bctx) {
+          const tile = 48;
+          for (let y = 0; y < worldH; y += tile) {
+            for (let x = 0; x < worldW; x += tile) {
+              bctx.fillStyle = ((x / tile + y / tile) | 0) % 2 === 0 ? '#fffbeb' : '#fed7aa';
+              bctx.fillRect(x, y, tile, tile);
+            }
+          }
+          bctx.fillStyle = 'rgba(15,23,42,0.22)';
+          bctx.fillRect(0, 74, worldW, 12);
+          const cg = bctx.createLinearGradient(0, 0, 0, 74);
+          cg.addColorStop(0, '#b45309');
+          cg.addColorStop(1, '#78350f');
+          bctx.fillStyle = cg;
+          bctx.fillRect(0, 0, worldW, 74);
         }
+        modeBgCache = off;
+        modeBgCacheKey = asciKey;
       }
-      // Wooden butcher-block counter at top with drop shadow
-      ctx.fillStyle = 'rgba(15,23,42,0.22)';
-      ctx.fillRect(0, 74, worldW, 12);
-      const cg = ctx.createLinearGradient(0, 0, 0, 74);
-      cg.addColorStop(0, '#b45309');
-      cg.addColorStop(1, '#78350f');
-      ctx.fillStyle = cg;
-      ctx.fillRect(0, 0, worldW, 74);
+      if (modeBgCache) ctx.drawImage(modeBgCache, 0, 0, worldW, worldH);
 
       const bannerW = Math.min(320, worldW - 24);
       ctx.fillStyle = '#fef9c3';
