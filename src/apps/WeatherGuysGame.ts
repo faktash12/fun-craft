@@ -467,9 +467,11 @@ export function mountWeatherGuysGame(
   let alive = true;
   let soundClock = 0;
 
-  // Offscreen static background cache for silky-smooth 60fps Kutu Oyunu!
+  // Offscreen static background cache for silky-smooth 60fps Kutu Oyunu & arenas!
   let kutuBgCache: HTMLCanvasElement | null = null;
   let kutuBgCacheKey = '';
+  let modeBgCache: HTMLCanvasElement | null = null;
+  let modeBgCacheKey = '';
   let sakCamX = 0;
   let sakCamY = 0;
   const getSakSize = (): { w: number; h: number } => ({
@@ -908,7 +910,7 @@ export function mountWeatherGuysGame(
 
   const resizeCanvas = (): void => {
     const rect = canvas.parentElement!.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     worldW = Math.max(320, Math.floor(rect.width));
     worldH = Math.max(260, Math.floor(rect.height));
     canvas.width = Math.floor(worldW * dpr);
@@ -1252,11 +1254,12 @@ export function mountWeatherGuysGame(
         color,
       });
     }
+    if (particles.length > 60) particles.splice(0, particles.length - 60);
   };
 
   const spawnConfetti = (): void => {
     const palette = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#ffffff'];
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 42; i++) {
       particles.push({
         x: Math.random() * worldW,
         y: -20 - Math.random() * 140,
@@ -2601,13 +2604,8 @@ export function mountWeatherGuysGame(
       ctx.stroke();
       ctx.restore();
     } else {
-      // Max-realism 3D glossy Element character (Su=Mavi, Ateş=Kırmızı, Yaprak=Yeşil, Hava=Beyaz)!
-      const bodyGrad = ctx.createRadialGradient(-7, -8, 2, 0, 0, 23);
-      bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.28, cfg.color);
-      bodyGrad.addColorStop(0.9, cfg.color);
-      bodyGrad.addColorStop(1, cfg.kind === 'air' ? '#cbd5e1' : cfg.stroke);
-      ctx.fillStyle = bodyGrad;
+      // Lightweight 3D glossy Element character (zero per-frame gradient allocation for 60fps!)
+      ctx.fillStyle = cfg.color;
       ctx.strokeStyle = cfg.stroke;
       ctx.lineWidth = 2.8;
       ctx.beginPath();
@@ -2866,35 +2864,46 @@ export function mountWeatherGuysGame(
 
   const drawScene = (): void => {
     if (activeMode === 'dev') {
-      // Sunlit 3D sky-meadow arena with mowed grass stripes & soft sunbeams!
-      const g = ctx.createLinearGradient(0, 0, 0, worldH);
-      g.addColorStop(0, '#7dd3fc');
-      g.addColorStop(0.26, '#bae6fd');
-      g.addColorStop(0.55, '#86efac');
-      g.addColorStop(1, '#22c55e');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, worldW, worldH);
+      // Cached sunlit 3D sky-meadow arena for silky 60fps!
+      const bgW = Math.max(1, Math.round(worldW));
+      const bgH = Math.max(1, Math.round(worldH));
+      const devKey = `dev:${bgW}x${bgH}`;
+      if (!modeBgCache || modeBgCacheKey !== devKey) {
+        const off = document.createElement('canvas');
+        off.width = bgW;
+        off.height = bgH;
+        const bctx = off.getContext('2d');
+        if (bctx) {
+          const g = bctx.createLinearGradient(0, 0, 0, worldH);
+          g.addColorStop(0, '#7dd3fc');
+          g.addColorStop(0.26, '#bae6fd');
+          g.addColorStop(0.55, '#86efac');
+          g.addColorStop(1, '#22c55e');
+          bctx.fillStyle = g;
+          bctx.fillRect(0, 0, worldW, worldH);
 
-      // Soft rolling sunbeams from top-left
-      const sunRay = ctx.createRadialGradient(worldW * 0.18, 0, 10, worldW * 0.18, 0, worldW * 0.65);
-      sunRay.addColorStop(0, 'rgba(255,251,235,0.62)');
-      sunRay.addColorStop(0.45, 'rgba(254,249,195,0.18)');
-      sunRay.addColorStop(1, 'transparent');
-      ctx.fillStyle = sunRay;
-      ctx.fillRect(0, 0, worldW, worldH);
+          const sunRay = bctx.createRadialGradient(worldW * 0.18, 0, 10, worldW * 0.18, 0, worldW * 0.65);
+          sunRay.addColorStop(0, 'rgba(255,251,235,0.62)');
+          sunRay.addColorStop(0.45, 'rgba(254,249,195,0.18)');
+          sunRay.addColorStop(1, 'transparent');
+          bctx.fillStyle = sunRay;
+          bctx.fillRect(0, 0, worldW, worldH);
 
-      // Subtle mowed meadow stripes for tactile depth
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      for (let x = 0; x < worldW; x += 96) {
-        ctx.fillRect(x, 0, 48, worldH);
+          bctx.fillStyle = 'rgba(255,255,255,0.08)';
+          for (let x = 0; x < worldW; x += 96) {
+            bctx.fillRect(x, 0, 48, worldH);
+          }
+
+          bctx.strokeStyle = 'rgba(255,255,255,0.72)';
+          bctx.lineWidth = 4;
+          bctx.beginPath();
+          bctx.roundRect(18, 28, worldW - 36, worldH - 46, 22);
+          bctx.stroke();
+        }
+        modeBgCache = off;
+        modeBgCacheKey = devKey;
       }
-
-      // Clean white-gold sanctuary frame
-      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(18, 28, worldW - 36, worldH - 46, 22);
-      ctx.stroke();
+      if (modeBgCache) ctx.drawImage(modeBgCache, 0, 0, worldW, worldH);
 
       // Gentle warning ring + 3D plush Giant!
       ctx.save();
