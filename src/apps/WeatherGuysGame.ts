@@ -1270,15 +1270,15 @@ export function mountWeatherGuysGame(
 
       let ax = 0;
       let ay = 0;
-      // Dodging incoming bullets gracefully
+      // Dodging incoming bullets gently (fair & beatable!)
       for (const b of bullets) {
         if (b.owner === p.idx) continue;
         const bx = p.x - b.x;
         const by = p.y - b.y;
         const bd = Math.hypot(bx, by);
-        if (bd < 130 && bd > 1) {
-          ax += (bx / bd) * 1.8;
-          ay += (by / bd) * 1.8;
+        if (bd < 105 && bd > 1) {
+          ax += (bx / bd) * 0.85;
+          ay += (by / bd) * 0.85;
         }
       }
 
@@ -1319,7 +1319,7 @@ export function mountWeatherGuysGame(
       const [sx, sy] = smoothSteer(p, ax, ay, 0.14);
       const aimAngle = Math.atan2(dy, dx);
       const angleDiff = Math.abs(Math.atan2(Math.sin(aimAngle - p.angle), Math.cos(aimAngle - p.angle)));
-      const fire = best < 420 && angleDiff < 0.34 && hasClearShot(p.x, p.y, target.x, target.y);
+      const fire = best < 380 && angleDiff < 0.42 && hasClearShot(p.x, p.y, target.x, target.y) && Math.random() < 0.18;
       return [sx, sy, fire];
     }
 
@@ -1404,7 +1404,11 @@ export function mountWeatherGuysGame(
   };
 
   const readInput = (p: PlayerState): [number, number, boolean] => {
-    if (isBotPlayer(p.idx)) return computeBotInput(p);
+    if (isBotPlayer(p.idx)) {
+      // Balanced, fair, calm bot speed (84% of max so real players can win!)
+      const [bx, by, bf] = computeBotInput(p);
+      return [bx * 0.84, by * 0.84, bf];
+    }
     const cfg = PLAYERS[p.idx];
     let ix = p.touchX;
     let iy = p.touchY;
