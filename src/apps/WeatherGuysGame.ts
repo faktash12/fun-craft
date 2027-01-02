@@ -2453,8 +2453,18 @@ export function mountWeatherGuysGame(
     } else if (activeMode === 'parkour') {
       const elapsed = 60 - roundTimer;
       for (const pl of parkourPlats) {
-        if ((pl.kind === 'saw' || pl.kind === 'bridge') && pl.baseY !== undefined) {
+        if (pl.kind === 'saw' && pl.baseY !== undefined) {
           pl.y = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
+        } else if (pl.kind === 'bridge' && pl.baseY !== undefined) {
+          const prevY = pl.y;
+          const nextY = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
+          const dy = nextY - prevY;
+          pl.y = nextY;
+          for (const p of playersState) {
+            if (p.x + 10 > pl.x && p.x - 10 < pl.x + pl.w && p.y + 10 >= prevY && p.y - 10 <= prevY + pl.h) {
+              p.y = Math.max(76, Math.min(PK_H - 76, p.y + dy));
+            }
+          }
         }
       }
       let winner: number | null = null;
