@@ -501,6 +501,8 @@ export function mountWeatherGuysGame(
   let mazeGoalY = 270;
   let mazeSeed = 12345;
   let mazeNextStep: Record<string, [number, number]> = {};
+  let mazeAdj: Record<string, Array<[number, number]>> = {};
+  let mazeDetourCell: Record<number, { r: number; c: number; until: number }> = {};
   const MAZE_COLS = 9;
   const MAZE_ROWS = 5;
   let particles: Particle[] = [];
@@ -1887,18 +1889,26 @@ export function mountWeatherGuysGame(
       mazeGoalX = pad + (cols - 0.5) * cw;
       mazeGoalY = pad + 2.5 * ch;
 
-      // BFS from goal (2, cols-1) so bots know the next cell cleanly!
+      // BFS from goal (2, cols-1) + store open neighbors for realistic independent bot exploration!
       mazeNextStep = {};
+      mazeAdj = {};
+      mazeDetourCell = {};
+      for (let rr = 0; rr < rows; rr++) {
+        for (let cc = 0; cc < cols; cc++) {
+          const list: Array<[number, number]> = [];
+          if (cc + 1 < cols && hOpen[rr][cc]) list.push([rr, cc + 1]);
+          if (cc - 1 >= 0 && hOpen[rr][cc - 1]) list.push([rr, cc - 1]);
+          if (rr + 1 < rows && vOpen[rr][cc]) list.push([rr + 1, cc]);
+          if (rr - 1 >= 0 && vOpen[rr - 1][cc]) list.push([rr - 1, cc]);
+          mazeAdj[`${rr},${cc}`] = list;
+        }
+      }
       const seen = Array.from({ length: rows }, () => Array(cols).fill(false));
       const q: Array<[number, number]> = [[2, cols - 1]];
       seen[2][cols - 1] = true;
       while (q.length > 0) {
         const [cr, cc] = q.shift()!;
-        const nbrs: Array<[number, number]> = [];
-        if (cc + 1 < cols && hOpen[cr][cc]) nbrs.push([cr, cc + 1]);
-        if (cc - 1 >= 0 && hOpen[cr][cc - 1]) nbrs.push([cr, cc - 1]);
-        if (cr + 1 < rows && vOpen[cr][cc]) nbrs.push([cr + 1, cc]);
-        if (cr - 1 >= 0 && vOpen[cr - 1][cc]) nbrs.push([cr - 1, cc]);
+        const nbrs = mazeAdj[`${cr},${cc}`] || [];
         for (const [nr, nc] of nbrs) {
           if (seen[nr][nc]) continue;
           seen[nr][nc] = true;
@@ -2118,18 +2128,26 @@ export function mountWeatherGuysGame(
       mazeGoalX = pad + (cols - 0.5) * cw;
       mazeGoalY = pad + 2.5 * ch;
 
-      // BFS from goal (2, cols-1) so bots know the next cell cleanly!
+      // BFS from goal (2, cols-1) + store open neighbors for realistic independent bot exploration!
       mazeNextStep = {};
+      mazeAdj = {};
+      mazeDetourCell = {};
+      for (let rr = 0; rr < rows; rr++) {
+        for (let cc = 0; cc < cols; cc++) {
+          const list: Array<[number, number]> = [];
+          if (cc + 1 < cols && hOpen[rr][cc]) list.push([rr, cc + 1]);
+          if (cc - 1 >= 0 && hOpen[rr][cc - 1]) list.push([rr, cc - 1]);
+          if (rr + 1 < rows && vOpen[rr][cc]) list.push([rr + 1, cc]);
+          if (rr - 1 >= 0 && vOpen[rr - 1][cc]) list.push([rr - 1, cc]);
+          mazeAdj[`${rr},${cc}`] = list;
+        }
+      }
       const seen = Array.from({ length: rows }, () => Array(cols).fill(false));
       const q: Array<[number, number]> = [[2, cols - 1]];
       seen[2][cols - 1] = true;
       while (q.length > 0) {
         const [cr, cc] = q.shift()!;
-        const nbrs: Array<[number, number]> = [];
-        if (cc + 1 < cols && hOpen[cr][cc]) nbrs.push([cr, cc + 1]);
-        if (cc - 1 >= 0 && hOpen[cr][cc - 1]) nbrs.push([cr, cc - 1]);
-        if (cr + 1 < rows && vOpen[cr][cc]) nbrs.push([cr + 1, cc]);
-        if (cr - 1 >= 0 && vOpen[cr - 1][cc]) nbrs.push([cr - 1, cc]);
+        const nbrs = mazeAdj[`${cr},${cc}`] || [];
         for (const [nr, nc] of nbrs) {
           if (seen[nr][nc]) continue;
           seen[nr][nc] = true;
@@ -2404,9 +2422,19 @@ export function mountWeatherGuysGame(
     }
 
     if (activeMode === 'parkour') {
-      // Top-down walking bots: steer right, dodge spikes/saws, and aim for moving bridges over the lake!
+      // Independent human-like Parkour bots: each has its own lane & keeps personal space!
       let ax = 1;
-      let ay = 0;
+      const laneY = 125 + (p.idx % 4) * 95 + Math.sin(roundTimer * (1.1 + p.idx * 0.25) + p.idx * 2.1) * 26;
+      let ay = (laneY - p.y) * 0.008;
+      for (const o of playersState) {
+        if (o.idx === p.idx) continue;
+        const ox = p.x - o.x;
+        const oy = p.y - o.y;
+        const od = Math.hypot(ox, oy);
+        if (od > 1 && od < 42) {
+          ay += (oy / od) * 0.95;
+        }
+      }
       for (const pl of parkourPlats) {
         if (pl.kind === 'lake' && p.x > pl.x - 45 && p.x < pl.x + pl.w) {
           const safe = parkourPlats.find(
@@ -2464,9 +2492,40 @@ export function mountWeatherGuysGame(
       const ch = (worldH - pad * 2) / MAZE_ROWS;
       const c = Math.max(0, Math.min(MAZE_COLS - 1, Math.floor((p.x - pad) / cw)));
       const r = Math.max(0, Math.min(MAZE_ROWS - 1, Math.floor((p.y - pad) / ch)));
-      const target = mazeNextStep[`${r},${c}`] || [mazeGoalX, mazeGoalY];
-      const [sx, sy] = smoothSteer(p, target[0] - p.x, target[1] - p.y, 0.22);
-      const speedMod = 0.76 + ((p.idx * 3) % 3) * 0.06;
+
+      // Realistic human-like exploration: each bot checks different side branches & avoids following teammates!
+      let detour: { r: number; c: number; until: number } | undefined = mazeDetourCell[p.idx];
+      if (!detour || roundTimer < detour.until) {
+        const nbrs = mazeAdj[`${r},${c}`] || [];
+        if (nbrs.length > 1 && Math.random() < 0.06) {
+          const pick = nbrs[(p.idx + Math.floor(Math.random() * nbrs.length)) % nbrs.length];
+          detour = { r: pick[0], c: pick[1], until: roundTimer - (1.2 + Math.random() * 1.4) };
+          mazeDetourCell[p.idx] = detour;
+        } else {
+          detour = undefined;
+          delete mazeDetourCell[p.idx];
+        }
+      }
+
+      const target = detour
+        ? [pad + (detour.c + 0.5) * cw, pad + (detour.r + 0.5) * ch]
+        : mazeNextStep[`${r},${c}`] || [mazeGoalX, mazeGoalY];
+
+      let ax = target[0] - p.x;
+      let ay = target[1] - p.y;
+      // Keep distance from other players so bots never form a single-file train!
+      for (const o of playersState) {
+        if (o.idx === p.idx) continue;
+        const ox = p.x - o.x;
+        const oy = p.y - o.y;
+        const od = Math.hypot(ox, oy);
+        if (od > 1 && od < 42) {
+          ax += (ox / od) * 34;
+          ay += (oy / od) * 34;
+        }
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.19);
+      const speedMod = 0.74 + ((p.idx * 3) % 3) * 0.07;
       return [sx * speedMod, sy * speedMod, false];
     }
 
