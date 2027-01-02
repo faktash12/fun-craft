@@ -5149,29 +5149,33 @@ export function mountWeatherGuysGame(
         ctx.stroke();
       }
 
-      // Gleaming Gold Treasure at the end of the maze!
+      // Gleaming Fun-Hay style Gold Coin at the end of the maze (no text!)
       if (mazeGoalX >= mazeCamX - 60 && mazeGoalX <= mazeCamX + viewW + 60) {
         const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
         ctx.fillStyle = 'rgba(250,204,21,0.32)';
         ctx.beginPath();
         ctx.arc(mazeGoalX, mazeGoalY, 34 * pulse, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#facc15';
         ctx.strokeStyle = '#92400e';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(mazeGoalX, mazeGoalY, 21, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(mazeGoalX - 3, mazeGoalY - 3, 14, 0, Math.PI * 2);
+        ctx.arc(mazeGoalX, mazeGoalY, 15, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(mazeGoalX - 6, mazeGoalY - 7, 5, 3, -0.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#78350f';
-        ctx.font = '900 10px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('ALTIN', mazeGoalX, mazeGoalY);
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath();
+        ctx.roundRect(mazeGoalX - 2.5, mazeGoalY - 8, 5, 16, 2);
+        ctx.fill();
       }
       ctx.restore();
 
@@ -5533,29 +5537,33 @@ export function mountWeatherGuysGame(
         ctx.fillRect(finishX, fy, 10, 16);
       }
 
-      // Gleaming Gold Coins (ALTIN) on the track!
+      // Gleaming Fun-Hay style Gold Coins on the track (no text!)
       for (const f of h2Pickups) {
         if (!f.active) continue;
         ctx.fillStyle = 'rgba(250,204,21,0.28)';
         ctx.beginPath();
         ctx.arc(f.x, f.y, 19, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#facc15';
         ctx.strokeStyle = '#92400e';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(f.x, f.y, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(f.x - 2, f.y - 2, 8.5, 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(f.x - 3.5, f.y - 4.5, 3.2, 2, -0.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#78350f';
-        ctx.font = '900 7.5px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('ALTIN', f.x, f.y);
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath();
+        ctx.roundRect(f.x - 1.8, f.y - 5.5, 3.6, 11, 1.5);
+        ctx.fill();
       }
 
       for (const pt of particles) {
