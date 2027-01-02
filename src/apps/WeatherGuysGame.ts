@@ -1777,15 +1777,15 @@ export function mountWeatherGuysGame(
         { x: 4385, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.4, phase: 4.1 },
         // Checkpoint 8 (Before Math Quiz!)
         { x: 4485, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 8: Math Quiz Parkour (Soru Parkuru - doğru bilen kazanır!)
+        // Stage 8: Math Quiz Parkour (Soru Parkuru - ortadan kaçış yok, doğru bilen kazanır!)
         // Question 1: "2 + 2 kaç?" -> 4/1 (doğru) vs 4.5 (yanlış)
         { x: 4545, y: 66, w: 200, h: 46, kind: 'quizBoard', label: '2 + 2 kaç?' },
-        { x: 4595, y: 130, w: 120, h: 115, kind: 'quizPad', label: '4/1', correct: true },
-        { x: 4595, y: 315, w: 120, h: 115, kind: 'quizPad', label: '4.5', correct: false },
+        { x: 4595, y: 62, w: 125, h: 202, kind: 'quizPad', label: '4/1', correct: true },
+        { x: 4595, y: 276, w: 125, h: 202, kind: 'quizPad', label: '4.5', correct: false },
         // Question 2: "9'un karekökü kaç?" -> 6/2 (doğru) vs 3.5 (yanlış)
         { x: 4800, y: 66, w: 230, h: 46, kind: 'quizBoard', label: "9'un karekökü kaç?" },
-        { x: 4855, y: 130, w: 120, h: 115, kind: 'quizPad', label: '6/2', correct: true },
-        { x: 4855, y: 315, w: 120, h: 115, kind: 'quizPad', label: '3.5', correct: false },
+        { x: 4855, y: 62, w: 125, h: 202, kind: 'quizPad', label: '6/2', correct: true },
+        { x: 4855, y: 276, w: 125, h: 202, kind: 'quizPad', label: '3.5', correct: false },
         // Finish zone!
         { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
@@ -1881,15 +1881,15 @@ export function mountWeatherGuysGame(
         { x: 4385, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.4, phase: 4.1 },
         // Checkpoint 8 (Before Math Quiz!)
         { x: 4485, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 8: Math Quiz Parkour (Soru Parkuru - doğru bilen kazanır!)
+        // Stage 8: Math Quiz Parkour (Soru Parkuru - ortadan kaçış yok, doğru bilen kazanır!)
         // Question 1: "2 + 2 kaç?" -> 4/1 (doğru) vs 4.5 (yanlış)
         { x: 4545, y: 66, w: 200, h: 46, kind: 'quizBoard', label: '2 + 2 kaç?' },
-        { x: 4595, y: 130, w: 120, h: 115, kind: 'quizPad', label: '4/1', correct: true },
-        { x: 4595, y: 315, w: 120, h: 115, kind: 'quizPad', label: '4.5', correct: false },
+        { x: 4595, y: 62, w: 125, h: 202, kind: 'quizPad', label: '4/1', correct: true },
+        { x: 4595, y: 276, w: 125, h: 202, kind: 'quizPad', label: '4.5', correct: false },
         // Question 2: "9'un karekökü kaç?" -> 6/2 (doğru) vs 3.5 (yanlış)
         { x: 4800, y: 66, w: 230, h: 46, kind: 'quizBoard', label: "9'un karekökü kaç?" },
-        { x: 4855, y: 130, w: 120, h: 115, kind: 'quizPad', label: '6/2', correct: true },
-        { x: 4855, y: 315, w: 120, h: 115, kind: 'quizPad', label: '3.5', correct: false },
+        { x: 4855, y: 62, w: 125, h: 202, kind: 'quizPad', label: '6/2', correct: true },
+        { x: 4855, y: 276, w: 125, h: 202, kind: 'quizPad', label: '3.5', correct: false },
         // Finish zone!
         { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
@@ -2624,7 +2624,7 @@ export function mountWeatherGuysGame(
           playTone(175, 0.08);
           for (const p of playersState) {
             if (Math.hypot(p.x - bm.x, p.y - bm.y) < bm.r + 10) {
-              spawnBurst(p.x, p.y, '#ef4444', 12, 160);
+              spawnBurst(p.x, p.y, '#fde047', 12, 160);
               p.x = p.cpX;
               p.y = p.cpY;
             }
@@ -2702,7 +2702,7 @@ export function mountWeatherGuysGame(
         }
 
         if (hitTrap || (inLake && !onBridge)) {
-          spawnBurst(p.x, p.y, inLake ? '#38bdf8' : '#ef4444', 12, 150);
+          spawnBurst(p.x, p.y, inLake ? '#38bdf8' : '#fde047', 12, 150);
           playTone(210, 0.09);
           p.x = p.cpX;
           p.y = p.cpY;
@@ -3824,6 +3824,11 @@ export function mountWeatherGuysGame(
       // Bombardment danger zone floor tint
       ctx.fillStyle = 'rgba(239,68,68,0.09)';
       ctx.fillRect(3130, 56, 410, PK_H - 112);
+
+      // Solid middle divider on Question 1 & 2 so nobody can sneak through the middle!
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(4595, 264, 125, 12);
+      ctx.fillRect(4855, 264, 125, 12);
 
       // Draw lakes & swimming pool first, then bridges/islands, then traps, checkpoints, finish!
       for (const pl of parkourPlats) {
