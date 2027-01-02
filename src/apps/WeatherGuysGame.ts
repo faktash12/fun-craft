@@ -361,7 +361,11 @@ export function mountWeatherGuysGame(
   let selectedMenuMode: ModeId = 'dev';
   let targetPlayers: 2 | 3 | 4 = 4;
   let trophies: number[] = [0, 0, 0, 0];
-  let touchPadsOpen = false;
+  const isTouchDevice =
+    (typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0)) ||
+    false;
+  let touchPadsOpen = isTouchDevice;
   let cupMode = false;
   let cupIndex = 0;
 
@@ -717,14 +721,139 @@ export function mountWeatherGuysGame(
     });
   };
 
+  const syncPadsButton = (): void => {
+    btnPads.classList.toggle('active', touchPadsOpen);
+    btnPads.textContent = touchPadsOpen ? 'Tuşlar: Açık' : 'Tuşlar';
+  };
+
   const buildTouchPads = (): void => {
     touchLayerEl.innerHTML = '';
+    syncPadsButton();
+    if (activeMode === 'kutu') {
+      touchLayerEl.classList.add('hidden');
+      return;
+    }
+
     const count = activePlayerCount();
-    const corners = ['wg-pad-tl', 'wg-pad-tr', 'wg-pad-bl', 'wg-pad-br'];
+    const humanIndices: number[] = [];
     for (let i = 0; i < count; i++) {
+      if (!isBotPlayer(i)) humanIndices.push(i);
+    }
+
+    // Single human player (e.g. phone solo vs 3 bots): BIG smooth virtual analog joystick!
+    if (humanIndices.length === 1) {
+      const idx = humanIndices[0];
+      const p = PLAYERS[idx];
+
+      const joyWrap = document.createElement('div');
+      joyWrap.className = 'wg-joy-zone';
+      joyWrap.style.setProperty('--wg-p', p.color);
+      joyWrap.style.setProperty('--wg-ps', p.stroke);
+      joyWrap.innerHTML = `
+        <div class="wg-joy-label">O${idx + 1} · ${p.name}</div>
+        <div class="wg-joy-base" aria-label="Hareket çubuğu">
+          <div class="wg-joy-knob"></div>
+        </div>
+      `;
+      const base = joyWrap.querySelector('.wg-joy-base') as HTMLDivElement;
+      const knob = joyWrap.querySelector('.wg-joy-knob') as HTMLDivElement;
+      let activePid: number | null = null;
+
+      const updateStick = (clientX: number, clientY: number) => {
+        const st = playersState[idx];
+        if (!st) return;
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR && dist > 0) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        const nx = maxR > 0 ? dx / maxR : 0;
+        const ny = maxR > 0 ? dy / maxR : 0;
+        if (Math.hypot(nx, ny) < 0.08) {
+          st.touchX = 0;
+          st.touchY = 0;
+        } else {
+          st.touchX = nx;
+          st.touchY = ny;
+        }
+      };
+
+      const resetStick = (pid?: number) => {
+        if (pid !== undefined && activePid !== pid) return;
+        activePid = null;
+        knob.style.transform = 'translate3d(0px, 0px, 0)';
+        const st = playersState[idx];
+        if (st) {
+          st.touchX = 0;
+          st.touchY = 0;
+        }
+      };
+
+      base.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (activePid !== null) return;
+        activePid = e.pointerId;
+        base.setPointerCapture?.(e.pointerId);
+        base.classList.add('active');
+        updateStick(e.clientX, e.clientY);
+      });
+      base.addEventListener('pointermove', (e) => {
+        if (activePid !== e.pointerId) return;
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+      });
+      const onEnd = (e: PointerEvent) => {
+        if (activePid !== e.pointerId) return;
+        base.classList.remove('active');
+        resetStick(e.pointerId);
+      };
+      base.addEventListener('pointerup', onEnd);
+      base.addEventListener('pointercancel', onEnd);
+      base.addEventListener('lostpointercapture', onEnd);
+      touchLayerEl.appendChild(joyWrap);
+
+      if (activeMode === 'tank') {
+        const fireBig = document.createElement('button');
+        fireBig.type = 'button';
+        fireBig.className = 'wg-fire-big';
+        fireBig.textContent = 'ATEŞ';
+        let firePid: number | null = null;
+        const fireStop = (e: PointerEvent) => {
+          if (firePid !== e.pointerId) return;
+          firePid = null;
+          fireBig.classList.remove('active');
+          if (playersState[idx]) playersState[idx].touchFire = false;
+        };
+        fireBig.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          firePid = e.pointerId;
+          fireBig.setPointerCapture?.(e.pointerId);
+          fireBig.classList.add('active');
+          if (playersState[idx]) playersState[idx].touchFire = true;
+        });
+        fireBig.addEventListener('pointerup', fireStop);
+        fireBig.addEventListener('pointercancel', fireStop);
+        fireBig.addEventListener('lostpointercapture', fireStop);
+        touchLayerEl.appendChild(fireBig);
+      }
+
+      touchLayerEl.classList.toggle('hidden', !touchPadsOpen || screen !== 'playing');
+      return;
+    }
+
+    // Multiple humans on the same phone/tablet: show corner D-pads ONLY for human players!
+    const corners = ['wg-pad-tl', 'wg-pad-tr', 'wg-pad-bl', 'wg-pad-br'];
+    humanIndices.forEach((i, slotOrder) => {
       const p = PLAYERS[i];
       const pad = document.createElement('div');
-      pad.className = `wg-pad ${corners[i]}`;
+      pad.className = `wg-pad ${corners[slotOrder] || corners[i]}`;
       pad.style.setProperty('--wg-p', p.color);
       pad.style.setProperty('--wg-ps', p.stroke);
       pad.innerHTML = `
@@ -745,6 +874,7 @@ export function mountWeatherGuysGame(
         const dy = Number(b.dataset.dy || 0);
         const press = (e: PointerEvent) => {
           e.preventDefault();
+          b.setPointerCapture?.(e.pointerId);
           const st = playersState[i];
           if (!st) return;
           st.touchX = dx;
@@ -754,8 +884,7 @@ export function mountWeatherGuysGame(
         const release = (e: PointerEvent) => {
           e.preventDefault();
           const st = playersState[i];
-          if (!st) return;
-          if (st.touchX === dx && st.touchY === dy) {
+          if (st && st.touchX === dx && st.touchY === dy) {
             st.touchX = 0;
             st.touchY = 0;
           }
@@ -764,21 +893,27 @@ export function mountWeatherGuysGame(
         b.addEventListener('pointerdown', press);
         b.addEventListener('pointerup', release);
         b.addEventListener('pointercancel', release);
-        b.addEventListener('pointerleave', release);
+        b.addEventListener('lostpointercapture', release);
       });
       const fireBtn = pad.querySelector('.wg-dp-fire') as HTMLButtonElement | null;
       if (fireBtn) {
+        const stopFire = (e: PointerEvent) => {
+          e.preventDefault();
+          fireBtn.classList.remove('active');
+          if (playersState[i]) playersState[i].touchFire = false;
+        };
         fireBtn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          fireBtn.setPointerCapture?.(e.pointerId);
+          fireBtn.classList.add('active');
           if (playersState[i]) playersState[i].touchFire = true;
         });
-        fireBtn.addEventListener('pointerup', (e) => {
-          e.preventDefault();
-          if (playersState[i]) playersState[i].touchFire = false;
-        });
+        fireBtn.addEventListener('pointerup', stopFire);
+        fireBtn.addEventListener('pointercancel', stopFire);
+        fireBtn.addEventListener('lostpointercapture', stopFire);
       }
       touchLayerEl.appendChild(pad);
-    }
+    });
     touchLayerEl.classList.toggle('hidden', !touchPadsOpen || screen !== 'playing');
   };
 
@@ -864,6 +999,7 @@ export function mountWeatherGuysGame(
   const renderOverlay = (): void => {
     renderRoomCornerUI();
     renderDicePanel();
+    syncPadsButton();
     if (screen === 'playing') {
       overlayEl.classList.add('hidden');
       overlayEl.innerHTML = '';
@@ -2866,6 +3002,9 @@ export function mountWeatherGuysGame(
     keys.delete(e.code);
   };
   const onResize = () => resizeCanvas();
+  const onOrientation = () => {
+    setTimeout(resizeCanvas, 120);
+  };
 
   btnMenu.addEventListener('click', () => {
     screen = 'menu';
@@ -2914,8 +3053,10 @@ export function mountWeatherGuysGame(
   window.addEventListener('keydown', onKeyDown, { passive: false });
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onOrientation);
 
   resizeCanvas();
+  syncPadsButton();
   renderOverlay();
   lastTime = performance.now();
   rafId = requestAnimationFrame(loop);
@@ -2927,6 +3068,7 @@ export function mountWeatherGuysGame(
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('orientationchange', onOrientation);
     root.remove();
   };
 }
