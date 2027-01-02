@@ -4418,6 +4418,45 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8, 12],
     notes: [261.63, 329.63, 392.0],
   },
+  {
+    id: 'cebrail',
+    name: 'Cebrail',
+    role: 'Beyaz Kanatlı Arp',
+    element: 'air',
+    elements: ['air', 'water'],
+    cost: 150,
+    baseCoinRate: 34,
+    color: '#ffffff',
+    accent: '#38bdf8',
+    steps: [0, 4, 8, 12],
+    notes: [523.25, 659.25, 783.99, 1046.5],
+  },
+  {
+    id: 'mikail',
+    name: 'Mikail',
+    role: 'Bulut & Yağmur Flütü',
+    element: 'water',
+    elements: ['water', 'air'],
+    cost: 155,
+    baseCoinRate: 35,
+    color: '#38bdf8',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [440.0, 523.25, 659.25, 587.33],
+  },
+  {
+    id: 'israfil',
+    name: 'İsrafil',
+    role: 'Altın Sûr Borusu',
+    element: 'air',
+    elements: ['air', 'earth'],
+    cost: 165,
+    baseCoinRate: 38,
+    color: '#facc15',
+    accent: '#fef9c3',
+    steps: [0, 6, 12],
+    notes: [293.66, 392.0, 587.33],
+  },
 ];
 
 interface DecoShopItem {
@@ -5166,6 +5205,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     nurflut: { steps: [1, 5, 9, 13], notes: [587.33, 659.25, 783.99, 880.0] },
     gokkusagi: { steps: [0, 3, 6, 11, 14], notes: [523.25, 587.33, 659.25, 783.99, 659.25] },
     yildizkorosu: { steps: [0, 8, 12], notes: [261.63, 329.63, 392.0] },
+    cebrail: { steps: [0, 4, 8, 12], notes: [523.25, 659.25, 783.99, 1046.5] },
+    mikail: { steps: [2, 6, 10, 14], notes: [440.0, 523.25, 659.25, 587.33] },
+    israfil: { steps: [0, 6, 12], notes: [293.66, 392.0, 587.33] },
+    azrail: { steps: [0, 8], notes: [146.83, 220.0] },
   },
 };
 
@@ -5336,6 +5379,11 @@ const BREED_RECIPES: Record<string, string> = {
   'melekcan+nurflut': 'gokkusagi',
   'bulutarp+gokkusagi': 'yildizkorosu',
   'gokkusagi+nurflut': 'yildizkorosu',
+  'melekcan+yildizkorosu': 'cebrail',
+  'gokkusagi+melekcan': 'mikail',
+  'bulutarp+yildizkorosu': 'israfil',
+  'cebrail+mikail': 'israfil',
+  'israfil+nurflut': 'azrail',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -5594,6 +5642,9 @@ const CENNET_ONLY_MONSTERS = new Set([
   'nurflut',
   'gokkusagi',
   'yildizkorosu',
+  'cebrail',
+  'mikail',
+  'israfil',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -5668,6 +5719,9 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
     return { island: 'plant', moved: true };
   }
   if (CEHENNEM_ONLY_MONSTERS.has(def.id)) {
+    if (def.id === 'azrail' && currentIsland === 'cennet') {
+      return { island: 'cennet', moved: false };
+    }
     return { island: 'cehennem', moved: currentIsland !== 'cehennem' };
   }
   if (currentIsland === 'cehennem') {
@@ -5676,7 +5730,7 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (CENNET_ONLY_MONSTERS.has(def.id)) {
     return { island: 'cennet', moved: currentIsland !== 'cennet' };
   }
-  if (currentIsland === 'cennet') {
+  if (currentIsland === 'cennet' && def.id !== 'azrail') {
     return { island: 'plant', moved: true };
   }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
@@ -5751,8 +5805,8 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Cehennem Adası allows ONLY Cehennem monsters!
   if (island === 'cehennem') return CEHENNEM_ONLY_MONSTERS.has(def.id);
   if (CEHENNEM_ONLY_MONSTERS.has(def.id)) return false;
-  // Cennet Adası allows ONLY Cennet monsters!
-  if (island === 'cennet') return CENNET_ONLY_MONSTERS.has(def.id);
+  // Cennet Adası allows Cennet monsters + Azrail!
+  if (island === 'cennet') return CENNET_ONLY_MONSTERS.has(def.id) || def.id === 'azrail';
   if (CENNET_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
@@ -7329,6 +7383,41 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="34" cy="38" r="3.6" fill="#0f172a"/><circle cx="46" cy="38" r="3.6" fill="#0f172a"/>
         <ellipse class="fm-mouth" cx="40" cy="47" rx="5" ry="2.8" fill="#92400e"/>
       </svg>`;
+    case 'cebrail':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5" fill="rgba(56,189,248,0.32)"/>
+        <path d="M22 40 L2 18 L12 52 Z" fill="#ffffff" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M58 40 L78 18 L68 52 Z" fill="#ffffff" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="40" cy="11" rx="15" ry="4" fill="none" stroke="#facc15" stroke-width="3"/>
+        <path d="M22 64 Q20 24 40 20 Q60 24 58 64 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+        <circle cx="33" cy="39" r="3.8" fill="#0f172a"/><circle cx="32" cy="38" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="39" r="3.8" fill="#0f172a"/><circle cx="46" cy="38" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="50" rx="5.2" ry="2.8" fill="#0284c7"/>
+      </svg>`;
+    case 'mikail':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(14,165,233,0.34)"/>
+        <path d="M20 40 L4 26 L12 50 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2"/>
+        <path d="M60 40 L76 26 L68 50 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2"/>
+        <ellipse cx="40" cy="12" rx="14" ry="3.8" fill="none" stroke="#fde047" stroke-width="2.8"/>
+        <path d="M22 64 Q20 24 40 20 Q60 24 58 64 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.8"/>
+        <path d="M24 52 Q40 44 56 52" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="33" cy="38" r="3.8" fill="#ffffff"/><circle cx="33" cy="38" r="1.9" fill="#0c4a6e"/>
+        <circle cx="47" cy="38" r="3.8" fill="#ffffff"/><circle cx="47" cy="38" r="1.9" fill="#0c4a6e"/>
+        <ellipse class="fm-mouth" cx="40" cy="46" rx="4.8" ry="2.5" fill="#0c4a6e"/>
+      </svg>`;
+    case 'israfil':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5" fill="rgba(250,204,21,0.4)"/>
+        <path d="M20 40 L4 22 L12 50 Z" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.2"/>
+        <path d="M60 40 L76 22 L68 50 Z" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.2"/>
+        <ellipse cx="40" cy="11" rx="15" ry="4" fill="none" stroke="#fde047" stroke-width="3"/>
+        <path d="M22 64 Q20 24 40 20 Q60 24 58 64 Z" fill="#facc15" stroke="#92400e" stroke-width="2.8"/>
+        <polygon points="44,48 70,36 72,54 44,54" fill="#fef08a" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="33" cy="38" r="3.8" fill="#0f172a"/><circle cx="32" cy="37" r="1.2" fill="#fff"/>
+        <circle cx="47" cy="38" r="3.8" fill="#0f172a"/><circle cx="46" cy="37" r="1.2" fill="#fff"/>
+        <ellipse class="fm-mouth" cx="40" cy="49" rx="5" ry="2.8" fill="#92400e"/>
+      </svg>`;
     case 'haspatates':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(161,98,7,0.34)"/>
@@ -7512,10 +7601,10 @@ function loadSave(): FunMusicSave {
         if (m.island === 'cehennem' && !CEHENNEM_ONLY_MONSTERS.has(m.defId)) {
           return { ...m, island: 'plant' as IslandId };
         }
-        if (CEHENNEM_ONLY_MONSTERS.has(m.defId) && m.island !== 'cehennem' && m.island !== 'gold') {
+        if (CEHENNEM_ONLY_MONSTERS.has(m.defId) && m.island !== 'cehennem' && m.island !== 'gold' && !(m.defId === 'azrail' && m.island === 'cennet')) {
           return { ...m, island: 'cehennem' as IslandId };
         }
-        if (m.island === 'cennet' && !CENNET_ONLY_MONSTERS.has(m.defId)) {
+        if (m.island === 'cennet' && !CENNET_ONLY_MONSTERS.has(m.defId) && m.defId !== 'azrail') {
           return { ...m, island: 'plant' as IslandId };
         }
         if (CENNET_ONLY_MONSTERS.has(m.defId) && m.island !== 'cennet' && m.island !== 'gold') {
