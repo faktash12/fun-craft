@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -284,6 +284,7 @@ const MODES: ModeDef[] = [
   { id: 'tavuk', title: 'Tavuk Parkuru', desc: 'Tavukla koş! Ortaya basınca yukarı çık, yukarıdayken basınca aşağı in!', accent: '#f59e0b' },
   { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Altınları kap, Reflex Pistinde 5 turu ilk bitiren kazanır!', accent: '#0ea5e9' },
   { id: 'hafiza', title: 'Hafıza Oyunu', desc: 'Tam 10 tur! Sırayla kartları aç, aynı çiftleri bul ve en çok puanı topla!', accent: '#ec4899' },
+  { id: 'kus', title: 'Nişan Kuşu', desc: 'Uçan kuşlara nişan al ve vur! En çok kuş vuran kazanır!', accent: '#10b981' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -464,6 +465,15 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <rect x="27" y="14" width="22" height="32" rx="5" fill="#fdf2f8" stroke="#ec4899" stroke-width="2.5"/>
         <polygon points="38,21 40.5,27 47,27 42,31 44,37 38,33.5 32,37 34,31 29,27 35.5,27" fill="#facc15" stroke="#b45309" stroke-width="1.4"/>
       </svg>`;
+    case 'kus':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#bae6fd" stroke="#10b981" stroke-width="2.5"/>
+        <ellipse cx="28" cy="30" rx="11" ry="8" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+        <polygon points="38,28 45,30 38,32" fill="#facc15"/>
+        <circle cx="33" cy="28" r="1.8" fill="#0f172a"/>
+        <circle cx="28" cy="28" r="16" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+        <path d="M28 9 V17 M28 39 V47 M9 28 H17 M39 28 H47" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
   }
 }
 
@@ -566,6 +576,22 @@ export function mountWeatherGuysGame(
   let memCursor = 0;
   let memKnown: Record<number, number> = {};
   let memRound = 1;
+  let kusBirds: Array<{ x: number; y: number; vx: number; r: number; color: string; gold: boolean; wing: number }> = [];
+  const spawnKusBird = (): void => {
+    const fromLeft = Math.random() < 0.5;
+    const gold = Math.random() < 0.16;
+    const spd = (gold ? 185 : 115 + Math.random() * 85) * (fromLeft ? 1 : -1);
+    const colors = ['#f97316', '#ef4444', '#a855f7', '#06b6d4', '#ec4899'];
+    kusBirds.push({
+      x: fromLeft ? -30 : worldW + 30,
+      y: 72 + Math.random() * Math.max(140, worldH - 190),
+      vx: spd,
+      r: gold ? 18 : 22,
+      color: gold ? '#facc15' : colors[Math.floor(Math.random() * colors.length)],
+      gold,
+      wing: Math.random() * Math.PI * 2,
+    });
+  };
   const dealMemDeck = (): void => {
     const pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
     for (let i = pairs.length - 1; i > 0; i--) {
@@ -1304,11 +1330,11 @@ export function mountWeatherGuysGame(
       base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
-      if (activeMode === 'tank' || activeMode === 'hidrojen') {
+      if (activeMode === 'tank' || activeMode === 'hidrojen' || activeMode === 'kus') {
         const fireBig = document.createElement('button');
         fireBig.type = 'button';
         fireBig.className = 'wg-fire-big';
-        fireBig.textContent = activeMode === 'hidrojen' ? 'TURBO' : 'ATEŞ';
+        fireBig.textContent = activeMode === 'hidrojen' ? 'TURBO' : activeMode === 'kus' ? 'VUR!' : 'ATEŞ';
         let firePid: number | null = null;
         const fireStop = (e: PointerEvent) => {
           if (firePid !== e.pointerId) return;
@@ -1766,7 +1792,9 @@ export function mountWeatherGuysGame(
                       ? 95
                       : mode === 'hafiza'
                         ? 300
-                        : 75;
+                        : mode === 'kus'
+                          ? 45
+                          : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -2117,6 +2145,9 @@ export function mountWeatherGuysGame(
       memLockTimer = 0;
       memBotTimer = 0.65;
       dealMemDeck();
+    } else if (mode === 'kus') {
+      kusBirds = [];
+      for (let k = 0; k < 7; k++) spawnKusBird();
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
       boardTurn = 0;
@@ -2427,6 +2458,9 @@ export function mountWeatherGuysGame(
       memLockTimer = 0;
       memBotTimer = 0.65;
       dealMemDeck();
+    } else if (mode === 'kus') {
+      kusBirds = [];
+      for (let k = 0; k < 7; k++) spawnKusBird();
     }
 
     const mDef = MODES.find((m) => m.id === mode)!;
@@ -2870,6 +2904,23 @@ export function mountWeatherGuysGame(
       const [sx, sy] = smoothSteer(p, ax, ay, 0.2);
       const wantTurbo = (carTurboCd[p.idx] || 0) <= 0 && Math.random() < 0.08 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
       return [sx * 0.84, sy * 0.84, wantTurbo];
+    }
+
+    if (activeMode === 'kus') {
+      let best = kusBirds[0];
+      let bestD = Infinity;
+      for (const b of kusBirds) {
+        const d = Math.hypot(b.x - p.x, b.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = b;
+        }
+      }
+      if (!best) return [0, 0, false];
+      const wobX = Math.sin(roundTimer * 3.1 + p.idx * 2.1) * 28;
+      const wobY = Math.cos(roundTimer * 2.7 + p.idx * 1.9) * 26;
+      const [sx, sy] = smoothSteer(p, best.x + wobX - p.x, best.y + wobY - p.y, 0.14);
+      return [sx * 0.88, sy * 0.88, bestD < 34 && Math.random() < 0.25];
     }
 
     return [0, 0, false];
@@ -3569,6 +3620,46 @@ export function mountWeatherGuysGame(
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
       }
+    } else if (activeMode === 'kus') {
+      for (let bi = kusBirds.length - 1; bi >= 0; bi--) {
+        const b = kusBirds[bi];
+        b.x += b.vx * dt;
+        b.wing += dt * 14;
+        if (b.x < -55 || b.x > worldW + 55) {
+          kusBirds.splice(bi, 1);
+          spawnKusBird();
+        }
+      }
+      while (kusBirds.length < 7) spawnKusBird();
+
+      for (const p of playersState) {
+        const [ix, iy, shoot] = readInput(p);
+        p.x = Math.max(24, Math.min(worldW - 24, p.x + ix * 340 * dt));
+        p.y = Math.max(54, Math.min(worldH - 44, p.y + iy * 340 * dt));
+        p.fireCd = Math.max(0, p.fireCd - dt);
+        if (shoot && p.fireCd <= 0) {
+          p.fireCd = 0.24;
+          if (!isBotPlayer(p.idx)) playTone(520, 0.05);
+          spawnBurst(p.x, p.y, '#ffffff', 5, 90);
+          for (let bi = kusBirds.length - 1; bi >= 0; bi--) {
+            const b = kusBirds[bi];
+            if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 14) {
+              p.roundScore += b.gold ? 3 : 1;
+              spawnBurst(b.x, b.y, b.gold ? '#fde047' : b.color, 14, 180);
+              if (!isBotPlayer(p.idx)) playTone(b.gold ? 920 : 740, 0.09);
+              kusBirds.splice(bi, 1);
+              spawnKusBird();
+              break;
+            }
+          }
+        }
+      }
+
+      if (roundTimer <= 0) {
+        let best = -1;
+        for (const p of playersState) best = Math.max(best, p.roundScore);
+        finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+      }
     } else if (activeMode === 'labirent') {
       let winner: number | null = null;
       for (const p of playersState) {
@@ -3855,6 +3946,46 @@ export function mountWeatherGuysGame(
           finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
         }
       } else if (roundTimer <= 0) {
+        let best = -1;
+        for (const p of playersState) best = Math.max(best, p.roundScore);
+        finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+      }
+    } else if (activeMode === 'kus') {
+      for (let bi = kusBirds.length - 1; bi >= 0; bi--) {
+        const b = kusBirds[bi];
+        b.x += b.vx * dt;
+        b.wing += dt * 14;
+        if (b.x < -55 || b.x > worldW + 55) {
+          kusBirds.splice(bi, 1);
+          spawnKusBird();
+        }
+      }
+      while (kusBirds.length < 7) spawnKusBird();
+
+      for (const p of playersState) {
+        const [ix, iy, shoot] = readInput(p);
+        p.x = Math.max(24, Math.min(worldW - 24, p.x + ix * 340 * dt));
+        p.y = Math.max(54, Math.min(worldH - 44, p.y + iy * 340 * dt));
+        p.fireCd = Math.max(0, p.fireCd - dt);
+        if (shoot && p.fireCd <= 0) {
+          p.fireCd = 0.24;
+          if (!isBotPlayer(p.idx)) playTone(520, 0.05);
+          spawnBurst(p.x, p.y, '#ffffff', 5, 90);
+          for (let bi = kusBirds.length - 1; bi >= 0; bi--) {
+            const b = kusBirds[bi];
+            if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 14) {
+              p.roundScore += b.gold ? 3 : 1;
+              spawnBurst(b.x, b.y, b.gold ? '#fde047' : b.color, 14, 180);
+              if (!isBotPlayer(p.idx)) playTone(b.gold ? 920 : 740, 0.09);
+              kusBirds.splice(bi, 1);
+              spawnKusBird();
+              break;
+            }
+          }
+        }
+      }
+
+      if (roundTimer <= 0) {
         let best = -1;
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
@@ -5899,6 +6030,104 @@ export function mountWeatherGuysGame(
       }
       ctx.globalAlpha = 1;
       return;
+    } else if (activeMode === 'kus') {
+      const sky = ctx.createLinearGradient(0, 0, 0, worldH);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.7, '#7dd3fc');
+      sky.addColorStop(1, '#dcfce7');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(worldW * 0.25, worldH + 40, 190, Math.PI, 0);
+      ctx.arc(worldW * 0.75, worldH + 55, 220, Math.PI, 0);
+      ctx.fill();
+
+      for (const b of kusBirds) {
+        const dir = b.vx >= 0 ? 1 : -1;
+        const flap = Math.sin(b.wing) * 10;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.scale(dir, 1);
+
+        ctx.fillStyle = b.gold ? '#fef08a' : '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.lineTo(-12, -14 + flap);
+        ctx.lineTo(6, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = b.gold ? '#92400e' : '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, b.r * 0.85, b.r * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(b.r * 0.75, -3);
+        ctx.lineTo(b.r * 1.15, 0);
+        ctx.lineTo(b.r * 0.75, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(b.r * 0.38, -3, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const p of playersState) {
+        const cfg = PLAYERS[p.idx];
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p.x - 23, p.y);
+        ctx.lineTo(p.x - 9, p.y);
+        ctx.moveTo(p.x + 9, p.y);
+        ctx.lineTo(p.x + 23, p.y);
+        ctx.moveTo(p.x, p.y - 23);
+        ctx.lineTo(p.x, p.y - 9);
+        ctx.moveTo(p.x, p.y + 9);
+        ctx.lineTo(p.x, p.y + 23);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < playersState.length; i++) {
+        const p = playersState[i];
+        const cfg = PLAYERS[p.idx];
+        const sx = 14 + i * 96;
+        ctx.fillStyle = 'rgba(15,23,42,0.8)';
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sx, 12, 86, 30, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${isBotPlayer(i) ? 'BOT' : `O${i + 1}`}: ${p.roundScore}`, sx + 43, 27);
+      }
+      return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
@@ -6282,13 +6511,27 @@ export function mountWeatherGuysGame(
       }
       return;
     }
+    if (activeMode === 'kus') {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * worldW;
+      const cy = ((e.clientY - rect.top) / rect.height) * worldH;
+      const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+      const p = playersState[idx];
+      if (p) {
+        p.x = Math.max(24, Math.min(worldW - 24, cx));
+        p.y = Math.max(54, Math.min(worldH - 44, cy));
+        p.touchFire = true;
+      }
+      return;
+    }
     if (activeMode !== 'tavuk') return;
     e.preventDefault();
     const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
     if (playersState[idx]) playersState[idx].touchFire = true;
   });
   const clearCanvasTavukTap = () => {
-    if (activeMode !== 'tavuk') return;
+    if (activeMode !== 'tavuk' && activeMode !== 'kus') return;
     const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
     if (playersState[idx]) playersState[idx].touchFire = false;
   };
