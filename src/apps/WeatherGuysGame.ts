@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus' | 'gures' | 'kedi';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus' | 'gures' | 'kedi' | 'flying';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -287,6 +287,7 @@ const MODES: ModeDef[] = [
   { id: 'kus', title: 'Nişan Kuşu', desc: 'Uçan kuşlara nişan al ve vur! En çok kuş vuran kazanır!', accent: '#10b981' },
   { id: 'gures', title: 'Güreş', desc: 'Rakiplerini minderden dışarı it! Sonda kalan kazanır!', accent: '#ef4444' },
   { id: 'kedi', title: 'Kedi Sesini Tahmin Et!', desc: 'Sesi dinle, hangi kedinin miyavladığını ilk sen bil!', accent: '#f97316' },
+  { id: 'flying', title: 'Flying Weather', desc: 'Tıklayarak süzül, engellerin arasından geç! Son kalan kazanır!', accent: '#0ea5e9' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -492,6 +493,15 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <circle cx="23" cy="28" r="2" fill="#0f172a"/><circle cx="33" cy="28" r="2" fill="#0f172a"/>
         <polygon points="26,32 30,32 28,35" fill="#f43f5e"/>
       </svg>`;
+    case 'flying':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#bae6fd" stroke="#0ea5e9" stroke-width="2.5"/>
+        <rect x="34" y="6" width="9" height="15" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <rect x="34" y="34" width="9" height="16" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <circle cx="22" cy="28" r="9" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+        <path d="M12 27 Q17 20 22 26" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+        <circle cx="25" cy="26" r="1.8" fill="#0f172a"/>
+      </svg>`;
   }
 }
 
@@ -601,6 +611,9 @@ export function mountWeatherGuysGame(
   let kediWinnerIdx: number | null = null;
   let kediBotTimer = 1.6;
   let kediMsg = 'Sesi dinle ve doğru kediyi seç!';
+  let flyPipes: Array<{ x: number; w: number; gapY: number; gapH: number; passed: Record<number, boolean> }> = [];
+  let flySpawnTimer = 0;
+  let flyPrevTap: Record<number, boolean> = {};
   const playCatSound = (kind: number): void => {
     try {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -1319,13 +1332,13 @@ export function mountWeatherGuysGame(
       return;
     }
 
-    if (activeMode === 'tavuk') {
+    if (activeMode === 'tavuk' || activeMode === 'flying') {
       const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
       const flipBtn = document.createElement('button');
       flipBtn.type = 'button';
       flipBtn.className = 'wg-fire-big';
       flipBtn.style.cssText = 'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:190px;height:66px;border-radius:999px;font-size:15px;font-weight:900;letter-spacing:0.3px;';
-      flipBtn.textContent = 'YUKARI / AŞAĞI';
+      flipBtn.textContent = activeMode === 'flying' ? 'UÇ!' : 'YUKARI / AŞAĞI';
       flipBtn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -1921,7 +1934,9 @@ export function mountWeatherGuysGame(
                             ? 50
                             : mode === 'kedi'
                               ? 90
-                              : 75;
+                              : mode === 'flying'
+                                ? 60
+                                : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -1949,9 +1964,11 @@ export function mountWeatherGuysGame(
                 ? 90
                 : mode === 'hidrojen'
                   ? worldW * 0.45 - (i % 2) * 44
-                  : mode === 'dev'
-                    ? worldW * devSpread
-                    : cx + Math.cos(ang) * rx,
+                  : mode === 'flying'
+                    ? 130 + i * 36
+                    : mode === 'dev'
+                      ? worldW * devSpread
+                      : cx + Math.cos(ang) * rx,
         y:
           mode === 'labirent'
             ? 20 + cellH * (0.5 + (i % MAZE_ROWS))
@@ -1961,9 +1978,11 @@ export function mountWeatherGuysGame(
                 ? TAVUK_FLOOR_Y - 22
                 : mode === 'hidrojen'
                   ? worldH - 102 + Math.floor(i / 2) * 34
-                  : mode === 'dev'
-                    ? worldH * 0.78
-                    : cy + Math.sin(ang) * ry,
+                  : mode === 'flying'
+                    ? worldH * 0.42 + (i - 1.5) * 24
+                    : mode === 'dev'
+                      ? worldH * 0.78
+                      : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
         angle: mode === 'hidrojen' ? 0 : ang + Math.PI,
@@ -2283,6 +2302,14 @@ export function mountWeatherGuysGame(
       kediBotTimer = 1.4 + Math.random() * 1.1;
       kediMsg = 'Sesi dinle ve doğru kediyi seç!';
       playCatSound(kediTarget);
+    } else if (mode === 'flying') {
+      flyPipes = [];
+      flySpawnTimer = 0.4;
+      flyPrevTap = {};
+      for (const p of playersState) {
+        p.vy = -120;
+        flyPrevTap[p.idx] = false;
+      }
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
       boardTurn = 0;
@@ -2807,6 +2834,15 @@ export function mountWeatherGuysGame(
       return [sx * 0.88, sy * 0.88, wantDash];
     }
 
+    if (activeMode === 'flying') {
+      const nextPipe = flyPipes.find((fp) => fp.x + fp.w > p.x - 10);
+      const targetY = nextPipe
+        ? nextPipe.gapY + Math.sin(roundTimer * 2.4 + p.idx * 1.9) * 26
+        : worldH * 0.48 + Math.sin(roundTimer * 2 + p.idx) * 30;
+      const shouldFlap = p.y > targetY + 12 && p.vy > -40;
+      return [0, 0, shouldFlap];
+    }
+
     return [0, 0, false];
   };
 
@@ -2856,8 +2892,9 @@ export function mountWeatherGuysGame(
         (keys.has('Space') ||
           keys.has('Enter') ||
           keys.has('KeyE') ||
-          (activeMode === 'tavuk' && (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('KeyS') || keys.has('ArrowDown'))))) ||
-      (activeMode === 'tavuk' && (keys.has(cfg.up) || keys.has(cfg.down)));
+          ((activeMode === 'tavuk' || activeMode === 'flying') &&
+            (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('KeyS') || keys.has('ArrowDown'))))) ||
+      ((activeMode === 'tavuk' || activeMode === 'flying') && (keys.has(cfg.up) || keys.has(cfg.down)));
     return [ix, iy, firing];
   };
 
@@ -3246,6 +3283,66 @@ export function mountWeatherGuysGame(
           kediBotTimer = 0.8 + Math.random() * 0.9;
         }
         if (roundTimer <= 0) {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
+      }
+    } else if (activeMode === 'flying') {
+      flySpawnTimer -= dt;
+      if (flySpawnTimer <= 0) {
+        flySpawnTimer = 1.65;
+        const gapH = 152;
+        const gapY = 115 + Math.random() * Math.max(100, worldH - 230);
+        flyPipes.push({ x: worldW + 30, w: 54, gapY, gapH, passed: {} });
+      }
+      for (let i = flyPipes.length - 1; i >= 0; i--) {
+        const fp = flyPipes[i];
+        fp.x -= 195 * dt;
+        if (fp.x + fp.w < -40) flyPipes.splice(i, 1);
+      }
+
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        const [, , flap] = readInput(p);
+        const justFlapped = flap && !flyPrevTap[p.idx];
+        flyPrevTap[p.idx] = flap;
+        if (justFlapped) {
+          p.vy = -340;
+          spawnBurst(p.x - 10, p.y + 6, '#ffffff', 5, 80);
+          if (!isBotPlayer(p.idx)) playTone(620, 0.05);
+        }
+        p.vy = Math.min(540, p.vy + 940 * dt);
+        p.y += p.vy * dt;
+        p.bobPhase += dt * 10;
+
+        if (p.y < 18 || p.y > worldH - 18) {
+          p.alive = false;
+          spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 14, 180);
+          playTone(200, 0.1);
+          continue;
+        }
+        for (const fp of flyPipes) {
+          if (!fp.passed[p.idx] && fp.x + fp.w < p.x) {
+            fp.passed[p.idx] = true;
+            p.roundScore += 1;
+            if (!isBotPlayer(p.idx)) playTone(820, 0.06);
+          }
+          if (p.x + 14 > fp.x && p.x - 14 < fp.x + fp.w) {
+            if (p.y - 14 < fp.gapY - fp.gapH / 2 || p.y + 14 > fp.gapY + fp.gapH / 2) {
+              p.alive = false;
+              spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 14, 180);
+              playTone(200, 0.1);
+              break;
+            }
+          }
+        }
+      }
+
+      const aliveList = playersState.filter((p) => p.alive);
+      if (aliveList.length <= 1 || roundTimer <= 0) {
+        if (aliveList.length === 1) finishRound([aliveList[0].idx]);
+        else {
           let best = -1;
           for (const p of playersState) best = Math.max(best, p.roundScore);
           finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
@@ -4073,6 +4170,66 @@ export function mountWeatherGuysGame(
           kediBotTimer = 0.8 + Math.random() * 0.9;
         }
         if (roundTimer <= 0) {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
+      }
+    } else if (activeMode === 'flying') {
+      flySpawnTimer -= dt;
+      if (flySpawnTimer <= 0) {
+        flySpawnTimer = 1.65;
+        const gapH = 152;
+        const gapY = 115 + Math.random() * Math.max(100, worldH - 230);
+        flyPipes.push({ x: worldW + 30, w: 54, gapY, gapH, passed: {} });
+      }
+      for (let i = flyPipes.length - 1; i >= 0; i--) {
+        const fp = flyPipes[i];
+        fp.x -= 195 * dt;
+        if (fp.x + fp.w < -40) flyPipes.splice(i, 1);
+      }
+
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        const [, , flap] = readInput(p);
+        const justFlapped = flap && !flyPrevTap[p.idx];
+        flyPrevTap[p.idx] = flap;
+        if (justFlapped) {
+          p.vy = -340;
+          spawnBurst(p.x - 10, p.y + 6, '#ffffff', 5, 80);
+          if (!isBotPlayer(p.idx)) playTone(620, 0.05);
+        }
+        p.vy = Math.min(540, p.vy + 940 * dt);
+        p.y += p.vy * dt;
+        p.bobPhase += dt * 10;
+
+        if (p.y < 18 || p.y > worldH - 18) {
+          p.alive = false;
+          spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 14, 180);
+          playTone(200, 0.1);
+          continue;
+        }
+        for (const fp of flyPipes) {
+          if (!fp.passed[p.idx] && fp.x + fp.w < p.x) {
+            fp.passed[p.idx] = true;
+            p.roundScore += 1;
+            if (!isBotPlayer(p.idx)) playTone(820, 0.06);
+          }
+          if (p.x + 14 > fp.x && p.x - 14 < fp.x + fp.w) {
+            if (p.y - 14 < fp.gapY - fp.gapH / 2 || p.y + 14 > fp.gapY + fp.gapH / 2) {
+              p.alive = false;
+              spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 14, 180);
+              playTone(200, 0.1);
+              break;
+            }
+          }
+        }
+      }
+
+      const aliveList = playersState.filter((p) => p.alive);
+      if (aliveList.length <= 1 || roundTimer <= 0) {
+        if (aliveList.length === 1) finishRound([aliveList[0].idx]);
+        else {
           let best = -1;
           for (const p of playersState) best = Math.max(best, p.roundScore);
           finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
@@ -6378,6 +6535,55 @@ export function mountWeatherGuysGame(
         ctx.fillText(`${isBotPlayer(i) ? 'BOT' : `O${i + 1}`}: ${p.roundScore}`, sx + 43, worldH - 27);
       }
       return;
+    } else if (activeMode === 'flying') {
+      const sky = ctx.createLinearGradient(0, 0, 0, worldH);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.6, '#7dd3fc');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      // Pipes
+      for (const fp of flyPipes) {
+        const topH = fp.gapY - fp.gapH / 2;
+        const botY = fp.gapY + fp.gapH / 2;
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 3;
+        ctx.fillRect(fp.x, 0, fp.w, topH);
+        ctx.strokeRect(fp.x, -4, fp.w, topH + 4);
+        ctx.fillRect(fp.x - 4, topH - 18, fp.w + 8, 18);
+        ctx.strokeRect(fp.x - 4, topH - 18, fp.w + 8, 18);
+
+        ctx.fillRect(fp.x, botY, fp.w, worldH - botY);
+        ctx.strokeRect(fp.x, botY, fp.w, worldH - botY + 4);
+        ctx.fillRect(fp.x - 4, botY, fp.w + 8, 18);
+        ctx.strokeRect(fp.x - 4, botY, fp.w + 8, 18);
+      }
+
+      // Flying Weather Guys with cute flapping wings!
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        const wingY = Math.sin(p.bobPhase * 1.4) * 6;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = PLAYERS[p.idx].stroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(p.x - 14, p.y + wingY * 0.5, 10, 6, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawGuy(p, 1);
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
@@ -6830,13 +7036,13 @@ export function mountWeatherGuysGame(
       }
       return;
     }
-    if (activeMode !== 'tavuk') return;
+    if (activeMode !== 'tavuk' && activeMode !== 'flying') return;
     e.preventDefault();
     const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
     if (playersState[idx]) playersState[idx].touchFire = true;
   });
   const clearCanvasTavukTap = () => {
-    if (activeMode !== 'tavuk' && activeMode !== 'kus') return;
+    if (activeMode !== 'tavuk' && activeMode !== 'kus' && activeMode !== 'flying') return;
     const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
     if (playersState[idx]) playersState[idx].touchFire = false;
   };
