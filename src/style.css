@@ -8559,8 +8559,120 @@ body,
 
 .wg-ip-btn.hidden,
 .wg-start-btn.hidden,
+.wg-dice-panel.hidden,
 .wg-ip-modal.hidden {
   display: none;
+}
+
+/* Classic 1-100 Snakes & Ladders (Kutu Oyunu) Dice Panel */
+.wg-dice-panel {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 210px;
+  z-index: 18;
+  background: rgba(15, 23, 42, 0.92);
+  border: 3px solid #facc15;
+  border-radius: 20px;
+  padding: 14px;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.5);
+}
+
+.wg-dice-turn {
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.wg-dice-face.rolling {
+  animation: wgDiceShake 0.22s linear infinite;
+}
+
+@keyframes wgDiceShake {
+  0%, 100% { transform: rotate(-8deg) scale(1.06); }
+  50% { transform: rotate(8deg) scale(0.96); }
+}
+
+.wg-dice-btn {
+  appearance: none;
+  width: 100%;
+  border: 3px solid #92400e;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #451a03;
+  font-weight: 900;
+  font-size: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #92400e;
+}
+
+.wg-dice-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.wg-dice-msg {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: #e0f2fe;
+  min-height: 30px;
+}
+
+.wg-board-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wg-board-pos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid transparent;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.wg-board-pos.active {
+  border-color: var(--wg-p, #facc15);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (max-width: 680px) {
+  .wg-dice-panel {
+    top: auto;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    transform: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 10px;
+  }
+  .wg-dice-btn {
+    width: auto;
+    padding: 8px 16px;
+  }
+  .wg-board-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 .wg-room-banner {

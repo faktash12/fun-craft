@@ -66,14 +66,6 @@ interface WallRect {
   h: number;
 }
 
-interface MysteryBox {
-  x: number;
-  y: number;
-  size: number;
-  kind: 'star' | 'tnt' | 'bonus';
-  pulse: number;
-}
-
 type FoodKind = 'pizza' | 'burger' | 'corba';
 interface FoodPickup {
   x: number;
@@ -179,7 +171,7 @@ interface ModeDef {
 const MODES: ModeDef[] = [
   { id: 'dev', title: 'Devden Kaçma', desc: 'Kocaman dev canavardan kaç, son kalan kazanır!', accent: '#dc2626' },
   { id: 'tank', title: 'Tank Blast', desc: 'Ateş et, seken mermilerle rakipleri vur!', accent: '#2563eb' },
-  { id: 'kutu', title: 'Kutu Oyunu', desc: 'Sarı kutuları topla, kırmızı TNT kutularından kaç!', accent: '#eab308' },
+  { id: 'kutu', title: 'Kutu Oyunu', desc: 'Zar at, 1’den 100’e ilerle! Merdivene çık, yılandan kaç!', accent: '#eab308' },
   { id: 'asci', title: 'Aşçı Hizmeti', desc: 'İstenen yemeği kapıp üst tezgaha hızlıca götür!', accent: '#ea580c' },
   { id: 'saklambac', title: 'Saklambaç Oyunu', desc: 'Ebe arasın, diğerleri çalı ve kutulara saklansın!', accent: '#16a34a' },
 ];
@@ -189,6 +181,53 @@ const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
   burger: { label: 'Burger', color: '#f97316' },
   corba: { label: 'Çorba', color: '#38bdf8' },
 };
+
+// Classic 10x10 Snakes & Ladders (Yılanlar ve Merdivenler) 1-100 board!
+const BOARD_LADDERS: Record<number, number> = {
+  4: 14,
+  9: 31,
+  21: 42,
+  28: 84,
+  51: 67,
+  71: 91,
+  80: 99,
+};
+const BOARD_SNAKES: Record<number, number> = {
+  17: 7,
+  54: 34,
+  62: 19,
+  64: 60,
+  87: 24,
+  93: 73,
+  98: 78,
+};
+
+function squareToGrid(sq: number): { col: number; row: number } {
+  const s = Math.max(1, Math.min(100, sq)) - 1;
+  const rowFromBottom = Math.floor(s / 10);
+  const offset = s % 10;
+  const col = rowFromBottom % 2 === 0 ? offset : 9 - offset;
+  const row = 9 - rowFromBottom;
+  return { col, row };
+}
+
+function diceFaceSvg(val: number, size = 56): string {
+  const pips: Record<number, Array<[number, number]>> = {
+    1: [[28, 28]],
+    2: [[16, 16], [40, 40]],
+    3: [[16, 16], [28, 28], [40, 40]],
+    4: [[16, 16], [40, 16], [16, 40], [40, 40]],
+    5: [[16, 16], [40, 16], [28, 28], [16, 40], [40, 40]],
+    6: [[16, 14], [40, 14], [16, 28], [40, 28], [16, 42], [40, 42]],
+  };
+  const dots = (pips[val] || pips[1])
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.2" fill="#0f172a"/>`)
+    .join('');
+  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+    <rect x="3" y="3" width="50" height="50" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="3.2"/>
+    ${dots}
+  </svg>`;
+}
 
 function makeFakeRoomIp(): string {
   const a = 10 + Math.floor(Math.random() * 80);
@@ -299,7 +338,6 @@ export function mountWeatherGuysGame(
   let worldH = 540;
   let roundTimer = 0;
   let hidePhaseTimer = 0;
-  let spawnTimer = 0;
   let giantX = 450;
   let giantY = 270;
   let giantSpeed = 128;
@@ -309,7 +347,6 @@ export function mountWeatherGuysGame(
   let playersState: PlayerState[] = [];
   let bullets: Bullet[] = [];
   let walls: WallRect[] = [];
-  let boxes: MysteryBox[] = [];
   let foods: FoodPickup[] = [];
   let hidingSpots: HidingSpot[] = [];
   let particles: Particle[] = [];
@@ -318,6 +355,19 @@ export function mountWeatherGuysGame(
   let rafId = 0;
   let alive = true;
   let soundClock = 0;
+
+  // Classic 1-100 board game (Kutu Oyunu) state
+  let boardPositions: number[] = [1, 1, 1, 1];
+  let boardTurn = 0;
+  let diceValue = 1;
+  let diceRolling = false;
+  let diceRollTimer = 0;
+  let diceMsg = 'Zar at ve 100. kutuya ulaş!';
+  let stepQueue: number[] = [];
+  let stepTimer = 0;
+  let activeMover = 0;
+  let pendingJump: { player: number; to: number; kind: 'ladder' | 'snake'; from: number } | null = null;
+  let lastRollVal = 1;
 
   const playTone = (freq: number, dur = 0.08): void => {
     if (!onChime) return;
@@ -376,6 +426,8 @@ export function mountWeatherGuysGame(
         renderOverlay();
       } else if (msg.type === 'start' && msg.mode) {
         startRound(msg.mode, false);
+      } else if (msg.type === 'kutuRoll' && typeof (msg as { value?: number }).value === 'number') {
+        triggerDiceRoll((msg as { value?: number }).value!, false);
       }
     };
   };
@@ -413,6 +465,7 @@ export function mountWeatherGuysGame(
         <button type="button" class="wg-ip-btn" id="wg-btn-ip">IP Adress</button>
         <button type="button" class="wg-start-btn hidden" id="wg-btn-start">Başla</button>
       </div>
+      <div class="wg-dice-panel hidden" id="wg-dice-panel"></div>
       <div class="wg-ip-modal hidden" id="wg-ip-modal"></div>
     </div>
   `;
@@ -430,6 +483,7 @@ export function mountWeatherGuysGame(
   const btnCreateRoom = root.querySelector('#wg-btn-create-room') as HTMLButtonElement;
   const btnIp = root.querySelector('#wg-btn-ip') as HTMLButtonElement;
   const btnStart = root.querySelector('#wg-btn-start') as HTMLButtonElement;
+  const dicePanelEl = root.querySelector('#wg-dice-panel') as HTMLDivElement;
   const ipModalEl = root.querySelector('#wg-ip-modal') as HTMLDivElement;
 
   const resizeCanvas = (): void => {
@@ -615,12 +669,59 @@ export function mountWeatherGuysGame(
     }
   };
 
+  const renderDicePanel = (): void => {
+    const show = screen === 'playing' && activeMode === 'kutu';
+    dicePanelEl.classList.toggle('hidden', !show);
+    if (!show) return;
+    const count = activePlayerCount();
+    const cur = PLAYERS[boardTurn] || PLAYERS[0];
+    const busy = diceRolling || stepQueue.length > 0 || pendingJump !== null;
+    const listHtml = PLAYERS.slice(0, count)
+      .map(
+        (p, i) => `
+          <div class="wg-board-pos ${i === boardTurn ? 'active' : ''}" style="--wg-p:${p.color};--wg-ps:${p.stroke}">
+            ${miniGuySvg(p.kind, p.color, p.stroke, 20)}
+            <span>O${i + 1}</span>
+            <strong>${boardPositions[i]}. kutu</strong>
+          </div>
+        `,
+      )
+      .join('');
+    dicePanelEl.innerHTML = `
+      <div class="wg-dice-turn" style="color:${cur.color}">Sıra: O${boardTurn + 1} ${cur.name}</div>
+      <div class="wg-dice-face ${diceRolling ? 'rolling' : ''}">${diceFaceSvg(diceValue, 62)}</div>
+      <button type="button" class="wg-dice-btn" id="wg-roll-btn" ${busy ? 'disabled' : ''}>${busy ? 'Gidiyor...' : 'Zar At'}</button>
+      <div class="wg-dice-msg">${diceMsg}</div>
+      <div class="wg-board-list">${listHtml}</div>
+    `;
+    dicePanelEl.querySelector('#wg-roll-btn')?.addEventListener('click', () => {
+      triggerDiceRoll(undefined, true);
+    });
+  };
+
+  const triggerDiceRoll = (forcedValue?: number, broadcast = false): void => {
+    if (screen !== 'playing' || activeMode !== 'kutu') return;
+    if (diceRolling || stepQueue.length > 0 || pendingJump !== null) return;
+    const val = forcedValue ?? 1 + Math.floor(Math.random() * 6);
+    if (broadcast && roomRole !== 'none') {
+      channel?.postMessage({ type: 'kutuRoll', value: val });
+    }
+    lastRollVal = val;
+    diceRolling = true;
+    diceRollTimer = 0.55;
+    activeMover = boardTurn;
+    diceMsg = `O${boardTurn + 1} zar atıyor...`;
+    playTone(480, 0.08);
+    renderDicePanel();
+  };
+
   const renderOverlay = (): void => {
     renderRoomCornerUI();
+    renderDicePanel();
     if (screen === 'playing') {
       overlayEl.classList.add('hidden');
       overlayEl.innerHTML = '';
-      touchLayerEl.classList.toggle('hidden', !touchPadsOpen);
+      touchLayerEl.classList.toggle('hidden', !touchPadsOpen || activeMode === 'kutu');
       return;
     }
     touchLayerEl.classList.add('hidden');
@@ -874,11 +975,9 @@ export function mountWeatherGuysGame(
     winnerIndices = [];
     bullets = [];
     walls = [];
-    boxes = [];
     foods = [];
     hidingSpots = [];
     particles = [];
-    spawnTimer = 0.8;
     hidePhaseTimer = mode === 'saklambac' ? 5 : 0;
     roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 35 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 30;
 
@@ -923,7 +1022,15 @@ export function mountWeatherGuysGame(
         { x: cx + cw - 110, y: cy - 14, w: 110, h: 28 },
       ];
     } else if (mode === 'kutu') {
-      for (let i = 0; i < 8; i++) spawnBox();
+      boardPositions = [1, 1, 1, 1];
+      boardTurn = 0;
+      diceValue = 1;
+      diceRolling = false;
+      diceRollTimer = 0;
+      stepQueue = [];
+      pendingJump = null;
+      diceMsg = 'Zar at! Kaç çıkarsa o kadar kutu ilerle!';
+      timerPillEl.classList.add('hidden');
     } else if (mode === 'asci') {
       wantedFood = (['pizza', 'burger', 'corba'] as FoodKind[])[Math.floor(Math.random() * 3)];
       spawnFoods();
@@ -940,24 +1047,15 @@ export function mountWeatherGuysGame(
 
     const mDef = MODES.find((m) => m.id === mode)!;
     modeBadgeEl.textContent = cupMode ? `KUPA ${cupIndex + 1}/5 · ${mDef.title}` : mDef.title;
-    timerPillEl.classList.remove('hidden');
-    timerPillEl.textContent = String(Math.ceil(roundTimer));
+    if (mode !== 'kutu') {
+      timerPillEl.classList.remove('hidden');
+      timerPillEl.textContent = String(Math.ceil(roundTimer));
+    } else {
+      timerPillEl.classList.add('hidden');
+    }
     buildTouchPads();
     renderOverlay();
     playTone(580, 0.12);
-  };
-
-  const spawnBox = (): void => {
-    const pad = 64;
-    const roll = Math.random();
-    const kind: MysteryBox['kind'] = roll < 0.28 ? 'tnt' : roll < 0.45 ? 'bonus' : 'star';
-    boxes.push({
-      x: pad + Math.random() * Math.max(80, worldW - pad * 2),
-      y: pad + Math.random() * Math.max(80, worldH - pad * 2),
-      size: 34,
-      kind,
-      pulse: Math.random() * Math.PI * 2,
-    });
   };
 
   const spawnFoods = (): void => {
@@ -1148,46 +1246,84 @@ export function mountWeatherGuysGame(
         finishRound(aliveList.map((p) => p.idx));
       }
     } else if (activeMode === 'kutu') {
-      spawnTimer -= dt;
-      if (spawnTimer <= 0 && boxes.length < 10) {
-        spawnTimer = 0.85;
-        spawnBox();
-      }
-      for (const p of playersState) {
-        p.bobPhase += dt * 8;
-        if (p.stunTimer > 0) p.stunTimer -= dt;
-        const [ix, iy] = readInput(p);
-        const sp = p.stunTimer > 0 ? 80 : 265;
-        p.x = Math.max(30, Math.min(worldW - 30, p.x + ix * sp * dt));
-        p.y = Math.max(40, Math.min(worldH - 30, p.y + iy * sp * dt));
-      }
-      for (let i = boxes.length - 1; i >= 0; i--) {
-        const bx = boxes[i];
-        bx.pulse += dt * 5;
-        let taken = false;
-        for (const p of playersState) {
-          if (Math.hypot(p.x - bx.x, p.y - bx.y) < 34) {
-            if (bx.kind === 'tnt') {
-              p.roundScore = Math.max(0, p.roundScore - 1);
-              p.stunTimer = 0.9;
-              spawnBurst(bx.x, bx.y, '#dc2626', 16, 180);
-              playTone(210, 0.1);
-            } else {
-              p.roundScore += bx.kind === 'bonus' ? 3 : 1;
-              spawnBurst(bx.x, bx.y, '#fde047', 14, 160);
-              playTone(620 + p.roundScore * 20, 0.06);
+      // Turn-based animated dice & square-by-square movement on 1-100 board!
+      if (diceRolling) {
+        diceRollTimer -= dt;
+        if (Math.random() < 0.45) {
+          diceValue = 1 + Math.floor(Math.random() * 6);
+          const f = dicePanelEl.querySelector('.wg-dice-face');
+          if (f) f.innerHTML = diceFaceSvg(diceValue, 62);
+        }
+        if (diceRollTimer <= 0) {
+          diceRolling = false;
+          diceValue = lastRollVal;
+          const startPos = boardPositions[activeMover];
+          const path: number[] = [];
+          let cur = startPos;
+          let dir = 1;
+          for (let s = 0; s < lastRollVal; s++) {
+            cur += dir;
+            if (cur > 100) {
+              dir = -1;
+              cur = 99;
             }
-            taken = true;
-            break;
+            path.push(cur);
+          }
+          stepQueue = path;
+          stepTimer = 0.08;
+          diceMsg = `O${activeMover + 1}: ${lastRollVal} attı!`;
+          renderDicePanel();
+        }
+      } else if (stepQueue.length > 0) {
+        stepTimer -= dt;
+        if (stepTimer <= 0) {
+          stepTimer = 0.2;
+          const nextSq = stepQueue.shift()!;
+          boardPositions[activeMover] = nextSq;
+          playTone(420 + (nextSq % 12) * 28, 0.05);
+          renderDicePanel();
+          if (stepQueue.length === 0) {
+            if (nextSq === 100) {
+              diceMsg = `O${activeMover + 1} 100. kutuya ulaştı!`;
+              renderDicePanel();
+              finishRound([activeMover]);
+              return;
+            }
+            if (BOARD_LADDERS[nextSq]) {
+              pendingJump = { player: activeMover, from: nextSq, to: BOARD_LADDERS[nextSq], kind: 'ladder' };
+              stepTimer = 0.48;
+              diceMsg = `Merdiven! ${nextSq} → ${BOARD_LADDERS[nextSq]}!`;
+              renderDicePanel();
+            } else if (BOARD_SNAKES[nextSq]) {
+              pendingJump = { player: activeMover, from: nextSq, to: BOARD_SNAKES[nextSq], kind: 'snake' };
+              stepTimer = 0.48;
+              diceMsg = `Yılan! ${nextSq} → ${BOARD_SNAKES[nextSq]}!`;
+              renderDicePanel();
+            } else {
+              diceMsg = `O${activeMover + 1}, ${nextSq}. kutuya geldi!`;
+              boardTurn = (activeMover + 1) % activePlayerCount();
+              renderDicePanel();
+            }
           }
         }
-        if (taken) boxes.splice(i, 1);
+      } else if (pendingJump) {
+        stepTimer -= dt;
+        if (stepTimer <= 0) {
+          boardPositions[pendingJump.player] = pendingJump.to;
+          playTone(pendingJump.kind === 'ladder' ? 760 : 210, 0.14);
+          if (pendingJump.to === 100) {
+            const w = pendingJump.player;
+            pendingJump = null;
+            finishRound([w]);
+            return;
+          }
+          pendingJump = null;
+          boardTurn = (activeMover + 1) % activePlayerCount();
+          renderDicePanel();
+        }
       }
-      if (roundTimer <= 0) {
-        let best = -1;
-        for (const p of playersState) best = Math.max(best, p.roundScore);
-        finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
-      }
+      // Keep HUD timer hidden in board mode
+      timerPillEl.classList.add('hidden');
     } else if (activeMode === 'asci') {
       const counterY = 74;
       for (const p of playersState) {
@@ -1395,30 +1531,161 @@ export function mountWeatherGuysGame(
         ctx.stroke();
       }
     } else if (activeMode === 'kutu') {
-      const g = ctx.createLinearGradient(0, 0, 0, worldH);
-      g.addColorStop(0, '#0284c7');
-      g.addColorStop(1, '#38bdf8');
-      ctx.fillStyle = g;
+      // Classic 10x10 Zigzag (1 -> 100) Snakes & Ladders Board!
+      const bg = ctx.createLinearGradient(0, 0, 0, worldH);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, worldW, worldH);
-      for (const bx of boxes) {
-        const s = 1 + Math.sin(bx.pulse) * 0.08;
-        ctx.save();
-        ctx.translate(bx.x, bx.y);
-        ctx.scale(s, s);
-        ctx.fillStyle = bx.kind === 'tnt' ? '#dc2626' : bx.kind === 'bonus' ? '#a855f7' : '#facc15';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
+
+      const sidePanelReserve = worldW > 680 ? 235 : 0;
+      const bottomReserve = worldW > 680 ? 24 : 185;
+      const boardSize = Math.max(220, Math.min(worldW - sidePanelReserve - 32, worldH - bottomReserve - 16));
+      const bx0 = worldW > 680 ? Math.max(16, (worldW - sidePanelReserve - boardSize) / 2) : (worldW - boardSize) / 2;
+      const by0 = Math.max(8, (worldH - bottomReserve - boardSize) / 2);
+      const cell = boardSize / 10;
+
+      // Board wooden frame
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(bx0 - 8, by0 - 8, boardSize + 16, boardSize + 16, 14);
+      ctx.fill();
+
+      // 100 numbered squares in alternating zigzag rows (1 bottom-left -> 100 top-left)
+      const colors = ['#fef9c3', '#bae6fd', '#dcfce7', '#fce7f3', '#ffedd5'];
+      for (let sq = 1; sq <= 100; sq++) {
+        const { col, row } = squareToGrid(sq);
+        const x = bx0 + col * cell;
+        const y = by0 + row * cell;
+        if (sq === 100) {
+          ctx.fillStyle = '#facc15';
+        } else if (sq === 1) {
+          ctx.fillStyle = '#4ade80';
+        } else {
+          ctx.fillStyle = colors[(col + row * 2) % colors.length];
+        }
+        ctx.fillRect(x, y, cell, cell);
+        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cell, cell);
+
+        // Clear number label on every single box!
+        ctx.fillStyle = sq === 100 ? '#78350f' : sq === 1 ? '#052e16' : '#0f172a';
+        ctx.font = `900 ${Math.max(9, Math.floor(cell * 0.29))}px system-ui, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(sq), x + 3, y + 2);
+      }
+
+      const centerOf = (sq: number): [number, number] => {
+        const { col, row } = squareToGrid(sq);
+        return [bx0 + (col + 0.5) * cell, by0 + (row + 0.5) * cell];
+      };
+
+      // Draw Ladders (brown wooden rails + rungs)
+      for (const [fromS, to] of Object.entries(BOARD_LADDERS)) {
+        const from = Number(fromS);
+        const [x1, y1] = centerOf(from);
+        const [x2, y2] = centerOf(to);
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const nx = -Math.sin(ang) * (cell * 0.16);
+        const ny = Math.cos(ang) * (cell * 0.16);
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = Math.max(3, cell * 0.09);
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.roundRect(-17, -17, 34, 34, 7);
+        ctx.moveTo(x1 + nx, y1 + ny);
+        ctx.lineTo(x2 + nx, y2 + ny);
+        ctx.moveTo(x1 - nx, y1 - ny);
+        ctx.lineTo(x2 - nx, y2 - ny);
+        ctx.stroke();
+
+        const rungs = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / (cell * 0.45)));
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        for (let r = 1; r < rungs; r++) {
+          const t = r / rungs;
+          const rx = x1 + (x2 - x1) * t;
+          const ry = y1 + (y2 - y1) * t;
+          ctx.beginPath();
+          ctx.moveTo(rx + nx, ry + ny);
+          ctx.lineTo(rx - nx, ry - ny);
+          ctx.stroke();
+        }
+      }
+
+      // Draw Snakes (cute wavy green/red curves from head -> tail)
+      for (const [fromS, to] of Object.entries(BOARD_SNAKES)) {
+        const from = Number(fromS);
+        const [hx, hy] = centerOf(from);
+        const [tx, ty] = centerOf(to);
+        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.6 : -cell * 0.6);
+        const my = (hy + ty) / 2;
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = Math.max(5, cell * 0.18);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
+        ctx.stroke();
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Snake head
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(hx, hy, Math.max(5, cell * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(hx - 2, hy - 1.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(hx + 2, hy - 1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw player tokens nicely spaced inside each square
+      const count = activePlayerCount();
+      const offsets: Array<[number, number]> = [
+        [-cell * 0.2, -cell * 0.12],
+        [cell * 0.2, -cell * 0.12],
+        [-cell * 0.2, cell * 0.2],
+        [cell * 0.2, cell * 0.2],
+      ];
+      for (let i = 0; i < count; i++) {
+        const [cxSq, cySq] = centerOf(boardPositions[i]);
+        const [ox, oy] = offsets[i] || [0, 0];
+        const px = cxSq + ox;
+        const py = cySq + oy;
+        const r = Math.max(7, cell * 0.22);
+        ctx.fillStyle = PLAYERS[i].color;
+        ctx.strokeStyle = i === boardTurn ? '#ffffff' : PLAYERS[i].stroke;
+        ctx.lineWidth = i === boardTurn ? 3.2 : 2.2;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.font = `900 ${Math.max(8, Math.floor(r * 0.95))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(bx.kind === 'tnt' ? 'TNT' : bx.kind === 'bonus' ? '+3' : '?', 0, 0);
-        ctx.restore();
+        ctx.fillText(String(i + 1), px, py + 0.5);
       }
+
+      // Draw confetti particles and skip generic player circles!
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
     } else if (activeMode === 'asci') {
       ctx.fillStyle = '#fef3c7';
       ctx.fillRect(0, 0, worldW, worldH);
@@ -1506,6 +1773,10 @@ export function mountWeatherGuysGame(
   const onKeyDown = (e: KeyboardEvent) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       if (screen === 'playing') e.preventDefault();
+    }
+    if (screen === 'playing' && activeMode === 'kutu' && (e.code === 'Space' || e.code === 'Enter')) {
+      triggerDiceRoll(undefined, true);
+      return;
     }
     keys.add(e.code);
   };
