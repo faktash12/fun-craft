@@ -8087,10 +8087,10 @@ body,
 .wg-hud {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(15, 23, 42, 0.72);
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 290px 8px 8px;
+  background: rgba(15, 23, 42, 0.78);
   border-bottom: 2px solid rgba(255, 255, 255, 0.25);
   z-index: 10;
   flex-wrap: wrap;
@@ -8102,6 +8102,10 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.wg-hud-right {
+  margin-left: auto;
 }
 
 .wg-mode-badge {
@@ -8748,6 +8752,12 @@ body,
 }
 
 @media (max-width: 640px) {
+  .wg-hud {
+    padding: 8px 10px;
+  }
+  .wg-hud-right {
+    margin-left: 0;
+  }
   .wg-modes-grid {
     grid-template-columns: 1fr;
   }
