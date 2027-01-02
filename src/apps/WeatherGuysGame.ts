@@ -1090,8 +1090,8 @@ export function mountWeatherGuysGame(
     foods = [];
     hidingSpots = [];
     particles = [];
-    hidePhaseTimer = mode === 'saklambac' ? 5 : 0;
-    roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 35 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 30;
+    hidePhaseTimer = mode === 'saklambac' ? 5 : mode === 'dev' ? 2.5 : 0;
+    roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 25 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 30;
 
     const count = activePlayerCount();
     const cx = worldW / 2;
@@ -1102,10 +1102,11 @@ export function mountWeatherGuysGame(
       const ang = (i / count) * Math.PI * 2 - Math.PI * 0.75;
       const rx = Math.min(worldW * 0.3, 210);
       const ry = Math.min(worldH * 0.28, 130);
+      const devSpread = count <= 1 ? 0.5 : 0.16 + (i / (count - 1)) * 0.68;
       playersState.push({
         idx: i,
-        x: mode === 'dev' ? cx + Math.cos(ang) * (rx * 1.1) : cx + Math.cos(ang) * rx,
-        y: mode === 'dev' ? cy + Math.sin(ang) * (ry * 1.1) : cy + Math.sin(ang) * ry,
+        x: mode === 'dev' ? worldW * devSpread : cx + Math.cos(ang) * rx,
+        y: mode === 'dev' ? worldH * 0.78 : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
         angle: ang + Math.PI,
@@ -1124,8 +1125,8 @@ export function mountWeatherGuysGame(
 
     if (mode === 'dev') {
       giantX = cx;
-      giantY = cy;
-      giantSpeed = 122;
+      giantY = Math.max(82, worldH * 0.22);
+      giantSpeed = 78;
     } else if (mode === 'tank') {
       const cw = worldW * 0.28;
       walls = [
@@ -1334,24 +1335,24 @@ export function mountWeatherGuysGame(
 
     if (screen !== 'playing') return;
 
-    if (activeMode === 'saklambac' && hidePhaseTimer > 0) {
+    if ((activeMode === 'saklambac' || activeMode === 'dev') && hidePhaseTimer > 0) {
       hidePhaseTimer = Math.max(0, hidePhaseTimer - dt);
-      timerPillEl.textContent = `SAK ${Math.ceil(hidePhaseTimer)}`;
+      timerPillEl.textContent = `${activeMode === 'dev' ? 'HAZIR' : 'SAK'} ${Math.ceil(hidePhaseTimer)}`;
     } else {
       roundTimer = Math.max(0, roundTimer - dt);
       timerPillEl.textContent = String(Math.ceil(roundTimer));
     }
 
     if (activeMode === 'dev') {
-      // Giant chases nearest alive player!
+      // Easy, spacious, fair Giant chase with a calm 2.5s head start!
       let target: PlayerState | null = null;
       let bestD = Infinity;
       for (const p of playersState) {
         if (!p.alive) continue;
-        p.bobPhase += dt * 8;
+        p.bobPhase += dt * 7;
         const [ix, iy] = readInput(p);
-        p.x = Math.max(30, Math.min(worldW - 30, p.x + ix * 255 * dt));
-        p.y = Math.max(40, Math.min(worldH - 30, p.y + iy * 255 * dt));
+        p.x = Math.max(36, Math.min(worldW - 36, p.x + ix * 280 * dt));
+        p.y = Math.max(46, Math.min(worldH - 36, p.y + iy * 280 * dt));
         const d = Math.hypot(p.x - giantX, p.y - giantY);
         if (d < bestD) {
           bestD = d;
@@ -1359,21 +1360,21 @@ export function mountWeatherGuysGame(
         }
       }
 
-      if (target) {
-        giantSpeed = Math.min(185, 118 + (35 - roundTimer) * 2.1);
+      if (hidePhaseTimer <= 0 && target) {
+        giantSpeed = Math.min(126, 78 + (25 - roundTimer) * 1.4);
         const dx = target.x - giantX;
         const dy = target.y - giantY;
         const d = Math.max(1, Math.hypot(dx, dy));
         giantX += (dx / d) * giantSpeed * dt;
         giantY += (dy / d) * giantSpeed * dt;
-      }
 
-      for (const p of playersState) {
-        if (!p.alive) continue;
-        if (Math.hypot(p.x - giantX, p.y - giantY) < 58) {
-          p.alive = false;
-          spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 20, 220);
-          playTone(190, 0.12);
+        for (const p of playersState) {
+          if (!p.alive) continue;
+          if (Math.hypot(p.x - giantX, p.y - giantY) < 44) {
+            p.alive = false;
+            spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 16, 180);
+            playTone(210, 0.1);
+          }
         }
       }
 
@@ -1699,35 +1700,59 @@ export function mountWeatherGuysGame(
 
   const drawScene = (): void => {
     if (activeMode === 'dev') {
+      // Clean, calm sky-meadow arena so everything is crystal clear!
       const g = ctx.createLinearGradient(0, 0, 0, worldH);
-      g.addColorStop(0, '#450a0a');
-      g.addColorStop(1, '#991b1b');
+      g.addColorStop(0, '#bae6fd');
+      g.addColorStop(0.55, '#dcfce7');
+      g.addColorStop(1, '#86efac');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, worldW, worldH);
-      // Giant monster
-      ctx.save();
-      ctx.translate(giantX, giantY);
-      ctx.fillStyle = '#7f1d1d';
-      ctx.strokeStyle = '#fecaca';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(-14, -8, 8, 0, Math.PI * 2);
-      ctx.arc(14, -8, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+
+      // Soft safe boundary guide
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(-18, 16);
-      ctx.lineTo(-9, 8);
-      ctx.lineTo(0, 16);
-      ctx.lineTo(9, 8);
-      ctx.lineTo(18, 16);
+      ctx.roundRect(18, 28, worldW - 36, worldH - 46, 22);
       ctx.stroke();
+
+      // Gentle warning ring around the Giant
+      ctx.save();
+      ctx.translate(giantX, giantY);
+      ctx.strokeStyle = hidePhaseTimer > 0 ? 'rgba(59,130,246,0.45)' : 'rgba(220,38,38,0.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Friendly goofy cartoon Giant
+      ctx.fillStyle = '#9333ea';
+      ctx.strokeStyle = '#581c87';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-11, -6, 7, 0, Math.PI * 2);
+      ctx.arc(11, -6, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-11, -6, 3.5, 0, Math.PI * 2);
+      ctx.arc(11, -6, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 8, 12, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(hidePhaseTimer > 0 ? 'HAZIR!' : 'DEV', 0, -44);
       ctx.restore();
     } else if (activeMode === 'tank') {
       ctx.fillStyle = '#e2e8f0';
