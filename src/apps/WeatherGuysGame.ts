@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -282,6 +282,7 @@ const MODES: ModeDef[] = [
   { id: 'parkour', title: 'Parkour', desc: 'Diken, testere ve göl köprülerinden yürüyerek geç, gittikçe zorlaşır!', accent: '#8b5cf6' },
   { id: 'labirent', title: 'Labirent', desc: 'Upuzun labirentte dumanların içinden yolu bul, sondaki altını ilk sen kap!', accent: '#06b6d4' },
   { id: 'tavuk', title: 'Tavuk Parkuru', desc: 'Tavukla koş! Ortaya basınca yukarı çık, yukarıdayken basınca aşağı in!', accent: '#f59e0b' },
+  { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Hidrojen yakıtlarını topla, turboyla hızlan ve 2 turda yarışı ilk bitir!', accent: '#0ea5e9' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -445,6 +446,16 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <path d="M14 16 L14 10 M11 13 L14 10 L17 13" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>
         <path d="M14 40 L14 46 M11 43 L14 46 L17 43" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
       </svg>`;
+    case 'hidrojen':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#0f172a" stroke="#0ea5e9" stroke-width="2.5"/>
+        <rect x="13" y="24" width="30" height="12" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+        <rect x="20" y="18" width="14" height="8" rx="3" fill="#0284c7" stroke="#bae6fd" stroke-width="1.6"/>
+        <circle cx="19" cy="37" r="4.5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="37" cy="37" r="4.5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="10" cy="30" r="3" fill="#67e8f9"/>
+        <text x="28" y="15" text-anchor="middle" font-size="8" font-weight="900" fill="#7dd3fc">H2</text>
+      </svg>`;
   }
 }
 
@@ -532,6 +543,11 @@ export function mountWeatherGuysGame(
   let tavukGrav: Record<number, 1 | -1> = {};
   let tavukFlipCd: Record<number, number> = {};
   let tavukFlipPrev: Record<number, boolean> = {};
+  let carLap: Record<number, number> = {};
+  let carHalfPassed: Record<number, boolean> = {};
+  let carFuel: Record<number, number> = {};
+  let carWp: Record<number, number> = {};
+  let h2Pickups: Array<{ x: number; y: number; active: boolean; respawn: number }> = [];
   let mazeGoalX = 5300;
   let mazeGoalY = 270;
   let mazeSeed = 12345;
@@ -1258,11 +1274,11 @@ export function mountWeatherGuysGame(
       base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
-      if (activeMode === 'tank') {
+      if (activeMode === 'tank' || activeMode === 'hidrojen') {
         const fireBig = document.createElement('button');
         fireBig.type = 'button';
         fireBig.className = 'wg-fire-big';
-        fireBig.textContent = 'ATEŞ';
+        fireBig.textContent = activeMode === 'hidrojen' ? 'TURBO' : 'ATEŞ';
         let firePid: number | null = null;
         const fireStop = (e: PointerEvent) => {
           if (firePid !== e.pointerId) return;
@@ -1742,9 +1758,11 @@ export function mountWeatherGuysGame(
               ? 70
               : mode === 'tavuk'
                 ? 90
-                : mode === 'dev'
-                  ? worldW * devSpread
-                  : cx + Math.cos(ang) * rx,
+                : mode === 'hidrojen'
+                  ? worldW * 0.45 - (i % 2) * 44
+                  : mode === 'dev'
+                    ? worldW * devSpread
+                    : cx + Math.cos(ang) * rx,
         y:
           mode === 'labirent'
             ? 20 + cellH * (0.5 + (i % MAZE_ROWS))
@@ -1752,12 +1770,14 @@ export function mountWeatherGuysGame(
               ? 140 + i * 85
               : mode === 'tavuk'
                 ? TAVUK_FLOOR_Y - 22
-                : mode === 'dev'
-                  ? worldH * 0.78
-                  : cy + Math.sin(ang) * ry,
+                : mode === 'hidrojen'
+                  ? worldH - 102 + Math.floor(i / 2) * 34
+                  : mode === 'dev'
+                    ? worldH * 0.78
+                    : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
-        angle: ang + Math.PI,
+        angle: mode === 'hidrojen' ? 0 : ang + Math.PI,
         alive: true,
         found: false,
         roundScore: 0,
@@ -2035,6 +2055,25 @@ export function mountWeatherGuysGame(
         { x: 5760, w: 120, side: 'floor', kind: 'spike' },
         // Finish line!
         { x: 6020, w: 70, side: 'mid', kind: 'finish', y: 270 },
+      ];
+    } else if (mode === 'hidrojen') {
+      carLap = {};
+      carHalfPassed = {};
+      carFuel = {};
+      carWp = {};
+      for (const p of playersState) {
+        carLap[p.idx] = 1;
+        carHalfPassed[p.idx] = false;
+        carFuel[p.idx] = 60;
+        carWp[p.idx] = 0;
+      }
+      h2Pickups = [
+        { x: worldW * 0.78, y: worldH - 90, active: true, respawn: 0 },
+        { x: worldW - 86, y: worldH * 0.5, active: true, respawn: 0 },
+        { x: worldW * 0.68, y: 88, active: true, respawn: 0 },
+        { x: worldW * 0.32, y: 88, active: true, respawn: 0 },
+        { x: 86, y: worldH * 0.5, active: true, respawn: 0 },
+        { x: worldW * 0.25, y: worldH - 90, active: true, respawn: 0 },
       ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
@@ -2318,6 +2357,25 @@ export function mountWeatherGuysGame(
         { x: 5760, w: 120, side: 'floor', kind: 'spike' },
         // Finish line!
         { x: 6020, w: 70, side: 'mid', kind: 'finish', y: 270 },
+      ];
+    } else if (mode === 'hidrojen') {
+      carLap = {};
+      carHalfPassed = {};
+      carFuel = {};
+      carWp = {};
+      for (const p of playersState) {
+        carLap[p.idx] = 1;
+        carHalfPassed[p.idx] = false;
+        carFuel[p.idx] = 60;
+        carWp[p.idx] = 0;
+      }
+      h2Pickups = [
+        { x: worldW * 0.78, y: worldH - 90, active: true, respawn: 0 },
+        { x: worldW - 86, y: worldH * 0.5, active: true, respawn: 0 },
+        { x: worldW * 0.68, y: 88, active: true, respawn: 0 },
+        { x: worldW * 0.32, y: 88, active: true, respawn: 0 },
+        { x: 86, y: worldH * 0.5, active: true, respawn: 0 },
+        { x: worldW * 0.25, y: worldH - 90, active: true, respawn: 0 },
       ];
     }
 
@@ -2715,6 +2773,51 @@ export function mountWeatherGuysGame(
         }
       }
       return [0, 0, dangerAhead];
+    }
+
+    if (activeMode === 'hidrojen') {
+      const wps: Array<[number, number]> = [
+        [worldW * 0.76, worldH - 86],
+        [worldW - 84, worldH * 0.72],
+        [worldW - 84, worldH * 0.28],
+        [worldW * 0.74, 86],
+        [worldW * 0.26, 86],
+        [84, worldH * 0.28],
+        [84, worldH * 0.72],
+        [worldW * 0.42, worldH - 86],
+      ];
+      let wi = carWp[p.idx] || 0;
+      const laneOff = (p.idx - 1.5) * 14;
+      const wp = wps[wi];
+      const tx = wp[0] + (wi === 1 || wi === 2 ? -laneOff : wi === 5 || wi === 6 ? laneOff : 0);
+      const ty = wp[1] + (wi === 0 || wi === 7 ? laneOff * 0.7 : wi === 3 || wi === 4 ? -laneOff * 0.7 : 0);
+      if (Math.hypot(tx - p.x, ty - p.y) < 58) {
+        wi = (wi + 1) % wps.length;
+        carWp[p.idx] = wi;
+      }
+      let ax = tx - p.x;
+      let ay = ty - p.y;
+      for (const f of h2Pickups) {
+        if (!f.active) continue;
+        if (Math.hypot(f.x - p.x, f.y - p.y) < 95) {
+          ax += (f.x - p.x) * 0.7;
+          ay += (f.y - p.y) * 0.7;
+          break;
+        }
+      }
+      for (const o of playersState) {
+        if (o.idx === p.idx) continue;
+        const dx = p.x - o.x;
+        const dy = p.y - o.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1 && d < 42) {
+          ax += (dx / d) * 38;
+          ay += (dy / d) * 38;
+        }
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.22);
+      const wantTurbo = (carFuel[p.idx] || 0) > 25 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
+      return [sx * 0.92, sy * 0.92, wantTurbo];
     }
 
     return [0, 0, false];
@@ -3237,6 +3340,121 @@ export function mountWeatherGuysGame(
         for (const p of playersState) bestX = Math.max(bestX, p.x);
         finishRound(playersState.filter((p) => Math.abs(p.x - bestX) < 10).map((p) => p.idx));
       }
+    } else if (activeMode === 'hidrojen') {
+      for (const f of h2Pickups) {
+        if (!f.active) {
+          f.respawn -= dt;
+          if (f.respawn <= 0) f.active = true;
+        }
+      }
+
+      const ix0 = worldW * 0.24;
+      const ix1 = worldW * 0.76;
+      const iy0 = 148;
+      const iy1 = worldH - 148;
+      const finishX = worldW * 0.52;
+      let winner: number | null = null;
+
+      for (const p of playersState) {
+        const [ix, iy, turbo] = readInput(p);
+        const fuel = carFuel[p.idx] || 0;
+        const boosting = turbo && fuel > 0;
+        if (boosting) {
+          carFuel[p.idx] = Math.max(0, fuel - 38 * dt);
+          if (Math.random() < 0.45) {
+            particles.push({
+              x: p.x - Math.cos(p.angle) * 18,
+              y: p.y - Math.sin(p.angle) * 18,
+              vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
+              vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
+              r: 3 + Math.random() * 2.5,
+              color: '#67e8f9',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+          }
+        }
+
+        const driving = Math.hypot(ix, iy) > 0.1 || boosting;
+        if (Math.hypot(ix, iy) > 0.1) {
+          const targetAng = Math.atan2(iy, ix);
+          let diff = targetAng - p.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          p.angle += diff * Math.min(1, dt * 11);
+        }
+
+        const topSpeed = boosting ? 365 : 245;
+        const curSpd = driving ? topSpeed * (Math.hypot(ix, iy) > 0.1 ? Math.min(1, Math.hypot(ix, iy)) : 1) : 0;
+        const prevX = p.x;
+        p.x += Math.cos(p.angle) * curSpd * dt;
+        p.y += Math.sin(p.angle) * curSpd * dt;
+
+        p.x = Math.max(46, Math.min(worldW - 46, p.x));
+        p.y = Math.max(46, Math.min(worldH - 46, p.y));
+
+        if (p.x > ix0 - 16 && p.x < ix1 + 16 && p.y > iy0 - 16 && p.y < iy1 + 16) {
+          const dl = Math.abs(p.x - (ix0 - 16));
+          const dr = Math.abs(ix1 + 16 - p.x);
+          const dtSide = Math.abs(p.y - (iy0 - 16));
+          const dbSide = Math.abs(iy1 + 16 - p.y);
+          const m = Math.min(dl, dr, dtSide, dbSide);
+          if (m === dl) p.x = ix0 - 16;
+          else if (m === dr) p.x = ix1 + 16;
+          else if (m === dtSide) p.y = iy0 - 16;
+          else p.y = iy1 + 16;
+        }
+
+        for (const f of h2Pickups) {
+          if (f.active && Math.hypot(p.x - f.x, p.y - f.y) < 28) {
+            f.active = false;
+            f.respawn = 4.5;
+            carFuel[p.idx] = Math.min(100, (carFuel[p.idx] || 0) + 45);
+            spawnBurst(f.x, f.y, '#38bdf8', 10, 140);
+            if (!isBotPlayer(p.idx)) playTone(760, 0.07);
+          }
+        }
+
+        if (p.y < iy0) {
+          carHalfPassed[p.idx] = true;
+        }
+        if (p.y > iy1 && prevX < finishX && p.x >= finishX && carHalfPassed[p.idx]) {
+          carHalfPassed[p.idx] = false;
+          const nextLap = (carLap[p.idx] || 1) + 1;
+          carLap[p.idx] = nextLap;
+          spawnBurst(p.x, p.y, '#fde047', 12, 160);
+          if (!isBotPlayer(p.idx)) playTone(880, 0.1);
+          if (nextLap > 2) {
+            winner = p.idx;
+          }
+        }
+        p.roundScore = (carLap[p.idx] || 1) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
+      }
+
+      for (let i = 0; i < playersState.length; i++) {
+        for (let j = i + 1; j < playersState.length; j++) {
+          const a = playersState[i];
+          const b = playersState[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1 && d < 30) {
+            const push = (30 - d) * 0.5;
+            a.x -= (dx / d) * push;
+            a.y -= (dy / d) * push;
+            b.x += (dx / d) * push;
+            b.y += (dy / d) * push;
+          }
+        }
+      }
+
+      if (winner !== null) {
+        finishRound([winner]);
+      } else if (roundTimer <= 0) {
+        let best = -1;
+        for (const p of playersState) best = Math.max(best, p.roundScore);
+        finishRound(playersState.filter((p) => p.roundScore >= best - 20).map((p) => p.idx));
+      }
     } else if (activeMode === 'labirent') {
       let winner: number | null = null;
       for (const p of playersState) {
@@ -3350,6 +3568,121 @@ export function mountWeatherGuysGame(
         let bestX = -1;
         for (const p of playersState) bestX = Math.max(bestX, p.x);
         finishRound(playersState.filter((p) => Math.abs(p.x - bestX) < 10).map((p) => p.idx));
+      }
+    } else if (activeMode === 'hidrojen') {
+      for (const f of h2Pickups) {
+        if (!f.active) {
+          f.respawn -= dt;
+          if (f.respawn <= 0) f.active = true;
+        }
+      }
+
+      const ix0 = worldW * 0.24;
+      const ix1 = worldW * 0.76;
+      const iy0 = 148;
+      const iy1 = worldH - 148;
+      const finishX = worldW * 0.52;
+      let winner: number | null = null;
+
+      for (const p of playersState) {
+        const [ix, iy, turbo] = readInput(p);
+        const fuel = carFuel[p.idx] || 0;
+        const boosting = turbo && fuel > 0;
+        if (boosting) {
+          carFuel[p.idx] = Math.max(0, fuel - 38 * dt);
+          if (Math.random() < 0.45) {
+            particles.push({
+              x: p.x - Math.cos(p.angle) * 18,
+              y: p.y - Math.sin(p.angle) * 18,
+              vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
+              vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
+              r: 3 + Math.random() * 2.5,
+              color: '#67e8f9',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+          }
+        }
+
+        const driving = Math.hypot(ix, iy) > 0.1 || boosting;
+        if (Math.hypot(ix, iy) > 0.1) {
+          const targetAng = Math.atan2(iy, ix);
+          let diff = targetAng - p.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          p.angle += diff * Math.min(1, dt * 11);
+        }
+
+        const topSpeed = boosting ? 365 : 245;
+        const curSpd = driving ? topSpeed * (Math.hypot(ix, iy) > 0.1 ? Math.min(1, Math.hypot(ix, iy)) : 1) : 0;
+        const prevX = p.x;
+        p.x += Math.cos(p.angle) * curSpd * dt;
+        p.y += Math.sin(p.angle) * curSpd * dt;
+
+        p.x = Math.max(46, Math.min(worldW - 46, p.x));
+        p.y = Math.max(46, Math.min(worldH - 46, p.y));
+
+        if (p.x > ix0 - 16 && p.x < ix1 + 16 && p.y > iy0 - 16 && p.y < iy1 + 16) {
+          const dl = Math.abs(p.x - (ix0 - 16));
+          const dr = Math.abs(ix1 + 16 - p.x);
+          const dtSide = Math.abs(p.y - (iy0 - 16));
+          const dbSide = Math.abs(iy1 + 16 - p.y);
+          const m = Math.min(dl, dr, dtSide, dbSide);
+          if (m === dl) p.x = ix0 - 16;
+          else if (m === dr) p.x = ix1 + 16;
+          else if (m === dtSide) p.y = iy0 - 16;
+          else p.y = iy1 + 16;
+        }
+
+        for (const f of h2Pickups) {
+          if (f.active && Math.hypot(p.x - f.x, p.y - f.y) < 28) {
+            f.active = false;
+            f.respawn = 4.5;
+            carFuel[p.idx] = Math.min(100, (carFuel[p.idx] || 0) + 45);
+            spawnBurst(f.x, f.y, '#38bdf8', 10, 140);
+            if (!isBotPlayer(p.idx)) playTone(760, 0.07);
+          }
+        }
+
+        if (p.y < iy0) {
+          carHalfPassed[p.idx] = true;
+        }
+        if (p.y > iy1 && prevX < finishX && p.x >= finishX && carHalfPassed[p.idx]) {
+          carHalfPassed[p.idx] = false;
+          const nextLap = (carLap[p.idx] || 1) + 1;
+          carLap[p.idx] = nextLap;
+          spawnBurst(p.x, p.y, '#fde047', 12, 160);
+          if (!isBotPlayer(p.idx)) playTone(880, 0.1);
+          if (nextLap > 2) {
+            winner = p.idx;
+          }
+        }
+        p.roundScore = (carLap[p.idx] || 1) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
+      }
+
+      for (let i = 0; i < playersState.length; i++) {
+        for (let j = i + 1; j < playersState.length; j++) {
+          const a = playersState[i];
+          const b = playersState[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1 && d < 30) {
+            const push = (30 - d) * 0.5;
+            a.x -= (dx / d) * push;
+            a.y -= (dy / d) * push;
+            b.x += (dx / d) * push;
+            b.y += (dy / d) * push;
+          }
+        }
+      }
+
+      if (winner !== null) {
+        finishRound([winner]);
+      } else if (roundTimer <= 0) {
+        let best = -1;
+        for (const p of playersState) best = Math.max(best, p.roundScore);
+        finishRound(playersState.filter((p) => p.roundScore >= best - 20).map((p) => p.idx));
       }
     }
 
@@ -5172,6 +5505,118 @@ export function mountWeatherGuysGame(
         ctx.arc(px, 19, 6, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      }
+      return;
+    } else if (activeMode === 'hidrojen') {
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(26, 26, worldW - 52, worldH - 52, 42);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([18, 16]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(86, 86, worldW - 172, worldH - 172, 26);
+      ctx.stroke();
+      ctx.restore();
+
+      const ix0 = worldW * 0.24;
+      const ix1 = worldW * 0.76;
+      const iy0 = 148;
+      const iy1 = worldH - 148;
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(ix0, iy0, ix1 - ix0, iy1 - iy0, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('HİDROJEN PİSTİ (2 TUR)', worldW * 0.5, worldH * 0.5 - 10);
+      const myIdx = roomRole === 'guest' ? mySlot : 0;
+      const myFuel = Math.round(carFuel[myIdx] || 0);
+      const myLap = Math.min(2, carLap[myIdx] || 1);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillText(`TUR: ${myLap}/2  ·  H2 YAKIT: %${myFuel}`, worldW * 0.5, worldH * 0.5 + 16);
+
+      const finishX = worldW * 0.52;
+      for (let fy = iy1 + 4; fy < worldH - 30; fy += 16) {
+        ctx.fillStyle = Math.floor(fy / 16) % 2 === 0 ? '#ffffff' : '#0f172a';
+        ctx.fillRect(finishX - 10, fy, 10, 16);
+        ctx.fillStyle = Math.floor(fy / 16) % 2 === 1 ? '#ffffff' : '#0f172a';
+        ctx.fillRect(finishX, fy, 10, 16);
+      }
+
+      for (const f of h2Pickups) {
+        if (!f.active) continue;
+        ctx.fillStyle = 'rgba(56,189,248,0.28)';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0ea5e9';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 9px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('H2', f.x, f.y);
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const p of playersState) {
+        const cfg = PLAYERS[p.idx];
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-13, -13, 8, 4);
+        ctx.fillRect(5, -13, 8, 4);
+        ctx.fillRect(-13, 9, 8, 4);
+        ctx.fillRect(5, 9, 8, 4);
+
+        ctx.fillStyle = cfg.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-18, -10, 36, 20, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-5, -6, 14, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillRect(-15, -3, 7, 6);
+
+        ctx.restore();
       }
       return;
     } else {
