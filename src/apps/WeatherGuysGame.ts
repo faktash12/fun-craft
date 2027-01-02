@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus' | 'gures';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -285,6 +285,7 @@ const MODES: ModeDef[] = [
   { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Altınları kap, Reflex Pistinde 5 turu ilk bitiren kazanır!', accent: '#0ea5e9' },
   { id: 'hafiza', title: 'Hafıza Oyunu', desc: 'Tam 10 tur! Sırayla kartları aç, aynı çiftleri bul ve en çok puanı topla!', accent: '#ec4899' },
   { id: 'kus', title: 'Nişan Kuşu', desc: 'Uçan kuşlara nişan al ve vur! En çok kuş vuran kazanır!', accent: '#10b981' },
+  { id: 'gures', title: 'Güreş', desc: 'Rakiplerini minderden dışarı it! Sonda kalan kazanır!', accent: '#ef4444' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -473,6 +474,13 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <circle cx="33" cy="28" r="1.8" fill="#0f172a"/>
         <circle cx="28" cy="28" r="16" fill="none" stroke="#ef4444" stroke-width="2.2"/>
         <path d="M28 9 V17 M28 39 V47 M9 28 H17 M39 28 H47" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    case 'gures':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#1e293b" stroke="#ef4444" stroke-width="2.5"/>
+        <circle cx="28" cy="28" r="18" fill="#fde68a" stroke="#dc2626" stroke-width="3"/>
+        <circle cx="21" cy="28" r="6.5" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+        <circle cx="35" cy="28" r="6.5" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
       </svg>`;
   }
 }
@@ -1330,11 +1338,18 @@ export function mountWeatherGuysGame(
       base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
-      if (activeMode === 'tank' || activeMode === 'hidrojen' || activeMode === 'kus') {
+      if (activeMode === 'tank' || activeMode === 'hidrojen' || activeMode === 'kus' || activeMode === 'gures') {
         const fireBig = document.createElement('button');
         fireBig.type = 'button';
         fireBig.className = 'wg-fire-big';
-        fireBig.textContent = activeMode === 'hidrojen' ? 'TURBO' : activeMode === 'kus' ? 'VUR!' : 'ATEŞ';
+        fireBig.textContent =
+          activeMode === 'hidrojen'
+            ? 'TURBO'
+            : activeMode === 'kus'
+              ? 'VUR!'
+              : activeMode === 'gures'
+                ? 'İT!'
+                : 'ATEŞ';
         let firePid: number | null = null;
         const fireStop = (e: PointerEvent) => {
           if (firePid !== e.pointerId) return;
@@ -1794,7 +1809,9 @@ export function mountWeatherGuysGame(
                         ? 300
                         : mode === 'kus'
                           ? 45
-                          : 75;
+                          : mode === 'gures'
+                            ? 50
+                            : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -2182,285 +2199,6 @@ export function mountWeatherGuysGame(
         { x: sw * 0.39, y: sh * 0.45, r: 40, kind: 'barrel' },
         { x: sw * 0.61, y: sh * 0.55, r: 48, kind: 'cloud' },
       ];
-    } else if (mode === 'parkour') {
-      parkourCamX = 0;
-      parkourBombs = [];
-      parkourBombTimer = 0.6;
-      parkourPlats = [
-        // Stage 1 (Easy): Floor spike lanes to walk around
-        { x: 260, y: 70, w: 46, h: 165, kind: 'spike' },
-        { x: 430, y: 295, w: 46, h: 175, kind: 'spike' },
-        // Checkpoint 1
-        { x: 640, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 2 (Medium): Spinning sliding sawblades!
-        { x: 800, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.3, phase: 0 },
-        { x: 980, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.7, phase: 2.1 },
-        { x: 1130, y: 120, w: 42, h: 130, kind: 'spike' },
-        { x: 1130, y: 310, w: 42, h: 130, kind: 'spike' },
-        // Checkpoint 2
-        { x: 1265, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands (zero gaps!)
-        { x: 1340, y: 56, w: 520, h: 428, kind: 'lake' },
-        { x: 1325, y: 220, w: 220, h: 96, kind: 'bridge', baseY: 220, range: 120, speed: 1.5, phase: 0 },
-        { x: 1525, y: 195, w: 170, h: 150, kind: 'island' },
-        { x: 1675, y: 220, w: 205, h: 96, kind: 'bridge', baseY: 220, range: 130, speed: 1.85, phase: 2.6 },
-        // Checkpoint 3
-        { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 4 (Very Hard): Fast double saws + tight spike maze
-        { x: 2050, y: 270, w: 60, h: 60, r: 30, kind: 'saw', baseY: 270, range: 170, speed: 3.4, phase: 0.4 },
-        { x: 2180, y: 70, w: 44, h: 165, kind: 'spike' },
-        { x: 2180, y: 315, w: 44, h: 160, kind: 'spike' },
-        { x: 2320, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 3.8, phase: 2.2 },
-        // Checkpoint 4 (Final Gauntlet!)
-        { x: 2460, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 5A: Iron Crushers (Demir Ezici)
-        { x: 2565, y: 56, w: 58, h: 428, kind: 'crusher', speed: 2.6, phase: 0, gap: 110 },
-        { x: 2705, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.1, phase: 1.8, gap: 110 },
-        // Stage 5B: Deadly Trampolines (Trambolin - değersen ölürsün!)
-        { x: 2845, y: 125, w: 60, h: 60, r: 30, kind: 'trampoline' },
-        { x: 2845, y: 355, w: 60, h: 60, r: 30, kind: 'trampoline' },
-        { x: 2980, y: 240, w: 64, h: 64, r: 32, kind: 'trampoline' },
-        // Checkpoint 5 (Before Bombardment!)
-        { x: 3085, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 5C: Bombardment (x: 3150..3510)
-        // Checkpoint 6 (Before Banana Trap!)
-        { x: 3555, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 6: Banana Trap (Muz Tuzağı - basan ölür!)
-        { x: 3655, y: 120, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 3685, y: 310, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 3785, y: 215, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 3860, y: 105, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 3885, y: 365, w: 48, h: 48, r: 24, kind: 'banana' },
-        // Checkpoint 7 (Before Swimming & Sharks!)
-        { x: 3985, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 7: Swimming Pool & Sharks (Yüzme Parkuru - köpekbalığına değen ölür!)
-        { x: 4040, y: 56, w: 420, h: 428, kind: 'swim' },
-        { x: 4125, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.2, phase: 0 },
-        { x: 4255, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 165, speed: 2.6, phase: 2.1 },
-        { x: 4385, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.4, phase: 4.1 },
-        // Checkpoint 8 (Before Math Quiz!)
-        { x: 4485, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 8: Math Quiz Parkour (Soru Parkuru - küçük cevaplar, görünür tahta, ortada görünmez bariyer!)
-        // Question 1: "2 + 2 kaç?" -> 4/1 (doğru) vs 4.5 (yanlış)
-        { x: 4545, y: 64, w: 205, h: 48, kind: 'quizBoard', label: '2 + 2 kaç?' },
-        { x: 4595, y: 132, w: 120, h: 105, kind: 'quizPad', label: '4/1', correct: true },
-        { x: 4595, y: 315, w: 120, h: 105, kind: 'quizPad', label: '4.5', correct: false },
-        { x: 4635, y: 56, w: 40, h: 76, kind: 'invisWall' },
-        { x: 4635, y: 237, w: 40, h: 78, kind: 'invisWall' },
-        { x: 4635, y: 420, w: 40, h: 64, kind: 'invisWall' },
-        // Question 2: "9'un karekökü kaç?" -> 6/2 (doğru) vs 3.5 (yanlış)
-        { x: 4800, y: 64, w: 230, h: 48, kind: 'quizBoard', label: "9'un karekökü kaç?" },
-        { x: 4855, y: 132, w: 120, h: 105, kind: 'quizPad', label: '6/2', correct: true },
-        { x: 4855, y: 315, w: 120, h: 105, kind: 'quizPad', label: '3.5', correct: false },
-        { x: 4895, y: 56, w: 40, h: 76, kind: 'invisWall' },
-        { x: 4895, y: 237, w: 40, h: 78, kind: 'invisWall' },
-        { x: 4895, y: 420, w: 40, h: 64, kind: 'invisWall' },
-        // Checkpoint 9 (Ultra-Long Parkour Part 2!)
-        { x: 5140, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 9: Triple Saws + Fast Crushers Tunnel
-        { x: 5250, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 170, speed: 3.6, phase: 0 },
-        { x: 5405, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.2, phase: 0.7, gap: 105 },
-        { x: 5560, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 4.0, phase: 1.9 },
-        { x: 5715, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.5, phase: 2.4, gap: 100 },
-        // Checkpoint 10 (Before Giant Lake 2!)
-        { x: 5880, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 10: Giant Second Lake + 4 Alternating Bridges & Islands (zero gaps!)
-        { x: 5945, y: 56, w: 820, h: 428, kind: 'lake' },
-        { x: 5930, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.7, phase: 0 },
-        { x: 6120, y: 195, w: 155, h: 150, kind: 'island' },
-        { x: 6255, y: 220, w: 210, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.1, phase: 2.3 },
-        { x: 6445, y: 195, w: 155, h: 150, kind: 'island' },
-        { x: 6580, y: 220, w: 205, h: 92, kind: 'bridge', baseY: 220, range: 130, speed: 2.0, phase: 4.2 },
-        // Checkpoint 11 (Before Super Bombardment + Bananas!)
-        { x: 6815, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 11: Super Bombardment (x: 6890..7460) + Bananas & Trampolines
-        { x: 6965, y: 130, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 7115, y: 345, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 7265, y: 215, w: 60, h: 60, r: 30, kind: 'trampoline' },
-        { x: 7395, y: 115, w: 48, h: 48, r: 24, kind: 'banana' },
-        { x: 7405, y: 360, w: 60, h: 60, r: 30, kind: 'trampoline' },
-        // Checkpoint 12 (Final Question!)
-        { x: 7540, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 12: Final Math Question "12 x 3 kaç?" -> 36 vs 39 -> Finish!
-        { x: 7605, y: 64, w: 205, h: 48, kind: 'quizBoard', label: '12 x 3 kaç?' },
-        { x: 7655, y: 132, w: 120, h: 105, kind: 'quizPad', label: '36', correct: true },
-        { x: 7655, y: 315, w: 120, h: 105, kind: 'quizPad', label: '39', correct: false },
-        { x: 7695, y: 56, w: 40, h: 76, kind: 'invisWall' },
-        { x: 7695, y: 237, w: 40, h: 78, kind: 'invisWall' },
-        { x: 7695, y: 420, w: 40, h: 64, kind: 'invisWall' },
-        // Finish zone!
-        { x: 8050, y: 56, w: 80, h: 428, kind: 'finish' },
-      ];
-    } else if (mode === 'labirent') {
-      // Generate a long Parkour-scale 54x5 Maze with DFS + compute BFS path for bots!
-      mazeCamX = 0;
-      const cols = MAZE_COLS;
-      const rows = MAZE_ROWS;
-      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
-      const hOpen = Array.from({ length: rows }, () => Array(cols - 1).fill(false));
-      const vOpen = Array.from({ length: rows - 1 }, () => Array(cols).fill(false));
-      // Open left start column vertically so all 4 players can pick any corridor
-      for (let r = 0; r < rows - 1; r++) vOpen[r][0] = true;
-
-      let sRand = mazeSeed || 4242;
-      const nextRand = (): number => {
-        sRand = (sRand * 1664525 + 1013904223) >>> 0;
-        return sRand / 4294967296;
-      };
-      const dfs = (r: number, c: number) => {
-        visited[r][c] = true;
-        const dirs = [
-          [0, 1],
-          [1, 0],
-          [0, -1],
-          [-1, 0],
-        ].sort(() => nextRand() - 0.5);
-        for (const [dr, dc] of dirs) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || visited[nr][nc]) continue;
-          if (dr === 0) hOpen[r][Math.min(c, nc)] = true;
-          else vOpen[Math.min(r, nr)][c] = true;
-          dfs(nr, nc);
-        }
-      };
-      dfs(2, 0);
-
-      // Add extra loops along the long maze so there are fun multiple routes!
-      for (let k = 0; k < 18; k++) {
-        const rr = Math.floor(nextRand() * rows);
-        const cc = 1 + Math.floor(nextRand() * (cols - 2));
-        hOpen[rr][cc] = true;
-      }
-
-      const pad = 20;
-      const cw = (MAZE_W - pad * 2) / cols;
-      const ch = (MAZE_H - pad * 2) / rows;
-      const wt = 10;
-      walls = [
-        { x: pad, y: pad, w: MAZE_W - pad * 2, h: wt },
-        { x: pad, y: MAZE_H - pad - wt, w: MAZE_W - pad * 2, h: wt },
-        { x: pad, y: pad, w: wt, h: MAZE_H - pad * 2 },
-        { x: MAZE_W - pad - wt, y: pad, w: wt, h: MAZE_H - pad * 2 },
-      ];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols - 1; c++) {
-          if (!hOpen[r][c]) {
-            walls.push({ x: pad + (c + 1) * cw - wt / 2, y: pad + r * ch, w: wt, h: ch + wt / 2 });
-          }
-        }
-      }
-      for (let r = 0; r < rows - 1; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (!vOpen[r][c]) {
-            walls.push({ x: pad + c * cw, y: pad + (r + 1) * ch - wt / 2, w: cw + wt / 2, h: wt });
-          }
-        }
-      }
-
-      mazeGoalX = pad + (cols - 0.5) * cw;
-      mazeGoalY = pad + 2.5 * ch;
-
-      // BFS from goal (2, cols-1) + store open neighbors for realistic independent bot exploration!
-      mazeNextStep = {};
-      mazeAdj = {};
-      mazeDetourCell = {};
-      for (let rr = 0; rr < rows; rr++) {
-        for (let cc = 0; cc < cols; cc++) {
-          const list: Array<[number, number]> = [];
-          if (cc + 1 < cols && hOpen[rr][cc]) list.push([rr, cc + 1]);
-          if (cc - 1 >= 0 && hOpen[rr][cc - 1]) list.push([rr, cc - 1]);
-          if (rr + 1 < rows && vOpen[rr][cc]) list.push([rr + 1, cc]);
-          if (rr - 1 >= 0 && vOpen[rr - 1][cc]) list.push([rr - 1, cc]);
-          mazeAdj[`${rr},${cc}`] = list;
-        }
-      }
-      const seen = Array.from({ length: rows }, () => Array(cols).fill(false));
-      const q: Array<[number, number]> = [[2, cols - 1]];
-      seen[2][cols - 1] = true;
-      while (q.length > 0) {
-        const [cr, cc] = q.shift()!;
-        const nbrs = mazeAdj[`${cr},${cc}`] || [];
-        for (const [nr, nc] of nbrs) {
-          if (seen[nr][nc]) continue;
-          seen[nr][nc] = true;
-          mazeNextStep[`${nr},${nc}`] = [pad + (cc + 0.5) * cw, pad + (cr + 0.5) * ch];
-          q.push([nr, nc]);
-        }
-      }
-    } else if (mode === 'tavuk') {
-      tavukCamX = 0;
-      tavukGrav = {};
-      tavukFlipCd = {};
-      tavukFlipPrev = {};
-      for (const p of playersState) {
-        tavukGrav[p.idx] = 1;
-        tavukFlipCd[p.idx] = 0;
-        tavukFlipPrev[p.idx] = false;
-      }
-      tavukHazards = [
-        // Stage 1: Simple floor spikes & ceiling spikes to learn flipping!
-        { x: 460, w: 90, side: 'floor', kind: 'spike' },
-        { x: 760, w: 90, side: 'ceil', kind: 'spike' },
-        { x: 1060, w: 120, side: 'floor', kind: 'pit' },
-        // Checkpoint 1
-        { x: 1320, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
-        // Stage 2: Alternating pits & spikes!
-        { x: 1520, w: 130, side: 'ceil', kind: 'pit' },
-        { x: 1790, w: 110, side: 'floor', kind: 'spike' },
-        { x: 2040, w: 140, side: 'ceil', kind: 'pit' },
-        { x: 2300, w: 110, side: 'floor', kind: 'pit' },
-        // Checkpoint 2
-        { x: 2560, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
-        // Stage 3: Spinning mid-air saws + floor/ceiling traps!
-        { x: 2780, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 110, speed: 2.3, phase: 0 },
-        { x: 3040, w: 120, side: 'floor', kind: 'spike' },
-        { x: 3280, w: 140, side: 'ceil', kind: 'pit' },
-        { x: 3540, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 115, speed: 2.8, phase: 1.5 },
-        // Checkpoint 3
-        { x: 3820, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
-        // Stage 4: Fast gravity-switch slalom!
-        { x: 4040, w: 130, side: 'floor', kind: 'pit' },
-        { x: 4280, w: 110, side: 'ceil', kind: 'spike' },
-        { x: 4520, w: 130, side: 'floor', kind: 'spike' },
-        { x: 4770, w: 150, side: 'ceil', kind: 'pit' },
-        { x: 5030, w: 56, side: 'mid', kind: 'saw', y: 270, r: 30, baseY: 270, range: 120, speed: 3.1, phase: 0.7 },
-        { x: 5280, w: 140, side: 'floor', kind: 'pit' },
-        { x: 5540, w: 120, side: 'ceil', kind: 'spike' },
-        { x: 5760, w: 120, side: 'floor', kind: 'spike' },
-        // Finish line!
-        { x: 6020, w: 70, side: 'mid', kind: 'finish', y: 270 },
-      ];
-    } else if (mode === 'hidrojen') {
-      carLap = {};
-      carHalfPassed = {};
-      carBoostTimer = {};
-      carTurboCd = {};
-      carWp = {};
-      for (const p of playersState) {
-        carLap[p.idx] = 0;
-        carHalfPassed[p.idx] = false;
-        carBoostTimer[p.idx] = 0;
-        carTurboCd[p.idx] = 0;
-        carWp[p.idx] = 0;
-      }
-      h2Pickups = [
-        { x: worldW * 0.78, y: worldH - 90, active: true, respawn: 0 },
-        { x: worldW - 86, y: worldH * 0.5, active: true, respawn: 0 },
-        { x: worldW * 0.68, y: 88, active: true, respawn: 0 },
-        { x: worldW * 0.32, y: 88, active: true, respawn: 0 },
-        { x: 86, y: worldH * 0.5, active: true, respawn: 0 },
-        { x: worldW * 0.25, y: worldH - 90, active: true, respawn: 0 },
-      ];
-    } else if (mode === 'hafiza') {
-      memRound = 1;
-      memTurn = Math.floor(Math.random() * count);
-      memLockTimer = 0;
-      memBotTimer = 0.65;
-      dealMemDeck();
-    } else if (mode === 'kus') {
-      kusBirds = [];
-      for (let k = 0; k < 7; k++) spawnKusBird();
     }
 
     const mDef = MODES.find((m) => m.id === mode)!;
@@ -2923,6 +2661,34 @@ export function mountWeatherGuysGame(
       return [sx * 0.88, sy * 0.88, bestD < 34 && Math.random() < 0.25];
     }
 
+    if (activeMode === 'gures') {
+      const ringR = Math.min(worldW, worldH) * 0.42;
+      const distCenter = Math.hypot(p.x - worldW / 2, p.y - worldH / 2);
+      let ax = 0;
+      let ay = 0;
+      if (distCenter > ringR * 0.72) {
+        ax += (worldW / 2 - p.x) * 0.04;
+        ay += (worldH / 2 - p.y) * 0.04;
+      }
+      let target: PlayerState | null = null;
+      let bestD = Infinity;
+      for (const o of playersState) {
+        if (!o.alive || o.idx === p.idx) continue;
+        const d = Math.hypot(o.x - p.x, o.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          target = o;
+        }
+      }
+      if (target) {
+        ax += target.x - p.x + Math.sin(roundTimer * 2.5 + p.idx * 2.1) * 24;
+        ay += target.y - p.y + Math.cos(roundTimer * 2.3 + p.idx * 1.9) * 24;
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.18);
+      const wantDash = target !== null && bestD < 82 && Math.random() < 0.05;
+      return [sx * 0.88, sy * 0.88, wantDash];
+    }
+
     return [0, 0, false];
   };
 
@@ -3264,6 +3030,73 @@ export function mountWeatherGuysGame(
         let best = -1;
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+      }
+    } else if (activeMode === 'gures') {
+      const ringR = Math.min(worldW, worldH) * 0.42;
+      const rcx = worldW / 2;
+      const rcy = worldH / 2;
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        const [ix, iy, dash] = readInput(p);
+        p.fireCd = Math.max(0, p.fireCd - dt);
+        if (Math.hypot(ix, iy) > 0.1) p.angle = Math.atan2(iy, ix);
+        p.vx += ix * 680 * dt;
+        p.vy += iy * 680 * dt;
+        if (dash && p.fireCd <= 0) {
+          p.fireCd = 0.72;
+          p.vx += Math.cos(p.angle) * 290;
+          p.vy += Math.sin(p.angle) * 290;
+          spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 8, 120);
+          if (!isBotPlayer(p.idx)) playTone(420, 0.06);
+        }
+        p.vx *= Math.pow(0.08, dt);
+        p.vy *= Math.pow(0.08, dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.bobPhase += Math.hypot(p.vx, p.vy) > 15 ? dt * 10 : dt * 2;
+      }
+
+      // Wrestler-to-wrestler knockback collisions
+      for (let i = 0; i < playersState.length; i++) {
+        const a = playersState[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < playersState.length; j++) {
+          const b = playersState[j];
+          if (!b.alive) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1 && d < 36) {
+            const nx = dx / d;
+            const ny = dy / d;
+            const overlap = (36 - d) * 0.5;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+            const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            const impulse = Math.max(185, rel + 150);
+            a.vx -= nx * impulse * 0.65;
+            a.vy -= ny * impulse * 0.65;
+            b.vx += nx * impulse * 0.65;
+            b.vy += ny * impulse * 0.65;
+            spawnBurst((a.x + b.x) / 2, (a.y + b.y) / 2, '#fde047', 6, 110);
+          }
+        }
+      }
+
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        if (Math.hypot(p.x - rcx, p.y - rcy) > ringR + 8) {
+          p.alive = false;
+          spawnBurst(p.x, p.y, '#ef4444', 18, 220);
+          playTone(190, 0.14);
+        }
+      }
+
+      const aliveList = playersState.filter((p) => p.alive);
+      if (aliveList.length <= 1 || roundTimer <= 0) {
+        finishRound(aliveList.map((p) => p.idx));
       }
     } else if (activeMode === 'saklambac') {
       const seeking = hidePhaseTimer <= 0;
@@ -3989,6 +3822,73 @@ export function mountWeatherGuysGame(
         let best = -1;
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+      }
+    } else if (activeMode === 'gures') {
+      const ringR = Math.min(worldW, worldH) * 0.42;
+      const rcx = worldW / 2;
+      const rcy = worldH / 2;
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        const [ix, iy, dash] = readInput(p);
+        p.fireCd = Math.max(0, p.fireCd - dt);
+        if (Math.hypot(ix, iy) > 0.1) p.angle = Math.atan2(iy, ix);
+        p.vx += ix * 680 * dt;
+        p.vy += iy * 680 * dt;
+        if (dash && p.fireCd <= 0) {
+          p.fireCd = 0.72;
+          p.vx += Math.cos(p.angle) * 290;
+          p.vy += Math.sin(p.angle) * 290;
+          spawnBurst(p.x, p.y, PLAYERS[p.idx].color, 8, 120);
+          if (!isBotPlayer(p.idx)) playTone(420, 0.06);
+        }
+        p.vx *= Math.pow(0.08, dt);
+        p.vy *= Math.pow(0.08, dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.bobPhase += Math.hypot(p.vx, p.vy) > 15 ? dt * 10 : dt * 2;
+      }
+
+      // Wrestler-to-wrestler knockback collisions
+      for (let i = 0; i < playersState.length; i++) {
+        const a = playersState[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < playersState.length; j++) {
+          const b = playersState[j];
+          if (!b.alive) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1 && d < 36) {
+            const nx = dx / d;
+            const ny = dy / d;
+            const overlap = (36 - d) * 0.5;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+            const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            const impulse = Math.max(185, rel + 150);
+            a.vx -= nx * impulse * 0.65;
+            a.vy -= ny * impulse * 0.65;
+            b.vx += nx * impulse * 0.65;
+            b.vy += ny * impulse * 0.65;
+            spawnBurst((a.x + b.x) / 2, (a.y + b.y) / 2, '#fde047', 6, 110);
+          }
+        }
+      }
+
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        if (Math.hypot(p.x - rcx, p.y - rcy) > ringR + 8) {
+          p.alive = false;
+          spawnBurst(p.x, p.y, '#ef4444', 18, 220);
+          playTone(190, 0.14);
+        }
+      }
+
+      const aliveList = playersState.filter((p) => p.alive);
+      if (aliveList.length <= 1 || roundTimer <= 0) {
+        finishRound(aliveList.map((p) => p.idx));
       }
     }
 
@@ -6127,6 +6027,47 @@ export function mountWeatherGuysGame(
         ctx.textBaseline = 'middle';
         ctx.fillText(`${isBotPlayer(i) ? 'BOT' : `O${i + 1}`}: ${p.roundScore}`, sx + 43, 27);
       }
+      return;
+    } else if (activeMode === 'gures') {
+      // Sumo / Güreş Wrestling Ring Arena!
+      const bg = ctx.createRadialGradient(worldW / 2, worldH / 2, 40, worldW / 2, worldH / 2, worldW * 0.6);
+      bg.addColorStop(0, '#1e293b');
+      bg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      const ringR = Math.min(worldW, worldH) * 0.42;
+      const rcx = worldW / 2;
+      const rcy = worldH / 2;
+
+      // Red outer ring danger border + warm wrestling mat
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, ringR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(180,83,9,0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(rcx, rcy, ringR * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (const p of playersState) {
+        if (!p.alive) continue;
+        drawGuy(p, 1);
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
