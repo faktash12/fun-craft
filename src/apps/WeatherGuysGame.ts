@@ -115,7 +115,7 @@ interface HidingSpot {
   x: number;
   y: number;
   r: number;
-  kind: 'bush' | 'cloud' | 'box';
+  kind: 'bush' | 'cloud' | 'box' | 'tree' | 'rock' | 'barrel' | 'tent' | 'secret';
 }
 
 interface Particle {
@@ -424,6 +424,12 @@ export function mountWeatherGuysGame(
   // Offscreen static background cache for silky-smooth 60fps Kutu Oyunu!
   let kutuBgCache: HTMLCanvasElement | null = null;
   let kutuBgCacheKey = '';
+  let sakCamX = 0;
+  let sakCamY = 0;
+  const getSakSize = (): { w: number; h: number } => ({
+    w: Math.max(worldW, 1740),
+    h: Math.max(worldH, 1080),
+  });
 
   // Classic 1-100 board game (Kutu Oyunu) state
   let kutuTheme: KutuTheme = 'doga';
@@ -1351,12 +1357,15 @@ export function mountWeatherGuysGame(
     foods = [];
     hidingSpots = [];
     particles = [];
-    hidePhaseTimer = mode === 'saklambac' ? 5 : mode === 'dev' ? 2.5 : 0;
-    roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 25 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 30;
+    hidePhaseTimer = mode === 'saklambac' ? 8 : mode === 'dev' ? 2.5 : 0;
+    roundTimer = mode === 'tank' ? 45 : mode === 'dev' ? 25 : mode === 'kutu' ? 28 : mode === 'asci' ? 35 : 75;
 
     const count = activePlayerCount();
-    const cx = worldW / 2;
-    const cy = worldH / 2;
+    const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
+    const cx = sak.w / 2;
+    const cy = sak.h / 2;
+    sakCamX = Math.max(0, Math.min(sak.w - worldW, cx - worldW / 2));
+    sakCamY = Math.max(0, Math.min(sak.h - worldH, cy - worldH / 2));
     playersState = [];
 
     for (let i = 0; i < count; i++) {
@@ -1411,12 +1420,23 @@ export function mountWeatherGuysGame(
       spawnFoods();
     } else if (mode === 'saklambac') {
       seekerIdx = Math.floor(Math.random() * count);
+      const sw = sak.w;
+      const sh = sak.h;
       hidingSpots = [
-        { x: worldW * 0.2, y: worldH * 0.28, r: 42, kind: 'bush' },
-        { x: worldW * 0.8, y: worldH * 0.28, r: 42, kind: 'bush' },
-        { x: worldW * 0.22, y: worldH * 0.74, r: 40, kind: 'box' },
-        { x: worldW * 0.78, y: worldH * 0.74, r: 40, kind: 'box' },
-        { x: worldW * 0.5, y: worldH * 0.5, r: 48, kind: 'cloud' },
+        { x: sw * 0.1, y: sh * 0.14, r: 46, kind: 'secret' },
+        { x: sw * 0.9, y: sh * 0.15, r: 46, kind: 'tent' },
+        { x: sw * 0.11, y: sh * 0.86, r: 46, kind: 'rock' },
+        { x: sw * 0.89, y: sh * 0.85, r: 48, kind: 'secret' },
+        { x: sw * 0.25, y: sh * 0.22, r: 54, kind: 'tree' },
+        { x: sw * 0.74, y: sh * 0.23, r: 54, kind: 'tree' },
+        { x: sw * 0.27, y: sh * 0.74, r: 42, kind: 'barrel' },
+        { x: sw * 0.73, y: sh * 0.76, r: 42, kind: 'box' },
+        { x: sw * 0.5, y: sh * 0.14, r: 44, kind: 'tent' },
+        { x: sw * 0.5, y: sh * 0.86, r: 46, kind: 'rock' },
+        { x: sw * 0.14, y: sh * 0.5, r: 44, kind: 'bush' },
+        { x: sw * 0.86, y: sh * 0.5, r: 44, kind: 'bush' },
+        { x: sw * 0.39, y: sh * 0.45, r: 40, kind: 'barrel' },
+        { x: sw * 0.61, y: sh * 0.55, r: 48, kind: 'cloud' },
       ];
     }
 
@@ -1662,14 +1682,14 @@ export function mountWeatherGuysGame(
           return [sx, sy, false];
         }
         if (hidingSpots.length > 0) {
-          const spotIdx = Math.floor((30 - roundTimer) / 3.8) % hidingSpots.length;
+          const spotIdx = Math.floor((75 - roundTimer) / 4.2) % hidingSpots.length;
           const spot = hidingSpots[spotIdx];
           const [sx, sy] = smoothSteer(p, spot.x - p.x, spot.y - p.y, 0.12);
           return [sx, sy, false];
         }
         return [0, 0, false];
       }
-      const spot = hidingSpots[p.idx % Math.max(1, hidingSpots.length)];
+      const spot = hidingSpots[(p.idx * 3 + seekerIdx + 2) % Math.max(1, hidingSpots.length)];
       if (!spot) return [0, 0, false];
       const dx = spot.x - p.x;
       const dy = spot.y - p.y;
@@ -1983,15 +2003,16 @@ export function mountWeatherGuysGame(
       }
     } else if (activeMode === 'saklambac') {
       const seeking = hidePhaseTimer <= 0;
+      const sak = getSakSize();
       for (const p of playersState) {
         if (p.found) continue;
         p.bobPhase += dt * 7;
         const [ix, iy] = readInput(p);
         const canMove = p.idx !== seekerIdx || seeking;
         if (canMove) {
-          const sp = p.idx === seekerIdx ? 255 : 225;
-          p.x = Math.max(30, Math.min(worldW - 30, p.x + ix * sp * dt));
-          p.y = Math.max(40, Math.min(worldH - 30, p.y + iy * sp * dt));
+          const sp = p.idx === seekerIdx ? 255 : 235;
+          p.x = Math.max(32, Math.min(sak.w - 32, p.x + ix * sp * dt));
+          p.y = Math.max(42, Math.min(sak.h - 32, p.y + iy * sp * dt));
         }
       }
       if (seeking) {
@@ -2940,19 +2961,47 @@ export function mountWeatherGuysGame(
         drawFoodBadge(f.kind, f.x, f.y, 26);
       }
     } else {
-      // Enchanted sunlit 3D forest glade (Saklambaç Oyunu)
-      const g = ctx.createRadialGradient(worldW * 0.5, worldH * 0.45, 40, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH) * 0.72);
+      // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
+      const sak = getSakSize();
+      const focusP = playersState[0];
+      if (focusP) {
+        const targetX = Math.max(0, Math.min(sak.w - worldW, focusP.x - worldW / 2));
+        const targetY = Math.max(0, Math.min(sak.h - worldH, focusP.y - worldH / 2));
+        sakCamX += (targetX - sakCamX) * 0.14;
+        sakCamY += (targetY - sakCamY) * 0.14;
+      }
+      ctx.save();
+      ctx.translate(-sakCamX, -sakCamY);
+
+      const g = ctx.createRadialGradient(sak.w * 0.5, sak.h * 0.45, 80, sak.w * 0.5, sak.h * 0.5, Math.max(sak.w, sak.h) * 0.72);
       g.addColorStop(0, '#22c55e');
       g.addColorStop(0.58, '#15803d');
       g.addColorStop(1, '#052e16');
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, worldW, worldH);
+      ctx.fillRect(0, 0, sak.w, sak.h);
+
+      // Crossing forest dirt paths
+      ctx.strokeStyle = 'rgba(217,119,6,0.28)';
+      ctx.lineWidth = 44;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sak.w * 0.08, sak.h * 0.5);
+      ctx.lineTo(sak.w * 0.92, sak.h * 0.5);
+      ctx.moveTo(sak.w * 0.5, sak.h * 0.08);
+      ctx.lineTo(sak.w * 0.5, sak.h * 0.92);
+      ctx.stroke();
+
       // Warm sun dappled spots
       ctx.fillStyle = 'rgba(254,249,195,0.12)';
       ctx.beginPath();
-      ctx.ellipse(worldW * 0.3, worldH * 0.35, 120, 75, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(worldW * 0.72, worldH * 0.62, 140, 82, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(sak.w * 0.25, sak.h * 0.3, 180, 110, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(sak.w * 0.75, sak.h * 0.65, 200, 120, 0.25, 0, Math.PI * 2);
       ctx.fill();
+
+      // Wooden boundary fence
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, sak.w - 20, sak.h - 20);
     }
 
     // Draw players
@@ -2961,8 +3010,10 @@ export function mountWeatherGuysGame(
       if (activeMode === 'saklambac' && p.found) continue;
       let alpha = 1;
       if (activeMode === 'saklambac' && p.idx !== seekerIdx) {
-        const inside = hidingSpots.some((h) => Math.hypot(p.x - h.x, p.y - h.y) < h.r);
-        if (inside) alpha = 0.25;
+        const insideSpot = hidingSpots.find((h) => Math.hypot(p.x - h.x, p.y - h.y) < h.r);
+        if (insideSpot) {
+          alpha = insideSpot.kind === 'secret' || insideSpot.kind === 'tent' ? 0.08 : 0.22;
+        }
       }
       drawGuy(p, alpha);
     }
@@ -2986,13 +3037,99 @@ export function mountWeatherGuysGame(
           ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          // Little forest berries
           ctx.fillStyle = '#f43f5e';
           ctx.beginPath();
           ctx.arc(h.x - 14, h.y - 6, 4.5, 0, Math.PI * 2);
           ctx.arc(h.x + 12, h.y + 8, 4, 0, Math.PI * 2);
           ctx.arc(h.x + 6, h.y - 16, 3.8, 0, Math.PI * 2);
           ctx.fill();
+        } else if (h.kind === 'tree') {
+          // Giant oak tree canopy with trunk base
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(h.x - 9, h.y + h.r * 0.25, 18, h.r * 0.55);
+          const tg = ctx.createRadialGradient(h.x - 14, h.y - 16, 8, h.x, h.y - 4, h.r);
+          tg.addColorStop(0, '#4ade80');
+          tg.addColorStop(0.6, '#15803d');
+          tg.addColorStop(1, '#052e16');
+          ctx.fillStyle = tg;
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y - 4, h.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (h.kind === 'rock') {
+          // Mossy hollow boulder / cave
+          const rg = ctx.createRadialGradient(h.x - 10, h.y - 12, 6, h.x, h.y, h.r);
+          rg.addColorStop(0, '#cbd5e1');
+          rg.addColorStop(0.6, '#64748b');
+          rg.addColorStop(1, '#334155');
+          ctx.fillStyle = rg;
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r * 0.92, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(h.x, h.y + 10, h.r * 0.42, Math.PI, 0);
+          ctx.fill();
+        } else if (h.kind === 'barrel') {
+          // Round 3D oak barrel
+          const brg = ctx.createRadialGradient(h.x - 8, h.y - 8, 4, h.x, h.y, h.r);
+          brg.addColorStop(0, '#f59e0b');
+          brg.addColorStop(0.65, '#b45309');
+          brg.addColorStop(1, '#78350f');
+          ctx.fillStyle = brg;
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r * 0.56, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (h.kind === 'tent') {
+          // Camo forest tent (harder hiding spot!)
+          ctx.fillStyle = '#166534';
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(h.x, h.y - h.r);
+          ctx.lineTo(h.x + h.r * 0.95, h.y + h.r * 0.78);
+          ctx.lineTo(h.x - h.r * 0.95, h.y + h.r * 0.78);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#052e16';
+          ctx.beginPath();
+          ctx.moveTo(h.x, h.y - 4);
+          ctx.lineTo(h.x + 14, h.y + h.r * 0.78);
+          ctx.lineTo(h.x - 14, h.y + h.r * 0.78);
+          ctx.closePath();
+          ctx.fill();
+        } else if (h.kind === 'secret') {
+          // Secret hollow log / deep shadow thicket (hardest to spot!)
+          ctx.fillStyle = '#064e3b';
+          ctx.strokeStyle = '#022c22';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#14532d';
+          ctx.beginPath();
+          ctx.arc(h.x - 12, h.y - 10, h.r * 0.5, 0, Math.PI * 2);
+          ctx.arc(h.x + 12, h.y + 8, h.r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.font = '900 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('GİZLİ', h.x, h.y + 4);
         } else if (h.kind === 'cloud') {
           const cg = ctx.createRadialGradient(h.x - 12, h.y - 14, 6, h.x, h.y, h.r);
           cg.addColorStop(0, '#ffffff');
@@ -3037,6 +3174,39 @@ export function mountWeatherGuysGame(
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    if (activeMode === 'saklambac') {
+      ctx.restore();
+      // Compact top-right radar minimap for the huge Saklambaç map!
+      const sak = getSakSize();
+      const mw = 132;
+      const mh = 82;
+      const mx = worldW - mw - 12;
+      const my = 12;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, mw, mh, 10);
+      ctx.fill();
+      ctx.stroke();
+      for (const h of hidingSpots) {
+        ctx.fillStyle = h.kind === 'secret' || h.kind === 'tent' ? '#fde047' : '#86efac';
+        ctx.beginPath();
+        ctx.arc(mx + (h.x / sak.w) * mw, my + (h.y / sak.h) * mh, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const me = playersState[0];
+      if (me) {
+        ctx.fillStyle = PLAYERS[0].color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(mx + (me.x / sak.w) * mw, my + (me.y / sak.h) * mh, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
   };
 
   const loop = (ts: number): void => {
