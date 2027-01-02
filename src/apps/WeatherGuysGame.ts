@@ -91,6 +91,13 @@ interface Particle {
   color: string;
 }
 
+interface ChatMessage {
+  id: string;
+  sender: string;
+  color: string;
+  text: string;
+}
+
 interface RoomMember {
   id: string;
   slot: number;
@@ -317,13 +324,13 @@ export function mountWeatherGuysGame(
   let screen: ScreenMode = 'menu';
   let activeMode: ModeId = 'dev';
   let selectedMenuMode: ModeId = 'dev';
-  let targetPlayers: 2 | 3 | 4 = 2;
+  let targetPlayers: 2 | 3 | 4 = 4;
   let trophies: number[] = [0, 0, 0, 0];
   let touchPadsOpen = false;
   let cupMode = false;
   let cupIndex = 0;
 
-  // Room / IP Address lobby state (NO BOTS!)
+  // Room / IP Address lobby state (NO bots when playing in a room; bots ONLY when playing solo!)
   let roomOpen = false;
   let ipModalOpen = false;
   let roomCode = '';
@@ -332,6 +339,16 @@ export function mountWeatherGuysGame(
   let roomStatusMsg = '';
   let myPeerId = `p-${Math.random().toString(36).slice(2, 9)}`;
   let channel: BroadcastChannel | null = null;
+  let chatOpen = false;
+  let unreadChat = 0;
+  let chatMessages: ChatMessage[] = [
+    { id: 'sys-1', sender: 'Oyun', color: '#fde047', text: 'Selam! Tek oynarken botlarla 4 kişi olursunuz. Oda kurunca gerçek kişilerle oynarsınız!' },
+  ];
+  let botRollTimer = 0;
+
+  const isBotPlayer = (idx: number): boolean => roomRole === 'none' && idx > 0;
+  const escHtml = (s: string): string =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
   // Dynamic match state
   let worldW = 900;
@@ -428,6 +445,15 @@ export function mountWeatherGuysGame(
         startRound(msg.mode, false);
       } else if (msg.type === 'kutuRoll' && typeof (msg as { value?: number }).value === 'number') {
         triggerDiceRoll((msg as { value?: number }).value!, false);
+      } else if (msg.type === 'chat') {
+        const cm = msg as unknown as { msg?: ChatMessage };
+        if (cm.msg && cm.msg.id && !chatMessages.some((m) => m.id === cm.msg!.id)) {
+          chatMessages.push(cm.msg);
+          if (chatMessages.length > 40) chatMessages.shift();
+          if (!chatOpen) unreadChat++;
+          renderChatPanel();
+          playTone(620, 0.04);
+        }
       }
     };
   };
@@ -453,6 +479,7 @@ export function mountWeatherGuysGame(
       <div class="wg-scoreboard" id="wg-scoreboard"></div>
       <div class="wg-hud-right">
         <div class="wg-timer-pill hidden" id="wg-timer-pill">30</div>
+        <button type="button" class="wg-btn-sm" id="wg-btn-chat">Mesaj</button>
         <button type="button" class="wg-btn-sm" id="wg-btn-pads">Tuşlar</button>
         <button type="button" class="wg-room-top-btn" id="wg-btn-create-room">Oda Kur</button>
       </div>
@@ -466,6 +493,7 @@ export function mountWeatherGuysGame(
         <button type="button" class="wg-start-btn hidden" id="wg-btn-start">Başla</button>
       </div>
       <div class="wg-dice-panel hidden" id="wg-dice-panel"></div>
+      <div class="wg-chat-panel hidden" id="wg-chat-panel"></div>
       <div class="wg-ip-modal hidden" id="wg-ip-modal"></div>
     </div>
   `;
@@ -480,11 +508,89 @@ export function mountWeatherGuysGame(
   const touchLayerEl = root.querySelector('#wg-touch-layer') as HTMLDivElement;
   const btnMenu = root.querySelector('#wg-btn-menu') as HTMLButtonElement;
   const btnPads = root.querySelector('#wg-btn-pads') as HTMLButtonElement;
+  const btnChat = root.querySelector('#wg-btn-chat') as HTMLButtonElement;
   const btnCreateRoom = root.querySelector('#wg-btn-create-room') as HTMLButtonElement;
   const btnIp = root.querySelector('#wg-btn-ip') as HTMLButtonElement;
   const btnStart = root.querySelector('#wg-btn-start') as HTMLButtonElement;
   const dicePanelEl = root.querySelector('#wg-dice-panel') as HTMLDivElement;
+  const chatPanelEl = root.querySelector('#wg-chat-panel') as HTMLDivElement;
   const ipModalEl = root.querySelector('#wg-ip-modal') as HTMLDivElement;
+
+  const sendChatMessage = (rawText: string): void => {
+    const text = rawText.trim().slice(0, 120);
+    if (!text) return;
+    const mySlot = roomRole === 'guest' && roomMembers.length > 1 ? 1 : 0;
+    const me = PLAYERS[mySlot];
+    const msg: ChatMessage = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: `O${mySlot + 1} ${me.name}`,
+      color: me.color,
+      text,
+    };
+    chatMessages.push(msg);
+    if (chatMessages.length > 40) chatMessages.shift();
+    if (roomRole !== 'none') {
+      channel?.postMessage({ type: 'chat', msg });
+    }
+    playTone(660, 0.04);
+    renderChatPanel();
+  };
+
+  const renderChatPanel = (): void => {
+    btnChat.textContent = unreadChat > 0 ? `Mesaj (${unreadChat})` : 'Mesaj';
+    chatPanelEl.classList.toggle('hidden', !chatOpen);
+    if (!chatOpen) return;
+    const listHtml = chatMessages
+      .map(
+        (m) => `
+          <div class="wg-chat-msg">
+            <strong style="color:${m.color}">${escHtml(m.sender)}:</strong>
+            <span>${escHtml(m.text)}</span>
+          </div>
+        `,
+      )
+      .join('');
+    chatPanelEl.innerHTML = `
+      <div class="wg-chat-head">
+        <span>Mesajlaşma</span>
+        <button type="button" class="wg-chat-close" id="wg-chat-close">Kapat</button>
+      </div>
+      <div class="wg-chat-list" id="wg-chat-list">${listHtml}</div>
+      <div class="wg-chat-quick">
+        <button type="button" class="wg-quick-chip" data-q="Selam!">Selam!</button>
+        <button type="button" class="wg-quick-chip" data-q="Hazırım!">Hazırım!</button>
+        <button type="button" class="wg-quick-chip" data-q="Harika!">Harika!</button>
+        <button type="button" class="wg-quick-chip" data-q="Başlayalım!">Başlayalım!</button>
+      </div>
+      <div class="wg-chat-form">
+        <input type="text" class="wg-chat-input" id="wg-chat-input" maxlength="120" placeholder="Mesajını yaz..." />
+        <button type="button" class="wg-chat-send" id="wg-chat-send">Gönder</button>
+      </div>
+    `;
+    const listEl = chatPanelEl.querySelector('#wg-chat-list') as HTMLDivElement;
+    listEl.scrollTop = listEl.scrollHeight;
+    const inputEl = chatPanelEl.querySelector('#wg-chat-input') as HTMLInputElement;
+    chatPanelEl.querySelector('#wg-chat-close')?.addEventListener('click', () => {
+      chatOpen = false;
+      renderChatPanel();
+    });
+    chatPanelEl.querySelectorAll('[data-q]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sendChatMessage((b as HTMLButtonElement).dataset.q || '');
+      });
+    });
+    chatPanelEl.querySelector('#wg-chat-send')?.addEventListener('click', () => {
+      sendChatMessage(inputEl.value);
+      inputEl.value = '';
+    });
+    inputEl.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        sendChatMessage(inputEl.value);
+        inputEl.value = '';
+      }
+    });
+  };
 
   const resizeCanvas = (): void => {
     const rect = canvas.parentElement!.getBoundingClientRect();
@@ -506,7 +612,7 @@ export function mountWeatherGuysGame(
       html += `
         <div class="wg-score-pill" style="--wg-p:${p.color};--wg-ps:${p.stroke}">
           ${miniGuySvg(p.kind, p.color, p.stroke, 22)}
-          <span class="wg-score-name">O${i + 1}</span>
+          <span class="wg-score-name">${isBotPlayer(i) ? 'BOT' : `O${i + 1}`}</span>
           <strong class="wg-score-val">${trophies[i]}</strong>
         </div>
       `;
@@ -750,11 +856,17 @@ export function mountWeatherGuysGame(
       const slotsHtml = PLAYERS.slice(0, targetPlayers)
         .map((p, i) => {
           const joined = roomRole === 'none' || i < roomMembers.length;
+          const isBot = isBotPlayer(i);
+          const subLabel = !joined
+            ? 'Bekleniyor...'
+            : isBot
+              ? 'BOT (Oda kurunca insan!)'
+              : `${p.keyHint}${selectedMenuMode === 'tank' ? ` · ${p.fireHint}` : ''}`;
           return `
             <div class="wg-slot-card ${joined ? 'is-ready' : 'is-wait'}" style="--wg-p:${p.color};--wg-ps:${p.stroke}">
               <div class="wg-slot-icon">${miniGuySvg(p.kind, p.color, p.stroke, 36)}</div>
-              <div class="wg-slot-name">O${i + 1} · ${p.name}</div>
-              <div class="wg-slot-key">${joined ? `${p.keyHint}${selectedMenuMode === 'tank' ? ` · ${p.fireHint}` : ''}` : 'Bekleniyor...'}</div>
+              <div class="wg-slot-name">${isBot ? `BOT · ${p.name}` : `O${i + 1} · ${p.name}`}</div>
+              <div class="wg-slot-key">${subLabel}</div>
             </div>
           `;
         })
@@ -1030,6 +1142,7 @@ export function mountWeatherGuysGame(
       stepQueue = [];
       pendingJump = null;
       diceMsg = 'Zar at! Kaç çıkarsa o kadar kutu ilerle!';
+      botRollTimer = 0.7;
       timerPillEl.classList.add('hidden');
     } else if (mode === 'asci') {
       wantedFood = (['pizza', 'burger', 'corba'] as FoodKind[])[Math.floor(Math.random() * 3)];
@@ -1084,7 +1197,100 @@ export function mountWeatherGuysGame(
     renderOverlay();
   };
 
+  const computeBotInput = (p: PlayerState): [number, number, boolean] => {
+    if (activeMode === 'dev') {
+      const dx = p.x - giantX;
+      const dy = p.y - giantY;
+      const d = Math.hypot(dx, dy) || 1;
+      let ax = dx / d;
+      let ay = dy / d;
+      if (p.x < 80) ax += 0.9;
+      if (p.x > worldW - 80) ax -= 0.9;
+      if (p.y < 90) ay += 0.9;
+      if (p.y > worldH - 80) ay -= 0.9;
+      const l = Math.hypot(ax, ay) || 1;
+      return [ax / l, ay / l, false];
+    }
+
+    if (activeMode === 'tank') {
+      let target: PlayerState | null = null;
+      let best = Infinity;
+      for (const o of playersState) {
+        if (!o.alive || o.idx === p.idx) continue;
+        const d = Math.hypot(o.x - p.x, o.y - p.y);
+        if (d < best) {
+          best = d;
+          target = o;
+        }
+      }
+      if (!target) return [0, 0, false];
+      const dx = target.x - p.x;
+      const dy = target.y - p.y;
+      const d = Math.max(1, best);
+      const strafe = Math.sin(p.bobPhase * 0.6 + p.idx) * 0.55;
+      const vx = dx / d - (dy / d) * strafe;
+      const vy = dy / d + (dx / d) * strafe;
+      const l = Math.hypot(vx, vy) || 1;
+      return [vx / l, vy / l, best < 420 && Math.random() < 0.08];
+    }
+
+    if (activeMode === 'asci') {
+      const counterY = 74;
+      if (p.carrying) {
+        const dx = worldW / 2 - p.x;
+        const dy = counterY + 28 - p.y;
+        const l = Math.hypot(dx, dy) || 1;
+        return [dx / l, dy / l, false];
+      }
+      let bestF: FoodPickup | null = null;
+      let bestD = Infinity;
+      for (const f of foods) {
+        if (f.kind !== wantedFood) continue;
+        const d = Math.hypot(f.x - p.x, f.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          bestF = f;
+        }
+      }
+      if (!bestF) return [0, 0, false];
+      const dx = bestF.x - p.x;
+      const dy = bestF.y - p.y;
+      const l = Math.hypot(dx, dy) || 1;
+      return [dx / l, dy / l, false];
+    }
+
+    if (activeMode === 'saklambac') {
+      if (p.idx === seekerIdx) {
+        let target: PlayerState | null = null;
+        let best = Infinity;
+        for (const o of playersState) {
+          if (o.idx === seekerIdx || o.found) continue;
+          const d = Math.hypot(o.x - p.x, o.y - p.y);
+          if (d < best) {
+            best = d;
+            target = o;
+          }
+        }
+        if (!target) return [0, 0, false];
+        const dx = target.x - p.x;
+        const dy = target.y - p.y;
+        const l = Math.hypot(dx, dy) || 1;
+        return [dx / l, dy / l, false];
+      }
+      const spot = hidingSpots[p.idx % Math.max(1, hidingSpots.length)];
+      if (!spot) return [0, 0, false];
+      const dx = spot.x - p.x;
+      const dy = spot.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 10) return [0, 0, false];
+      return [dx / d, dy / d, false];
+    }
+
+    return [0, 0, false];
+  };
+
   const readInput = (p: PlayerState): [number, number, boolean] => {
+    if (isBotPlayer(p.idx)) return computeBotInput(p);
     const cfg = PLAYERS[p.idx];
     let ix = p.touchX;
     let iy = p.touchY;
@@ -1322,6 +1528,14 @@ export function mountWeatherGuysGame(
           renderDicePanel();
         }
       }
+      // Auto-roll dice for BOT turns when playing solo!
+      if (!diceRolling && stepQueue.length === 0 && !pendingJump && isBotPlayer(boardTurn)) {
+        botRollTimer -= dt;
+        if (botRollTimer <= 0) {
+          botRollTimer = 0.72;
+          triggerDiceRoll(undefined, false);
+        }
+      }
       // Keep HUD timer hidden in board mode
       timerPillEl.classList.add('hidden');
     } else if (activeMode === 'asci') {
@@ -1465,7 +1679,11 @@ export function mountWeatherGuysGame(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
-      activeMode === 'saklambac' && p.idx === seekerIdx ? 'EBE' : `O${p.idx + 1}`,
+      activeMode === 'saklambac' && p.idx === seekerIdx
+        ? 'EBE'
+        : isBotPlayer(p.idx)
+          ? 'BOT'
+          : `O${p.idx + 1}`,
       0,
       -35,
     );
@@ -1771,11 +1989,13 @@ export function mountWeatherGuysGame(
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       if (screen === 'playing') e.preventDefault();
     }
     if (screen === 'playing' && activeMode === 'kutu' && (e.code === 'Space' || e.code === 'Enter')) {
-      triggerDiceRoll(undefined, true);
+      if (!isBotPlayer(boardTurn)) triggerDiceRoll(undefined, true);
       return;
     }
     keys.add(e.code);
@@ -1797,6 +2017,13 @@ export function mountWeatherGuysGame(
     touchPadsOpen = !touchPadsOpen;
     buildTouchPads();
     playTone(460, 0.06);
+  });
+
+  btnChat.addEventListener('click', () => {
+    chatOpen = !chatOpen;
+    if (chatOpen) unreadChat = 0;
+    renderChatPanel();
+    playTone(540, 0.05);
   });
 
   btnCreateRoom.addEventListener('click', () => {
