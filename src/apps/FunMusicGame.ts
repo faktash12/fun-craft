@@ -2626,7 +2626,7 @@ const ISLANDS: IslandDef[] = [
     id: 'eterikatolye',
     name: 'Eterik Atölye',
     cost: 1280,
-    bpm: 116,
+    bpm: 132,
     keyShift: 1.0,
     skyTop: '#2e1065',
     skyBottom: '#6b21a8',
@@ -5296,12 +5296,12 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     azrail: { steps: [8], notes: [261.63] },
   },
   eterikatolye: {
-    // Funky A Minor Pentatonic (A - C - D - E - G) clean groove!
-    gaddzooks: { steps: [0, 8], notes: [110.0, 110.0] },
-    yoreek: { steps: [0, 6, 10, 14], notes: [110.0, 130.81, 146.83, 164.81] },
-    meyki: { steps: [2, 5, 11], notes: [329.63, 392.0, 440.0] },
-    blarret: { steps: [4, 12], notes: [523.25, 440.0] },
-    augular: { steps: [7, 15], notes: [783.99, 659.25] },
+    // Distinct upbeat Ethereal Workshop groove in F# Minor (F# - A - B - C# - E)!
+    gaddzooks: { steps: [0, 3, 8, 11], notes: [92.5, 92.5, 110.0, 92.5] },
+    yoreek: { steps: [0, 4, 8, 12], notes: [185.0, 220.0, 246.94, 277.18] },
+    meyki: { steps: [1, 5, 7, 13, 15], notes: [369.99, 440.0, 554.37, 493.88, 440.0] },
+    blarret: { steps: [2, 6, 10], notes: [554.37, 659.25, 440.0] },
+    augular: { steps: [4, 12, 14], notes: [739.99, 880.0, 1108.73] },
   },
 };
 
