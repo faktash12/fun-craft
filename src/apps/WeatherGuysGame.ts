@@ -283,7 +283,7 @@ const MODES: ModeDef[] = [
   { id: 'labirent', title: 'Labirent', desc: 'Upuzun labirentte dumanların içinden yolu bul, sondaki altını ilk sen kap!', accent: '#06b6d4' },
   { id: 'tavuk', title: 'Tavuk Parkuru', desc: 'Tavukla koş! Ortaya basınca yukarı çık, yukarıdayken basınca aşağı in!', accent: '#f59e0b' },
   { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Altınları kap, Reflex Pistinde 5 turu ilk bitiren kazanır!', accent: '#0ea5e9' },
-  { id: 'hafiza', title: 'Hafıza Oyunu', desc: 'Sırayla kartları aç, aynı çiftleri bul ve en çok puanı topla!', accent: '#ec4899' },
+  { id: 'hafiza', title: 'Hafıza Oyunu', desc: 'Tam 10 tur! Sırayla kartları aç, aynı çiftleri bul ve en çok puanı topla!', accent: '#ec4899' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -565,6 +565,19 @@ export function mountWeatherGuysGame(
   let memBotTimer = 0;
   let memCursor = 0;
   let memKnown: Record<number, number> = {};
+  let memRound = 1;
+  const dealMemDeck = (): void => {
+    const pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+    }
+    memCards = pairs;
+    memMatched = Array(12).fill(false);
+    memFlipped = [];
+    memKnown = {};
+    memCursor = 0;
+  };
   let mazeGoalX = 5300;
   let mazeGoalY = 270;
   let mazeSeed = 12345;
@@ -1752,7 +1765,7 @@ export function mountWeatherGuysGame(
                     : mode === 'hidrojen'
                       ? 95
                       : mode === 'hafiza'
-                        ? 95
+                        ? 300
                         : 75;
 
     const count = activePlayerCount();
@@ -2099,19 +2112,11 @@ export function mountWeatherGuysGame(
         { x: worldW * 0.25, y: worldH - 90, active: true, respawn: 0 },
       ];
     } else if (mode === 'hafiza') {
-      const pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7];
-      for (let i = pairs.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
-      }
-      memCards = pairs;
-      memMatched = Array(16).fill(false);
-      memFlipped = [];
+      memRound = 1;
       memTurn = 0;
       memLockTimer = 0;
       memBotTimer = 0.65;
-      memCursor = 0;
-      memKnown = {};
+      dealMemDeck();
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
       boardTurn = 0;
@@ -2417,19 +2422,11 @@ export function mountWeatherGuysGame(
         { x: worldW * 0.25, y: worldH - 90, active: true, respawn: 0 },
       ];
     } else if (mode === 'hafiza') {
-      const pairs = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7];
-      for (let i = pairs.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
-      }
-      memCards = pairs;
-      memMatched = Array(16).fill(false);
-      memFlipped = [];
+      memRound = 1;
       memTurn = 0;
       memLockTimer = 0;
       memBotTimer = 0.65;
-      memCursor = 0;
-      memKnown = {};
+      dealMemDeck();
     }
 
     const mDef = MODES.find((m) => m.id === mode)!;
@@ -3523,7 +3520,7 @@ export function mountWeatherGuysGame(
         memBotTimer -= dt;
         if (memBotTimer <= 0) {
           let pick = -1;
-          const avail = Array.from({ length: 16 }, (_, idx) => idx).filter((idx) => !memMatched[idx] && !memFlipped.includes(idx));
+          const avail = Array.from({ length: 12 }, (_, idx) => idx).filter((idx) => !memMatched[idx] && !memFlipped.includes(idx));
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
@@ -3551,7 +3548,18 @@ export function mountWeatherGuysGame(
         }
       }
 
-      if (memMatched.every(Boolean) || roundTimer <= 0) {
+      if (memMatched.every(Boolean)) {
+        if (memRound < 10) {
+          memRound += 1;
+          dealMemDeck();
+          memBotTimer = 0.7;
+          playTone(720, 0.1);
+        } else {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
+      } else if (roundTimer <= 0) {
         let best = -1;
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
@@ -3800,7 +3808,7 @@ export function mountWeatherGuysGame(
         memBotTimer -= dt;
         if (memBotTimer <= 0) {
           let pick = -1;
-          const avail = Array.from({ length: 16 }, (_, idx) => idx).filter((idx) => !memMatched[idx] && !memFlipped.includes(idx));
+          const avail = Array.from({ length: 12 }, (_, idx) => idx).filter((idx) => !memMatched[idx] && !memFlipped.includes(idx));
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
@@ -3828,7 +3836,18 @@ export function mountWeatherGuysGame(
         }
       }
 
-      if (memMatched.every(Boolean) || roundTimer <= 0) {
+      if (memMatched.every(Boolean)) {
+        if (memRound < 10) {
+          memRound += 1;
+          dealMemDeck();
+          memBotTimer = 0.7;
+          playTone(720, 0.1);
+        } else {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
+      } else if (roundTimer <= 0) {
         let best = -1;
         for (const p of playersState) best = Math.max(best, p.roundScore);
         finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
@@ -5775,20 +5794,34 @@ export function mountWeatherGuysGame(
       ctx.textBaseline = 'middle';
       ctx.fillText(`SIRA: ${isBotPlayer(memTurn) ? 'BOT' : `O${memTurn + 1}`} ${turnP.name.toUpperCase()}`, worldW / 2, 29);
 
+      // Top-left 10-round badge!
+      ctx.fillStyle = 'rgba(15,23,42,0.84)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, 126, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`TUR: ${memRound}/10`, 77, 32);
+
       const cols = 4;
-      const rows = 4;
-      const cardW = Math.min(115, (worldW - 100) / cols - 12);
-      const cardH = Math.min(96, (worldH - 125) / rows - 10);
+      const rows = 3;
+      const cardW = Math.min(120, (worldW - 100) / cols - 12);
+      const cardH = Math.min(112, (worldH - 135) / rows - 10);
       const gap = 12;
       const gridW = cols * cardW + (cols - 1) * gap;
       const gridH = rows * cardH + (rows - 1) * gap;
       const gx0 = (worldW - gridW) / 2;
       const gy0 = 62 + (worldH - 72 - gridH) / 2;
 
-      const pairColors = ['#facc15', '#f43f5e', '#38bdf8', '#4ade80', '#a855f7', '#fb923c', '#2dd4bf', '#e879f9'];
-      const pairLabels = ['YILDIZ', 'KALP', 'ELMAS', 'YAPRAK', 'TAÇ', 'GÜNEŞ', 'AY', 'ŞİMŞEK'];
+      const pairColors = ['#facc15', '#f43f5e', '#38bdf8', '#4ade80', '#a855f7', '#fb923c'];
+      const pairLabels = ['YILDIZ', 'KALP', 'ELMAS', 'YAPRAK', 'TAÇ', 'GÜNEŞ'];
 
-      for (let idx = 0; idx < 16; idx++) {
+      for (let idx = 0; idx < 12; idx++) {
         const r = Math.floor(idx / cols);
         const c = idx % cols;
         const x = gx0 + c * (cardW + gap);
@@ -5835,7 +5868,7 @@ export function mountWeatherGuysGame(
         const p = playersState[i];
         const cfg = PLAYERS[p.idx];
         const sx = i % 2 === 0 ? 14 : worldW - 102;
-        const sy = i < 2 ? 14 : worldH - 46;
+        const sy = i < 2 ? (i === 0 ? 58 : 14) : worldH - 46;
         ctx.fillStyle = 'rgba(15,23,42,0.82)';
         ctx.strokeStyle = i === memTurn ? '#fde047' : cfg.color;
         ctx.lineWidth = 2;
@@ -6120,7 +6153,7 @@ export function mountWeatherGuysGame(
 
   const flipMemCard = (idx: number): void => {
     if (screen !== 'playing' || activeMode !== 'hafiza') return;
-    if (memLockTimer > 0 || idx < 0 || idx >= 16) return;
+    if (memLockTimer > 0 || idx < 0 || idx >= 12) return;
     if (memMatched[idx] || memFlipped.includes(idx)) return;
     memFlipped.push(idx);
     if (Math.random() < 0.85) memKnown[idx] = memCards[idx];
@@ -6152,10 +6185,10 @@ export function mountWeatherGuysGame(
       return;
     }
     if (screen === 'playing' && activeMode === 'hafiza' && !isBotPlayer(memTurn)) {
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') { memCursor = (memCursor + 1) % 16; return; }
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { memCursor = (memCursor + 15) % 16; return; }
-      if (e.code === 'ArrowDown' || e.code === 'KeyS') { memCursor = (memCursor + 4) % 16; return; }
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') { memCursor = (memCursor + 12) % 16; return; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') { memCursor = (memCursor + 1) % 12; return; }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { memCursor = (memCursor + 11) % 12; return; }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') { memCursor = (memCursor + 4) % 12; return; }
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') { memCursor = (memCursor + 8) % 12; return; }
       if (e.code === 'Space' || e.code === 'Enter') { flipMemCard(memCursor); return; }
     }
     keys.add(e.code);
@@ -6221,15 +6254,15 @@ export function mountWeatherGuysGame(
       const cx = ((e.clientX - rect.left) / rect.width) * worldW;
       const cy = ((e.clientY - rect.top) / rect.height) * worldH;
       const cols = 4;
-      const rows = 4;
-      const cardW = Math.min(115, (worldW - 100) / cols - 12);
-      const cardH = Math.min(96, (worldH - 125) / rows - 10);
+      const rows = 3;
+      const cardW = Math.min(120, (worldW - 100) / cols - 12);
+      const cardH = Math.min(112, (worldH - 135) / rows - 10);
       const gap = 12;
       const gridW = cols * cardW + (cols - 1) * gap;
       const gridH = rows * cardH + (rows - 1) * gap;
       const gx0 = (worldW - gridW) / 2;
       const gy0 = 62 + (worldH - 72 - gridH) / 2;
-      for (let idx = 0; idx < 16; idx++) {
+      for (let idx = 0; idx < 12; idx++) {
         const r = Math.floor(idx / cols);
         const c = idx % cols;
         const x = gx0 + c * (cardW + gap);
