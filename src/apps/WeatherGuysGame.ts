@@ -1698,14 +1698,22 @@ export function mountWeatherGuysGame(
               return;
             }
             if (BOARD_LADDERS[nextSq]) {
+              const boostName =
+                kutuTheme === 'uzay'
+                  ? 'Roket'
+                  : kutuTheme === 'doga'
+                    ? 'Sarmaşık'
+                    : kutuTheme === 'seker'
+                      ? 'Şeker Köprü'
+                      : 'Sihirli Halı';
               pendingJump = { player: activeMover, from: nextSq, to: BOARD_LADDERS[nextSq], kind: 'ladder' };
-              stepTimer = 0.48;
-              diceMsg = `Merdiven! ${nextSq} → ${BOARD_LADDERS[nextSq]}!`;
+              stepTimer = 0.52;
+              diceMsg = `${boostName}! ${nextSq} → ${BOARD_LADDERS[nextSq]}!`;
               renderDicePanel();
             } else if (BOARD_SNAKES[nextSq]) {
               pendingJump = { player: activeMover, from: nextSq, to: BOARD_SNAKES[nextSq], kind: 'snake' };
-              stepTimer = 0.48;
-              diceMsg = `Yılan! ${nextSq} → ${BOARD_SNAKES[nextSq]}!`;
+              stepTimer = 0.62;
+              diceMsg = `Uçan Robo! ${nextSq} → ${BOARD_SNAKES[nextSq]}!`;
               renderDicePanel();
             } else {
               diceMsg = `O${activeMover + 1}, ${nextSq}. kutuya geldi!`;
@@ -2241,25 +2249,57 @@ export function mountWeatherGuysGame(
       let tilePalette = ['#fef9c3', '#dcfce7', '#e0f2fe', '#ffffff'];
 
       if (kutuTheme === 'uzay') {
-        const bg = ctx.createRadialGradient(worldW * 0.3, worldH * 0.25, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
-        bg.addColorStop(0, '#312e81');
-        bg.addColorStop(0.55, '#0f172a');
+        const bg = ctx.createRadialGradient(worldW * 0.25, worldH * 0.2, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
+        bg.addColorStop(0, '#4338ca');
+        bg.addColorStop(0.45, '#1e1b4b');
         bg.addColorStop(1, '#020617');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, worldW, worldH);
-        // Calm twinkling stars (deterministic positions so zero flicker!)
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        for (let i = 0; i < 36; i++) {
-          const sx = ((i * 197 + 41) % 1000) / 1000 * worldW;
-          const sy = ((i * 131 + 17) % 1000) / 1000 * worldH;
+        // Colorful nebula clouds
+        const n1 = ctx.createRadialGradient(worldW * 0.14, worldH * 0.72, 10, worldW * 0.14, worldH * 0.72, 170);
+        n1.addColorStop(0, 'rgba(217,70,239,0.38)');
+        n1.addColorStop(1, 'transparent');
+        ctx.fillStyle = n1;
+        ctx.fillRect(0, 0, worldW, worldH);
+        const n2 = ctx.createRadialGradient(worldW * 0.88, worldH * 0.24, 10, worldW * 0.88, worldH * 0.24, 190);
+        n2.addColorStop(0, 'rgba(34,211,238,0.32)');
+        n2.addColorStop(1, 'transparent');
+        ctx.fillStyle = n2;
+        ctx.fillRect(0, 0, worldW, worldH);
+        // Rich twinkling starfield
+        for (let i = 0; i < 64; i++) {
+          const sx = (((i * 197 + 41) % 1000) / 1000) * worldW;
+          const sy = (((i * 131 + 17) % 1000) / 1000) * worldH;
+          ctx.fillStyle = i % 5 === 0 ? '#fde047' : i % 3 === 0 ? '#bae6fd' : '#ffffff';
           ctx.beginPath();
-          ctx.arc(sx, sy, (i % 3 === 0 ? 2.2 : 1.3), 0, Math.PI * 2);
+          ctx.arc(sx, sy, i % 7 === 0 ? 2.8 : 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Soft glowing planet on left edge
-        ctx.fillStyle = 'rgba(168,85,247,0.4)';
+        // Ringed Saturn planet (left)
+        ctx.save();
+        ctx.translate(worldW * 0.08, worldH * 0.24);
+        ctx.strokeStyle = 'rgba(125,211,252,0.72)';
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.arc(worldW * 0.08, worldH * 0.22, 34, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 56, 15, -0.32, 0, Math.PI * 2);
+        ctx.stroke();
+        const pg = ctx.createRadialGradient(-10, -10, 4, 0, 0, 34);
+        pg.addColorStop(0, '#f0abfc');
+        pg.addColorStop(0.6, '#7e22ce');
+        pg.addColorStop(1, '#3b0764');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        // Distant crescent moon (bottom-right)
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.91, worldH * 0.8, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.91 - 8, worldH * 0.8 - 6, 18, 0, Math.PI * 2);
         ctx.fill();
         frameTop = '#6366f1';
         frameBot = '#312e81';
@@ -2267,49 +2307,140 @@ export function mountWeatherGuysGame(
         tilePalette = ['#eef2ff', '#e0e7ff', '#f3e8ff', '#e0f2fe'];
       } else if (kutuTheme === 'doga') {
         const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-        bg.addColorStop(0, '#7dd3fc');
-        bg.addColorStop(0.55, '#bbf7d0');
-        bg.addColorStop(1, '#22c55e');
+        bg.addColorStop(0, '#38bdf8');
+        bg.addColorStop(0.45, '#bae6fd');
+        bg.addColorStop(0.62, '#86efac');
+        bg.addColorStop(1, '#15803d');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, worldW, worldH);
-        ctx.fillStyle = 'rgba(254,240,138,0.55)';
+        // Radiant sun
+        const sunG = ctx.createRadialGradient(worldW * 0.08, worldH * 0.14, 10, worldW * 0.08, worldH * 0.14, 95);
+        sunG.addColorStop(0, '#fef9c3');
+        sunG.addColorStop(0.4, 'rgba(253,224,71,0.75)');
+        sunG.addColorStop(1, 'transparent');
+        ctx.fillStyle = sunG;
         ctx.beginPath();
-        ctx.arc(worldW * 0.08, worldH * 0.16, 42, 0, Math.PI * 2);
+        ctx.arc(worldW * 0.08, worldH * 0.14, 95, 0, Math.PI * 2);
         ctx.fill();
+        // Fluffy sky clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.86)';
+        [
+          [worldW * 0.12, worldH * 0.34, 24],
+          [worldW * 0.88, worldH * 0.18, 28],
+        ].forEach(([cxC, cyC, rC]) => {
+          ctx.beginPath();
+          ctx.arc(cxC - rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
+          ctx.arc(cxC + rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
+          ctx.arc(cxC, cyC - rC * 0.3, rC, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // Rolling emerald hills
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.12, worldH * 1.02, worldH * 0.45, Math.PI, 0);
+        ctx.arc(worldW * 0.88, worldH * 1.05, worldH * 0.48, Math.PI, 0);
+        ctx.fill();
+        // Pine tree silhouettes on left & right
+        ctx.fillStyle = '#14532d';
+        [
+          [worldW * 0.05, worldH * 0.62],
+          [worldW * 0.11, worldH * 0.72],
+          [worldW * 0.92, worldH * 0.66],
+        ].forEach(([tx, ty]) => {
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 42);
+          ctx.lineTo(tx - 20, ty);
+          ctx.lineTo(tx + 20, ty);
+          ctx.closePath();
+          ctx.fill();
+        });
         frameTop = '#16a34a';
         frameBot = '#14532d';
         frameRim = '#fef08a';
         tilePalette = ['#f0fdf4', '#dcfce7', '#fefce8', '#e0f2fe'];
       } else if (kutuTheme === 'seker') {
         const bg = ctx.createLinearGradient(0, 0, worldW, worldH);
-        bg.addColorStop(0, '#fbcfe8');
-        bg.addColorStop(0.5, '#fef9c3');
-        bg.addColorStop(1, '#bae6fd');
+        bg.addColorStop(0, '#f9a8d4');
+        bg.addColorStop(0.42, '#fef08a');
+        bg.addColorStop(0.75, '#a5f3fc');
+        bg.addColorStop(1, '#f472b6');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, worldW, worldH);
-        // Soft pastel candy bubbles
-        ctx.fillStyle = 'rgba(244,114,182,0.22)';
-        ctx.beginPath();
-        ctx.arc(worldW * 0.08, worldH * 0.25, 48, 0, Math.PI * 2);
-        ctx.arc(worldW * 0.9, worldH * 0.78, 56, 0, Math.PI * 2);
-        ctx.fill();
+        // Giant rainbow arch behind the board!
+        const rbColors = ['#ef4444', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+        rbColors.forEach((col, bi) => {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.arc(worldW * 0.5, worldH * 1.02, worldW * 0.48 - bi * 13, Math.PI, 0);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        // Giant striped lollipops on left & right!
+        [
+          [worldW * 0.06, worldH * 0.48, '#ec4899'],
+          [worldW * 0.92, worldH * 0.36, '#38bdf8'],
+        ].forEach(([lx, ly, col]) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect((lx as number) - 4, ly as number, 8, 90);
+          ctx.fillStyle = col as string;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(lx as number, ly as number, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
         frameTop = '#ec4899';
         frameBot = '#9d174d';
         frameRim = '#fef08a';
         tilePalette = ['#fff1f2', '#fce7f3', '#fef9c3', '#e0f2fe'];
       } else {
         const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-        bg.addColorStop(0, '#fb923c');
-        bg.addColorStop(0.45, '#fde68a');
-        bg.addColorStop(1, '#d97706');
+        bg.addColorStop(0, '#c2410c');
+        bg.addColorStop(0.38, '#fb923c');
+        bg.addColorStop(0.68, '#fde68a');
+        bg.addColorStop(1, '#b45309');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, worldW, worldH);
-        // Distant sunlit dune & pyramid
-        ctx.fillStyle = 'rgba(180,83,9,0.24)';
+        // Giant golden desert sunset sun
+        const sunD = ctx.createRadialGradient(worldW * 0.09, worldH * 0.22, 8, worldW * 0.09, worldH * 0.22, 82);
+        sunD.addColorStop(0, '#fffbeb');
+        sunD.addColorStop(0.45, 'rgba(254,240,138,0.8)');
+        sunD.addColorStop(1, 'transparent');
+        ctx.fillStyle = sunD;
         ctx.beginPath();
-        ctx.moveTo(0, worldH * 0.78);
-        ctx.lineTo(worldW * 0.14, worldH * 0.56);
-        ctx.lineTo(worldW * 0.28, worldH * 0.78);
+        ctx.arc(worldW * 0.09, worldH * 0.22, 82, 0, Math.PI * 2);
+        ctx.fill();
+        // Distant pyramids (left & right)
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(0, worldH * 0.82);
+        ctx.lineTo(worldW * 0.09, worldH * 0.46);
+        ctx.lineTo(worldW * 0.22, worldH * 0.82);
+        ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.moveTo(worldW * 0.09, worldH * 0.46);
+        ctx.lineTo(worldW * 0.14, worldH * 0.82);
+        ctx.lineTo(worldW * 0.22, worldH * 0.82);
+        ctx.fill();
+        // Right pyramid
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.moveTo(worldW * 0.82, worldH * 0.85);
+        ctx.lineTo(worldW * 0.92, worldH * 0.56);
+        ctx.lineTo(worldW, worldH * 0.85);
+        ctx.fill();
+        // Rolling golden dunes
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.moveTo(0, worldH * 0.82);
+        ctx.quadraticCurveTo(worldW * 0.25, worldH * 0.72, worldW * 0.5, worldH * 0.85);
+        ctx.quadraticCurveTo(worldW * 0.78, worldH * 0.74, worldW, worldH * 0.86);
+        ctx.lineTo(worldW, worldH);
+        ctx.lineTo(0, worldH);
         ctx.fill();
         frameTop = '#d97706';
         frameBot = '#78350f';
@@ -2365,25 +2496,44 @@ export function mountWeatherGuysGame(
         return [bx0 + (col + 0.5) * cell, by0 + (row + 0.5) * cell];
       };
 
-      // 3D cylindrical wooden ladders with shadows
+      // Theme-matched forward boosts (Roket / Sarmaşık / Şeker Köprü / Sihirli Halı)!
+      const railColor =
+        kutuTheme === 'uzay'
+          ? '#38bdf8'
+          : kutuTheme === 'doga'
+            ? '#16a34a'
+            : kutuTheme === 'seker'
+              ? '#ec4899'
+              : '#d97706';
+      const rungColor =
+        kutuTheme === 'uzay'
+          ? '#e0f2fe'
+          : kutuTheme === 'doga'
+            ? '#86efac'
+            : kutuTheme === 'seker'
+              ? '#fef08a'
+              : '#fef9c3';
+
       for (const [fromS, to] of Object.entries(BOARD_LADDERS)) {
         const [x1, y1] = centerOf(Number(fromS));
         const [x2, y2] = centerOf(to);
         const ang = Math.atan2(y2 - y1, x2 - x1);
         const nx = -Math.sin(ang) * (cell * 0.16);
         const ny = Math.cos(ang) * (cell * 0.16);
-        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
-        ctx.lineWidth = Math.max(4, cell * 0.11);
+
+        // Soft glowing trail
+        ctx.strokeStyle = railColor;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = Math.max(8, cell * 0.3);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(x1 + nx + 3, y1 + ny + 4);
-        ctx.lineTo(x2 + nx + 3, y2 + ny + 4);
-        ctx.moveTo(x1 - nx + 3, y1 - ny + 4);
-        ctx.lineTo(x2 - nx + 3, y2 - ny + 4);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
         ctx.stroke();
+        ctx.globalAlpha = 1;
 
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = Math.max(4, cell * 0.1);
+        ctx.strokeStyle = railColor;
+        ctx.lineWidth = Math.max(3.5, cell * 0.09);
         ctx.beginPath();
         ctx.moveTo(x1 + nx, y1 + ny);
         ctx.lineTo(x2 + nx, y2 + ny);
@@ -2392,7 +2542,7 @@ export function mountWeatherGuysGame(
         ctx.stroke();
 
         const rungs = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / (cell * 0.45)));
-        ctx.strokeStyle = '#f59e0b';
+        ctx.strokeStyle = rungColor;
         ctx.lineWidth = Math.max(2.4, cell * 0.065);
         for (let r = 1; r < rungs; r++) {
           const t = r / rungs;
@@ -2403,53 +2553,92 @@ export function mountWeatherGuysGame(
           ctx.lineTo(rx - nx, ry - ny);
           ctx.stroke();
         }
+        // Bright launch pad badge at start square
+        ctx.fillStyle = railColor;
+        ctx.beginPath();
+        ctx.arc(x1, y1, Math.max(5.5, cell * 0.14), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1 - cell * 0.07);
+        ctx.lineTo(x1 - cell * 0.06, y1 + cell * 0.05);
+        ctx.lineTo(x1 + cell * 0.06, y1 + cell * 0.05);
+        ctx.closePath();
+        ctx.fill();
       }
 
-      // Glossy 3D striped cartoon snakes with shadows
+      // Hovering Uçan Robo (Flying Robot) replacing snakes — carries unlucky players backward!
+      const bobR = Math.sin(performance.now() * 0.006) * 2.5;
       for (const [fromS, to] of Object.entries(BOARD_SNAKES)) {
         const from = Number(fromS);
         const [hx, hy] = centerOf(from);
         const [tx, ty] = centerOf(to);
-        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.65 : -cell * 0.65);
+        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.55 : -cell * 0.55);
         const my = (hy + ty) / 2;
-        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
-        ctx.lineWidth = Math.max(6, cell * 0.22);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(hx + 3, hy + 4);
-        ctx.quadraticCurveTo(mx + 3, my + 4, tx + 3, ty + 4);
-        ctx.stroke();
 
-        ctx.strokeStyle = '#15803d';
-        ctx.lineWidth = Math.max(6, cell * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.quadraticCurveTo(mx, my, tx, ty);
-        ctx.stroke();
-        ctx.strokeStyle = '#86efac';
-        ctx.lineWidth = Math.max(2.4, cell * 0.08);
-        ctx.setLineDash([4, 6]);
+        // Dashed coral-magenta flying robot beam path
+        ctx.strokeStyle = 'rgba(244,63,94,0.45)';
+        ctx.lineWidth = Math.max(3, cell * 0.1);
+        ctx.setLineDash([5, 6]);
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(hx, hy);
         ctx.quadraticCurveTo(mx, my, tx, ty);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Snake head with cute eyes & tiny red tongue
-        ctx.strokeStyle = '#ef4444';
+        // Cute hovering Uçan Robo at entry square!
+        const ry = hy + bobR;
+        const rr = Math.max(7, cell * 0.18);
+        // Jetpack flame underneath
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(hx - rr * 0.45, ry + rr * 0.8);
+        ctx.lineTo(hx + rr * 0.45, ry + rr * 0.8);
+        ctx.lineTo(hx, ry + rr * 1.55);
+        ctx.closePath();
+        ctx.fill();
+        // Side mini-wings
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(hx - rr * 1.15, ry, rr * 0.5, rr * 0.25, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(hx + rr * 1.15, ry, rr * 0.5, rr * 0.25, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Antenna
+        ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(hx, hy + cell * 0.14);
-        ctx.lineTo(hx, hy + cell * 0.26);
+        ctx.moveTo(hx, ry - rr);
+        ctx.lineTo(hx, ry - rr * 1.45);
         ctx.stroke();
-        ctx.fillStyle = '#166534';
+        ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
-        ctx.arc(hx, hy, Math.max(5.5, cell * 0.17), 0, Math.PI * 2);
+        ctx.arc(hx, ry - rr * 1.5, rr * 0.22, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fef08a';
+        // Metallic silver robot head
+        const rg = ctx.createRadialGradient(hx - rr * 0.3, ry - rr * 0.3, 1, hx, ry, rr);
+        rg.addColorStop(0, '#ffffff');
+        rg.addColorStop(0.6, '#cbd5e1');
+        rg.addColorStop(1, '#475569');
+        ctx.fillStyle = rg;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(hx - 2.2, hy - 1.5, 2, 0, Math.PI * 2);
-        ctx.arc(hx + 2.2, hy - 1.5, 2, 0, Math.PI * 2);
+        ctx.roundRect(hx - rr, ry - rr * 0.88, rr * 2, rr * 1.76, rr * 0.55);
+        ctx.fill();
+        ctx.stroke();
+        // Glowing visor eyes
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(hx - rr * 0.72, ry - rr * 0.36, rr * 1.44, rr * 0.68, 3);
+        ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(hx - rr * 0.32, ry - rr * 0.02, rr * 0.18, 0, Math.PI * 2);
+        ctx.arc(hx + rr * 0.32, ry - rr * 0.02, rr * 0.18, 0, Math.PI * 2);
         ctx.fill();
       }
 
