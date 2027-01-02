@@ -904,11 +904,6 @@ export function mountWeatherGuysGame(
           </div>
           <div class="wg-slots-grid">${slotsHtml}</div>
           <div class="wg-modes-grid">${modesHtml}</div>
-          <div class="wg-cup-row">
-            <button type="button" class="wg-cup-btn" id="wg-btn-quick-play">Hemen Oyna (${MODES.find((m) => m.id === selectedMenuMode)?.title})</button>
-            <button type="button" class="wg-cup-btn wg-cup-alt" id="wg-btn-cup">Karışık Kupa (5 Oyun)</button>
-            <button type="button" class="wg-reset-btn" id="wg-btn-reset">Skorları Sıfırla</button>
-          </div>
         </div>
       `;
 
@@ -960,31 +955,20 @@ export function mountWeatherGuysGame(
 
       overlayEl.querySelectorAll('[data-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          selectedMenuMode = (btn as HTMLButtonElement).dataset.mode as ModeId;
+          const id = (btn as HTMLButtonElement).dataset.mode as ModeId;
+          selectedMenuMode = id;
+          cupMode = false;
           playTone(560, 0.07);
           if (roomRole === 'host') {
             channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
+            if (!everyoneJoined()) {
+              roomStatusMsg = `${MODES.find((m) => m.id === id)?.title} seçildi! Herkes katılınca Başla tuşuna bas!`;
+              renderOverlay();
+              return;
+            }
           }
-          renderOverlay();
+          startRound(id, roomRole === 'host');
         });
-      });
-
-      overlayEl.querySelector('#wg-btn-quick-play')?.addEventListener('click', () => {
-        cupMode = false;
-        startRound(selectedMenuMode, roomRole === 'host');
-      });
-
-      overlayEl.querySelector('#wg-btn-cup')?.addEventListener('click', () => {
-        cupMode = true;
-        cupIndex = 0;
-        trophies = [0, 0, 0, 0];
-        startRound(MODES[0].id, roomRole === 'host');
-      });
-
-      overlayEl.querySelector('#wg-btn-reset')?.addEventListener('click', () => {
-        trophies = [0, 0, 0, 0];
-        playTone(300, 0.08);
-        renderScoreboard();
       });
       return;
     }
