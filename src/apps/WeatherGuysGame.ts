@@ -610,64 +610,83 @@ export function mountWeatherGuysGame(
       const g = ac.createGain();
       g.connect(ac.destination);
       if (kind === 0) {
-        const o = ac.createOscillator();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(640, now);
-        o.frequency.exponentialRampToValueAtTime(950, now + 0.16);
-        o.frequency.exponentialRampToValueAtTime(700, now + 0.45);
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.exponentialRampToValueAtTime(0.22, now + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-        o.connect(g);
-        o.start(now);
-        o.stop(now + 0.5);
-      } else if (kind === 1) {
+        // Miyav! (clear formant-swept two-tone cat meow)
         const o = ac.createOscillator();
         const f = ac.createBiquadFilter();
-        f.type = 'lowpass';
-        f.frequency.setValueAtTime(900, now);
+        f.type = 'bandpass';
+        f.Q.setValueAtTime(2.6, now);
+        f.frequency.setValueAtTime(750, now);
+        f.frequency.exponentialRampToValueAtTime(1450, now + 0.14);
+        f.frequency.exponentialRampToValueAtTime(820, now + 0.48);
         o.type = 'sawtooth';
-        o.frequency.setValueAtTime(240, now);
-        o.frequency.exponentialRampToValueAtTime(340, now + 0.18);
-        o.frequency.exponentialRampToValueAtTime(210, now + 0.55);
+        o.frequency.setValueAtTime(560, now);
+        o.frequency.exponentialRampToValueAtTime(860, now + 0.15);
+        o.frequency.exponentialRampToValueAtTime(520, now + 0.48);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        g.gain.exponentialRampToValueAtTime(0.28, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
         o.connect(f);
         f.connect(g);
         o.start(now);
-        o.stop(now + 0.6);
+        o.stop(now + 0.52);
+      } else if (kind === 1) {
+        // Meow! (warm deep cat meow)
+        const o = ac.createOscillator();
+        const f = ac.createBiquadFilter();
+        f.type = 'lowpass';
+        f.Q.setValueAtTime(3.2, now);
+        f.frequency.setValueAtTime(520, now);
+        f.frequency.exponentialRampToValueAtTime(1150, now + 0.22);
+        f.frequency.exponentialRampToValueAtTime(480, now + 0.62);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(260, now);
+        o.frequency.exponentialRampToValueAtTime(390, now + 0.2);
+        o.frequency.exponentialRampToValueAtTime(215, now + 0.62);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(0.22, now + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+        o.connect(f);
+        f.connect(g);
+        o.start(now);
+        o.stop(now + 0.66);
       } else if (kind === 2) {
+        // Mrrr... (warm purring cat trill)
         const o = ac.createOscillator();
         const lfo = ac.createOscillator();
         const lfoGain = ac.createGain();
         o.type = 'triangle';
-        o.frequency.setValueAtTime(145, now);
-        lfo.frequency.setValueAtTime(26, now);
-        lfoGain.gain.setValueAtTime(0.12, now);
-        g.gain.setValueAtTime(0.16, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        o.frequency.setValueAtTime(135, now);
+        lfo.frequency.setValueAtTime(24, now);
+        lfoGain.gain.setValueAtTime(0.14, now);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
         lfo.connect(lfoGain);
         lfoGain.connect(g.gain);
         o.connect(g);
         lfo.start(now);
         o.start(now);
-        lfo.stop(now + 0.74);
-        o.stop(now + 0.74);
+        lfo.stop(now + 0.8);
+        o.stop(now + 0.8);
       } else {
-        const buf = ac.createBuffer(1, ac.sampleRate * 0.35, ac.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
-        const src = ac.createBufferSource();
-        src.buffer = buf;
-        const hp = ac.createBiquadFilter();
-        hp.type = 'bandpass';
-        hp.frequency.setValueAtTime(2600, now);
-        g.gain.setValueAtTime(0.24, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        src.connect(hp);
-        hp.connect(g);
-        src.start(now);
+        // Miiiieew! (long high expressive cat wail)
+        const o = ac.createOscillator();
+        const f = ac.createBiquadFilter();
+        f.type = 'bandpass';
+        f.Q.setValueAtTime(2.8, now);
+        f.frequency.setValueAtTime(980, now);
+        f.frequency.exponentialRampToValueAtTime(1850, now + 0.25);
+        f.frequency.exponentialRampToValueAtTime(760, now + 0.85);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(590, now);
+        o.frequency.exponentialRampToValueAtTime(1060, now + 0.24);
+        o.frequency.exponentialRampToValueAtTime(470, now + 0.85);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(0.26, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.87);
+        o.connect(f);
+        f.connect(g);
+        o.start(now);
+        o.stop(now + 0.9);
       }
       setTimeout(() => void ac.close().catch(() => {}), 900);
     } catch {
@@ -6271,10 +6290,10 @@ export function mountWeatherGuysGame(
       ctx.fillText(kediMsg, worldW / 2, 74);
 
       const catDefs = [
-        { name: 'Minik Kedi', sub: 'İnce Miyav (1)', body: '#fdba74', ear: '#fb923c', card: '#fffbeb' },
-        { name: 'Şişko Kedi', sub: 'Kalın Mav (2)', body: '#94a3b8', ear: '#64748b', card: '#f8fafc' },
-        { name: 'Mırıl Kedi', sub: 'Mırıltı (3)', body: '#fbcfe8', ear: '#f472b6', card: '#fdf2f8' },
-        { name: 'Kızgın Kedi', sub: 'Fıss Tıslama (4)', body: '#fca5a5', ear: '#ef4444', card: '#fef2f2' },
+        { name: 'Miyav', sub: 'Minik Kedi (1)', body: '#fdba74', ear: '#fb923c', card: '#fffbeb' },
+        { name: 'Meow', sub: 'Şişko Kedi (2)', body: '#94a3b8', ear: '#64748b', card: '#f8fafc' },
+        { name: 'Mrrr', sub: 'Mırıl Kedi (3)', body: '#fbcfe8', ear: '#f472b6', card: '#fdf2f8' },
+        { name: 'Miiiieew', sub: 'Uzun Miyav (4)', body: '#fca5a5', ear: '#ef4444', card: '#fef2f2' },
       ];
       const cw = Math.min(185, (worldW - 90) / 2);
       const ch = Math.min(155, (worldH - 165) / 2);
