@@ -3309,7 +3309,7 @@ export function mountWeatherGuysGame(
         }
 
         // Fell out of a pit or hit a hazard -> respawn at checkpoint!
-        let died = p.y > TAVUK_H + 24 || p.y < -24;
+        let died = p.y > TAVUK_FLOOR_Y + 42 || p.y < TAVUK_CEIL_Y - 42;
         for (const h of tavukHazards) {
           if (h.kind === 'checkpoint') {
             if (p.x >= h.x && p.cpX < h.x) {
@@ -4448,7 +4448,9 @@ export function mountWeatherGuysGame(
       const focusP = playersState[focusIdx] || playersState[0];
       if (focusP) {
         const targetCam = Math.max(0, Math.min(PK_W - viewW, focusP.x - viewW * 0.36));
-        parkourCamX += (targetCam - parkourCamX) * 0.18;
+        parkourCamX += (targetCam - parkourCamX) * 0.28;
+        if (focusP.x > parkourCamX + viewW - 80) parkourCamX = Math.min(PK_W - viewW, focusP.x - viewW + 80);
+        if (focusP.x < parkourCamX + 40) parkourCamX = Math.max(0, focusP.x - 40);
       }
 
       ctx.save();
@@ -4808,7 +4810,9 @@ export function mountWeatherGuysGame(
       const me = playersState[mazeFocusIdx] || playersState[0];
       if (me) {
         const targetCam = Math.max(0, Math.min(MAZE_W - viewW, me.x - viewW * 0.36));
-        mazeCamX += (targetCam - mazeCamX) * 0.18;
+        mazeCamX += (targetCam - mazeCamX) * 0.28;
+        if (me.x > mazeCamX + viewW - 80) mazeCamX = Math.min(MAZE_W - viewW, me.x - viewW + 80);
+        if (me.x < mazeCamX + 40) mazeCamX = Math.max(0, me.x - 40);
       }
 
       ctx.save();
@@ -4957,7 +4961,9 @@ export function mountWeatherGuysGame(
       const focusP = playersState[focusIdx] || playersState[0];
       if (focusP) {
         const targetCam = Math.max(0, Math.min(TAVUK_W - viewW, focusP.x - viewW * 0.28));
-        tavukCamX += (targetCam - tavukCamX) * 0.22;
+        tavukCamX += (targetCam - tavukCamX) * 0.38;
+        if (focusP.x > tavukCamX + viewW - 80) tavukCamX = Math.min(TAVUK_W - viewW, focusP.x - viewW + 80);
+        if (focusP.x < tavukCamX + 40) tavukCamX = Math.max(0, focusP.x - 40);
       }
 
       ctx.save();
@@ -5069,6 +5075,15 @@ export function mountWeatherGuysGame(
         ctx.moveTo(5, 10);
         ctx.lineTo(5 - legSwing, 20);
         ctx.stroke();
+
+        // Team-colored highlight ring for local player
+        if (p.idx === focusIdx) {
+          ctx.strokeStyle = 'rgba(250,204,21,0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         // Plump chicken body
         ctx.fillStyle = '#ffffff';
