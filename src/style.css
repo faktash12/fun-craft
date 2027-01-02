@@ -8070,3 +8070,420 @@ body,
     border-radius: 12px;
   }
 }
+
+/* ===== WEATHER GUYS (2-3-4 Player Party Game) ===== */
+.wg-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #0284c7 0%, #38bdf8 52%, #bae6fd 100%);
+  overflow: hidden;
+  user-select: none;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.wg-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.25);
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.wg-hud-left,
+.wg-hud-right,
+.wg-scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wg-mode-badge {
+  color: #fef08a;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.wg-btn-sm {
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.wg-btn-sm:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.wg-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 2px solid var(--wg-p, #facc15);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.wg-score-name {
+  font-weight: 800;
+  color: var(--wg-p, #facc15);
+}
+
+.wg-score-val {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.wg-timer-pill {
+  min-width: 38px;
+  text-align: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 14px;
+  border: 2px solid #92400e;
+}
+
+.wg-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wg-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wg-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.44);
+  z-index: 20;
+  overflow-y: auto;
+}
+
+.wg-overlay.hidden,
+.wg-touch-layer.hidden,
+.wg-timer-pill.hidden {
+  display: none;
+}
+
+.wg-panel,
+.wg-result-card {
+  width: min(820px, 100%);
+  background: rgba(255, 255, 255, 0.96);
+  border: 4px solid #0284c7;
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.35);
+  color: #0f172a;
+}
+
+.wg-result-card {
+  width: min(480px, 100%);
+  text-align: center;
+  border-color: #facc15;
+}
+
+.wg-cup-card {
+  border-color: #a855f7;
+}
+
+.wg-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.wg-hero-icon {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 16px;
+}
+
+.wg-title {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 900;
+  color: #0369a1;
+  line-height: 1.05;
+}
+
+.wg-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.wg-count-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.wg-count-label {
+  font-weight: 900;
+  font-size: 13px;
+  color: #0f172a;
+  margin-right: 4px;
+}
+
+.wg-count-btn {
+  appearance: none;
+  border: 2.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.wg-count-btn.active {
+  background: #0284c7;
+  border-color: #0c4a6e;
+  color: #ffffff;
+}
+
+.wg-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wg-slot-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 8px;
+  border-radius: 16px;
+  border: 3px solid var(--wg-ps, #0369a1);
+  background: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.wg-slot-card:hover {
+  transform: translateY(-2px);
+}
+
+.wg-slot-card.is-bot {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.wg-slot-name {
+  font-weight: 900;
+  font-size: 12.5px;
+  color: #0f172a;
+}
+
+.wg-slot-key {
+  font-weight: 800;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fef08a;
+}
+
+.wg-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.wg-mode-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  border: 3px solid var(--wg-m, #0284c7);
+  background: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.wg-mode-card:hover {
+  transform: translateY(-3px);
+  background: #ffffff;
+}
+
+.wg-mode-card-title {
+  font-weight: 900;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.wg-mode-card-desc {
+  font-weight: 700;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.wg-cup-row,
+.wg-result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wg-cup-btn {
+  appearance: none;
+  border: 3px solid #92400e;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #451a03;
+  font-weight: 900;
+  font-size: 14px;
+  padding: 10px 20px;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #92400e;
+}
+
+.wg-cup-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #92400e;
+}
+
+.wg-reset-btn {
+  appearance: none;
+  border: 2.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.wg-result-icons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.wg-result-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: #0369a1;
+}
+
+.wg-result-sub {
+  margin: 6px 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #475569;
+}
+
+/* Corner Touch D-Pads for 2-3-4 players on one screen */
+.wg-touch-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.wg-pad {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wg-pad-tl { top: 10px; left: 10px; }
+.wg-pad-tr { top: 10px; right: 10px; }
+.wg-pad-bl { bottom: 10px; left: 10px; }
+.wg-pad-br { bottom: 10px; right: 10px; }
+
+.wg-pad-label {
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.72);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.wg-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  grid-template-rows: repeat(3, 30px);
+  gap: 3px;
+}
+
+.wg-dp {
+  appearance: none;
+  border: 2px solid var(--wg-ps, #0369a1);
+  background: var(--wg-p, #facc15);
+  border-radius: 8px;
+  opacity: 0.78;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.wg-dp.active {
+  opacity: 1;
+  transform: scale(0.94);
+}
+
+.wg-dp-u { grid-column: 2; grid-row: 1; }
+.wg-dp-l { grid-column: 1; grid-row: 2; }
+.wg-dp-r { grid-column: 3; grid-row: 2; }
+.wg-dp-d { grid-column: 2; grid-row: 3; }
+
+@media (max-width: 640px) {
+  .wg-modes-grid {
+    grid-template-columns: 1fr;
+  }
+  .wg-panel {
+    padding: 12px;
+  }
+}

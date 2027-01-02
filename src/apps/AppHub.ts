@@ -3,6 +3,7 @@ import { mountJupiter2011Game } from './Jupiter2011Game';
 import { mountFunBallGame } from './FunBallGame';
 import { mountFunBlockGame } from './FunBlockGame';
 import { mountFunMusicGame } from './FunMusicGame';
+import { mountWeatherGuysGame } from './WeatherGuysGame';
 import { appTileSvg, iconStar } from './customIcons';
 import {
   DOT_CHARS,
@@ -16,7 +17,7 @@ import {
   onDotChange,
 } from './dotSystem';
 
-export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'funmusic' | 'paint' | 'piano' | 'snake' | 'notes';
+export type MiniAppId = 'funcraft' | 'funhay' | 'jupiter2011' | 'funball' | 'funblock' | 'funmusic' | 'weatherguys' | 'paint' | 'piano' | 'snake' | 'notes';
 
 interface AppDef {
   id: MiniAppId;
@@ -74,6 +75,13 @@ const APPS: AppDef[] = [
     desc: 'Canavar Adası · Şarkı, Kuluçka & Besle',
     iconImg: './fun-music-icon.svg',
     accent: 'linear-gradient(135deg, #22c55e, #0ea5e9)',
+  },
+  {
+    id: 'weatherguys',
+    title: 'Weather Guys',
+    desc: '2-3-4 Kişilik Hava Yarışı & Parti!',
+    iconImg: './weather-guys-icon.svg',
+    accent: 'linear-gradient(135deg, #0ea5e9, #facc15)',
   },
   {
     id: 'paint',
@@ -712,11 +720,13 @@ export class AppHub {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-ris-icon.svg" alt="Fun-Block" /><span>Fun-Block — Block Blast! Macerası</span>`;
     } else if (appId === 'funmusic') {
       this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./fun-music-icon.svg" alt="Fun-Music" /><span>Fun-Music — Canavar Adası</span>`;
+    } else if (appId === 'weatherguys') {
+      this.miniHeaderTitle.innerHTML = `<img class="mini-header-icon" src="./weather-guys-icon.svg" alt="Weather Guys" /><span>Weather Guys — 2-3-4 Kişilik Parti</span>`;
     } else {
       this.miniHeaderTitle.innerHTML = `${appTileSvg(def.id, 22)}<span>${def.title}</span>`;
     }
     this.miniBody.innerHTML = '';
-    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock' || appId === 'funmusic');
+    this.miniStage.classList.toggle('funhay-fullscreen', appId === 'funhay' || appId === 'jupiter2011' || appId === 'funball' || appId === 'funblock' || appId === 'funmusic' || appId === 'weatherguys');
     this.miniStage.classList.remove('hidden');
 
     switch (appId) {
@@ -734,6 +744,9 @@ export class AppHub {
         break;
       case 'funmusic':
         this.miniCleanup = mountFunMusicGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
+        break;
+      case 'weatherguys':
+        this.miniCleanup = mountWeatherGuysGame(this.miniBody, (freq, dur) => this.playSimpleChime(freq, dur));
         break;
       case 'paint':
         this.mountPaint();
@@ -783,6 +796,7 @@ export class AppHub {
       funball: ['Parkurlar kuruluyor...', 'Mavi Kral Topu zıplamaya hazır...', 'Yıldızlar yerleştiriliyor...', 'Oyun başlıyor!'],
       funblock: ['Blok tahtası hazırlanıyor...', 'Renkli taşlar diziliyor...', 'Kombolar yükleniyor...', 'Hazırsın!'],
       funmusic: ['Adalar hazırlanıyor...', 'Canavarlar uyanıyor...', 'Kuluçka ve Çiftlik kuruluyor...', 'Şarkı başlıyor!'],
+      weatherguys: ['Hava durumları hazırlanıyor...', 'Güneş ve bulutlar yarışıyor...', 'Şimşek arenası kuruluyor...', 'Oyun başlıyor!'],
       paint: ['Tuval hazırlanıyor...', 'Boya kalemleri diziliyor...', 'Renkler karıştırılıyor...', 'Çizmeye başla!'],
       piano: ['Tuşlar akort ediliyor...', 'Notalar hazırlanıyor...', 'Sesler açılıyor...', 'Çalmaya başla!'],
       snake: ['Bahçe hazırlanıyor...', 'Elmalar yerleştiriliyor...', 'Yılan uyanıyor...', 'Başlıyor!'],
