@@ -4236,6 +4236,58 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 8, 12],
     notes: [146.83, 196.0, 220.0],
   },
+  {
+    id: 'zakkumagaci',
+    name: 'Zakkum Ağacı',
+    role: 'Dikenli Çalı Ritim',
+    element: 'plant',
+    elements: ['plant', 'fire'],
+    cost: 65,
+    baseCoinRate: 18,
+    color: '#14532d',
+    accent: '#fb7185',
+    steps: [0, 4, 8, 12],
+    notes: [220.0, 261.63, 293.66, 261.63],
+  },
+  {
+    id: 'lavcanavari',
+    name: 'Lav',
+    role: 'Erimiş Bas',
+    element: 'fire',
+    elements: ['fire', 'stone'],
+    cost: 80,
+    baseCoinRate: 21,
+    color: '#ea580c',
+    accent: '#fde047',
+    steps: [0, 6, 10, 14],
+    notes: [130.81, 146.83, 164.81, 130.81],
+  },
+  {
+    id: 'kaynarsu',
+    name: 'Kaynar Su',
+    role: 'Buharlı Fokurtu',
+    element: 'water',
+    elements: ['water', 'fire'],
+    cost: 90,
+    baseCoinRate: 23,
+    color: '#0ea5e9',
+    accent: '#e2e8f0',
+    steps: [2, 5, 9, 13],
+    notes: [349.23, 392.0, 440.0, 523.25],
+  },
+  {
+    id: 'kulcanavari',
+    name: 'Kül',
+    role: 'Köz Rüzgarı',
+    element: 'air',
+    elements: ['air', 'fire'],
+    cost: 75,
+    baseCoinRate: 20,
+    color: '#64748b',
+    accent: '#fb923c',
+    steps: [1, 7, 11, 15],
+    notes: [392.0, 440.0, 523.25, 440.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -4964,6 +5016,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     kizilkanat: { steps: [0, 3, 6, 11, 14], notes: [329.63, 392.0, 440.0, 523.25, 440.0] },
     kulperisi: { steps: [1, 5, 9, 13], notes: [440.0, 523.25, 587.33, 440.0] },
     lavkral: { steps: [0, 8, 12], notes: [146.83, 196.0, 220.0] },
+    zakkumagaci: { steps: [0, 4, 8, 12], notes: [220.0, 261.63, 293.66, 261.63] },
+    lavcanavari: { steps: [0, 6, 10, 14], notes: [130.81, 146.83, 164.81, 130.81] },
+    kaynarsu: { steps: [2, 5, 9, 13], notes: [349.23, 392.0, 440.0, 523.25] },
+    kulcanavari: { steps: [1, 7, 11, 15], notes: [392.0, 440.0, 523.25, 440.0] },
   },
 };
 
@@ -5120,6 +5176,11 @@ const BREED_RECIPES: Record<string, string> = {
   'kizilkanat+korcalgi': 'kulperisi',
   'kizilkanat+kulperisi': 'lavkral',
   'kulperisi+magmadavul': 'lavkral',
+  'korcalgi+zakkumagaci': 'lavcanavari',
+  'lavcanavari+magmadavul': 'kaynarsu',
+  'kulcanavari+zakkumagaci': 'kaynarsu',
+  'korcalgi+kulcanavari': 'lavkral',
+  'kaynarsu+lavcanavari': 'lavkral',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -5363,6 +5424,10 @@ const CEHENNEM_ONLY_MONSTERS = new Set([
   'kizilkanat',
   'kulperisi',
   'lavkral',
+  'zakkumagaci',
+  'lavcanavari',
+  'kaynarsu',
+  'kulcanavari',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -6964,6 +7029,47 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="31" cy="40" r="4.5" fill="#fde047"/><circle cx="31" cy="40" r="2.2" fill="#450a0a"/>
         <circle cx="49" cy="40" r="4.5" fill="#fde047"/><circle cx="49" cy="40" r="2.2" fill="#450a0a"/>
         <ellipse class="fm-mouth" cx="40" cy="55" rx="7.5" ry="4" fill="#450a0a" stroke="#f97316" stroke-width="1.8"/>
+      </svg>`;
+    case 'zakkumagaci':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(22,101,52,0.34)"/>
+        <rect x="33" y="42" width="14" height="26" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2.4"/>
+        <circle cx="40" cy="28" r="20" fill="#166534" stroke="#052e16" stroke-width="2.8"/>
+        <circle cx="24" cy="34" r="12" fill="#15803d" stroke="#052e16" stroke-width="2.4"/>
+        <circle cx="56" cy="34" r="12" fill="#15803d" stroke="#052e16" stroke-width="2.4"/>
+        <circle cx="28" cy="22" r="4.5" fill="#fb7185"/><circle cx="50" cy="24" r="4.5" fill="#fb7185"/><circle cx="40" cy="14" r="4.5" fill="#f43f5e"/>
+        <circle cx="33" cy="31" r="3.6" fill="#fff"/><circle cx="33" cy="31" r="1.8" fill="#052e16"/>
+        <circle cx="47" cy="31" r="3.6" fill="#fff"/><circle cx="47" cy="31" r="1.8" fill="#052e16"/>
+        <ellipse class="fm-mouth" cx="40" cy="40" rx="5" ry="2.6" fill="#fb7185"/>
+      </svg>`;
+    case 'lavcanavari':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(234,88,12,0.42)"/>
+        <path d="M16 62 Q14 26 32 16 Q40 6 48 16 Q66 26 64 62 Q52 68 40 64 Q28 68 16 62 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="2.8"/>
+        <circle cx="28" cy="24" r="4" fill="#fde047"/><circle cx="52" cy="28" r="3.5" fill="#fde047"/>
+        <circle cx="32" cy="42" r="4.2" fill="#fef08a"/><circle cx="32" cy="42" r="2" fill="#7c2d12"/>
+        <circle cx="48" cy="42" r="4.2" fill="#fef08a"/><circle cx="48" cy="42" r="2" fill="#7c2d12"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6.5" ry="3.4" fill="#7c2d12"/>
+      </svg>`;
+    case 'kaynarsu':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(14,165,233,0.34)"/>
+        <path d="M28 16 Q24 8 30 4" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+        <path d="M50 16 Q46 8 52 4" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+        <path d="M18 58 Q16 26 40 20 Q64 26 62 58 Q50 68 40 66 Q30 68 18 58 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="2.8"/>
+        <circle cx="28" cy="30" r="3.5" fill="#bae6fd"/><circle cx="51" cy="32" r="3" fill="#bae6fd"/>
+        <circle cx="33" cy="44" r="4" fill="#fff"/><circle cx="33" cy="44" r="2" fill="#0c4a6e"/>
+        <circle cx="47" cy="44" r="4" fill="#fff"/><circle cx="47" cy="44" r="2" fill="#0c4a6e"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="6" ry="3" fill="#0c4a6e"/>
+      </svg>`;
+    case 'kulcanavari':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(100,116,139,0.36)"/>
+        <path d="M20 62 Q14 34 32 18 Q40 10 48 18 Q66 34 60 62 Q40 68 20 62 Z" fill="#64748b" stroke="#334155" stroke-width="2.8"/>
+        <circle cx="28" cy="28" r="3" fill="#fb923c"/><circle cx="52" cy="30" r="2.6" fill="#fde047"/>
+        <circle cx="33" cy="42" r="4" fill="#fb923c"/><circle cx="33" cy="42" r="1.8" fill="#1e293b"/>
+        <circle cx="47" cy="42" r="4" fill="#fb923c"/><circle cx="47" cy="42" r="1.8" fill="#1e293b"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="5.5" ry="2.8" fill="#1e293b"/>
       </svg>`;
     case 'haspatates':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
