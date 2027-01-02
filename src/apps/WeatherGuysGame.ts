@@ -99,7 +99,21 @@ interface ParkourPlat {
   y: number;
   w: number;
   h: number;
-  kind: 'spike' | 'saw' | 'lake' | 'bridge' | 'island' | 'crusher' | 'trampoline' | 'checkpoint' | 'finish';
+  kind:
+    | 'spike'
+    | 'saw'
+    | 'lake'
+    | 'bridge'
+    | 'island'
+    | 'crusher'
+    | 'trampoline'
+    | 'banana'
+    | 'swim'
+    | 'shark'
+    | 'quizBoard'
+    | 'quizPad'
+    | 'checkpoint'
+    | 'finish';
   baseX?: number;
   baseY?: number;
   range?: number;
@@ -107,6 +121,8 @@ interface ParkourPlat {
   phase?: number;
   r?: number;
   gap?: number;
+  label?: string;
+  correct?: boolean;
 }
 
 interface ParkourBomb {
@@ -470,7 +486,7 @@ export function mountWeatherGuysGame(
   let parkourBombs: ParkourBomb[] = [];
   let parkourBombTimer = 0;
   let parkourCamX = 0;
-  const PK_W = 3700;
+  const PK_W = 5250;
   const PK_H = 540;
   let particles: Particle[] = [];
   let keys = new Set<string>();
@@ -1651,7 +1667,7 @@ export function mountWeatherGuysGame(
             : mode === 'asci'
               ? 35
               : mode === 'parkour'
-                ? 85
+                ? 115
                 : 75;
 
     const count = activePlayerCount();
@@ -1743,8 +1759,35 @@ export function mountWeatherGuysGame(
         { x: 2980, y: 240, w: 64, h: 64, r: 32, kind: 'trampoline' },
         // Checkpoint 5 (Before Bombardment!)
         { x: 3085, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 5C: Bombardment (x: 3150..3510) -> Finish!
-        { x: 3570, y: 56, w: 80, h: 428, kind: 'finish' },
+        // Stage 5C: Bombardment (x: 3150..3510)
+        // Checkpoint 6 (Before Banana Trap!)
+        { x: 3555, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 6: Banana Trap (Muz Tuzağı - basan ölür!)
+        { x: 3655, y: 120, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3685, y: 310, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3785, y: 215, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3860, y: 105, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3885, y: 365, w: 48, h: 48, r: 24, kind: 'banana' },
+        // Checkpoint 7 (Before Swimming & Sharks!)
+        { x: 3985, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 7: Swimming Pool & Sharks (Yüzme Parkuru - köpekbalığına değen ölür!)
+        { x: 4040, y: 56, w: 420, h: 428, kind: 'swim' },
+        { x: 4125, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.2, phase: 0 },
+        { x: 4255, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 165, speed: 2.6, phase: 2.1 },
+        { x: 4385, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.4, phase: 4.1 },
+        // Checkpoint 8 (Before Math Quiz!)
+        { x: 4485, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 8: Math Quiz Parkour (Soru Parkuru - doğru bilen kazanır!)
+        // Question 1: "2 + 2 kaç?" -> 4/1 (doğru) vs 4.5 (yanlış)
+        { x: 4545, y: 66, w: 200, h: 46, kind: 'quizBoard', label: '2 + 2 kaç?' },
+        { x: 4595, y: 130, w: 120, h: 115, kind: 'quizPad', label: '4/1', correct: true },
+        { x: 4595, y: 315, w: 120, h: 115, kind: 'quizPad', label: '4.5', correct: false },
+        // Question 2: "9'un karekökü kaç?" -> 6/2 (doğru) vs 3.5 (yanlış)
+        { x: 4800, y: 66, w: 230, h: 46, kind: 'quizBoard', label: "9'un karekökü kaç?" },
+        { x: 4855, y: 130, w: 120, h: 115, kind: 'quizPad', label: '6/2', correct: true },
+        { x: 4855, y: 315, w: 120, h: 115, kind: 'quizPad', label: '3.5', correct: false },
+        // Finish zone!
+        { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
@@ -1820,8 +1863,35 @@ export function mountWeatherGuysGame(
         { x: 2980, y: 240, w: 64, h: 64, r: 32, kind: 'trampoline' },
         // Checkpoint 5 (Before Bombardment!)
         { x: 3085, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 5C: Bombardment (x: 3150..3510) -> Finish!
-        { x: 3570, y: 56, w: 80, h: 428, kind: 'finish' },
+        // Stage 5C: Bombardment (x: 3150..3510)
+        // Checkpoint 6 (Before Banana Trap!)
+        { x: 3555, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 6: Banana Trap (Muz Tuzağı - basan ölür!)
+        { x: 3655, y: 120, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3685, y: 310, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3785, y: 215, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3860, y: 105, w: 48, h: 48, r: 24, kind: 'banana' },
+        { x: 3885, y: 365, w: 48, h: 48, r: 24, kind: 'banana' },
+        // Checkpoint 7 (Before Swimming & Sharks!)
+        { x: 3985, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 7: Swimming Pool & Sharks (Yüzme Parkuru - köpekbalığına değen ölür!)
+        { x: 4040, y: 56, w: 420, h: 428, kind: 'swim' },
+        { x: 4125, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.2, phase: 0 },
+        { x: 4255, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 165, speed: 2.6, phase: 2.1 },
+        { x: 4385, y: 270, w: 58, h: 42, r: 26, kind: 'shark', baseY: 270, range: 155, speed: 2.4, phase: 4.1 },
+        // Checkpoint 8 (Before Math Quiz!)
+        { x: 4485, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 8: Math Quiz Parkour (Soru Parkuru - doğru bilen kazanır!)
+        // Question 1: "2 + 2 kaç?" -> 4/1 (doğru) vs 4.5 (yanlış)
+        { x: 4545, y: 66, w: 200, h: 46, kind: 'quizBoard', label: '2 + 2 kaç?' },
+        { x: 4595, y: 130, w: 120, h: 115, kind: 'quizPad', label: '4/1', correct: true },
+        { x: 4595, y: 315, w: 120, h: 115, kind: 'quizPad', label: '4.5', correct: false },
+        // Question 2: "9'un karekökü kaç?" -> 6/2 (doğru) vs 3.5 (yanlış)
+        { x: 4800, y: 66, w: 230, h: 46, kind: 'quizBoard', label: "9'un karekökü kaç?" },
+        { x: 4855, y: 130, w: 120, h: 115, kind: 'quizPad', label: '6/2', correct: true },
+        { x: 4855, y: 315, w: 120, h: 115, kind: 'quizPad', label: '3.5', correct: false },
+        // Finish zone!
+        { x: 5110, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     }
 
@@ -2122,6 +2192,15 @@ export function mountWeatherGuysGame(
         } else if (pl.kind === 'crusher' && pl.x > p.x - 10 && pl.x < p.x + 95) {
           ay += (PK_H / 2 - p.y) * 0.03;
           if ((pl.gap ?? 110) < 42) ax = 0.1;
+        } else if ((pl.kind === 'banana' || pl.kind === 'shark') && pl.x > p.x - 20 && pl.x < p.x + 110) {
+          const cxB = pl.kind === 'banana' ? pl.x + pl.w / 2 : pl.x;
+          const cyB = pl.kind === 'banana' ? pl.y + pl.h / 2 : pl.y;
+          if (Math.hypot(p.x - cxB, p.y - cyB) < 62) {
+            ay += p.y >= cyB ? 1.5 : -1.5;
+          }
+        } else if (pl.kind === 'quizPad' && pl.correct && pl.x > p.x - 15 && pl.x < p.x + 140) {
+          const cyQ = pl.y + pl.h / 2;
+          ay += (cyQ - p.y) * 0.025;
         }
       }
       for (const bm of parkourBombs) {
@@ -2503,9 +2582,9 @@ export function mountWeatherGuysGame(
         }
       }
     } else if (activeMode === 'parkour') {
-      const elapsed = 85 - roundTimer;
+      const elapsed = 115 - roundTimer;
       for (const pl of parkourPlats) {
-        if (pl.kind === 'saw' && pl.baseY !== undefined) {
+        if ((pl.kind === 'saw' || pl.kind === 'shark') && pl.baseY !== undefined) {
           pl.y = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
         } else if (pl.kind === 'crusher') {
           const s = 0.5 + 0.5 * Math.sin(elapsed * (pl.speed || 2.8) + (pl.phase || 0));
@@ -2557,8 +2636,10 @@ export function mountWeatherGuysGame(
       let winner: number | null = null;
       for (const p of playersState) {
         const [ix, iy] = readInput(p);
-        p.x = Math.max(24, Math.min(PK_W - 24, p.x + ix * 245 * dt));
-        p.y = Math.max(76, Math.min(PK_H - 76, p.y + iy * 245 * dt));
+        const inSwim = p.x >= 4040 && p.x <= 4460;
+        const pSp = inSwim ? 205 : 245;
+        p.x = Math.max(24, Math.min(PK_W - 24, p.x + ix * pSp * dt));
+        p.y = Math.max(76, Math.min(PK_H - 76, p.y + iy * pSp * dt));
         p.bobPhase += Math.hypot(ix, iy) > 0.1 ? dt * 10 : dt * 2;
 
         let inLake = false;
@@ -2583,6 +2664,20 @@ export function mountWeatherGuysGame(
             const cxT = pl.x + pl.w / 2;
             const cyT = pl.y + pl.h / 2;
             if (Math.hypot(p.x - cxT, p.y - cyT) < (pl.r || 30) + 12) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'banana') {
+            const cxB = pl.x + pl.w / 2;
+            const cyB = pl.y + pl.h / 2;
+            if (Math.hypot(p.x - cxB, p.y - cyB) < (pl.r || 24) + 10) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'shark') {
+            if (Math.hypot(p.x - pl.x, p.y - pl.y) < (pl.r || 26) + 12) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'quizPad' && !pl.correct) {
+            if (p.x + 10 > pl.x && p.x - 10 < pl.x + pl.w && p.y + 10 > pl.y && p.y - 10 < pl.y + pl.h) {
               hitTrap = true;
             }
           } else if (pl.kind === 'crusher') {
@@ -3724,16 +3819,16 @@ export function mountWeatherGuysGame(
 
       // Stage dividers on track
       ctx.fillStyle = '#94a3b8';
-      [640, 1265, 1915, 2460, 3085].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
+      [640, 1265, 1915, 2460, 3085, 3555, 3985, 4485].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
 
       // Bombardment danger zone floor tint
       ctx.fillStyle = 'rgba(239,68,68,0.09)';
       ctx.fillRect(3130, 56, 410, PK_H - 112);
 
-      // Draw lakes first, then bridges/islands, then spikes, checkpoints, finish, players, and spinning saws!
+      // Draw lakes & swimming pool first, then bridges/islands, then traps, checkpoints, finish!
       for (const pl of parkourPlats) {
-        if (pl.kind === 'lake') {
-          ctx.fillStyle = '#0284c7';
+        if (pl.kind === 'lake' || pl.kind === 'swim') {
+          ctx.fillStyle = pl.kind === 'swim' ? '#0ea5e9' : '#0284c7';
           ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
           ctx.fillStyle = 'rgba(186,230,253,0.35)';
           for (let wy = pl.y + 30; wy < pl.y + pl.h - 20; wy += 64) {
@@ -3817,6 +3912,53 @@ export function mountWeatherGuysGame(
           ctx.fillStyle = '#facc15';
           ctx.fillRect(pl.x + 4, 56 + topH - 8, pl.w - 8, 6);
           ctx.fillRect(pl.x + 4, botY + 2, pl.w - 8, 6);
+        } else if (pl.kind === 'banana') {
+          // Bright yellow curved banana peel trap!
+          const cxB = pl.x + pl.w / 2;
+          const cyB = pl.y + pl.h / 2;
+          ctx.fillStyle = 'rgba(15,23,42,0.22)';
+          ctx.beginPath();
+          ctx.ellipse(cxB + 2, cyB + 10, 18, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#854d0e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(cxB - 16, cyB + 6);
+          ctx.quadraticCurveTo(cxB, cyB - 18, cxB + 18, cyB + 4);
+          ctx.quadraticCurveTo(cxB, cyB - 4, cxB - 16, cyB + 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(cxB + 14, cyB + 1, 5, 5);
+        } else if (pl.kind === 'quizBoard') {
+          // Chalkboard showing the math question!
+          ctx.fillStyle = '#14532d';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 18px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pl.label || '', pl.x + pl.w / 2, pl.y + pl.h / 2);
+        } else if (pl.kind === 'quizPad') {
+          // Answer choice pad on floor (neutral color so you have to think!)
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 28px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pl.label || '', pl.x + pl.w / 2, pl.y + pl.h / 2);
         } else if (pl.kind === 'checkpoint') {
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(pl.x + 4, pl.y, 5, pl.h);
@@ -3842,9 +3984,50 @@ export function mountWeatherGuysGame(
         drawGuy(p, 1);
       }
 
-      // Spinning metal sawblades
+      // Spinning metal sawblades & patrolling swimming sharks!
       const spin = performance.now() * 0.012;
       for (const pl of parkourPlats) {
+        if (pl.kind === 'shark') {
+          const r = pl.r || 26;
+          ctx.save();
+          ctx.translate(pl.x, pl.y);
+          // Shark body
+          ctx.fillStyle = '#64748b';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.1, r * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Dorsal fin
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.moveTo(-6, -r * 0.5);
+          ctx.lineTo(2, -r * 1.15);
+          ctx.lineTo(10, -r * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Sharp white teeth & eye
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-r * 0.52, -4, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-r * 0.54, -4, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.8, 5);
+          ctx.lineTo(-r * 0.65, 11);
+          ctx.lineTo(-r * 0.5, 5);
+          ctx.lineTo(-r * 0.35, 11);
+          ctx.lineTo(-r * 0.2, 5);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
         if (pl.kind !== 'saw') continue;
         const r = pl.r || 28;
         ctx.save();
@@ -3918,7 +4101,7 @@ export function mountWeatherGuysGame(
       ctx.roundRect(bx, 10, barW, 18, 9);
       ctx.fill();
       for (const p of playersState) {
-        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 3570)) * (barW - 16);
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 5110)) * (barW - 16);
         ctx.fillStyle = PLAYERS[p.idx].color;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
