@@ -1707,11 +1707,11 @@ export function mountWeatherGuysGame(
         { x: 1130, y: 310, w: 42, h: 130, kind: 'spike' },
         // Checkpoint 2
         { x: 1265, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands!
+        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands (zero gaps!)
         { x: 1340, y: 56, w: 520, h: 428, kind: 'lake' },
-        { x: 1350, y: 220, w: 120, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.5, phase: 0 },
-        { x: 1530, y: 225, w: 115, h: 90, kind: 'island' },
-        { x: 1710, y: 220, w: 145, h: 90, kind: 'bridge', baseY: 220, range: 135, speed: 1.9, phase: 2.6 },
+        { x: 1325, y: 220, w: 220, h: 96, kind: 'bridge', baseY: 220, range: 120, speed: 1.5, phase: 0 },
+        { x: 1525, y: 195, w: 170, h: 150, kind: 'island' },
+        { x: 1675, y: 220, w: 205, h: 96, kind: 'bridge', baseY: 220, range: 130, speed: 1.85, phase: 2.6 },
         // Checkpoint 3
         { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
         // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
@@ -1771,11 +1771,11 @@ export function mountWeatherGuysGame(
         { x: 1130, y: 310, w: 42, h: 130, kind: 'spike' },
         // Checkpoint 2
         { x: 1265, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands!
+        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands (zero gaps!)
         { x: 1340, y: 56, w: 520, h: 428, kind: 'lake' },
-        { x: 1350, y: 220, w: 120, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.5, phase: 0 },
-        { x: 1530, y: 225, w: 115, h: 90, kind: 'island' },
-        { x: 1710, y: 220, w: 145, h: 90, kind: 'bridge', baseY: 220, range: 135, speed: 1.9, phase: 2.6 },
+        { x: 1325, y: 220, w: 220, h: 96, kind: 'bridge', baseY: 220, range: 120, speed: 1.5, phase: 0 },
+        { x: 1525, y: 195, w: 170, h: 150, kind: 'island' },
+        { x: 1675, y: 220, w: 205, h: 96, kind: 'bridge', baseY: 220, range: 130, speed: 1.85, phase: 2.6 },
         // Checkpoint 3
         { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
         // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
@@ -2497,7 +2497,7 @@ export function mountWeatherGuysGame(
               inLake = true;
             }
           } else if (pl.kind === 'bridge' || pl.kind === 'island') {
-            if (p.x + 10 > pl.x && p.x - 10 < pl.x + pl.w && p.y + 10 > pl.y && p.y - 10 < pl.y + pl.h) {
+            if (p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && p.y + 14 > pl.y && p.y - 14 < pl.y + pl.h) {
               onBridge = true;
             }
           } else if (pl.kind === 'finish') {
