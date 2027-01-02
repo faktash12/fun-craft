@@ -12,7 +12,45 @@
  */
 
 type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac';
-type ScreenMode = 'menu' | 'playing' | 'roundEnd' | 'cupEnd';
+type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
+type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
+
+function kutuThemeIconSvg(theme: KutuTheme, size = 56): string {
+  switch (theme) {
+    case 'uzay':
+      return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a"/>
+        <circle cx="16" cy="18" r="2" fill="#fef08a"/>
+        <circle cx="48" cy="15" r="2.2" fill="#bae6fd"/>
+        <circle cx="50" cy="48" r="1.8" fill="#ffffff"/>
+        <ellipse cx="32" cy="34" rx="22" ry="7" fill="none" stroke="#38bdf8" stroke-width="3.2" transform="rotate(-18 32 34)"/>
+        <circle cx="32" cy="34" r="12" fill="#a855f7" stroke="#f0abfc" stroke-width="2"/>
+      </svg>`;
+    case 'doga':
+      return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#bae6fd"/>
+        <circle cx="46" cy="18" r="7" fill="#fde047"/>
+        <path d="M4 46 Q20 34 38 44 Q50 36 60 46 V60 H4 Z" fill="#22c55e"/>
+        <rect x="20" y="34" width="6" height="16" rx="2" fill="#78350f"/>
+        <circle cx="23" cy="28" r="11" fill="#16a34a" stroke="#14532d" stroke-width="2"/>
+      </svg>`;
+    case 'seker':
+      return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#fce7f3"/>
+        <rect x="29" y="34" width="6" height="20" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+        <circle cx="32" cy="26" r="15" fill="#f472b6" stroke="#be185d" stroke-width="2.4"/>
+        <path d="M22 26 A10 10 0 0 1 42 26" fill="none" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="32" cy="26" r="4" fill="#ffffff"/>
+      </svg>`;
+    case 'col':
+      return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#fde68a"/>
+        <circle cx="46" cy="18" r="8" fill="#fb923c"/>
+        <polygon points="10,48 28,22 46,48" fill="#eab308" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M4 46 Q24 40 42 46 Q52 43 60 48 V60 H4 Z" fill="#d97706"/>
+      </svg>`;
+  }
+}
 
 interface PlayerConfig {
   idx: number;
@@ -374,6 +412,7 @@ export function mountWeatherGuysGame(
   let soundClock = 0;
 
   // Classic 1-100 board game (Kutu Oyunu) state
+  let kutuTheme: KutuTheme = 'doga';
   let boardPositions: number[] = [1, 1, 1, 1];
   let boardTurn = 0;
   let diceValue = 1;
@@ -967,10 +1006,56 @@ export function mountWeatherGuysGame(
               return;
             }
           }
+          if (id === 'kutu') {
+            // Ask background theme first — picking ANY option launches Kutu Oyunu in 1 click!
+            screen = 'kutuTheme';
+            renderOverlay();
+            return;
+          }
           startRound(id, roomRole === 'host');
         });
       });
       return;
+    }
+
+    if (screen === 'kutuTheme') {
+      const themes: Array<{ id: KutuTheme; title: string; accent: string }> = [
+        { id: 'uzay', title: 'Uzay', accent: '#6366f1' },
+        { id: 'doga', title: 'Doğa', accent: '#16a34a' },
+        { id: 'seker', title: 'Şeker Dünyası', accent: '#ec4899' },
+        { id: 'col', title: 'Çöl', accent: '#d97706' },
+      ];
+      overlayEl.innerHTML = `
+        <div class="wg-panel wg-theme-panel">
+          <h2 class="wg-theme-title">Arka plan nasıl gözüksün?</h2>
+          <div class="wg-theme-grid">
+            ${themes
+              .map(
+                (t) => `
+                  <button type="button" class="wg-theme-card" data-theme="${t.id}" style="--wg-t:${t.accent}">
+                    ${kutuThemeIconSvg(t.id, 68)}
+                    <span>${t.title}</span>
+                  </button>
+                `,
+              )
+              .join('')}
+          </div>
+          <button type="button" class="wg-reset-btn" id="wg-theme-back">Geri</button>
+        </div>
+      `;
+      overlayEl.querySelectorAll('[data-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          kutuTheme = (btn as HTMLButtonElement).dataset.theme as KutuTheme;
+          playTone(640, 0.08);
+          startRound('kutu', roomRole === 'host');
+        });
+      });
+      overlayEl.querySelector('#wg-theme-back')?.addEventListener('click', () => {
+        screen = 'menu';
+        renderOverlay();
+      });
+      return;
+    }
     }
 
     if (screen === 'roundEnd') {
@@ -2150,74 +2235,130 @@ export function mountWeatherGuysGame(
         ctx.fill();
       }
     } else if (activeMode === 'kutu') {
-      // Museum-quality 3D beveled Wooden 1-100 Snakes & Ladders Board!
-      const bg = ctx.createRadialGradient(worldW * 0.35, worldH * 0.25, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
-      bg.addColorStop(0, '#1e40af');
-      bg.addColorStop(0.6, '#0f172a');
-      bg.addColorStop(1, '#020617');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, worldW, worldH);
+      // Big, super-clean 10x10 Zigzag (1 -> 100) Board with 4 selectable themes!
+      let frameTop = '#b45309';
+      let frameBot = '#78350f';
+      let frameRim = '#fde68a';
+      let tilePalette = ['#fef9c3', '#dcfce7', '#e0f2fe', '#ffffff'];
 
-      const sidePanelReserve = worldW > 680 ? 235 : 0;
-      const bottomReserve = worldW > 680 ? 24 : 185;
-      const boardSize = Math.max(220, Math.min(worldW - sidePanelReserve - 36, worldH - bottomReserve - 20));
-      const bx0 = worldW > 680 ? Math.max(18, (worldW - sidePanelReserve - boardSize) / 2) : (worldW - boardSize) / 2;
-      const by0 = Math.max(10, (worldH - bottomReserve - boardSize) / 2);
+      if (kutuTheme === 'uzay') {
+        const bg = ctx.createRadialGradient(worldW * 0.3, worldH * 0.25, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
+        bg.addColorStop(0, '#312e81');
+        bg.addColorStop(0.55, '#0f172a');
+        bg.addColorStop(1, '#020617');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, worldW, worldH);
+        // Calm twinkling stars (deterministic positions so zero flicker!)
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        for (let i = 0; i < 36; i++) {
+          const sx = ((i * 197 + 41) % 1000) / 1000 * worldW;
+          const sy = ((i * 131 + 17) % 1000) / 1000 * worldH;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3 === 0 ? 2.2 : 1.3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Soft glowing planet on left edge
+        ctx.fillStyle = 'rgba(168,85,247,0.4)';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.08, worldH * 0.22, 34, 0, Math.PI * 2);
+        ctx.fill();
+        frameTop = '#6366f1';
+        frameBot = '#312e81';
+        frameRim = '#7dd3fc';
+        tilePalette = ['#eef2ff', '#e0e7ff', '#f3e8ff', '#e0f2fe'];
+      } else if (kutuTheme === 'doga') {
+        const bg = ctx.createLinearGradient(0, 0, 0, worldH);
+        bg.addColorStop(0, '#7dd3fc');
+        bg.addColorStop(0.55, '#bbf7d0');
+        bg.addColorStop(1, '#22c55e');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, worldW, worldH);
+        ctx.fillStyle = 'rgba(254,240,138,0.55)';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.08, worldH * 0.16, 42, 0, Math.PI * 2);
+        ctx.fill();
+        frameTop = '#16a34a';
+        frameBot = '#14532d';
+        frameRim = '#fef08a';
+        tilePalette = ['#f0fdf4', '#dcfce7', '#fefce8', '#e0f2fe'];
+      } else if (kutuTheme === 'seker') {
+        const bg = ctx.createLinearGradient(0, 0, worldW, worldH);
+        bg.addColorStop(0, '#fbcfe8');
+        bg.addColorStop(0.5, '#fef9c3');
+        bg.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, worldW, worldH);
+        // Soft pastel candy bubbles
+        ctx.fillStyle = 'rgba(244,114,182,0.22)';
+        ctx.beginPath();
+        ctx.arc(worldW * 0.08, worldH * 0.25, 48, 0, Math.PI * 2);
+        ctx.arc(worldW * 0.9, worldH * 0.78, 56, 0, Math.PI * 2);
+        ctx.fill();
+        frameTop = '#ec4899';
+        frameBot = '#9d174d';
+        frameRim = '#fef08a';
+        tilePalette = ['#fff1f2', '#fce7f3', '#fef9c3', '#e0f2fe'];
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, worldH);
+        bg.addColorStop(0, '#fb923c');
+        bg.addColorStop(0.45, '#fde68a');
+        bg.addColorStop(1, '#d97706');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, worldW, worldH);
+        // Distant sunlit dune & pyramid
+        ctx.fillStyle = 'rgba(180,83,9,0.24)';
+        ctx.beginPath();
+        ctx.moveTo(0, worldH * 0.78);
+        ctx.lineTo(worldW * 0.14, worldH * 0.56);
+        ctx.lineTo(worldW * 0.28, worldH * 0.78);
+        ctx.fill();
+        frameTop = '#d97706';
+        frameBot = '#78350f';
+        frameRim = '#fef9c3';
+        tilePalette = ['#fffbeb', '#fef3c7', '#ffedd5', '#fde68a'];
+      }
+
+      // HUGE clean board filling maximum space just like 2-3-4 Player Games!
+      const sidePanelReserve = worldW > 680 ? 186 : 0;
+      const bottomReserve = worldW > 680 ? 12 : 164;
+      const boardSize = Math.max(240, Math.min(worldW - sidePanelReserve - 24, worldH - bottomReserve - 12));
+      const bx0 = worldW > 680 ? Math.max(12, (worldW - sidePanelReserve - boardSize) / 2) : (worldW - boardSize) / 2;
+      const by0 = Math.max(6, (worldH - bottomReserve - boardSize) / 2);
       const cell = boardSize / 10;
 
-      // Deep drop shadow + 3D walnut frame with brass corner rivets
-      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      // Clean frame & drop shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath();
-      ctx.roundRect(bx0 - 6, by0 + 2, boardSize + 24, boardSize + 24, 18);
+      ctx.roundRect(bx0 - 6, by0 + 2, boardSize + 18, boardSize + 18, 16);
       ctx.fill();
 
-      const fg = ctx.createLinearGradient(bx0, by0 - 12, bx0, by0 + boardSize + 12);
-      fg.addColorStop(0, '#b45309');
-      fg.addColorStop(0.5, '#78350f');
-      fg.addColorStop(1, '#451a03');
+      const fg = ctx.createLinearGradient(bx0, by0 - 8, bx0, by0 + boardSize + 8);
+      fg.addColorStop(0, frameTop);
+      fg.addColorStop(1, frameBot);
       ctx.fillStyle = fg;
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = frameRim;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.roundRect(bx0 - 10, by0 - 10, boardSize + 20, boardSize + 20, 16);
+      ctx.roundRect(bx0 - 8, by0 - 8, boardSize + 16, boardSize + 16, 14);
       ctx.fill();
       ctx.stroke();
 
-      // 4 brass corner rivets
-      ctx.fillStyle = '#fde047';
-      [
-        [bx0 - 4, by0 - 4],
-        [bx0 + boardSize + 4, by0 - 4],
-        [bx0 - 4, by0 + boardSize + 4],
-        [bx0 + boardSize + 4, by0 + boardSize + 4],
-      ].forEach(([rx, ry]) => {
-        ctx.beginPath();
-        ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // 100 glossy beveled numbered squares (1 bottom-left -> 100 top-left)
-      const colors = ['#fef9c3', '#bae6fd', '#dcfce7', '#fce7f3', '#ffedd5'];
+      // 100 clean, spacious, super-readable numbered squares (1 -> 100)
       for (let sq = 1; sq <= 100; sq++) {
         const { col, row } = squareToGrid(sq);
         const x = bx0 + col * cell;
         const y = by0 + row * cell;
-        ctx.fillStyle = sq === 100 ? '#facc15' : sq === 1 ? '#4ade80' : colors[(col + row * 2) % colors.length];
+        ctx.fillStyle = sq === 100 ? '#facc15' : sq === 1 ? '#4ade80' : tilePalette[(col + row) % tilePalette.length];
         ctx.fillRect(x, y, cell, cell);
-        // Subtle 3D bevel highlight & shade
-        ctx.fillStyle = 'rgba(255,255,255,0.42)';
-        ctx.fillRect(x, y, cell, 2.5);
-        ctx.fillStyle = 'rgba(15,23,42,0.08)';
-        ctx.fillRect(x, y + cell - 2.5, cell, 2.5);
-        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+        ctx.strokeStyle = 'rgba(15,23,42,0.14)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x, y, cell, cell);
 
         ctx.fillStyle = sq === 100 ? '#78350f' : sq === 1 ? '#052e16' : '#0f172a';
-        ctx.font = `900 ${Math.max(9, Math.floor(cell * 0.29))}px system-ui, sans-serif`;
+        ctx.font = `900 ${Math.max(10, Math.floor(cell * 0.34))}px system-ui, sans-serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(String(sq), x + 3, y + 2);
+        ctx.fillText(String(sq), x + 4, y + 3);
       }
 
       const centerOf = (sq: number): [number, number] => {

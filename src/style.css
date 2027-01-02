@@ -8686,24 +8686,66 @@ body,
   cursor: pointer;
 }
 
-/* Classic 1-100 Snakes & Ladders (Kutu Oyunu) Dice Panel */
+/* Classic 1-100 Snakes & Ladders (Kutu Oyunu) Dice Panel — compact so board stays HUGE! */
 .wg-dice-panel {
   position: absolute;
-  right: 16px;
+  right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  width: 210px;
+  width: 168px;
   z-index: 18;
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(15, 23, 42, 0.9);
   border: 3px solid #facc15;
-  border-radius: 20px;
-  padding: 14px;
+  border-radius: 18px;
+  padding: 12px 10px;
   color: #ffffff;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 7px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.45);
+}
+
+.wg-theme-panel {
+  max-width: 580px;
+  text-align: center;
+}
+
+.wg-theme-title {
+  margin: 0 0 16px;
+  font-size: clamp(20px, 3.8vw, 28px);
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.wg-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.wg-theme-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.5);
+  padding: 14px 10px;
+  border-radius: 18px;
+  border: 3px solid var(--wg-t, #0284c7);
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.wg-theme-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.2);
 }
 
 .wg-dice-turn {
