@@ -4288,6 +4288,58 @@ const MONSTERS: MonsterDef[] = [
     steps: [1, 7, 11, 15],
     notes: [392.0, 440.0, 523.25, 440.0],
   },
+  {
+    id: 'yecuc',
+    name: 'Yecüc',
+    role: 'Kızıl Tam-Tam',
+    element: 'earth',
+    elements: ['earth', 'fire'],
+    cost: 85,
+    baseCoinRate: 22,
+    color: '#b91c1c',
+    accent: '#fde047',
+    steps: [0, 3, 8, 11],
+    notes: [164.81, 196.0, 164.81, 220.0],
+  },
+  {
+    id: 'mecuc',
+    name: 'Mecüc',
+    role: 'Gölge Ritim',
+    element: 'stone',
+    elements: ['stone', 'fire'],
+    cost: 90,
+    baseCoinRate: 23,
+    color: '#7f1d1d',
+    accent: '#fb923c',
+    steps: [2, 6, 10, 14],
+    notes: [196.0, 220.0, 246.94, 196.0],
+  },
+  {
+    id: 'azrail',
+    name: 'Azrail',
+    role: 'Büyük Çan',
+    element: 'air',
+    elements: ['air', 'fire'],
+    cost: 135,
+    baseCoinRate: 30,
+    color: '#1e293b',
+    accent: '#facc15',
+    steps: [0, 8],
+    notes: [146.83, 220.0],
+  },
+  {
+    id: 'hacisareti',
+    name: 'Haç İşareti',
+    role: 'Altın Çan Tınısı',
+    element: 'fire',
+    elements: ['fire', 'water'],
+    cost: 150,
+    baseCoinRate: 34,
+    color: '#facc15',
+    accent: '#dc2626',
+    steps: [1, 5, 9, 13],
+    notes: [523.25, 659.25, 587.33, 440.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -5020,6 +5072,10 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     lavcanavari: { steps: [0, 6, 10, 14], notes: [130.81, 146.83, 164.81, 130.81] },
     kaynarsu: { steps: [2, 5, 9, 13], notes: [349.23, 392.0, 440.0, 523.25] },
     kulcanavari: { steps: [1, 7, 11, 15], notes: [392.0, 440.0, 523.25, 440.0] },
+    yecuc: { steps: [0, 3, 8, 11], notes: [164.81, 196.0, 164.81, 220.0] },
+    mecuc: { steps: [2, 6, 10, 14], notes: [196.0, 220.0, 246.94, 196.0] },
+    azrail: { steps: [0, 8], notes: [146.83, 220.0] },
+    hacisareti: { steps: [1, 5, 9, 13], notes: [523.25, 659.25, 587.33, 440.0] },
   },
 };
 
@@ -5181,6 +5237,11 @@ const BREED_RECIPES: Record<string, string> = {
   'kulcanavari+zakkumagaci': 'kaynarsu',
   'korcalgi+kulcanavari': 'lavkral',
   'kaynarsu+lavcanavari': 'lavkral',
+  'lavcanavari+zakkumagaci': 'yecuc',
+  'magmadavul+yecuc': 'mecuc',
+  'kulcanavari+mecuc': 'azrail',
+  'azrail+kaynarsu': 'hacisareti',
+  'mecuc+yecuc': 'azrail',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -5428,6 +5489,10 @@ const CEHENNEM_ONLY_MONSTERS = new Set([
   'lavcanavari',
   'kaynarsu',
   'kulcanavari',
+  'yecuc',
+  'mecuc',
+  'azrail',
+  'hacisareti',
 ]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
@@ -7070,6 +7135,44 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="33" cy="42" r="4" fill="#fb923c"/><circle cx="33" cy="42" r="1.8" fill="#1e293b"/>
         <circle cx="47" cy="42" r="4" fill="#fb923c"/><circle cx="47" cy="42" r="1.8" fill="#1e293b"/>
         <ellipse class="fm-mouth" cx="40" cy="53" rx="5.5" ry="2.8" fill="#1e293b"/>
+      </svg>`;
+    case 'yecuc':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(185,28,28,0.38)"/>
+        <path d="M24 22 L18 8 L32 18 Z" fill="#fde047" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M56 22 L62 8 L48 18 Z" fill="#fde047" stroke="#7f1d1d" stroke-width="2"/>
+        <circle cx="40" cy="44" r="22" fill="#b91c1c" stroke="#450a0a" stroke-width="2.8"/>
+        <circle cx="32" cy="41" r="4" fill="#fef08a"/><circle cx="32" cy="41" r="1.8" fill="#450a0a"/>
+        <circle cx="48" cy="41" r="4" fill="#fef08a"/><circle cx="48" cy="41" r="1.8" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6" ry="3.2" fill="#450a0a"/>
+      </svg>`;
+    case 'mecuc':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(127,29,29,0.38)"/>
+        <polygon points="40,8 48,22 32,22" fill="#fb923c" stroke="#450a0a" stroke-width="2"/>
+        <rect x="18" y="22" width="44" height="42" rx="14" fill="#7f1d1d" stroke="#292524" stroke-width="2.8"/>
+        <circle cx="32" cy="40" r="4" fill="#fde047"/><circle cx="32" cy="40" r="1.8" fill="#292524"/>
+        <circle cx="48" cy="40" r="4" fill="#fde047"/><circle cx="48" cy="40" r="1.8" fill="#292524"/>
+        <ellipse class="fm-mouth" cx="40" cy="53" rx="6" ry="3" fill="#fb923c"/>
+      </svg>`;
+    case 'azrail':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(30,41,59,0.4)"/>
+        <path d="M20 40 L4 22 L14 50 Z" fill="#334155" stroke="#0f172a" stroke-width="2.2"/>
+        <path d="M60 40 L76 22 L66 50 Z" fill="#334155" stroke="#0f172a" stroke-width="2.2"/>
+        <path d="M20 64 Q18 18 40 12 Q62 18 60 64 Z" fill="#1e293b" stroke="#facc15" stroke-width="2.6"/>
+        <ellipse cx="40" cy="10" rx="12" ry="3.5" fill="none" stroke="#fde047" stroke-width="2.4"/>
+        <circle cx="33" cy="38" r="3.8" fill="#fde047"/><circle cx="33" cy="38" r="1.8" fill="#0f172a"/>
+        <circle cx="47" cy="38" r="3.8" fill="#fde047"/><circle cx="47" cy="38" r="1.8" fill="#0f172a"/>
+        <ellipse class="fm-mouth" cx="40" cy="50" rx="5.5" ry="2.8" fill="#facc15"/>
+      </svg>`;
+    case 'hacisareti':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(250,204,21,0.38)"/>
+        <rect x="32" y="10" width="16" height="58" rx="4" fill="#facc15" stroke="#92400e" stroke-width="2.8"/>
+        <rect x="14" y="26" width="52" height="16" rx="4" fill="#facc15" stroke="#92400e" stroke-width="2.8"/>
+        <circle cx="34" cy="34" r="3.2" fill="#dc2626"/><circle cx="46" cy="34" r="3.2" fill="#dc2626"/>
+        <ellipse class="fm-mouth" cx="40" cy="46" rx="4.5" ry="2.4" fill="#92400e"/>
       </svg>`;
     case 'haspatates':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
