@@ -106,7 +106,7 @@ interface WallRect {
   h: number;
 }
 
-type FoodKind = 'pizza' | 'burger' | 'corba';
+type FoodKind = 'pizza' | 'burger' | 'corba' | 'taco' | 'patates' | 'sushi';
 interface FoodPickup {
   x: number;
   y: number;
@@ -227,7 +227,12 @@ const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
   pizza: { label: 'Pizza', color: '#facc15' },
   burger: { label: 'Burger', color: '#f97316' },
   corba: { label: 'Çorba', color: '#38bdf8' },
+  taco: { label: 'Taco', color: '#eab308' },
+  patates: { label: 'Patates Kızartması', color: '#f59e0b' },
+  sushi: { label: 'Sushi', color: '#f43f5e' },
 };
+const ALL_FOODS: FoodKind[] = ['pizza', 'burger', 'corba', 'taco', 'patates', 'sushi'];
+const pickRandomFood = (): FoodKind => ALL_FOODS[Math.floor(Math.random() * ALL_FOODS.length)];
 
 // Classic 10x10 Snakes & Ladders (Yılanlar ve Merdivenler) 1-100 board!
 const BOARD_LADDERS: Record<number, number> = {
@@ -1648,7 +1653,7 @@ export function mountWeatherGuysGame(
       botRollTimer = 0.7;
       timerPillEl.classList.add('hidden');
     } else if (mode === 'asci') {
-      wantedFood = (['pizza', 'burger', 'corba'] as FoodKind[])[Math.floor(Math.random() * 3)];
+      wantedFood = pickRandomFood();
       spawnFoods();
     } else if (mode === 'saklambac') {
       seekerIdx = Math.floor(Math.random() * count);
@@ -1687,8 +1692,7 @@ export function mountWeatherGuysGame(
 
   const spawnFoods = (): void => {
     foods = [];
-    const list: FoodKind[] = ['pizza', 'burger', 'corba', 'pizza', 'burger', 'corba'];
-    list.forEach((kind, i) => {
+    ALL_FOODS.forEach((kind, i) => {
       const cols = 3;
       const col = i % cols;
       const row = Math.floor(i / cols);
@@ -2260,7 +2264,7 @@ export function mountWeatherGuysGame(
             p.roundScore += 1;
             spawnBurst(p.x, counterY + 10, '#4ade80', 16, 170);
             playTone(760, 0.09);
-            wantedFood = (['pizza', 'burger', 'corba'] as FoodKind[])[Math.floor(Math.random() * 3)];
+            wantedFood = pickRandomFood();
           } else {
             spawnBurst(p.x, counterY + 10, '#f87171', 10, 120);
             playTone(250, 0.08);
@@ -2589,6 +2593,71 @@ export function mountWeatherGuysGame(
       ctx.beginPath();
       ctx.arc(-r * 0.2, -r * 0.38, r * 0.05, 0, Math.PI * 2);
       ctx.arc(r * 0.18, -r * 0.36, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'taco') {
+      // Crispy golden taco shell with lettuce, meat & tomato!
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.56, -r * 0.24, r * 1.12, r * 0.34, r * 0.14);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, -r * 0.16, r * 0.16, 0, Math.PI * 2);
+      ctx.arc(0, -r * 0.22, r * 0.18, 0, Math.PI * 2);
+      ctx.arc(r * 0.3, -r * 0.16, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(-r * 0.16, -r * 0.22, r * 0.08, 0, Math.PI * 2);
+      ctx.arc(r * 0.18, -r * 0.2, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(1.2, r * 0.07);
+      ctx.beginPath();
+      ctx.arc(0, r * 0.22, r * 0.58, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (kind === 'patates') {
+      // Crispy golden french fries in a bright red box!
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = Math.max(1, r * 0.05);
+      [-0.32, -0.14, 0.04, 0.22].forEach((fx, fi) => {
+        ctx.beginPath();
+        ctx.roundRect(r * fx, -r * (0.48 + (fi % 2) * 0.08), r * 0.14, r * 0.54, r * 0.04);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = Math.max(1.2, r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.44, -r * 0.06);
+      ctx.lineTo(r * 0.44, -r * 0.06);
+      ctx.lineTo(r * 0.34, r * 0.5);
+      ctx.lineTo(-r * 0.34, r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (kind === 'sushi') {
+      // Cute 3D maki sushi roll!
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(-r * 0.08, 0, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(r * 0.14, r * 0.06, r * 0.11, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = '#fb923c';
@@ -3256,19 +3325,20 @@ export function mountWeatherGuysGame(
       ctx.fillStyle = cg;
       ctx.fillRect(0, 0, worldW, 74);
 
+      const bannerW = Math.min(320, worldW - 24);
       ctx.fillStyle = '#fef9c3';
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(worldW / 2 - 125, 10, 250, 54, 16);
+      ctx.roundRect(worldW / 2 - bannerW / 2, 10, bannerW, 54, 16);
       ctx.fill();
       ctx.stroke();
-      drawFoodBadge(wantedFood, worldW / 2 - 86, 37, 20);
+      drawFoodBadge(wantedFood, worldW / 2 - bannerW / 2 + 34, 37, 20);
       ctx.fillStyle = '#78350f';
-      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.font = '900 14px system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`İSTENEN: ${FOOD_META[wantedFood].label.toUpperCase()}`, worldW / 2 - 58, 37);
+      ctx.fillText(`İSTENEN: ${FOOD_META[wantedFood].label.toUpperCase()}`, worldW / 2 - bannerW / 2 + 64, 37);
 
       for (const f of foods) {
         drawFoodBadge(f.kind, f.x, f.y, 26);
