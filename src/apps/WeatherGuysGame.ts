@@ -11,7 +11,7 @@
  * Same-device browser tabs sync live via BroadcastChannel using the room code/IP.
  */
 
-import mqtt, { type MqttClient } from 'mqtt';
+import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
 type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
@@ -389,7 +389,7 @@ export function mountWeatherGuysGame(
   let myPeerId = `p-${Math.random().toString(36).slice(2, 9)}`;
   let mySlot = 0;
   let channel: BroadcastChannel | null = null;
-  let mqttClient: MqttClient | null = null;
+  let mqttClient: SimpleMqttClient | null = null;
   let mqttTopic = '';
   let joinRetryTimer: number | null = null;
   let joinConfirmTimer: number | null = null;
@@ -495,7 +495,7 @@ export function mountWeatherGuysGame(
     }
     if (mqttClient) {
       try {
-        mqttClient.end(true);
+        mqttClient.end();
       } catch {
         // Ignore
       }
@@ -516,7 +516,7 @@ export function mountWeatherGuysGame(
     }
     if (mqttClient && mqttClient.connected && mqttTopic) {
       try {
-        mqttClient.publish(mqttTopic, JSON.stringify(packet), { qos: 0 });
+        mqttClient.publish(mqttTopic, JSON.stringify(packet));
       } catch {
         // Ignore
       }
@@ -675,29 +675,16 @@ export function mountWeatherGuysGame(
       if (!alive || mqttTopic !== topic) return;
       if (mqttClient) {
         try {
-          mqttClient.end(true);
+          mqttClient.end();
         } catch {
           // Ignore
         }
       }
-      const client = mqtt.connect(brokers[idx], {
+      let fallbackTimer = 0;
+      const client = connectMqttWs(brokers[idx], topic, {
         clientId: `wg_${myPeerId}_${Math.random().toString(36).slice(2, 6)}`,
-        clean: true,
-        connectTimeout: 4500,
-        reconnectPeriod: 3000,
-      });
-      mqttClient = client;
-
-      const fallbackTimer = window.setTimeout(() => {
-        if (!client.connected && idx + 1 < brokers.length && mqttClient === client) {
-          connectBroker(idx + 1);
-        }
-      }, 4000);
-
-      client.on('connect', () => {
-        window.clearTimeout(fallbackTimer);
-        client.subscribe(topic, { qos: 0 }, (err) => {
-          if (err) return;
+        onConnect: () => {
+          window.clearTimeout(fallbackTimer);
           if (asRole === 'host') {
             roomStatusMsg = `Oda hazır! Şifre: ${code} · Kardeşin başka telefondan katılabilir!`;
             if (screen === 'menu') renderOverlay();
@@ -720,24 +707,30 @@ export function mountWeatherGuysGame(
             }, 6000);
             if (screen === 'menu') renderOverlay();
           }
-        });
+        },
+        onMessage: (_t, payload) => {
+          try {
+            handleNetMessage(JSON.parse(payload));
+          } catch {
+            // Ignore malformed packet
+          }
+        },
+        onError: () => {
+          window.clearTimeout(fallbackTimer);
+          if (idx + 1 < brokers.length && brokerIdx === idx) {
+            brokerIdx = idx + 1;
+            connectBroker(brokerIdx);
+          }
+        },
       });
+      mqttClient = client;
 
-      client.on('message', (_t, payload) => {
-        try {
-          handleNetMessage(JSON.parse(payload.toString()));
-        } catch {
-          // Ignore malformed packet
-        }
-      });
-
-      client.on('error', () => {
-        window.clearTimeout(fallbackTimer);
-        if (idx + 1 < brokers.length && brokerIdx === idx) {
+      fallbackTimer = window.setTimeout(() => {
+        if (!client.connected && idx + 1 < brokers.length && mqttClient === client) {
           brokerIdx = idx + 1;
           connectBroker(brokerIdx);
         }
-      });
+      }, 4000);
     };
 
     connectBroker(0);

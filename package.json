@@ -13,7 +13,6 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "mqtt": "^5.18.1",
     "phaser": "^4.2.1",
     "three": "^0.187.0"
   },
