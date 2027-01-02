@@ -11,7 +11,7 @@
  * Same-device browser tabs sync live via BroadcastChannel using the room code/IP.
  */
 
-import Peer, { type DataConnection } from 'peerjs';
+import mqtt, { type MqttClient } from 'mqtt';
 
 type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
@@ -389,9 +389,11 @@ export function mountWeatherGuysGame(
   let myPeerId = `p-${Math.random().toString(36).slice(2, 9)}`;
   let mySlot = 0;
   let channel: BroadcastChannel | null = null;
-  let peer: Peer | null = null;
-  let peerConns: DataConnection[] = [];
-  let guestConn: DataConnection | null = null;
+  let mqttClient: MqttClient | null = null;
+  let mqttTopic = '';
+  let joinRetryTimer: number | null = null;
+  let joinConfirmTimer: number | null = null;
+  let guestConfirmed = false;
   let netSyncAcc = 0;
   const remoteInputs: Record<number, { ix: number; iy: number; firing: boolean }> = {};
   let chatOpen = false;
@@ -461,7 +463,28 @@ export function mountWeatherGuysGame(
     onChime(freq, dur);
   };
 
+  const encodeRoomTopic = (code: string): string => {
+    const norm = code.trim().toLocaleLowerCase('tr-TR');
+    const bytes = new TextEncoder().encode(norm);
+    let hex = '';
+    for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+    return `funcraft/wg234/room/${hex || '00'}`;
+  };
+
+  const clearJoinTimers = (): void => {
+    if (joinRetryTimer !== null) {
+      window.clearInterval(joinRetryTimer);
+      joinRetryTimer = null;
+    }
+    if (joinConfirmTimer !== null) {
+      window.clearTimeout(joinConfirmTimer);
+      joinConfirmTimer = null;
+    }
+  };
+
   const closeChannel = (): void => {
+    clearJoinTimers();
+    guestConfirmed = false;
     if (channel) {
       try {
         channel.close();
@@ -470,63 +493,40 @@ export function mountWeatherGuysGame(
       }
       channel = null;
     }
-    for (const c of peerConns) {
+    if (mqttClient) {
       try {
-        c.close();
+        mqttClient.end(true);
       } catch {
         // Ignore
       }
+      mqttClient = null;
     }
-    peerConns = [];
-    if (guestConn) {
-      try {
-        guestConn.close();
-      } catch {
-        // Ignore
-      }
-      guestConn = null;
-    }
-    if (peer) {
-      try {
-        peer.destroy();
-      } catch {
-        // Ignore
-      }
-      peer = null;
-    }
+    mqttTopic = '';
     for (const k of Object.keys(remoteInputs)) delete remoteInputs[Number(k)];
   };
 
   const sendNet = (payload: Record<string, unknown>): void => {
+    const packet = { ...payload, senderId: myPeerId };
     if (channel) {
       try {
-        channel.postMessage(payload);
+        channel.postMessage(packet);
       } catch {
         // Ignore
       }
     }
-    if (roomRole === 'host') {
-      for (const c of peerConns) {
-        if (c.open) {
-          try {
-            c.send(payload);
-          } catch {
-            // Ignore
-          }
-        }
-      }
-    } else if (roomRole === 'guest' && guestConn?.open) {
+    if (mqttClient && mqttClient.connected && mqttTopic) {
       try {
-        guestConn.send(payload);
+        mqttClient.publish(mqttTopic, JSON.stringify(packet), { qos: 0 });
       } catch {
         // Ignore
       }
     }
   };
 
-  const handleNetMessage = (raw: unknown, fromConn?: DataConnection): void => {
+  const handleNetMessage = (raw: unknown): void => {
     const msg = raw as {
       type: string;
+      senderId?: string;
       peerId?: string;
       name?: string;
       members?: RoomMember[];
@@ -561,9 +561,11 @@ export function mountWeatherGuysGame(
       };
     };
     if (!msg || typeof msg !== 'object') return;
+    if (msg.senderId === myPeerId) return;
 
     if (roomRole === 'host' && msg.type === 'join' && msg.peerId && msg.peerId !== myPeerId) {
-      if (!roomMembers.some((m) => m.id === msg.peerId) && roomMembers.length < targetPlayers) {
+      const existing = roomMembers.find((m) => m.id === msg.peerId);
+      if (!existing && roomMembers.length < targetPlayers) {
         const slot = roomMembers.length;
         roomMembers.push({
           id: msg.peerId,
@@ -571,20 +573,12 @@ export function mountWeatherGuysGame(
           name: msg.name || `O${slot + 1} ${PLAYERS[slot].name}`,
           isLocal: false,
         });
-        const stateMsg = { type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode };
-        if (fromConn && fromConn.open) {
-          try {
-            fromConn.send(stateMsg);
-          } catch {
-            // Ignore
-          }
-        }
-        sendNet(stateMsg);
         roomStatusMsg = `O${slot + 1} odaya katıldı!`;
         playTone(680, 0.1);
         renderRoomCornerUI();
         renderOverlay();
       }
+      sendNet({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
     } else if (roomRole === 'host' && msg.type === 'input' && typeof msg.slot === 'number') {
       remoteInputs[msg.slot] = {
         ix: Number(msg.ix) || 0,
@@ -592,6 +586,8 @@ export function mountWeatherGuysGame(
         firing: Boolean(msg.firing),
       };
     } else if (roomRole === 'guest' && msg.type === 'roomState' && Array.isArray(msg.members)) {
+      guestConfirmed = true;
+      clearJoinTimers();
       roomMembers = msg.members;
       const mine = roomMembers.find((m) => m.id === myPeerId);
       if (mine) mySlot = mine.slot;
@@ -661,67 +657,90 @@ export function mountWeatherGuysGame(
 
   const connectChannel = (code: string, asRole: 'host' | 'guest'): void => {
     closeChannel();
-    const cleanKey = code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    const hostPeerId = `wg234-${cleanKey || 'ROOM01'}`;
+    const topic = encodeRoomTopic(code);
+    mqttTopic = topic;
 
     if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(`weather_guys_${code.trim().toLowerCase()}`);
+      channel = new BroadcastChannel(`weather_guys_${code.trim().toLocaleLowerCase('tr-TR')}`);
       channel.onmessage = (ev) => handleNetMessage(ev.data);
     }
 
-    try {
-      const peerOpts = {
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-          ],
-        },
-      };
-      if (asRole === 'host') {
-        peer = new Peer(hostPeerId, peerOpts);
-        peer.on('open', () => {
-          roomStatusMsg = `Oda hazır! Şifre: ${code} · Kardeşin başka telefondan katılabilir!`;
-          if (screen === 'menu') renderOverlay();
-        });
-        peer.on('connection', (conn) => {
-          peerConns.push(conn);
-          conn.on('data', (d) => handleNetMessage(d, conn));
-          conn.on('close', () => {
-            peerConns = peerConns.filter((c) => c !== conn);
-          });
-        });
-        peer.on('error', (err: { type?: string }) => {
-          if (err?.type === 'unavailable-id') {
-            roomStatusMsg = `"${code}" şifresi şu an başka bir odada kullanılıyor, Yeni Şifre seç!`;
+    const brokers = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt',
+    ];
+    let brokerIdx = 0;
+
+    const connectBroker = (idx: number): void => {
+      if (!alive || mqttTopic !== topic) return;
+      if (mqttClient) {
+        try {
+          mqttClient.end(true);
+        } catch {
+          // Ignore
+        }
+      }
+      const client = mqtt.connect(brokers[idx], {
+        clientId: `wg_${myPeerId}_${Math.random().toString(36).slice(2, 6)}`,
+        clean: true,
+        connectTimeout: 4500,
+        reconnectPeriod: 3000,
+      });
+      mqttClient = client;
+
+      const fallbackTimer = window.setTimeout(() => {
+        if (!client.connected && idx + 1 < brokers.length && mqttClient === client) {
+          connectBroker(idx + 1);
+        }
+      }, 4000);
+
+      client.on('connect', () => {
+        window.clearTimeout(fallbackTimer);
+        client.subscribe(topic, { qos: 0 }, (err) => {
+          if (err) return;
+          if (asRole === 'host') {
+            roomStatusMsg = `Oda hazır! Şifre: ${code} · Kardeşin başka telefondan katılabilir!`;
+            if (screen === 'menu') renderOverlay();
+          } else {
+            roomStatusMsg = `${code} odasına bağlanıldı, kurucu bekleniyor...`;
+            sendNet({ type: 'join', peerId: myPeerId, name: 'Kardeşim' });
+            clearJoinTimers();
+            joinRetryTimer = window.setInterval(() => {
+              if (!guestConfirmed && roomRole === 'guest') {
+                sendNet({ type: 'join', peerId: myPeerId, name: 'Kardeşim' });
+              } else {
+                clearJoinTimers();
+              }
+            }, 1400);
+            joinConfirmTimer = window.setTimeout(() => {
+              if (!guestConfirmed && roomRole === 'guest') {
+                roomStatusMsg = `"${code}" odası henüz yanıt vermedi — oda kurucusu Odayı Kur'a bastı mı? (Bekleniyor...)`;
+                if (screen === 'menu') renderOverlay();
+              }
+            }, 6000);
             if (screen === 'menu') renderOverlay();
           }
         });
-      } else {
-        peer = new Peer(peerOpts);
-        peer.on('open', () => {
-          if (!peer) return;
-          const conn = peer.connect(hostPeerId, { reliable: true });
-          guestConn = conn;
-          conn.on('open', () => {
-            roomStatusMsg = `${code} odasına bağlanıldı! Kurucunun başlatması bekleniyor...`;
-            conn.send({ type: 'join', peerId: myPeerId, name: 'Kardeşim' });
-            if (screen === 'menu') renderOverlay();
-          });
-          conn.on('data', (d) => handleNetMessage(d, conn));
-          conn.on('close', () => {
-            roomStatusMsg = 'Oda bağlantısı kapandı.';
-            if (screen === 'menu') renderOverlay();
-          });
-        });
-        peer.on('error', () => {
-          roomStatusMsg = `"${code}" şifreli oda bulunamadı veya bağlantı kurulamadı.`;
-          if (screen === 'menu') renderOverlay();
-        });
-      }
-    } catch {
-      // BroadcastChannel still works as fallback on same device
-    }
+      });
+
+      client.on('message', (_t, payload) => {
+        try {
+          handleNetMessage(JSON.parse(payload.toString()));
+        } catch {
+          // Ignore malformed packet
+        }
+      });
+
+      client.on('error', () => {
+        window.clearTimeout(fallbackTimer);
+        if (idx + 1 < brokers.length && brokerIdx === idx) {
+          brokerIdx = idx + 1;
+          connectBroker(brokerIdx);
+        }
+      });
+    };
+
+    connectBroker(0);
   };
 
   const activePlayerCount = (): number => {
