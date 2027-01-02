@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -124,6 +124,19 @@ interface ParkourPlat {
   gap?: number;
   label?: string;
   correct?: boolean;
+}
+
+interface TavukHazard {
+  x: number;
+  w: number;
+  side: 'floor' | 'ceil' | 'mid';
+  kind: 'pit' | 'spike' | 'saw' | 'checkpoint' | 'finish';
+  y?: number;
+  r?: number;
+  baseY?: number;
+  range?: number;
+  speed?: number;
+  phase?: number;
 }
 
 interface ParkourBomb {
@@ -268,6 +281,7 @@ const MODES: ModeDef[] = [
   { id: 'saklambac', title: 'Saklambaç Oyunu', desc: 'Ebe arasın, diğerleri çalı ve kutulara saklansın!', accent: '#16a34a' },
   { id: 'parkour', title: 'Parkour', desc: 'Diken, testere ve göl köprülerinden yürüyerek geç, gittikçe zorlaşır!', accent: '#8b5cf6' },
   { id: 'labirent', title: 'Labirent', desc: 'Upuzun labirentte dumanların içinden yolu bul, sondaki altını ilk sen kap!', accent: '#06b6d4' },
+  { id: 'tavuk', title: 'Tavuk Parkuru', desc: 'Tavukla koş! Ortaya basınca yukarı çık, yukarıdayken basınca aşağı in!', accent: '#f59e0b' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -420,6 +434,17 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <path d="M16 16 H40 V28 H24 V40 H36" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         <circle cx="40" cy="40" r="4.5" fill="#facc15"/>
       </svg>`;
+    case 'tavuk':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.5"/>
+        <ellipse cx="27" cy="32" rx="12" ry="10" fill="#ffffff" stroke="#b45309" stroke-width="2.2"/>
+        <circle cx="33" cy="22" r="7" fill="#ffffff" stroke="#b45309" stroke-width="2.2"/>
+        <path d="M30 15 Q32 10 35 14 Q38 11 38 16" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+        <polygon points="39,21 45,23 39,25" fill="#f97316"/>
+        <circle cx="35" cy="21" r="1.5" fill="#0f172a"/>
+        <path d="M14 16 L14 10 M11 13 L14 10 L17 13" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M14 40 L14 46 M11 43 L14 46 L17 43" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
   }
 }
 
@@ -498,6 +523,15 @@ export function mountWeatherGuysGame(
   const PK_H = 540;
   let mazeFogCanvas: HTMLCanvasElement | null = null;
   let mazeCamX = 0;
+  let tavukHazards: TavukHazard[] = [];
+  let tavukCamX = 0;
+  const TAVUK_W = 6200;
+  const TAVUK_H = 540;
+  const TAVUK_FLOOR_Y = 430;
+  const TAVUK_CEIL_Y = 110;
+  let tavukGrav: Record<number, 1 | -1> = {};
+  let tavukFlipCd: Record<number, number> = {};
+  let tavukFlipPrev: Record<number, boolean> = {};
   let mazeGoalX = 5300;
   let mazeGoalY = 270;
   let mazeSeed = 12345;
@@ -699,7 +733,9 @@ export function mountWeatherGuysGame(
             ? { w: PK_W, h: PK_H }
             : activeMode === 'labirent'
               ? { w: MAZE_W, h: MAZE_H }
-              : { w: worldW, h: worldH };
+              : activeMode === 'tavuk'
+                ? { w: TAVUK_W, h: TAVUK_H }
+                : { w: worldW, h: worldH };
       giantX = st.giantX * worldW;
       giantY = st.giantY * worldH;
       wantedFood = st.wantedFood;
@@ -1092,6 +1128,30 @@ export function mountWeatherGuysGame(
     syncPadsButton();
     if (activeMode === 'kutu') {
       touchLayerEl.classList.add('hidden');
+      return;
+    }
+
+    if (activeMode === 'tavuk') {
+      const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+      const flipBtn = document.createElement('button');
+      flipBtn.type = 'button';
+      flipBtn.className = 'wg-fire-big';
+      flipBtn.style.cssText = 'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:190px;height:66px;border-radius:999px;font-size:15px;font-weight:900;letter-spacing:0.3px;';
+      flipBtn.textContent = 'YUKARI / AŞAĞI';
+      flipBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        flipBtn.classList.add('active');
+        if (playersState[idx]) playersState[idx].touchFire = true;
+      });
+      const releaseFlip = () => {
+        flipBtn.classList.remove('active');
+        if (playersState[idx]) playersState[idx].touchFire = false;
+      };
+      flipBtn.addEventListener('pointerup', releaseFlip);
+      flipBtn.addEventListener('pointercancel', releaseFlip);
+      touchLayerEl.appendChild(flipBtn);
+      touchLayerEl.classList.toggle('hidden', !touchPadsOpen);
       return;
     }
 
@@ -1654,7 +1714,9 @@ export function mountWeatherGuysGame(
                 ? 175
                 : mode === 'labirent'
                   ? 140
-                  : 75;
+                  : mode === 'tavuk'
+                    ? 120
+                    : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -1678,17 +1740,21 @@ export function mountWeatherGuysGame(
             ? 20 + cellW * 0.5
             : mode === 'parkour'
               ? 70
-              : mode === 'dev'
-                ? worldW * devSpread
-                : cx + Math.cos(ang) * rx,
+              : mode === 'tavuk'
+                ? 90
+                : mode === 'dev'
+                  ? worldW * devSpread
+                  : cx + Math.cos(ang) * rx,
         y:
           mode === 'labirent'
             ? 20 + cellH * (0.5 + (i % MAZE_ROWS))
             : mode === 'parkour'
               ? 140 + i * 85
-              : mode === 'dev'
-                ? worldH * 0.78
-                : cy + Math.sin(ang) * ry,
+              : mode === 'tavuk'
+                ? TAVUK_FLOOR_Y - 22
+                : mode === 'dev'
+                  ? worldH * 0.78
+                  : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
         angle: ang + Math.PI,
@@ -1705,8 +1771,8 @@ export function mountWeatherGuysGame(
         onGround: false,
         jumpsLeft: 2,
         jumpHeld: false,
-        cpX: 70,
-        cpY: 140 + i * 85,
+        cpX: mode === 'tavuk' ? 90 : 70,
+        cpY: mode === 'tavuk' ? TAVUK_FLOOR_Y - 22 : 140 + i * 85,
       });
     }
 
@@ -1927,6 +1993,49 @@ export function mountWeatherGuysGame(
           q.push([nr, nc]);
         }
       }
+    } else if (mode === 'tavuk') {
+      tavukCamX = 0;
+      tavukGrav = {};
+      tavukFlipCd = {};
+      tavukFlipPrev = {};
+      for (const p of playersState) {
+        tavukGrav[p.idx] = 1;
+        tavukFlipCd[p.idx] = 0;
+        tavukFlipPrev[p.idx] = false;
+      }
+      tavukHazards = [
+        // Stage 1: Simple floor spikes & ceiling spikes to learn flipping!
+        { x: 460, w: 90, side: 'floor', kind: 'spike' },
+        { x: 760, w: 90, side: 'ceil', kind: 'spike' },
+        { x: 1060, w: 120, side: 'floor', kind: 'pit' },
+        // Checkpoint 1
+        { x: 1320, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 2: Alternating pits & spikes!
+        { x: 1520, w: 130, side: 'ceil', kind: 'pit' },
+        { x: 1790, w: 110, side: 'floor', kind: 'spike' },
+        { x: 2040, w: 140, side: 'ceil', kind: 'pit' },
+        { x: 2300, w: 110, side: 'floor', kind: 'pit' },
+        // Checkpoint 2
+        { x: 2560, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 3: Spinning mid-air saws + floor/ceiling traps!
+        { x: 2780, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 110, speed: 2.3, phase: 0 },
+        { x: 3040, w: 120, side: 'floor', kind: 'spike' },
+        { x: 3280, w: 140, side: 'ceil', kind: 'pit' },
+        { x: 3540, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 115, speed: 2.8, phase: 1.5 },
+        // Checkpoint 3
+        { x: 3820, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 4: Fast gravity-switch slalom!
+        { x: 4040, w: 130, side: 'floor', kind: 'pit' },
+        { x: 4280, w: 110, side: 'ceil', kind: 'spike' },
+        { x: 4520, w: 130, side: 'floor', kind: 'spike' },
+        { x: 4770, w: 150, side: 'ceil', kind: 'pit' },
+        { x: 5030, w: 56, side: 'mid', kind: 'saw', y: 270, r: 30, baseY: 270, range: 120, speed: 3.1, phase: 0.7 },
+        { x: 5280, w: 140, side: 'floor', kind: 'pit' },
+        { x: 5540, w: 120, side: 'ceil', kind: 'spike' },
+        { x: 5760, w: 120, side: 'floor', kind: 'spike' },
+        // Finish line!
+        { x: 6020, w: 70, side: 'mid', kind: 'finish', y: 270 },
+      ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
       boardTurn = 0;
@@ -2167,6 +2276,49 @@ export function mountWeatherGuysGame(
           q.push([nr, nc]);
         }
       }
+    } else if (mode === 'tavuk') {
+      tavukCamX = 0;
+      tavukGrav = {};
+      tavukFlipCd = {};
+      tavukFlipPrev = {};
+      for (const p of playersState) {
+        tavukGrav[p.idx] = 1;
+        tavukFlipCd[p.idx] = 0;
+        tavukFlipPrev[p.idx] = false;
+      }
+      tavukHazards = [
+        // Stage 1: Simple floor spikes & ceiling spikes to learn flipping!
+        { x: 460, w: 90, side: 'floor', kind: 'spike' },
+        { x: 760, w: 90, side: 'ceil', kind: 'spike' },
+        { x: 1060, w: 120, side: 'floor', kind: 'pit' },
+        // Checkpoint 1
+        { x: 1320, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 2: Alternating pits & spikes!
+        { x: 1520, w: 130, side: 'ceil', kind: 'pit' },
+        { x: 1790, w: 110, side: 'floor', kind: 'spike' },
+        { x: 2040, w: 140, side: 'ceil', kind: 'pit' },
+        { x: 2300, w: 110, side: 'floor', kind: 'pit' },
+        // Checkpoint 2
+        { x: 2560, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 3: Spinning mid-air saws + floor/ceiling traps!
+        { x: 2780, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 110, speed: 2.3, phase: 0 },
+        { x: 3040, w: 120, side: 'floor', kind: 'spike' },
+        { x: 3280, w: 140, side: 'ceil', kind: 'pit' },
+        { x: 3540, w: 56, side: 'mid', kind: 'saw', y: 270, r: 28, baseY: 270, range: 115, speed: 2.8, phase: 1.5 },
+        // Checkpoint 3
+        { x: 3820, w: 40, side: 'mid', kind: 'checkpoint', y: 270 },
+        // Stage 4: Fast gravity-switch slalom!
+        { x: 4040, w: 130, side: 'floor', kind: 'pit' },
+        { x: 4280, w: 110, side: 'ceil', kind: 'spike' },
+        { x: 4520, w: 130, side: 'floor', kind: 'spike' },
+        { x: 4770, w: 150, side: 'ceil', kind: 'pit' },
+        { x: 5030, w: 56, side: 'mid', kind: 'saw', y: 270, r: 30, baseY: 270, range: 120, speed: 3.1, phase: 0.7 },
+        { x: 5280, w: 140, side: 'floor', kind: 'pit' },
+        { x: 5540, w: 120, side: 'ceil', kind: 'spike' },
+        { x: 5760, w: 120, side: 'floor', kind: 'spike' },
+        // Finish line!
+        { x: 6020, w: 70, side: 'mid', kind: 'finish', y: 270 },
+      ];
     }
 
     const mDef = MODES.find((m) => m.id === mode)!;
@@ -2541,6 +2693,30 @@ export function mountWeatherGuysGame(
       return [sx * speedMod, sy * speedMod, false];
     }
 
+    if (activeMode === 'tavuk') {
+      const g = tavukGrav[p.idx] || 1;
+      const mySide = g === 1 ? 'floor' : 'ceil';
+      const lookAhead = 95 + ((p.idx * 17) % 35);
+      let dangerAhead = false;
+      for (const h of tavukHazards) {
+        if (h.kind === 'checkpoint' || h.kind === 'finish') continue;
+        if (h.kind === 'saw') {
+          const hy = h.y ?? 270;
+          const hr = h.r ?? 28;
+          if (h.x > p.x - 10 && h.x < p.x + lookAhead && Math.abs(hy - p.y) < hr + 36) {
+            dangerAhead = true;
+            break;
+          }
+        } else if (h.side === mySide) {
+          if (h.x + h.w > p.x - 8 && h.x < p.x + lookAhead) {
+            dangerAhead = true;
+            break;
+          }
+        }
+      }
+      return [0, 0, dangerAhead];
+    }
+
     return [0, 0, false];
   };
 
@@ -2585,7 +2761,12 @@ export function mountWeatherGuysGame(
       p.touchFire ||
       keys.has(cfg.fire) ||
       keys.has(cfg.fireAlt) ||
-      (singleLocalHuman && (keys.has('Space') || keys.has('Enter') || keys.has('KeyE')));
+      (singleLocalHuman &&
+        (keys.has('Space') ||
+          keys.has('Enter') ||
+          keys.has('KeyE') ||
+          (activeMode === 'tavuk' && (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('KeyS') || keys.has('ArrowDown'))))) ||
+      (activeMode === 'tavuk' && (keys.has(cfg.up) || keys.has(cfg.down)));
     return [ix, iy, firing];
   };
 
@@ -3075,6 +3256,101 @@ export function mountWeatherGuysGame(
         for (const p of playersState) bestD = Math.min(bestD, Math.hypot(p.x - mazeGoalX, p.y - mazeGoalY));
         finishRound(playersState.filter((p) => Math.hypot(p.x - mazeGoalX, p.y - mazeGoalY) <= bestD + 10).map((p) => p.idx));
       }
+    } else if (activeMode === 'tavuk') {
+      // Animate moving saws
+      const nowT = performance.now() * 0.001;
+      for (const h of tavukHazards) {
+        if (h.kind === 'saw' && h.baseY !== undefined && h.range !== undefined && h.speed !== undefined) {
+          h.y = h.baseY + Math.sin(nowT * h.speed + (h.phase || 0)) * h.range;
+        }
+      }
+
+      let winner: number | null = null;
+      for (const p of playersState) {
+        const [, , flipInput] = readInput(p);
+        tavukFlipCd[p.idx] = Math.max(0, (tavukFlipCd[p.idx] || 0) - dt);
+        const justPressed = flipInput && !tavukFlipPrev[p.idx];
+        tavukFlipPrev[p.idx] = flipInput;
+
+        if (justPressed && tavukFlipCd[p.idx] <= 0) {
+          const curG = tavukGrav[p.idx] || 1;
+          tavukGrav[p.idx] = curG === 1 ? -1 : 1;
+          tavukFlipCd[p.idx] = 0.12;
+          p.vy = tavukGrav[p.idx] * 140;
+          spawnBurst(p.x, p.y, '#ffffff', 6, 95);
+          if (!isBotPlayer(p.idx)) playTone(tavukGrav[p.idx] === -1 ? 680 : 480, 0.06);
+        }
+
+        const g = tavukGrav[p.idx] || 1;
+        // Auto-run forward!
+        p.x += 252 * dt;
+        p.vy += g * 2150 * dt;
+        p.vy = Math.max(-680, Math.min(680, p.vy));
+        p.y += p.vy * dt;
+        p.bobPhase += dt * 14;
+
+        // Check if over a floor or ceiling pit
+        let overFloorPit = false;
+        let overCeilPit = false;
+        for (const h of tavukHazards) {
+          if (h.kind !== 'pit') continue;
+          if (p.x > h.x + 10 && p.x < h.x + h.w - 10) {
+            if (h.side === 'floor') overFloorPit = true;
+            else if (h.side === 'ceil') overCeilPit = true;
+          }
+        }
+
+        if (!overFloorPit && g === 1 && p.y >= TAVUK_FLOOR_Y - 20) {
+          p.y = TAVUK_FLOOR_Y - 20;
+          p.vy = 0;
+        } else if (!overCeilPit && g === -1 && p.y <= TAVUK_CEIL_Y + 20) {
+          p.y = TAVUK_CEIL_Y + 20;
+          p.vy = 0;
+        }
+
+        // Fell out of a pit or hit a hazard -> respawn at checkpoint!
+        let died = p.y > TAVUK_H + 24 || p.y < -24;
+        for (const h of tavukHazards) {
+          if (h.kind === 'checkpoint') {
+            if (p.x >= h.x && p.cpX < h.x) {
+              p.cpX = h.x;
+              p.cpY = TAVUK_FLOOR_Y - 22;
+              spawnBurst(h.x, 270, '#4ade80', 10, 130);
+            }
+          } else if (h.kind === 'spike') {
+            const sx1 = h.x + 6;
+            const sx2 = h.x + h.w - 6;
+            if (p.x + 14 > sx1 && p.x - 14 < sx2) {
+              if (h.side === 'floor' && p.y + 18 > TAVUK_FLOOR_Y - 26) died = true;
+              if (h.side === 'ceil' && p.y - 18 < TAVUK_CEIL_Y + 26) died = true;
+            }
+          } else if (h.kind === 'saw') {
+            const hr = h.r || 28;
+            if (Math.hypot(p.x - h.x, p.y - (h.y ?? 270)) < hr + 14) {
+              died = true;
+            }
+          } else if (h.kind === 'finish') {
+            if (p.x >= h.x) winner = p.idx;
+          }
+        }
+
+        if (died) {
+          spawnBurst(p.x, Math.max(40, Math.min(TAVUK_H - 40, p.y)), '#fde047', 12, 150);
+          if (!isBotPlayer(p.idx)) playTone(210, 0.09);
+          p.x = p.cpX;
+          p.y = p.cpY;
+          p.vy = 0;
+          tavukGrav[p.idx] = 1;
+        }
+      }
+
+      if (winner !== null) {
+        finishRound([winner]);
+      } else if (roundTimer <= 0) {
+        let bestX = -1;
+        for (const p of playersState) bestX = Math.max(bestX, p.x);
+        finishRound(playersState.filter((p) => Math.abs(p.x - bestX) < 10).map((p) => p.idx));
+      }
     }
 
     // Host broadcasts live normalized game state (~20 Hz) to connected brothers/friends!
@@ -3089,7 +3365,9 @@ export function mountWeatherGuysGame(
             ? { w: PK_W, h: PK_H }
             : activeMode === 'labirent'
               ? { w: MAZE_W, h: MAZE_H }
-              : { w: worldW, h: worldH };
+              : activeMode === 'tavuk'
+                ? { w: TAVUK_W, h: TAVUK_H }
+                : { w: worldW, h: worldH };
         sendNet({
           type: 'state',
           state: {
@@ -4664,6 +4942,223 @@ export function mountWeatherGuysGame(
         ctx.stroke();
       }
       return;
+    } else if (activeMode === 'tavuk') {
+      // Tavuk Parkuru: Gravity-flip Chicken Runner!
+      const sky = ctx.createLinearGradient(0, 0, 0, worldH);
+      sky.addColorStop(0, '#bae6fd');
+      sky.addColorStop(0.55, '#e0f2fe');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      const scale = worldH / TAVUK_H;
+      const viewW = worldW / scale;
+      const focusIdx = roomRole === 'guest' ? mySlot : 0;
+      const focusP = playersState[focusIdx] || playersState[0];
+      if (focusP) {
+        const targetCam = Math.max(0, Math.min(TAVUK_W - viewW, focusP.x - viewW * 0.28));
+        tavukCamX += (targetCam - tavukCamX) * 0.22;
+      }
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-tavukCamX, 0);
+
+      // Soft scrolling farm hills in the background
+      ctx.fillStyle = 'rgba(134, 239, 172, 0.38)';
+      for (let hx = Math.floor(tavukCamX / 320) * 320; hx < tavukCamX + viewW + 320; hx += 320) {
+        ctx.beginPath();
+        ctx.arc(hx + 160, TAVUK_FLOOR_Y + 30, 180, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // Solid ceiling & floor tracks (with pits cut out!)
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(tavukCamX - 20, TAVUK_FLOOR_Y, viewW + 40, TAVUK_H - TAVUK_FLOOR_Y);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(tavukCamX - 20, TAVUK_FLOOR_Y, viewW + 40, 16);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(tavukCamX - 20, 0, viewW + 40, TAVUK_CEIL_Y);
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(tavukCamX - 20, TAVUK_CEIL_Y - 16, viewW + 40, 16);
+
+      // Draw pits, spikes, saws, checkpoints, and finish gate!
+      const spin = performance.now() * 0.012;
+      for (const h of tavukHazards) {
+        if (h.x + h.w < tavukCamX - 60 || h.x > tavukCamX + viewW + 60) continue;
+        if (h.kind === 'pit') {
+          ctx.fillStyle = '#e0f2fe';
+          if (h.side === 'floor') ctx.fillRect(h.x, TAVUK_FLOOR_Y - 2, h.w, TAVUK_H - TAVUK_FLOOR_Y + 4);
+          else ctx.fillRect(h.x, 0, h.w, TAVUK_CEIL_Y + 2);
+        } else if (h.kind === 'spike') {
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#7f1d1d';
+          ctx.lineWidth = 2;
+          const step = 22;
+          for (let sx = h.x; sx < h.x + h.w - 10; sx += step) {
+            ctx.beginPath();
+            if (h.side === 'floor') {
+              ctx.moveTo(sx, TAVUK_FLOOR_Y);
+              ctx.lineTo(sx + step * 0.5, TAVUK_FLOOR_Y - 28);
+              ctx.lineTo(sx + step, TAVUK_FLOOR_Y);
+            } else {
+              ctx.moveTo(sx, TAVUK_CEIL_Y);
+              ctx.lineTo(sx + step * 0.5, TAVUK_CEIL_Y + 28);
+              ctx.lineTo(sx + step, TAVUK_CEIL_Y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (h.kind === 'saw') {
+          const r = h.r || 28;
+          ctx.save();
+          ctx.translate(h.x, h.y ?? 270);
+          ctx.rotate(spin);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let t = 0; t < 16; t++) {
+            const ang = (t / 16) * Math.PI * 2;
+            const rad = t % 2 === 0 ? r : r * 0.68;
+            if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (h.kind === 'checkpoint') {
+          ctx.fillStyle = 'rgba(74,222,128,0.22)';
+          ctx.fillRect(h.x - 4, TAVUK_CEIL_Y, 8, TAVUK_FLOOR_Y - TAVUK_CEIL_Y);
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(h.x, 270, 14, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (h.kind === 'finish') {
+          for (let fy = TAVUK_CEIL_Y; fy < TAVUK_FLOOR_Y; fy += 24) {
+            ctx.fillStyle = (Math.floor(fy / 24) % 2 === 0) ? '#0f172a' : '#ffffff';
+            ctx.fillRect(h.x, fy, 22, 24);
+            ctx.fillStyle = (Math.floor(fy / 24) % 2 === 1) ? '#0f172a' : '#ffffff';
+            ctx.fillRect(h.x + 22, fy, 22, 24);
+          }
+        }
+      }
+
+      // Draw each player as a cute colored Chicken!
+      for (const p of playersState) {
+        const g = tavukGrav[p.idx] || 1;
+        const cfg = PLAYERS[p.idx];
+        const legSwing = Math.sin(p.bobPhase) * 6;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(1, g);
+
+        // Legs
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-4, 10);
+        ctx.lineTo(-4 + legSwing, 20);
+        ctx.moveTo(5, 10);
+        ctx.lineTo(5 - legSwing, 20);
+        ctx.stroke();
+
+        // Plump chicken body
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = cfg.stroke;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(-2, 2, 16, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Team-colored wing
+        ctx.fillStyle = cfg.color;
+        ctx.beginPath();
+        ctx.ellipse(-5, 3, 8, 5.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(10, -8, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red comb (ibik)
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(7, -18, 3.5, 0, Math.PI * 2);
+        ctx.arc(11, -19, 3.8, 0, Math.PI * 2);
+        ctx.arc(15, -17, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Orange beak (gaga)
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(18, -10);
+        ctx.lineTo(26, -7);
+        ctx.lineTo(18, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(13, -10, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      // Helpful center prompt at start of round
+      if (roundTimer > 113) {
+        ctx.fillStyle = 'rgba(15,23,42,0.72)';
+        ctx.beginPath();
+        ctx.roundRect(worldW / 2 - 145, worldH / 2 - 22, 290, 44, 14);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ORTAYA BAS: YUKARI / AŞAĞI!', worldW / 2, worldH / 2);
+      }
+
+      // Top race progress bar
+      const barW = Math.min(340, worldW - 40);
+      const bx = worldW / 2 - barW / 2;
+      ctx.fillStyle = 'rgba(15,23,42,0.76)';
+      ctx.beginPath();
+      ctx.roundRect(bx, 10, barW, 18, 9);
+      ctx.fill();
+      for (const p of playersState) {
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 6020)) * (barW - 16);
+        ctx.fillStyle = PLAYERS[p.idx].color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, 19, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
@@ -4987,6 +5482,20 @@ export function mountWeatherGuysGame(
     }
     startRound(selectedMenuMode, true);
   });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (screen !== 'playing' || activeMode !== 'tavuk') return;
+    e.preventDefault();
+    const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+    if (playersState[idx]) playersState[idx].touchFire = true;
+  });
+  const clearCanvasTavukTap = () => {
+    if (activeMode !== 'tavuk') return;
+    const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+    if (playersState[idx]) playersState[idx].touchFire = false;
+  };
+  canvas.addEventListener('pointerup', clearCanvasTavukTap);
+  canvas.addEventListener('pointercancel', clearCanvasTavukTap);
 
   window.addEventListener('keydown', onKeyDown, { passive: false });
   window.addEventListener('keyup', onKeyUp);
