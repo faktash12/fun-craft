@@ -99,12 +99,13 @@ interface ParkourPlat {
   y: number;
   w: number;
   h: number;
-  kind: 'solid' | 'move' | 'bounce' | 'spike' | 'checkpoint' | 'finish';
+  kind: 'spike' | 'saw' | 'lake' | 'bridge' | 'island' | 'checkpoint' | 'finish';
   baseX?: number;
+  baseY?: number;
   range?: number;
   speed?: number;
   phase?: number;
-  color?: string;
+  r?: number;
 }
 
 interface Bullet {
@@ -239,7 +240,7 @@ const MODES: ModeDef[] = [
   { id: 'kutu', title: 'Kutu Oyunu', desc: 'Zar at, 1’den 100’e ilerle! Merdivene çık, yılandan kaç!', accent: '#eab308' },
   { id: 'asci', title: 'Aşçı Hizmeti', desc: 'İstenen yemeği kapıp üst tezgaha hızlıca götür!', accent: '#ea580c' },
   { id: 'saklambac', title: 'Saklambaç Oyunu', desc: 'Ebe arasın, diğerleri çalı ve kutulara saklansın!', accent: '#16a34a' },
-  { id: 'parkour', title: 'Parkour', desc: '234 Games tarzı engellerden zıpla, bitiş bayrağına ilk ulaş!', accent: '#8b5cf6' },
+  { id: 'parkour', title: 'Parkour', desc: 'Diken, testere ve göl köprülerinden yürüyerek geç, gittikçe zorlaşır!', accent: '#8b5cf6' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -458,7 +459,7 @@ export function mountWeatherGuysGame(
   let hidingSpots: HidingSpot[] = [];
   let parkourPlats: ParkourPlat[] = [];
   let parkourCamX = 0;
-  const PK_W = 2400;
+  const PK_W = 2600;
   const PK_H = 540;
   let particles: Particle[] = [];
   let keys = new Set<string>();
@@ -1141,11 +1142,11 @@ export function mountWeatherGuysGame(
       base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
-      if (activeMode === 'tank' || activeMode === 'parkour') {
+      if (activeMode === 'tank') {
         const fireBig = document.createElement('button');
         fireBig.type = 'button';
         fireBig.className = 'wg-fire-big';
-        fireBig.textContent = activeMode === 'parkour' ? 'ZIPLA' : 'ATEŞ';
+        fireBig.textContent = 'ATEŞ';
         let firePid: number | null = null;
         const fireStop = (e: PointerEvent) => {
           if (firePid !== e.pointerId) return;
@@ -1187,7 +1188,7 @@ export function mountWeatherGuysGame(
             <button type="button" data-dx="1" data-dy="0" class="wg-dp wg-dp-r" aria-label="Sağ"></button>
             <button type="button" data-dx="0" data-dy="1" class="wg-dp wg-dp-d" aria-label="Aşağı"></button>
           </div>
-          ${activeMode === 'tank' ? '<button type="button" class="wg-dp-fire">ATEŞ</button>' : activeMode === 'parkour' ? '<button type="button" class="wg-dp-fire">ZIPLA</button>' : ''}
+          ${activeMode === 'tank' ? '<button type="button" class="wg-dp-fire">ATEŞ</button>' : ''}
         </div>
       `;
       pad.querySelectorAll('.wg-dp').forEach((btn) => {
@@ -1657,8 +1658,8 @@ export function mountWeatherGuysGame(
       const devSpread = count <= 1 ? 0.5 : 0.16 + (i / (count - 1)) * 0.68;
       playersState.push({
         idx: i,
-        x: mode === 'parkour' ? 70 + i * 16 : mode === 'dev' ? worldW * devSpread : cx + Math.cos(ang) * rx,
-        y: mode === 'parkour' ? 390 : mode === 'dev' ? worldH * 0.78 : cy + Math.sin(ang) * ry,
+        x: mode === 'parkour' ? 70 : mode === 'dev' ? worldW * devSpread : cx + Math.cos(ang) * rx,
+        y: mode === 'parkour' ? 140 + i * 85 : mode === 'dev' ? worldH * 0.78 : cy + Math.sin(ang) * ry,
         vx: 0,
         vy: 0,
         angle: ang + Math.PI,
@@ -1675,8 +1676,8 @@ export function mountWeatherGuysGame(
         onGround: false,
         jumpsLeft: 2,
         jumpHeld: false,
-        cpX: 80,
-        cpY: 380,
+        cpX: 70,
+        cpY: 140 + i * 85,
       });
     }
 
@@ -1694,23 +1695,32 @@ export function mountWeatherGuysGame(
     } else if (mode === 'parkour') {
       parkourCamX = 0;
       parkourPlats = [
-        { x: 0, y: 430, w: 260, h: 120, kind: 'solid', color: '#22c55e' },
-        { x: 315, y: 390, w: 140, h: 28, kind: 'solid', color: '#38bdf8' },
-        { x: 505, y: 345, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
-        { x: 555, y: 332, w: 42, h: 14, kind: 'spike' },
-        { x: 705, y: 390, w: 160, h: 160, kind: 'solid', color: '#22c55e' },
-        { x: 765, y: 334, w: 32, h: 56, kind: 'checkpoint' },
-        { x: 920, y: 350, w: 110, h: 24, kind: 'move', baseX: 960, range: 65, speed: 1.9, phase: 0, color: '#f59e0b' },
-        { x: 1140, y: 390, w: 110, h: 28, kind: 'solid', color: '#38bdf8' },
-        { x: 1170, y: 374, w: 54, h: 16, kind: 'bounce' },
-        { x: 1320, y: 245, w: 140, h: 28, kind: 'solid', color: '#ec4899' },
-        { x: 1500, y: 310, w: 160, h: 240, kind: 'solid', color: '#22c55e' },
-        { x: 1560, y: 254, w: 32, h: 56, kind: 'checkpoint' },
-        { x: 1715, y: 270, w: 110, h: 24, kind: 'move', baseX: 1765, range: 70, speed: 2.2, phase: 1.4, color: '#f59e0b' },
-        { x: 1935, y: 295, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
-        { x: 1985, y: 282, w: 42, h: 14, kind: 'spike' },
-        { x: 2145, y: 340, w: 260, h: 210, kind: 'solid', color: '#22c55e' },
-        { x: 2265, y: 245, w: 44, h: 95, kind: 'finish' },
+        // Stage 1 (Easy): Floor spike lanes to walk around
+        { x: 260, y: 70, w: 46, h: 165, kind: 'spike' },
+        { x: 430, y: 295, w: 46, h: 175, kind: 'spike' },
+        // Checkpoint 1
+        { x: 640, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 2 (Medium): Spinning sliding sawblades!
+        { x: 800, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.3, phase: 0 },
+        { x: 980, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.7, phase: 2.1 },
+        { x: 1130, y: 120, w: 42, h: 130, kind: 'spike' },
+        { x: 1130, y: 310, w: 42, h: 130, kind: 'spike' },
+        // Checkpoint 2
+        { x: 1265, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands!
+        { x: 1340, y: 56, w: 520, h: 428, kind: 'lake' },
+        { x: 1350, y: 220, w: 120, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.5, phase: 0 },
+        { x: 1530, y: 225, w: 115, h: 90, kind: 'island' },
+        { x: 1710, y: 220, w: 145, h: 90, kind: 'bridge', baseY: 220, range: 135, speed: 1.9, phase: 2.6 },
+        // Checkpoint 3
+        { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
+        { x: 2050, y: 270, w: 60, h: 60, r: 30, kind: 'saw', baseY: 270, range: 170, speed: 3.4, phase: 0.4 },
+        { x: 2180, y: 70, w: 44, h: 165, kind: 'spike' },
+        { x: 2180, y: 315, w: 44, h: 160, kind: 'spike' },
+        { x: 2320, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 3.8, phase: 2.2 },
+        // Finish zone!
+        { x: 2480, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
@@ -1749,23 +1759,32 @@ export function mountWeatherGuysGame(
     } else if (mode === 'parkour') {
       parkourCamX = 0;
       parkourPlats = [
-        { x: 0, y: 430, w: 260, h: 120, kind: 'solid', color: '#22c55e' },
-        { x: 315, y: 390, w: 140, h: 28, kind: 'solid', color: '#38bdf8' },
-        { x: 505, y: 345, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
-        { x: 555, y: 332, w: 42, h: 14, kind: 'spike' },
-        { x: 705, y: 390, w: 160, h: 160, kind: 'solid', color: '#22c55e' },
-        { x: 765, y: 334, w: 32, h: 56, kind: 'checkpoint' },
-        { x: 920, y: 350, w: 110, h: 24, kind: 'move', baseX: 960, range: 65, speed: 1.9, phase: 0, color: '#f59e0b' },
-        { x: 1140, y: 390, w: 110, h: 28, kind: 'solid', color: '#38bdf8' },
-        { x: 1170, y: 374, w: 54, h: 16, kind: 'bounce' },
-        { x: 1320, y: 245, w: 140, h: 28, kind: 'solid', color: '#ec4899' },
-        { x: 1500, y: 310, w: 160, h: 240, kind: 'solid', color: '#22c55e' },
-        { x: 1560, y: 254, w: 32, h: 56, kind: 'checkpoint' },
-        { x: 1715, y: 270, w: 110, h: 24, kind: 'move', baseX: 1765, range: 70, speed: 2.2, phase: 1.4, color: '#f59e0b' },
-        { x: 1935, y: 295, w: 150, h: 28, kind: 'solid', color: '#a855f7' },
-        { x: 1985, y: 282, w: 42, h: 14, kind: 'spike' },
-        { x: 2145, y: 340, w: 260, h: 210, kind: 'solid', color: '#22c55e' },
-        { x: 2265, y: 245, w: 44, h: 95, kind: 'finish' },
+        // Stage 1 (Easy): Floor spike lanes to walk around
+        { x: 260, y: 70, w: 46, h: 165, kind: 'spike' },
+        { x: 430, y: 295, w: 46, h: 175, kind: 'spike' },
+        // Checkpoint 1
+        { x: 640, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 2 (Medium): Spinning sliding sawblades!
+        { x: 800, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.3, phase: 0 },
+        { x: 980, y: 270, w: 56, h: 56, r: 28, kind: 'saw', baseY: 270, range: 155, speed: 2.7, phase: 2.1 },
+        { x: 1130, y: 120, w: 42, h: 130, kind: 'spike' },
+        { x: 1130, y: 310, w: 42, h: 130, kind: 'spike' },
+        // Checkpoint 2
+        { x: 1265, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 3 (Hard): Deep Lake + Moving Bridges & Stone Islands!
+        { x: 1340, y: 56, w: 520, h: 428, kind: 'lake' },
+        { x: 1350, y: 220, w: 120, h: 92, kind: 'bridge', baseY: 220, range: 125, speed: 1.5, phase: 0 },
+        { x: 1530, y: 225, w: 115, h: 90, kind: 'island' },
+        { x: 1710, y: 220, w: 145, h: 90, kind: 'bridge', baseY: 220, range: 135, speed: 1.9, phase: 2.6 },
+        // Checkpoint 3
+        { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
+        { x: 2050, y: 270, w: 60, h: 60, r: 30, kind: 'saw', baseY: 270, range: 170, speed: 3.4, phase: 0.4 },
+        { x: 2180, y: 70, w: 44, h: 165, kind: 'spike' },
+        { x: 2180, y: 315, w: 44, h: 160, kind: 'spike' },
+        { x: 2320, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 3.8, phase: 2.2 },
+        // Finish zone!
+        { x: 2480, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     }
 
@@ -2034,17 +2053,34 @@ export function mountWeatherGuysGame(
     }
 
     if (activeMode === 'parkour') {
-      // Bots run right and jump over gaps, spikes, and onto higher platforms!
-      const aheadSpike = parkourPlats.some(
-        (pl) => pl.kind === 'spike' && pl.x > p.x - 10 && pl.x < p.x + 75 && Math.abs(pl.y - p.y) < 55,
-      );
-      const onPlat = parkourPlats.find(
-        (pl) => (pl.kind === 'solid' || pl.kind === 'move') && p.x >= pl.x - 8 && p.x <= pl.x + pl.w + 8 && Math.abs(p.y + 20 - pl.y) < 28,
-      );
-      const nearEdge = !onPlat || p.x > onPlat.x + onPlat.w - 28;
-      const shouldJump = (aheadSpike || nearEdge) && (p.onGround || (p.vy > 110 && p.jumpsLeft > 0));
-      const speedMod = 0.8 + ((p.idx * 7) % 3) * 0.06;
-      return [speedMod, 0, shouldJump];
+      // Top-down walking bots: steer right, dodge spikes/saws, and aim for moving bridges over the lake!
+      let ax = 1;
+      let ay = 0;
+      for (const pl of parkourPlats) {
+        if (pl.kind === 'lake' && p.x > pl.x - 45 && p.x < pl.x + pl.w) {
+          const safe = parkourPlats.find(
+            (b) => (b.kind === 'bridge' || b.kind === 'island') && b.x + b.w > p.x - 10,
+          );
+          if (safe) {
+            const cySafe = safe.y + safe.h / 2;
+            ay += (cySafe - p.y) * 0.025;
+            if (Math.abs(cySafe - p.y) > safe.h * 0.35 && p.x > pl.x - 20) ax = 0.25;
+          }
+        } else if (pl.kind === 'spike' && pl.x > p.x - 10 && pl.x < p.x + 95) {
+          if (p.y > pl.y - 24 && p.y < pl.y + pl.h + 24) {
+            const goUp = pl.y > PK_H * 0.45;
+            ay += goUp ? -1.4 : 1.4;
+          }
+        } else if (pl.kind === 'saw' && pl.x > p.x - 20 && pl.x < p.x + 110) {
+          const dy = p.y - pl.y;
+          if (Math.abs(dy) < 62) {
+            ay += dy >= 0 ? 1.5 : -1.5;
+          }
+        }
+      }
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.16);
+      const speedMod = 0.78 + ((p.idx * 5) % 3) * 0.06;
+      return [sx * speedMod, sy * speedMod, false];
     }
 
     return [0, 0, false];
@@ -2417,73 +2453,55 @@ export function mountWeatherGuysGame(
     } else if (activeMode === 'parkour') {
       const elapsed = 60 - roundTimer;
       for (const pl of parkourPlats) {
-        if (pl.kind === 'move' && pl.baseX !== undefined) {
-          pl.x = pl.baseX + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 60);
+        if ((pl.kind === 'saw' || pl.kind === 'bridge') && pl.baseY !== undefined) {
+          pl.y = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
         }
       }
       let winner: number | null = null;
       for (const p of playersState) {
-        const [ix, iy, jumpBtn] = readInput(p);
-        const wantJump = jumpBtn || iy < -0.55;
-        if (wantJump && !p.jumpHeld && (p.onGround || p.jumpsLeft > 0)) {
-          p.vy = p.onGround ? -535 : -490;
-          p.onGround = false;
-          p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
-          playTone(540, 0.06);
-        }
-        p.jumpHeld = wantJump;
-        p.vx = ix * 260;
-        p.vy = Math.min(820, p.vy + 1380 * dt);
-        const prevBottom = p.y + 20;
-        p.x = Math.max(20, Math.min(PK_W - 20, p.x + p.vx * dt));
-        p.y += p.vy * dt;
-        p.bobPhase += Math.abs(ix) > 0.1 && p.onGround ? dt * 11 : dt * 3;
-        p.onGround = false;
+        const [ix, iy] = readInput(p);
+        p.x = Math.max(24, Math.min(PK_W - 24, p.x + ix * 245 * dt));
+        p.y = Math.max(76, Math.min(PK_H - 76, p.y + iy * 245 * dt));
+        p.bobPhase += Math.hypot(ix, iy) > 0.1 ? dt * 10 : dt * 2;
+
+        let inLake = false;
+        let onBridge = false;
+        let hitTrap = false;
 
         for (const pl of parkourPlats) {
-          if (pl.kind === 'solid' || pl.kind === 'move') {
-            if (p.vy >= 0 && p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && prevBottom <= pl.y + 14 && p.y + 20 >= pl.y) {
-              p.y = pl.y - 20;
-              p.vy = 0;
-              p.onGround = true;
-              p.jumpsLeft = 2;
-            }
-          } else if (pl.kind === 'bounce') {
-            if (p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && p.y + 20 >= pl.y && p.y - 16 <= pl.y + pl.h) {
-              p.vy = -780;
-              p.onGround = false;
-              p.jumpsLeft = 1;
-              spawnBurst(p.x, pl.y, '#fde047', 10, 140);
-              playTone(760, 0.08);
-            }
-          } else if (pl.kind === 'checkpoint') {
-            if (Math.abs(p.x - (pl.x + pl.w / 2)) < 34 && Math.abs(p.y - (pl.y + pl.h)) < 75) {
+          if (pl.kind === 'checkpoint') {
+            if (Math.abs(p.x - (pl.x + pl.w / 2)) < 44) {
               p.cpX = pl.x + pl.w / 2;
-              p.cpY = pl.y + pl.h - 24;
+              p.cpY = PK_H / 2;
             }
           } else if (pl.kind === 'spike') {
-            if (p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && p.y + 18 > pl.y && p.y - 12 < pl.y + pl.h) {
-              spawnBurst(p.x, p.y, '#ef4444', 12, 160);
-              playTone(210, 0.09);
-              p.x = p.cpX;
-              p.y = p.cpY;
-              p.vx = 0;
-              p.vy = 0;
+            if (p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && p.y + 12 > pl.y && p.y - 12 < pl.y + pl.h) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'saw') {
+            if (Math.hypot(p.x - pl.x, p.y - pl.y) < (pl.r || 28) + 12) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'lake') {
+            if (p.x > pl.x + 8 && p.x < pl.x + pl.w - 8 && p.y > pl.y && p.y < pl.y + pl.h) {
+              inLake = true;
+            }
+          } else if (pl.kind === 'bridge' || pl.kind === 'island') {
+            if (p.x + 10 > pl.x && p.x - 10 < pl.x + pl.w && p.y + 10 > pl.y && p.y - 10 < pl.y + pl.h) {
+              onBridge = true;
             }
           } else if (pl.kind === 'finish') {
-            if (p.x + 14 > pl.x && Math.abs(p.y - (pl.y + pl.h)) < 110) {
+            if (p.x >= pl.x) {
               winner = p.idx;
             }
           }
         }
 
-        if (p.y > PK_H + 45) {
-          spawnBurst(p.x, PK_H - 10, PLAYERS[p.idx].color, 12, 140);
+        if (hitTrap || (inLake && !onBridge)) {
+          spawnBurst(p.x, p.y, inLake ? '#38bdf8' : '#ef4444', 12, 150);
           playTone(210, 0.09);
           p.x = p.cpX;
           p.y = p.cpY;
-          p.vx = 0;
-          p.vy = 0;
         }
       }
       if (winner !== null) {
@@ -3535,12 +3553,8 @@ export function mountWeatherGuysGame(
         drawFoodBadge(f.kind, f.x, f.y, 26);
       }
     } else if (activeMode === 'parkour') {
-      // Bright 3D Rooftop / Obby Parkour sky race!
-      const sky = ctx.createLinearGradient(0, 0, 0, worldH);
-      sky.addColorStop(0, '#0284c7');
-      sky.addColorStop(0.55, '#7dd3fc');
-      sky.addColorStop(1, '#e0f2fe');
-      ctx.fillStyle = sky;
+      // Top-down walking obstacle Parkour (Spikes -> Sawblades -> Lake & Bridges -> Double Saws -> Finish)!
+      ctx.fillStyle = '#15803d';
       ctx.fillRect(0, 0, worldW, worldH);
 
       const scale = worldH / PK_H;
@@ -3549,86 +3563,122 @@ export function mountWeatherGuysGame(
       const focusP = playersState[focusIdx] || playersState[0];
       if (focusP) {
         const targetCam = Math.max(0, Math.min(PK_W - viewW, focusP.x - viewW * 0.36));
-        parkourCamX += (targetCam - parkourCamX) * 0.16;
+        parkourCamX += (targetCam - parkourCamX) * 0.18;
       }
 
       ctx.save();
       ctx.scale(scale, scale);
       ctx.translate(-parkourCamX, 0);
 
-      // Soft scrolling clouds in background
-      ctx.fillStyle = 'rgba(255,255,255,0.72)';
-      for (let cx = 140; cx < PK_W; cx += 340) {
-        const cy = 95 + ((cx * 17) % 90);
-        ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.arc(cx + 30, cy + 6, 26, 0, Math.PI * 2);
-        ctx.arc(cx - 28, cy + 8, 24, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Stone obstacle course track
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 56, PK_W, PK_H - 112);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(0, 56, PK_W, PK_H - 112);
 
-      // Platforms, springs, spikes, checkpoints, and finish flag!
+      // Stage dividers on track
+      ctx.fillStyle = '#94a3b8';
+      [640, 1265, 1915].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
+
+      // Draw lakes first, then bridges/islands, then spikes, checkpoints, finish, players, and spinning saws!
       for (const pl of parkourPlats) {
-        if (pl.kind === 'solid' || pl.kind === 'move') {
-          ctx.fillStyle = pl.color || '#22c55e';
-          ctx.strokeStyle = '#0f172a';
+        if (pl.kind === 'lake') {
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+          ctx.fillStyle = 'rgba(186,230,253,0.35)';
+          for (let wy = pl.y + 30; wy < pl.y + pl.h - 20; wy += 64) {
+            ctx.fillRect(pl.x + 24, wy, pl.w - 48, 8);
+          }
+        }
+      }
+      for (const pl of parkourPlats) {
+        if (pl.kind === 'bridge' || pl.kind === 'island') {
+          ctx.fillStyle = pl.kind === 'bridge' ? '#b45309' : '#94a3b8';
+          ctx.strokeStyle = pl.kind === 'bridge' ? '#451a03' : '#334155';
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 8);
+          ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 10);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.32)';
-          ctx.fillRect(pl.x + 6, pl.y + 4, pl.w - 12, 6);
-        } else if (pl.kind === 'bounce') {
-          ctx.fillStyle = '#fde047';
-          ctx.strokeStyle = '#92400e';
-          ctx.lineWidth = 2.6;
+          if (pl.kind === 'bridge') {
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2;
+            for (let px = pl.x + 18; px < pl.x + pl.w - 8; px += 22) {
+              ctx.beginPath();
+              ctx.moveTo(px, pl.y + 4);
+              ctx.lineTo(px, pl.y + pl.h - 4);
+              ctx.stroke();
+            }
+          }
+        } else if (pl.kind === 'spike') {
+          ctx.fillStyle = '#475569';
           ctx.beginPath();
           ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6);
           ctx.fill();
-          ctx.stroke();
-        } else if (pl.kind === 'spike') {
           ctx.fillStyle = '#ef4444';
-          ctx.strokeStyle = '#7f1d1d';
-          ctx.lineWidth = 2;
-          const cnt = Math.max(2, Math.floor(pl.w / 14));
-          const sw = pl.w / cnt;
-          for (let s = 0; s < cnt; s++) {
-            const sx = pl.x + s * sw;
+          for (let sy = pl.y + 14; sy < pl.y + pl.h - 10; sy += 26) {
             ctx.beginPath();
-            ctx.moveTo(sx, pl.y + pl.h);
-            ctx.lineTo(sx + sw / 2, pl.y);
-            ctx.lineTo(sx + sw, pl.y + pl.h);
+            ctx.moveTo(pl.x + 8, sy);
+            ctx.lineTo(pl.x + pl.w / 2, sy - 10);
+            ctx.lineTo(pl.x + pl.w - 8, sy);
+            ctx.lineTo(pl.x + pl.w / 2, sy + 10);
             ctx.closePath();
             ctx.fill();
-            ctx.stroke();
           }
         } else if (pl.kind === 'checkpoint') {
-          ctx.fillStyle = '#e2e8f0';
+          ctx.fillStyle = '#0f172a';
           ctx.fillRect(pl.x + 4, pl.y, 5, pl.h);
           const reached = focusP && focusP.cpX >= pl.x;
           ctx.fillStyle = reached ? '#22c55e' : '#facc15';
           ctx.beginPath();
           ctx.moveTo(pl.x + 9, pl.y + 2);
-          ctx.lineTo(pl.x + 34, pl.y + 12);
-          ctx.lineTo(pl.x + 9, pl.y + 22);
+          ctx.lineTo(pl.x + 36, pl.y + 14);
+          ctx.lineTo(pl.x + 9, pl.y + 26);
           ctx.closePath();
           ctx.fill();
         } else if (pl.kind === 'finish') {
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(pl.x + 4, pl.y, 6, pl.h);
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(pl.x + 10, pl.y + 2, 34, 24);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 10px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('BİTİŞ', pl.x + 27, pl.y + 17);
+          for (let fy = pl.y; fy < pl.y + pl.h; fy += 24) {
+            ctx.fillStyle = (Math.floor(fy / 24) % 2 === 0) ? '#0f172a' : '#ffffff';
+            ctx.fillRect(pl.x, fy, 24, 24);
+            ctx.fillStyle = (Math.floor(fy / 24) % 2 === 1) ? '#0f172a' : '#ffffff';
+            ctx.fillRect(pl.x + 24, fy, 24, 24);
+          }
         }
       }
 
       for (const p of playersState) {
         drawGuy(p, 1);
       }
+
+      // Spinning metal sawblades
+      const spin = performance.now() * 0.012;
+      for (const pl of parkourPlats) {
+        if (pl.kind !== 'saw') continue;
+        const r = pl.r || 28;
+        ctx.save();
+        ctx.translate(pl.x, pl.y);
+        ctx.rotate(spin);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let t = 0; t < 16; t++) {
+          const ang = (t / 16) * Math.PI * 2;
+          const rad = t % 2 === 0 ? r : r * 0.68;
+          if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
         ctx.fillStyle = pt.color;
@@ -3647,7 +3697,7 @@ export function mountWeatherGuysGame(
       ctx.roundRect(bx, 10, barW, 18, 9);
       ctx.fill();
       for (const p of playersState) {
-        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 2265)) * (barW - 16);
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 2480)) * (barW - 16);
         ctx.fillStyle = PLAYERS[p.idx].color;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
