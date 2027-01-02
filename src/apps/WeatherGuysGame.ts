@@ -267,7 +267,7 @@ const MODES: ModeDef[] = [
   { id: 'asci', title: 'Aşçı Hizmeti', desc: 'İstenen yemeği kapıp üst tezgaha hızlıca götür!', accent: '#ea580c' },
   { id: 'saklambac', title: 'Saklambaç Oyunu', desc: 'Ebe arasın, diğerleri çalı ve kutulara saklansın!', accent: '#16a34a' },
   { id: 'parkour', title: 'Parkour', desc: 'Diken, testere ve göl köprülerinden yürüyerek geç, gittikçe zorlaşır!', accent: '#8b5cf6' },
-  { id: 'labirent', title: 'Labirent', desc: 'Duvarların arasından doğru yolu bul, çıkışa ilk ulaş!', accent: '#06b6d4' },
+  { id: 'labirent', title: 'Labirent', desc: 'Upuzun labirentte dumanların içinden yolu bul, sondaki altını ilk sen kap!', accent: '#06b6d4' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -497,13 +497,16 @@ export function mountWeatherGuysGame(
   const PK_W = 8200;
   const PK_H = 540;
   let mazeFogCanvas: HTMLCanvasElement | null = null;
-  let mazeGoalX = 800;
+  let mazeCamX = 0;
+  let mazeGoalX = 5300;
   let mazeGoalY = 270;
   let mazeSeed = 12345;
   let mazeNextStep: Record<string, [number, number]> = {};
   let mazeAdj: Record<string, Array<[number, number]>> = {};
   let mazeDetourCell: Record<number, { r: number; c: number; until: number }> = {};
-  const MAZE_COLS = 9;
+  const MAZE_W = 5400;
+  const MAZE_H = 540;
+  const MAZE_COLS = 54;
   const MAZE_ROWS = 5;
   let particles: Particle[] = [];
   let keys = new Set<string>();
@@ -689,7 +692,14 @@ export function mountWeatherGuysGame(
       const st = msg.state;
       roundTimer = st.roundTimer;
       hidePhaseTimer = st.hidePhaseTimer;
-      const arena = activeMode === 'saklambac' ? getSakSize() : activeMode === 'parkour' ? { w: PK_W, h: PK_H } : { w: worldW, h: worldH };
+      const arena =
+        activeMode === 'saklambac'
+          ? getSakSize()
+          : activeMode === 'parkour'
+            ? { w: PK_W, h: PK_H }
+            : activeMode === 'labirent'
+              ? { w: MAZE_W, h: MAZE_H }
+              : { w: worldW, h: worldH };
       giantX = st.giantX * worldW;
       giantY = st.giantY * worldH;
       wantedFood = st.wantedFood;
@@ -1643,7 +1653,7 @@ export function mountWeatherGuysGame(
               : mode === 'parkour'
                 ? 175
                 : mode === 'labirent'
-                  ? 55
+                  ? 140
                   : 75;
 
     const count = activePlayerCount();
@@ -1659,8 +1669,8 @@ export function mountWeatherGuysGame(
       const rx = Math.min(worldW * 0.3, 210);
       const ry = Math.min(worldH * 0.28, 130);
       const devSpread = count <= 1 ? 0.5 : 0.16 + (i / (count - 1)) * 0.68;
-      const cellH = (worldH - 40) / MAZE_ROWS;
-      const cellW = (worldW - 40) / MAZE_COLS;
+      const cellH = (MAZE_H - 40) / MAZE_ROWS;
+      const cellW = (MAZE_W - 40) / MAZE_COLS;
       playersState.push({
         idx: i,
         x:
@@ -1821,7 +1831,8 @@ export function mountWeatherGuysGame(
         { x: 8050, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'labirent') {
-      // Generate a crisp, always-solvable 9x5 Maze with DFS + compute BFS path for bots!
+      // Generate a long Parkour-scale 54x5 Maze with DFS + compute BFS path for bots!
+      mazeCamX = 0;
       const cols = MAZE_COLS;
       const rows = MAZE_ROWS;
       const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
@@ -1854,22 +1865,22 @@ export function mountWeatherGuysGame(
       };
       dfs(2, 0);
 
-      // Add 3 extra loops so there are fun multiple routes!
-      for (let k = 0; k < 3; k++) {
+      // Add extra loops along the long maze so there are fun multiple routes!
+      for (let k = 0; k < 18; k++) {
         const rr = Math.floor(nextRand() * rows);
         const cc = 1 + Math.floor(nextRand() * (cols - 2));
         hOpen[rr][cc] = true;
       }
 
       const pad = 20;
-      const cw = (worldW - pad * 2) / cols;
-      const ch = (worldH - pad * 2) / rows;
+      const cw = (MAZE_W - pad * 2) / cols;
+      const ch = (MAZE_H - pad * 2) / rows;
       const wt = 10;
       walls = [
-        { x: pad, y: pad, w: worldW - pad * 2, h: wt },
-        { x: pad, y: worldH - pad - wt, w: worldW - pad * 2, h: wt },
-        { x: pad, y: pad, w: wt, h: worldH - pad * 2 },
-        { x: worldW - pad - wt, y: pad, w: wt, h: worldH - pad * 2 },
+        { x: pad, y: pad, w: MAZE_W - pad * 2, h: wt },
+        { x: pad, y: MAZE_H - pad - wt, w: MAZE_W - pad * 2, h: wt },
+        { x: pad, y: pad, w: wt, h: MAZE_H - pad * 2 },
+        { x: MAZE_W - pad - wt, y: pad, w: wt, h: MAZE_H - pad * 2 },
       ];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols - 1; c++) {
@@ -2060,7 +2071,8 @@ export function mountWeatherGuysGame(
         { x: 8050, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'labirent') {
-      // Generate a crisp, always-solvable 9x5 Maze with DFS + compute BFS path for bots!
+      // Generate a long Parkour-scale 54x5 Maze with DFS + compute BFS path for bots!
+      mazeCamX = 0;
       const cols = MAZE_COLS;
       const rows = MAZE_ROWS;
       const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
@@ -2093,22 +2105,22 @@ export function mountWeatherGuysGame(
       };
       dfs(2, 0);
 
-      // Add 3 extra loops so there are fun multiple routes!
-      for (let k = 0; k < 3; k++) {
+      // Add extra loops along the long maze so there are fun multiple routes!
+      for (let k = 0; k < 18; k++) {
         const rr = Math.floor(nextRand() * rows);
         const cc = 1 + Math.floor(nextRand() * (cols - 2));
         hOpen[rr][cc] = true;
       }
 
       const pad = 20;
-      const cw = (worldW - pad * 2) / cols;
-      const ch = (worldH - pad * 2) / rows;
+      const cw = (MAZE_W - pad * 2) / cols;
+      const ch = (MAZE_H - pad * 2) / rows;
       const wt = 10;
       walls = [
-        { x: pad, y: pad, w: worldW - pad * 2, h: wt },
-        { x: pad, y: worldH - pad - wt, w: worldW - pad * 2, h: wt },
-        { x: pad, y: pad, w: wt, h: worldH - pad * 2 },
-        { x: worldW - pad - wt, y: pad, w: wt, h: worldH - pad * 2 },
+        { x: pad, y: pad, w: MAZE_W - pad * 2, h: wt },
+        { x: pad, y: MAZE_H - pad - wt, w: MAZE_W - pad * 2, h: wt },
+        { x: pad, y: pad, w: wt, h: MAZE_H - pad * 2 },
+        { x: MAZE_W - pad - wt, y: pad, w: wt, h: MAZE_H - pad * 2 },
       ];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols - 1; c++) {
@@ -2488,8 +2500,8 @@ export function mountWeatherGuysGame(
 
     if (activeMode === 'labirent') {
       const pad = 20;
-      const cw = (worldW - pad * 2) / MAZE_COLS;
-      const ch = (worldH - pad * 2) / MAZE_ROWS;
+      const cw = (MAZE_W - pad * 2) / MAZE_COLS;
+      const ch = (MAZE_H - pad * 2) / MAZE_ROWS;
       const c = Math.max(0, Math.min(MAZE_COLS - 1, Math.floor((p.x - pad) / cw)));
       const r = Math.max(0, Math.min(MAZE_ROWS - 1, Math.floor((p.y - pad) / ch)));
 
@@ -3048,11 +3060,11 @@ export function mountWeatherGuysGame(
       let winner: number | null = null;
       for (const p of playersState) {
         const [ix, iy] = readInput(p);
-        p.x = Math.max(24, Math.min(worldW - 24, p.x + ix * 225 * dt));
-        p.y = Math.max(24, Math.min(worldH - 24, p.y + iy * 225 * dt));
+        p.x = Math.max(24, Math.min(MAZE_W - 24, p.x + ix * 235 * dt));
+        p.y = Math.max(24, Math.min(MAZE_H - 24, p.y + iy * 235 * dt));
         p.bobPhase += Math.hypot(ix, iy) > 0.1 ? dt * 10 : dt * 2;
         collideWalls(p, 15);
-        if (Math.hypot(p.x - mazeGoalX, p.y - mazeGoalY) < 28) {
+        if (Math.hypot(p.x - mazeGoalX, p.y - mazeGoalY) < 32) {
           winner = p.idx;
         }
       }
@@ -3070,7 +3082,14 @@ export function mountWeatherGuysGame(
       netSyncAcc += dt;
       if (netSyncAcc >= 0.05) {
         netSyncAcc = 0;
-        const arena = activeMode === 'saklambac' ? getSakSize() : activeMode === 'parkour' ? { w: PK_W, h: PK_H } : { w: worldW, h: worldH };
+        const arena =
+        activeMode === 'saklambac'
+          ? getSakSize()
+          : activeMode === 'parkour'
+            ? { w: PK_W, h: PK_H }
+            : activeMode === 'labirent'
+              ? { w: MAZE_W, h: MAZE_H }
+              : { w: worldW, h: worldH };
         sendNet({
           type: 'state',
           state: {
@@ -4501,19 +4520,35 @@ export function mountWeatherGuysGame(
       }
       return;
     } else if (activeMode === 'labirent') {
-      // Crisp 234-style neon maze arena!
+      // Long Parkour-style scrolling 234-style neon maze with Gold at the end!
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, worldW, worldH);
+
+      const scale = worldH / MAZE_H;
+      const viewW = worldW / scale;
+      const mazeFocusIdx = roomRole === 'guest' ? mySlot : 0;
+      const me = playersState[mazeFocusIdx] || playersState[0];
+      if (me) {
+        const targetCam = Math.max(0, Math.min(MAZE_W - viewW, me.x - viewW * 0.36));
+        mazeCamX += (targetCam - mazeCamX) * 0.18;
+      }
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-mazeCamX, 0);
+
       ctx.strokeStyle = 'rgba(56,189,248,0.12)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < worldW; x += 44) {
+      const gridStart = Math.floor(mazeCamX / 44) * 44;
+      for (let x = gridStart; x < mazeCamX + viewW + 44; x += 44) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, worldH);
+        ctx.lineTo(x, MAZE_H);
         ctx.stroke();
       }
-      // Maze walls
+      // Maze walls (culled to viewport for 60fps)
       for (const w of walls) {
+        if (w.x + w.w < mazeCamX - 40 || w.x > mazeCamX + viewW + 40) continue;
         ctx.fillStyle = '#0284c7';
         ctx.strokeStyle = '#7dd3fc';
         ctx.lineWidth = 1.6;
@@ -4522,29 +4557,35 @@ export function mountWeatherGuysGame(
         ctx.fill();
         ctx.stroke();
       }
-      // Glowing golden Exit portal!
-      ctx.fillStyle = 'rgba(250,204,21,0.28)';
-      ctx.beginPath();
-      ctx.arc(mazeGoalX, mazeGoalY, 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#facc15';
-      ctx.strokeStyle = '#854d0e';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(mazeGoalX, mazeGoalY, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#451a03';
-      ctx.font = '900 9px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('ÇIKIŞ', mazeGoalX, mazeGoalY);
 
-      const mazeFocusIdx = roomRole === 'guest' ? mySlot : 0;
-      const me = playersState[mazeFocusIdx] || playersState[0];
-      const sightR = 132;
+      // Gleaming Gold Treasure at the end of the maze!
+      if (mazeGoalX >= mazeCamX - 60 && mazeGoalX <= mazeCamX + viewW + 60) {
+        const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
+        ctx.fillStyle = 'rgba(250,204,21,0.32)';
+        ctx.beginPath();
+        ctx.arc(mazeGoalX, mazeGoalY, 34 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(mazeGoalX, mazeGoalY, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(mazeGoalX - 3, mazeGoalY - 3, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ALTIN', mazeGoalX, mazeGoalY);
+      }
+      ctx.restore();
 
-      // 100% solid smoke/fog overlay — ZERO wall silhouette visible ahead!
+      const sightR = 132 * scale;
+      // 100% solid smoke/fog overlay in viewport space — ZERO wall silhouette visible ahead!
       if (me) {
         const fw = Math.max(1, Math.round(worldW));
         const fh = Math.max(1, Math.round(worldH));
@@ -4554,19 +4595,21 @@ export function mountWeatherGuysGame(
           mazeFogCanvas.height = fh;
         }
         const fctx = mazeFogCanvas.getContext('2d');
+        const mx = (me.x - mazeCamX) * scale;
+        const my = me.y * scale;
         if (fctx) {
           fctx.globalCompositeOperation = 'source-over';
           fctx.clearRect(0, 0, fw, fh);
           fctx.fillStyle = '#0f172a';
           fctx.fillRect(0, 0, fw, fh);
           fctx.globalCompositeOperation = 'destination-out';
-          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.48, me.x, me.y, sightR);
+          const fogHole = fctx.createRadialGradient(mx, my, sightR * 0.48, mx, my, sightR);
           fogHole.addColorStop(0, 'rgba(0,0,0,1)');
           fogHole.addColorStop(0.75, 'rgba(0,0,0,0.88)');
           fogHole.addColorStop(1, 'rgba(0,0,0,0)');
           fctx.fillStyle = fogHole;
           fctx.beginPath();
-          fctx.arc(me.x, me.y, sightR, 0, Math.PI * 2);
+          fctx.arc(mx, my, sightR, 0, Math.PI * 2);
           fctx.fill();
           fctx.globalCompositeOperation = 'source-over';
         }
@@ -4574,7 +4617,11 @@ export function mountWeatherGuysGame(
       }
 
       // Draw all players brightly with a soft glow on top of the fog!
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-mazeCamX, 0);
       for (const p of playersState) {
+        if (p.x < mazeCamX - 40 || p.x > mazeCamX + viewW + 40) continue;
         ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
         ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
@@ -4589,6 +4636,33 @@ export function mountWeatherGuysGame(
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      ctx.restore();
+
+      // Top race progress bar toward the Gold!
+      const barW = Math.min(340, worldW - 40);
+      const bx = worldW / 2 - barW / 2;
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      ctx.beginPath();
+      ctx.roundRect(bx, 10, barW, 18, 9);
+      ctx.fill();
+      // Gold coin marker at the end of the bar
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(bx + barW - 9, 19, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const p of playersState) {
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / mazeGoalX)) * (barW - 20);
+        ctx.fillStyle = PLAYERS[p.idx].color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(px, 19, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
