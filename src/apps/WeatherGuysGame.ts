@@ -149,8 +149,8 @@ const PLAYERS: PlayerConfig[] = [
   {
     idx: 0,
     name: 'Su',
-    keyHint: 'WASD',
-    fireHint: 'E',
+    keyHint: 'WASD / OKLAR',
+    fireHint: 'E / SPACE',
     color: '#2563eb',
     stroke: '#1e3a8a',
     kind: 'water',
@@ -1955,18 +1955,33 @@ export function mountWeatherGuysGame(
       }
     }
     const cfg = PLAYERS[p.idx];
+    const singleLocalHuman =
+      roomRole === 'none' ||
+      roomRole === 'guest' ||
+      roomMembers.filter((m) => m.isLocal).length <= 1;
     let ix = p.touchX;
     let iy = p.touchY;
-    if (keys.has(cfg.left)) ix -= 1;
-    if (keys.has(cfg.right)) ix += 1;
-    if (keys.has(cfg.up)) iy -= 1;
-    if (keys.has(cfg.down)) iy += 1;
+    if (singleLocalHuman) {
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1;
+    } else {
+      if (keys.has(cfg.left)) ix -= 1;
+      if (keys.has(cfg.right)) ix += 1;
+      if (keys.has(cfg.up)) iy -= 1;
+      if (keys.has(cfg.down)) iy += 1;
+    }
     const len = Math.hypot(ix, iy);
     if (len > 1) {
       ix /= len;
       iy /= len;
     }
-    const firing = p.touchFire || keys.has(cfg.fire) || keys.has(cfg.fireAlt);
+    const firing =
+      p.touchFire ||
+      keys.has(cfg.fire) ||
+      keys.has(cfg.fireAlt) ||
+      (singleLocalHuman && (keys.has('Space') || keys.has('Enter') || keys.has('KeyE')));
     return [ix, iy, firing];
   };
 
