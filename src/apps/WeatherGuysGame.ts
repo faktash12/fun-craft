@@ -496,11 +496,12 @@ function modeIconSvg(id: ModeId, size = 46): string {
     case 'flying':
       return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
         <rect x="6" y="6" width="44" height="44" rx="12" fill="#bae6fd" stroke="#0ea5e9" stroke-width="2.5"/>
-        <rect x="35" y="6" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
-        <rect x="35" y="36" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
-        <circle cx="22" cy="24" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
-        <ellipse cx="22" cy="34" rx="13" ry="5" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
-        <circle cx="16" cy="34" r="1.6" fill="#fde047"/><circle cx="22" cy="35" r="1.6" fill="#38bdf8"/><circle cx="28" cy="34" r="1.6" fill="#fde047"/>
+        <rect x="36" y="6" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <rect x="36" y="36" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <circle cx="22" cy="26" r="6.5" fill="#38bdf8" stroke="#0369a1" stroke-width="1.8"/>
+        <path d="M11 32 A11 12 0 0 1 33 32 Z" fill="rgba(224,242,254,0.48)" stroke="#ffffff" stroke-width="1.6"/>
+        <ellipse cx="22" cy="34" rx="16" ry="6" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+        <circle cx="15" cy="34" r="1.6" fill="#fde047"/><circle cx="22" cy="35.5" r="1.6" fill="#38bdf8"/><circle cx="29" cy="34" r="1.6" fill="#fde047"/>
       </svg>`;
   }
 }
@@ -6561,41 +6562,57 @@ export function mountWeatherGuysGame(
         ctx.strokeRect(fp.x - 4, botY, fp.w + 8, 18);
       }
 
-      // Weather Guys riding on top of cute mini UFOs!
+      // Weather Guys riding inside bigger mini UFOs with a glass dome!
       for (const p of playersState) {
         if (!p.alive) continue;
         const ufoY = p.y + 13;
         // Glowing thruster beam underneath UFO
         ctx.fillStyle = 'rgba(56,189,248,0.35)';
         ctx.beginPath();
-        ctx.moveTo(p.x - 10, ufoY + 4);
-        ctx.lineTo(p.x + 10, ufoY + 4);
-        ctx.lineTo(p.x + 15, ufoY + 15);
-        ctx.lineTo(p.x - 15, ufoY + 15);
+        ctx.moveTo(p.x - 13, ufoY + 5);
+        ctx.lineTo(p.x + 13, ufoY + 5);
+        ctx.lineTo(p.x + 19, ufoY + 18);
+        ctx.lineTo(p.x - 19, ufoY + 18);
         ctx.closePath();
         ctx.fill();
 
-        // Weather Guy standing on top of the UFO
+        // Weather Guy sitting inside the UFO dome
         const origY = p.y;
-        p.y = origY - 5;
-        drawGuy(p, 0.85);
+        p.y = origY - 2;
+        drawGuy(p, 0.8);
         p.y = origY;
 
-        // Mini UFO saucer body
-        ctx.fillStyle = '#cbd5e1';
-        ctx.strokeStyle = '#334155';
+        // Translucent glass dome over the character
+        ctx.fillStyle = 'rgba(224,242,254,0.38)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, ufoY - 4, 18, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Glass dome shine highlight
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(p.x, ufoY, 21, 7.5, 0, 0, Math.PI * 2);
+        ctx.arc(p.x, ufoY - 4, 13, Math.PI * 1.15, Math.PI * 1.45);
+        ctx.stroke();
+
+        // Bigger UFO saucer body
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(p.x, ufoY, 27, 9.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         // Pulsing colored UFO rim lights
         const lightPulse = Math.floor(performance.now() / 160) % 2 === 0;
-        for (let lx = -12; lx <= 12; lx += 6) {
+        for (let lx = -16; lx <= 16; lx += 8) {
           ctx.fillStyle = (lx === 0 ? lightPulse : !lightPulse) ? '#fde047' : '#38bdf8';
           ctx.beginPath();
-          ctx.arc(p.x + lx, ufoY + 1, 2.2, 0, Math.PI * 2);
+          ctx.arc(p.x + lx, ufoY + 1.5, 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
