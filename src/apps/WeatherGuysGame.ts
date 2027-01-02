@@ -2804,14 +2804,14 @@ export function mountWeatherGuysGame(
     if (activeMode === 'tavuk') {
       const g = tavukGrav[p.idx] || 1;
       const mySide = g === 1 ? 'floor' : 'ceil';
-      const lookAhead = 95 + ((p.idx * 17) % 35);
+      const lookAhead = 58 + ((p.idx * 23) % 45);
       let dangerAhead = false;
       for (const h of tavukHazards) {
         if (h.kind === 'checkpoint' || h.kind === 'finish') continue;
         if (h.kind === 'saw') {
           const hy = h.y ?? 270;
           const hr = h.r ?? 28;
-          if (h.x > p.x - 10 && h.x < p.x + lookAhead && Math.abs(hy - p.y) < hr + 36) {
+          if (h.x > p.x - 10 && h.x < p.x + lookAhead && Math.abs(hy - p.y) < hr + 32) {
             dangerAhead = true;
             break;
           }
@@ -2822,6 +2822,8 @@ export function mountWeatherGuysGame(
           }
         }
       }
+      // Occasional human-like clumsy flip!
+      if (!dangerAhead && Math.random() < 0.012) dangerAhead = true;
       return [0, 0, dangerAhead];
     }
 
@@ -2837,21 +2839,21 @@ export function mountWeatherGuysGame(
         [worldW * 0.42, worldH - 86],
       ];
       let wi = carWp[p.idx] || 0;
-      const laneOff = (p.idx - 1.5) * 14;
+      const laneOff = (p.idx - 1.5) * 16;
       const wp = wps[wi];
       const tx = wp[0] + (wi === 1 || wi === 2 ? -laneOff : wi === 5 || wi === 6 ? laneOff : 0);
       const ty = wp[1] + (wi === 0 || wi === 7 ? laneOff * 0.7 : wi === 3 || wi === 4 ? -laneOff * 0.7 : 0);
-      if (Math.hypot(tx - p.x, ty - p.y) < 58) {
+      if (Math.hypot(tx - p.x, ty - p.y) < 62) {
         wi = (wi + 1) % wps.length;
         carWp[p.idx] = wi;
       }
-      let ax = tx - p.x;
-      let ay = ty - p.y;
+      let ax = tx - p.x + Math.sin(roundTimer * 2.7 + p.idx * 2) * 18;
+      let ay = ty - p.y + Math.cos(roundTimer * 2.3 + p.idx * 2) * 18;
       for (const f of h2Pickups) {
         if (!f.active) continue;
-        if (Math.hypot(f.x - p.x, f.y - p.y) < 95) {
-          ax += (f.x - p.x) * 0.7;
-          ay += (f.y - p.y) * 0.7;
+        if (Math.hypot(f.x - p.x, f.y - p.y) < 72) {
+          ax += (f.x - p.x) * 0.5;
+          ay += (f.y - p.y) * 0.5;
           break;
         }
       }
@@ -2865,9 +2867,9 @@ export function mountWeatherGuysGame(
           ay += (dy / d) * 38;
         }
       }
-      const [sx, sy] = smoothSteer(p, ax, ay, 0.22);
-      const wantTurbo = (carTurboCd[p.idx] || 0) <= 0 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
-      return [sx * 0.92, sy * 0.92, wantTurbo];
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.2);
+      const wantTurbo = (carTurboCd[p.idx] || 0) <= 0 && Math.random() < 0.08 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
+      return [sx * 0.84, sy * 0.84, wantTurbo];
     }
 
     return [0, 0, false];
@@ -2877,7 +2879,8 @@ export function mountWeatherGuysGame(
     if (isBotPlayer(p.idx)) {
       // Relaxed, fun bot speed (Aşçı Hizmeti is extra gentle so bots aren't too pro!)
       const [bx, by, bf] = computeBotInput(p);
-      const botScale = activeMode === 'asci' ? 0.62 : 0.84;
+      const stumble = Math.sin(roundTimer * 3.1 + p.idx * 1.7) > 0.94 ? 0.58 : 1;
+      const botScale = (activeMode === 'asci' ? 0.6 : 0.76 + (p.idx % 3) * 0.04) * stumble;
       return [bx * botScale, by * botScale, bf];
     }
     if (roomRole === 'host') {
@@ -3524,16 +3527,18 @@ export function mountWeatherGuysGame(
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
-              const knownMatch = avail.find((idx) => memKnown[idx] === firstKind);
+              const knownMatch = Math.random() < 0.72 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
               pick = knownMatch !== undefined ? knownMatch : avail[Math.floor(Math.random() * avail.length)];
             } else {
-              for (let a = 0; a < avail.length; a++) {
-                const ka = memKnown[avail[a]];
-                if (ka === undefined) continue;
-                const matchIdx = avail.find((b, bi) => bi > a && memKnown[b] === ka);
-                if (matchIdx !== undefined) {
-                  pick = avail[a];
-                  break;
+              if (Math.random() < 0.72) {
+                for (let a = 0; a < avail.length; a++) {
+                  const ka = memKnown[avail[a]];
+                  if (ka === undefined) continue;
+                  const matchIdx = avail.find((b, bi) => bi > a && memKnown[b] === ka);
+                  if (matchIdx !== undefined) {
+                    pick = avail[a];
+                    break;
+                  }
                 }
               }
               if (pick === -1) {
@@ -3812,16 +3817,18 @@ export function mountWeatherGuysGame(
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
-              const knownMatch = avail.find((idx) => memKnown[idx] === firstKind);
+              const knownMatch = Math.random() < 0.72 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
               pick = knownMatch !== undefined ? knownMatch : avail[Math.floor(Math.random() * avail.length)];
             } else {
-              for (let a = 0; a < avail.length; a++) {
-                const ka = memKnown[avail[a]];
-                if (ka === undefined) continue;
-                const matchIdx = avail.find((b, bi) => bi > a && memKnown[b] === ka);
-                if (matchIdx !== undefined) {
-                  pick = avail[a];
-                  break;
+              if (Math.random() < 0.72) {
+                for (let a = 0; a < avail.length; a++) {
+                  const ka = memKnown[avail[a]];
+                  if (ka === undefined) continue;
+                  const matchIdx = avail.find((b, bi) => bi > a && memKnown[b] === ka);
+                  if (matchIdx !== undefined) {
+                    pick = avail[a];
+                    break;
+                  }
                 }
               }
               if (pick === -1) {
@@ -6156,7 +6163,7 @@ export function mountWeatherGuysGame(
     if (memLockTimer > 0 || idx < 0 || idx >= 12) return;
     if (memMatched[idx] || memFlipped.includes(idx)) return;
     memFlipped.push(idx);
-    if (Math.random() < 0.85) memKnown[idx] = memCards[idx];
+    if (Math.random() < 0.5) memKnown[idx] = memCards[idx];
     playTone(540, 0.06);
     if (memFlipped.length === 2) {
       const [a, b] = memFlipped;
