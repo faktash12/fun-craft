@@ -316,9 +316,8 @@
         </div>
       </div>
 
-      <!-- Sağ Üst Köşe Dot, Ana Sayfa & Diğer Uygulamalar -->
+      <!-- Sağ Üst Köşe Ana Sayfa & Diğer Uygulamalar -->
       <div id="app-corner-bar">
-        <button id="btn-dot-shop" type="button" class="corner-app-btn corner-dot-btn" title="Dot Karakterleri">Dot</button>
         <button id="btn-home-screen" type="button" class="corner-app-btn corner-home-btn" title="Ana Sayfa">Ana Sayfa</button>
         <button id="btn-open-hub" type="button" class="corner-app-btn" title="Diğer Uygulamalar">Diğer Uygulamalar</button>
       </div>
@@ -345,8 +344,12 @@
       <div id="app-hub-overlay" class="modal-backdrop hidden">
         <div class="modal-card hub-card">
           <div class="modal-header">
+            <button id="btn-dot-shop" type="button" class="corner-app-btn corner-dot-btn" title="Dot Karakterleri">Dot</button>
             <h3>Fun Mobile · Diğer Uygulamalar</h3>
-            <button id="btn-hub-close" type="button" class="close-btn">×</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button id="btn-hub-home" type="button" class="corner-app-btn corner-home-btn" title="Ana Sayfa">Ana Sayfa</button>
+              <button id="btn-hub-close" type="button" class="close-btn">×</button>
+            </div>
           </div>
           <div id="app-hub-grid" class="hub-grid"></div>
         </div>

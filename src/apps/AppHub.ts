@@ -145,6 +145,7 @@ export class AppHub {
   private readonly homeOverlay = document.getElementById('home-funday-overlay') as HTMLDivElement;
   private readonly btnOpenFunDayApp = document.getElementById('btn-open-funday-app') as HTMLButtonElement;
   private readonly btnOpenHub = document.getElementById('btn-open-hub') as HTMLButtonElement;
+  private readonly btnHubHome = document.getElementById('btn-hub-home') as HTMLButtonElement;
   private readonly btnHubClose = document.getElementById('btn-hub-close') as HTMLButtonElement;
   private readonly hubOverlay = document.getElementById('app-hub-overlay') as HTMLDivElement;
   private readonly hubGrid = document.getElementById('app-hub-grid') as HTMLDivElement;
@@ -514,6 +515,12 @@ export class AppHub {
       (e.currentTarget as HTMLButtonElement).blur();
       this.setHubOpen(!this.hubOpen);
     });
+    this.btnHubHome.addEventListener('click', (e) => {
+      (e.currentTarget as HTMLButtonElement).blur();
+      this.playSimpleChime(523.25, 0.14);
+      this.setHubOpen(false);
+      this.setHomeOpen(true);
+    });
     this.btnHubClose.addEventListener('click', () => this.setHubOpen(false));
     this.hubOverlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.hubOverlay) {
@@ -644,7 +651,6 @@ export class AppHub {
     const shouldPause = this.homeOpen || this.hubOpen || this.dotOpen || this.activeApp !== 'funcraft';
     this.onPauseGame(shouldPause);
     this.btnHomeScreen.classList.toggle('hidden', this.homeOpen);
-    this.btnDotShop.classList.toggle('hidden', this.homeOpen);
   }
 
   private renderHubGrid(): void {
