@@ -11,6 +11,8 @@
  * Same-device browser tabs sync live via BroadcastChannel using the room code/IP.
  */
 
+import Peer, { type DataConnection } from 'peerjs';
+
 type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
@@ -385,7 +387,13 @@ export function mountWeatherGuysGame(
   let roomMembers: RoomMember[] = [];
   let roomStatusMsg = '';
   let myPeerId = `p-${Math.random().toString(36).slice(2, 9)}`;
+  let mySlot = 0;
   let channel: BroadcastChannel | null = null;
+  let peer: Peer | null = null;
+  let peerConns: DataConnection[] = [];
+  let guestConn: DataConnection | null = null;
+  let netSyncAcc = 0;
+  const remoteInputs: Record<number, { ix: number; iy: number; firing: boolean }> = {};
   let chatOpen = false;
   let unreadChat = 0;
   let chatMessages: ChatMessage[] = [
@@ -462,59 +470,258 @@ export function mountWeatherGuysGame(
       }
       channel = null;
     }
+    for (const c of peerConns) {
+      try {
+        c.close();
+      } catch {
+        // Ignore
+      }
+    }
+    peerConns = [];
+    if (guestConn) {
+      try {
+        guestConn.close();
+      } catch {
+        // Ignore
+      }
+      guestConn = null;
+    }
+    if (peer) {
+      try {
+        peer.destroy();
+      } catch {
+        // Ignore
+      }
+      peer = null;
+    }
+    for (const k of Object.keys(remoteInputs)) delete remoteInputs[Number(k)];
   };
 
-  const connectChannel = (code: string): void => {
-    closeChannel();
-    if (typeof BroadcastChannel === 'undefined') return;
-    channel = new BroadcastChannel(`weather_guys_${code.trim().toLowerCase()}`);
-    channel.onmessage = (ev) => {
-      const msg = ev.data as {
-        type: string;
-        peerId?: string;
-        name?: string;
-        members?: RoomMember[];
-        mode?: ModeId;
-        target?: 2 | 3 | 4;
-      };
-      if (!msg || typeof msg !== 'object') return;
-      if (roomRole === 'host' && msg.type === 'join' && msg.peerId && msg.peerId !== myPeerId) {
-        if (!roomMembers.some((m) => m.id === msg.peerId) && roomMembers.length < targetPlayers) {
-          const slot = roomMembers.length;
-          roomMembers.push({
-            id: msg.peerId,
-            slot,
-            name: msg.name || `O${slot + 1} ${PLAYERS[slot].name}`,
-            isLocal: false,
-          });
-          channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
-          roomStatusMsg = `O${slot + 1} odaya katıldı!`;
-          playTone(680, 0.1);
-          renderRoomCornerUI();
-          renderOverlay();
-        }
-      } else if (roomRole === 'guest' && msg.type === 'roomState' && Array.isArray(msg.members)) {
-        roomMembers = msg.members;
-        if (msg.target) targetPlayers = msg.target;
-        if (msg.mode) selectedMenuMode = msg.mode;
-        roomStatusMsg = `Odaya bağlandın! (${roomMembers.length}/${targetPlayers})`;
-        renderRoomCornerUI();
-        renderOverlay();
-      } else if (msg.type === 'start' && msg.mode) {
-        startRound(msg.mode, false);
-      } else if (msg.type === 'kutuRoll' && typeof (msg as { value?: number }).value === 'number') {
-        triggerDiceRoll((msg as { value?: number }).value!, false);
-      } else if (msg.type === 'chat') {
-        const cm = msg as unknown as { msg?: ChatMessage };
-        if (cm.msg && cm.msg.id && !chatMessages.some((m) => m.id === cm.msg!.id)) {
-          chatMessages.push(cm.msg);
-          if (chatMessages.length > 40) chatMessages.shift();
-          if (!chatOpen) unreadChat++;
-          renderChatPanel();
-          playTone(620, 0.04);
+  const sendNet = (payload: Record<string, unknown>): void => {
+    if (channel) {
+      try {
+        channel.postMessage(payload);
+      } catch {
+        // Ignore
+      }
+    }
+    if (roomRole === 'host') {
+      for (const c of peerConns) {
+        if (c.open) {
+          try {
+            c.send(payload);
+          } catch {
+            // Ignore
+          }
         }
       }
+    } else if (roomRole === 'guest' && guestConn?.open) {
+      try {
+        guestConn.send(payload);
+      } catch {
+        // Ignore
+      }
+    }
+  };
+
+  const handleNetMessage = (raw: unknown, fromConn?: DataConnection): void => {
+    const msg = raw as {
+      type: string;
+      peerId?: string;
+      name?: string;
+      members?: RoomMember[];
+      mode?: ModeId;
+      kutuTheme?: KutuTheme;
+      seekerIdx?: number;
+      target?: 2 | 3 | 4;
+      slot?: number;
+      ix?: number;
+      iy?: number;
+      firing?: boolean;
+      winners?: number[];
+      trophies?: number[];
+      state?: {
+        roundTimer: number;
+        hidePhaseTimer: number;
+        giantX: number;
+        giantY: number;
+        wantedFood: FoodKind;
+        players: Array<{
+          idx: number;
+          x: number;
+          y: number;
+          angle: number;
+          alive: boolean;
+          found: boolean;
+          carrying: FoodKind | null;
+          roundScore: number;
+        }>;
+        bullets: Array<{ x: number; y: number; vx: number; vy: number; owner: number }>;
+        foods: Array<{ x: number; y: number; kind: FoodKind }>;
+      };
     };
+    if (!msg || typeof msg !== 'object') return;
+
+    if (roomRole === 'host' && msg.type === 'join' && msg.peerId && msg.peerId !== myPeerId) {
+      if (!roomMembers.some((m) => m.id === msg.peerId) && roomMembers.length < targetPlayers) {
+        const slot = roomMembers.length;
+        roomMembers.push({
+          id: msg.peerId,
+          slot,
+          name: msg.name || `O${slot + 1} ${PLAYERS[slot].name}`,
+          isLocal: false,
+        });
+        const stateMsg = { type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode };
+        if (fromConn && fromConn.open) {
+          try {
+            fromConn.send(stateMsg);
+          } catch {
+            // Ignore
+          }
+        }
+        sendNet(stateMsg);
+        roomStatusMsg = `O${slot + 1} odaya katıldı!`;
+        playTone(680, 0.1);
+        renderRoomCornerUI();
+        renderOverlay();
+      }
+    } else if (roomRole === 'host' && msg.type === 'input' && typeof msg.slot === 'number') {
+      remoteInputs[msg.slot] = {
+        ix: Number(msg.ix) || 0,
+        iy: Number(msg.iy) || 0,
+        firing: Boolean(msg.firing),
+      };
+    } else if (roomRole === 'guest' && msg.type === 'roomState' && Array.isArray(msg.members)) {
+      roomMembers = msg.members;
+      const mine = roomMembers.find((m) => m.id === myPeerId);
+      if (mine) mySlot = mine.slot;
+      if (msg.target) targetPlayers = msg.target;
+      if (msg.mode) selectedMenuMode = msg.mode;
+      roomStatusMsg = `Odaya bağlandın! (Sen: O${mySlot + 1} · ${roomMembers.length}/${targetPlayers})`;
+      renderRoomCornerUI();
+      renderOverlay();
+    } else if (roomRole === 'guest' && msg.type === 'start' && msg.mode) {
+      if (msg.kutuTheme) kutuTheme = msg.kutuTheme;
+      startRound(msg.mode, false);
+      if (typeof msg.seekerIdx === 'number') seekerIdx = msg.seekerIdx;
+    } else if (roomRole === 'guest' && msg.type === 'state' && msg.state && screen === 'playing') {
+      const st = msg.state;
+      roundTimer = st.roundTimer;
+      hidePhaseTimer = st.hidePhaseTimer;
+      const arena = activeMode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
+      giantX = st.giantX * worldW;
+      giantY = st.giantY * worldH;
+      wantedFood = st.wantedFood;
+      for (const sp of st.players) {
+        const lp = playersState[sp.idx];
+        if (!lp) continue;
+        lp.x = sp.x * arena.w;
+        lp.y = sp.y * arena.h;
+        lp.angle = sp.angle;
+        lp.alive = sp.alive;
+        lp.found = sp.found;
+        lp.carrying = sp.carrying;
+        lp.roundScore = sp.roundScore;
+      }
+      bullets = st.bullets.map((b) => ({
+        x: b.x * worldW,
+        y: b.y * worldH,
+        vx: b.vx,
+        vy: b.vy,
+        owner: b.owner,
+        bounces: 2,
+        life: 1,
+      }));
+      foods = st.foods.map((f) => ({
+        x: f.x * worldW,
+        y: f.y * worldH,
+        kind: f.kind,
+      }));
+    } else if (roomRole === 'guest' && msg.type === 'roundEnd' && Array.isArray(msg.winners)) {
+      if (Array.isArray(msg.trophies)) trophies = msg.trophies;
+      winnerIndices = msg.winners;
+      renderScoreboard();
+      spawnConfetti();
+      playTone(760, 0.22);
+      screen = 'roundEnd';
+      renderOverlay();
+    } else if (msg.type === 'kutuRoll' && typeof (msg as { value?: number }).value === 'number') {
+      triggerDiceRoll((msg as { value?: number }).value!, false);
+    } else if (msg.type === 'chat') {
+      const cm = msg as unknown as { msg?: ChatMessage };
+      if (cm.msg && cm.msg.id && !chatMessages.some((m) => m.id === cm.msg!.id)) {
+        chatMessages.push(cm.msg);
+        if (chatMessages.length > 40) chatMessages.shift();
+        if (!chatOpen) unreadChat++;
+        renderChatPanel();
+        playTone(620, 0.04);
+      }
+    }
+  };
+
+  const connectChannel = (code: string, asRole: 'host' | 'guest'): void => {
+    closeChannel();
+    const cleanKey = code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const hostPeerId = `wg234-${cleanKey || 'ROOM01'}`;
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(`weather_guys_${code.trim().toLowerCase()}`);
+      channel.onmessage = (ev) => handleNetMessage(ev.data);
+    }
+
+    try {
+      const peerOpts = {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+          ],
+        },
+      };
+      if (asRole === 'host') {
+        peer = new Peer(hostPeerId, peerOpts);
+        peer.on('open', () => {
+          roomStatusMsg = `Oda hazır! Şifre: ${code} · Kardeşin başka telefondan katılabilir!`;
+          if (screen === 'menu') renderOverlay();
+        });
+        peer.on('connection', (conn) => {
+          peerConns.push(conn);
+          conn.on('data', (d) => handleNetMessage(d, conn));
+          conn.on('close', () => {
+            peerConns = peerConns.filter((c) => c !== conn);
+          });
+        });
+        peer.on('error', (err: { type?: string }) => {
+          if (err?.type === 'unavailable-id') {
+            roomStatusMsg = `"${code}" şifresi şu an başka bir odada kullanılıyor, Yeni Şifre seç!`;
+            if (screen === 'menu') renderOverlay();
+          }
+        });
+      } else {
+        peer = new Peer(peerOpts);
+        peer.on('open', () => {
+          if (!peer) return;
+          const conn = peer.connect(hostPeerId, { reliable: true });
+          guestConn = conn;
+          conn.on('open', () => {
+            roomStatusMsg = `${code} odasına bağlanıldı! Kurucunun başlatması bekleniyor...`;
+            conn.send({ type: 'join', peerId: myPeerId, name: 'Kardeşim' });
+            if (screen === 'menu') renderOverlay();
+          });
+          conn.on('data', (d) => handleNetMessage(d, conn));
+          conn.on('close', () => {
+            roomStatusMsg = 'Oda bağlantısı kapandı.';
+            if (screen === 'menu') renderOverlay();
+          });
+        });
+        peer.on('error', () => {
+          roomStatusMsg = `"${code}" şifreli oda bulunamadı veya bağlantı kurulamadı.`;
+          if (screen === 'menu') renderOverlay();
+        });
+      }
+    } catch {
+      // BroadcastChannel still works as fallback on same device
+    }
   };
 
   const activePlayerCount = (): number => {
@@ -578,18 +785,18 @@ export function mountWeatherGuysGame(
   const sendChatMessage = (rawText: string): void => {
     const text = rawText.trim().slice(0, 120);
     if (!text) return;
-    const mySlot = roomRole === 'guest' && roomMembers.length > 1 ? 1 : 0;
-    const me = PLAYERS[mySlot];
+    const mySlotNow = roomRole === 'guest' ? mySlot : 0;
+    const me = PLAYERS[mySlotNow] || PLAYERS[0];
     const msg: ChatMessage = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      sender: `O${mySlot + 1} ${me.name}`,
+      sender: `O${mySlotNow + 1} ${me.name}`,
       color: me.color,
       text,
     };
     chatMessages.push(msg);
     if (chatMessages.length > 40) chatMessages.shift();
     if (roomRole !== 'none') {
-      channel?.postMessage({ type: 'chat', msg });
+      sendNet({ type: 'chat', msg });
     }
     playTone(660, 0.04);
     renderChatPanel();
@@ -738,21 +945,23 @@ export function mountWeatherGuysGame(
       roomCode = code;
       if (isCreate) {
         roomRole = 'host';
+        mySlot = 0;
         roomOpen = true;
         roomMembers = [{ id: myPeerId, slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: true }];
-        roomStatusMsg = `Oda kuruldu! Şifre: ${roomCode} · Sol alttan Oyuna Başla tuşuna sadece sen basabilirsin!`;
-        connectChannel(code);
+        roomStatusMsg = `Oda kuruluyor... Şifre: ${roomCode}`;
+        connectChannel(code, 'host');
         screen = 'menu';
       } else {
         roomRole = 'guest';
+        mySlot = 1;
         roomOpen = true;
         roomMembers = [
           { id: 'host', slot: 0, name: `O1 ${PLAYERS[0].name}`, isLocal: false },
           { id: myPeerId, slot: 1, name: `O2 ${PLAYERS[1].name}`, isLocal: true },
         ];
-        connectChannel(code);
-        channel?.postMessage({ type: 'join', peerId: myPeerId, name: 'Oyuncu' });
-        roomStatusMsg = `${code} odasına katıldın! Oda kurucusunun başlatması bekleniyor...`;
+        connectChannel(code, 'guest');
+        sendNet({ type: 'join', peerId: myPeerId, name: 'Kardeşim' });
+        roomStatusMsg = `${code} odasına bağlanılıyor...`;
       }
       ipModalOpen = false;
       playTone(620, 0.1);
@@ -781,8 +990,19 @@ export function mountWeatherGuysGame(
 
     const count = activePlayerCount();
     const humanIndices: number[] = [];
-    for (let i = 0; i < count; i++) {
-      if (!isBotPlayer(i)) humanIndices.push(i);
+    if (roomRole === 'guest') {
+      humanIndices.push(Math.min(count - 1, Math.max(0, mySlot)));
+    } else if (roomRole === 'host') {
+      for (let i = 0; i < count; i++) {
+        if (isBotPlayer(i)) continue;
+        const m = roomMembers.find((rm) => rm.slot === i);
+        if (!m || m.isLocal) humanIndices.push(i);
+      }
+      if (humanIndices.length === 0) humanIndices.push(0);
+    } else {
+      for (let i = 0; i < count; i++) {
+        if (!isBotPlayer(i)) humanIndices.push(i);
+      }
     }
 
     // Single human player (e.g. phone solo vs 3 bots): BIG smooth virtual analog joystick!
@@ -900,8 +1120,8 @@ export function mountWeatherGuysGame(
       return;
     }
 
-    // Multiple humans on the same phone/tablet: show corner D-pads ONLY for human players!
-    const corners = ['wg-pad-tl', 'wg-pad-tr', 'wg-pad-bl', 'wg-pad-br'];
+    // Multiple humans on the same phone/tablet: show corner D-pads ONLY for local human players!
+    const corners = humanIndices.length === 2 ? ['wg-pad-bl', 'wg-pad-br'] : ['wg-pad-bl', 'wg-pad-br', 'wg-pad-tl', 'wg-pad-tr'];
     humanIndices.forEach((i, slotOrder) => {
       const p = PLAYERS[i];
       const pad = document.createElement('div');
@@ -1037,7 +1257,7 @@ export function mountWeatherGuysGame(
     if (diceRolling || stepQueue.length > 0 || pendingJump !== null) return;
     const val = forcedValue ?? 1 + Math.floor(Math.random() * 6);
     if (broadcast && roomRole !== 'none') {
-      channel?.postMessage({ type: 'kutuRoll', value: val });
+      sendNet({ type: 'kutuRoll', value: val });
     }
     lastRollVal = val;
     diceRolling = true;
@@ -1145,7 +1365,7 @@ export function mountWeatherGuysGame(
           targetPlayers = Number((btn as HTMLButtonElement).dataset.count) as 2 | 3 | 4;
           if (roomRole === 'host') {
             roomMembers = roomMembers.slice(0, targetPlayers);
-            channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
+            sendNet({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
           }
           playTone(520, 0.07);
           renderOverlay();
@@ -1167,7 +1387,7 @@ export function mountWeatherGuysGame(
             name: `O${slot + 1} ${PLAYERS[slot].name}`,
             isLocal: true,
           });
-          channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
+          sendNet({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
           roomStatusMsg = everyoneJoined()
             ? 'Herkes katıldı! Sol alttan Başla tuşuna bas!'
             : `O${slot + 1} katıldı!`;
@@ -1198,7 +1418,7 @@ export function mountWeatherGuysGame(
             return;
           }
           if (roomRole === 'host') {
-            channel?.postMessage({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
+            sendNet({ type: 'roomState', members: roomMembers, target: targetPlayers, mode: selectedMenuMode });
             if (!everyoneJoined() && roomMembers.length !== 1) {
               roomStatusMsg = `${MODES.find((m) => m.id === id)?.title} seçildi! Herkes katılınca sol alttan Oyuna Başla tuşuna bas!`;
               renderOverlay();
@@ -1347,7 +1567,7 @@ export function mountWeatherGuysGame(
 
   const startRound = (mode: ModeId, broadcast = false): void => {
     if (broadcast && roomRole === 'host') {
-      channel?.postMessage({ type: 'start', mode });
+      sendNet({ type: 'start', mode, kutuTheme, seekerIdx });
     }
     activeMode = mode;
     screen = 'playing';
@@ -1472,6 +1692,9 @@ export function mountWeatherGuysGame(
     if (screen !== 'playing') return;
     winnerIndices = winners;
     for (const idx of winners) trophies[idx]++;
+    if (roomRole === 'host') {
+      sendNet({ type: 'roundEnd', winners, trophies: [...trophies] });
+    }
     renderScoreboard();
     spawnConfetti();
     playTone(760, 0.22);
@@ -1712,6 +1935,13 @@ export function mountWeatherGuysGame(
       const botScale = activeMode === 'asci' ? 0.62 : 0.84;
       return [bx * botScale, by * botScale, bf];
     }
+    if (roomRole === 'host') {
+      const member = roomMembers.find((m) => m.slot === p.idx);
+      if (member && !member.isLocal) {
+        const ri = remoteInputs[p.idx];
+        return ri ? [ri.ix, ri.iy, ri.firing] : [0, 0, false];
+      }
+    }
     const cfg = PLAYERS[p.idx];
     let ix = p.touchX;
     let iy = p.touchY;
@@ -1754,6 +1984,21 @@ export function mountWeatherGuysGame(
     }
 
     if (screen !== 'playing') return;
+
+    // Guest sends local input to host & lets host drive authoritative state (except Kutu Oyunu)
+    if (roomRole === 'guest' && activeMode !== 'kutu') {
+      const myP = playersState[mySlot];
+      if (myP) {
+        const [ix, iy, firing] = readInput(myP);
+        netSyncAcc += dt;
+        if (netSyncAcc >= 0.05) {
+          netSyncAcc = 0;
+          sendNet({ type: 'input', slot: mySlot, ix, iy, firing });
+        }
+      }
+      timerPillEl.textContent = String(Math.ceil(hidePhaseTimer > 0 ? hidePhaseTimer : roundTimer));
+      return;
+    }
 
     if ((activeMode === 'saklambac' || activeMode === 'dev') && hidePhaseTimer > 0) {
       hidePhaseTimer = Math.max(0, hidePhaseTimer - dt);
@@ -2031,6 +2276,47 @@ export function mountWeatherGuysGame(
         } else if (roundTimer <= 0) {
           finishRound(hiddenLeft.map((p) => p.idx));
         }
+      }
+    }
+
+    // Host broadcasts live normalized game state (~20 Hz) to connected brothers/friends!
+    if (roomRole === 'host' && activeMode !== 'kutu') {
+      netSyncAcc += dt;
+      if (netSyncAcc >= 0.05) {
+        netSyncAcc = 0;
+        const arena = activeMode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
+        sendNet({
+          type: 'state',
+          state: {
+            roundTimer,
+            hidePhaseTimer,
+            giantX: giantX / worldW,
+            giantY: giantY / worldH,
+            wantedFood,
+            players: playersState.map((p) => ({
+              idx: p.idx,
+              x: p.x / arena.w,
+              y: p.y / arena.h,
+              angle: p.angle,
+              alive: p.alive,
+              found: p.found,
+              carrying: p.carrying,
+              roundScore: p.roundScore,
+            })),
+            bullets: bullets.map((b) => ({
+              x: b.x / worldW,
+              y: b.y / worldH,
+              vx: b.vx,
+              vy: b.vy,
+              owner: b.owner,
+            })),
+            foods: foods.map((f) => ({
+              x: f.x / worldW,
+              y: f.y / worldH,
+              kind: f.kind,
+            })),
+          },
+        });
       }
     }
   };
@@ -2963,7 +3249,8 @@ export function mountWeatherGuysGame(
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
-      const focusP = playersState[0];
+      const focusIdx = roomRole === 'guest' ? mySlot : 0;
+      const focusP = playersState[focusIdx] || playersState[0];
       if (focusP) {
         const targetX = Math.max(0, Math.min(sak.w - worldW, focusP.x - worldW / 2));
         const targetY = Math.max(0, Math.min(sak.h - worldH, focusP.y - worldH / 2));
