@@ -59,7 +59,7 @@ interface PlayerConfig {
   fireHint: string;
   color: string;
   stroke: string;
-  kind: 'sun' | 'cloud' | 'rain' | 'bolt';
+  kind: 'water' | 'fire' | 'leaf' | 'air';
   up: string;
   down: string;
   left: string;
@@ -146,12 +146,12 @@ interface RoomMember {
 const PLAYERS: PlayerConfig[] = [
   {
     idx: 0,
-    name: 'Güneş',
+    name: 'Su',
     keyHint: 'WASD',
     fireHint: 'E',
-    color: '#ef4444',
-    stroke: '#7f1d1d',
-    kind: 'sun',
+    color: '#2563eb',
+    stroke: '#1e3a8a',
+    kind: 'water',
     up: 'KeyW',
     down: 'KeyS',
     left: 'KeyA',
@@ -161,12 +161,12 @@ const PLAYERS: PlayerConfig[] = [
   },
   {
     idx: 1,
-    name: 'Bulut',
+    name: 'Ateş',
     keyHint: 'OKLAR',
     fireHint: 'ENTER',
-    color: '#3b82f6',
-    stroke: '#1e3a8a',
-    kind: 'cloud',
+    color: '#dc2626',
+    stroke: '#7f1d1d',
+    kind: 'fire',
     up: 'ArrowUp',
     down: 'ArrowDown',
     left: 'ArrowLeft',
@@ -176,12 +176,12 @@ const PLAYERS: PlayerConfig[] = [
   },
   {
     idx: 2,
-    name: 'Yağmur',
+    name: 'Yaprak',
     keyHint: 'IJKL',
     fireHint: 'U',
-    color: '#22c55e',
+    color: '#16a34a',
     stroke: '#14532d',
-    kind: 'rain',
+    kind: 'leaf',
     up: 'KeyI',
     down: 'KeyK',
     left: 'KeyJ',
@@ -191,12 +191,12 @@ const PLAYERS: PlayerConfig[] = [
   },
   {
     idx: 3,
-    name: 'Şimşek',
+    name: 'Hava',
     keyHint: 'TFGH',
     fireHint: 'R',
-    color: '#facc15',
-    stroke: '#854d0e',
-    kind: 'bolt',
+    color: '#ffffff',
+    stroke: '#64748b',
+    kind: 'air',
     up: 'KeyT',
     down: 'KeyG',
     left: 'KeyF',
@@ -282,35 +282,32 @@ function makeFakeRoomIp(): string {
 
 function miniGuySvg(kind: PlayerConfig['kind'], color: string, stroke: string, size = 28): string {
   switch (kind) {
-    case 'sun':
+    case 'water':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <g stroke="#fde047" stroke-width="3.6" stroke-linecap="round">
-          <line x1="24" y1="3" x2="24" y2="9"/><line x1="24" y1="39" x2="24" y2="45"/>
-          <line x1="3" y1="24" x2="9" y2="24"/><line x1="39" y1="24" x2="45" y2="24"/>
-        </g>
-        <circle cx="24" cy="24" r="13" fill="${color}" stroke="${stroke}" stroke-width="2.8"/>
-        <circle cx="19" cy="22" r="2.2" fill="#fff"/><circle cx="29" cy="22" r="2.2" fill="#fff"/>
-        <circle cx="19" cy="22" r="1.1" fill="#0f172a"/><circle cx="29" cy="22" r="1.1" fill="#0f172a"/>
-        <path d="M19 28 Q24 33 29 28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-      </svg>`;
-    case 'cloud':
-      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M11 34 A9 9 0 0 1 17 18 A11 11 0 0 1 36 20 A8 8 0 0 1 38 35 H14 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
-        <circle cx="20" cy="27" r="2.2" fill="#fff"/><circle cx="29" cy="27" r="2.2" fill="#fff"/>
-        <circle cx="20" cy="27" r="1.1" fill="#0f172a"/><circle cx="29" cy="27" r="1.1" fill="#0f172a"/>
-        <path d="M21 31 Q24.5 34 28 31" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-      </svg>`;
-    case 'rain':
-      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <path d="M24 6 C35 20 39 28 37 35 C35 42 13 42 11 35 C9 28 13 20 24 6 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
-        <circle cx="19" cy="28" r="2.2" fill="#fff"/><circle cx="29" cy="28" r="2.2" fill="#fff"/>
-        <circle cx="19" cy="28" r="1.1" fill="#0f172a"/><circle cx="29" cy="28" r="1.1" fill="#0f172a"/>
+        <path d="M24 5 C35 19 39 27 37 35 C35 42 13 42 11 35 C9 27 13 19 24 5 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="19" cy="28" r="2.3" fill="#fff"/><circle cx="29" cy="28" r="2.3" fill="#fff"/>
+        <circle cx="19" cy="28" r="1.2" fill="#0f172a"/><circle cx="29" cy="28" r="1.2" fill="#0f172a"/>
         <path d="M20 33 Q24 37 28 33" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
       </svg>`;
-    case 'bolt':
+    case 'fire':
       return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
-        <circle cx="24" cy="24" r="16" fill="${color}" stroke="${stroke}" stroke-width="2.8"/>
-        <polygon points="27,7 16,26 24,26 20,41 33,21 25,21" fill="#ffffff" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M24 4 C30 14 39 20 37 33 C35 43 13 43 11 33 C9 22 17 16 20 11 C21 15 24 14 24 4 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="19" cy="28" r="2.3" fill="#fff"/><circle cx="29" cy="28" r="2.3" fill="#fff"/>
+        <circle cx="19" cy="28" r="1.2" fill="#0f172a"/><circle cx="29" cy="28" r="1.2" fill="#0f172a"/>
+        <path d="M20 34 Q24 38 28 34" fill="none" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    case 'leaf':
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
+        <path d="M10 38 C10 16 24 8 40 8 C40 26 30 39 10 38 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="12" y1="36" x2="34" y2="14" stroke="#86efac" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="21" cy="23" r="2.2" fill="#fff"/><circle cx="29" cy="25" r="2.2" fill="#fff"/>
+        <circle cx="21" cy="23" r="1.1" fill="#0f172a"/><circle cx="29" cy="25" r="1.1" fill="#0f172a"/>
+      </svg>`;
+    case 'air':
+      return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">
+        <path d="M11 34 A9 9 0 0 1 17 18 A11 11 0 0 1 36 20 A8 8 0 0 1 38 35 H14 Z" fill="${color}" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="20" cy="27" r="2.2" fill="#0f172a"/><circle cx="29" cy="27" r="2.2" fill="#0f172a"/>
+        <path d="M21 31 Q24.5 34 28 31" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
       </svg>`;
   }
 }
@@ -410,6 +407,10 @@ export function mountWeatherGuysGame(
   let rafId = 0;
   let alive = true;
   let soundClock = 0;
+
+  // Offscreen static background cache for silky-smooth 60fps Kutu Oyunu!
+  let kutuBgCache: HTMLCanvasElement | null = null;
+  let kutuBgCacheKey = '';
 
   // Classic 1-100 board game (Kutu Oyunu) state
   let kutuTheme: KutuTheme = 'doga';
@@ -1882,44 +1883,47 @@ export function mountWeatherGuysGame(
       ctx.stroke();
       ctx.restore();
     } else {
-      // Max-realism 3D glossy Weather Guy character!
+      // Max-realism 3D glossy Element character (Su=Mavi, Ateş=Kırmızı, Yaprak=Yeşil, Hava=Beyaz)!
       const bodyGrad = ctx.createRadialGradient(-7, -8, 2, 0, 0, 23);
       bodyGrad.addColorStop(0, '#ffffff');
       bodyGrad.addColorStop(0.28, cfg.color);
-      bodyGrad.addColorStop(0.88, cfg.color);
-      bodyGrad.addColorStop(1, cfg.stroke);
+      bodyGrad.addColorStop(0.9, cfg.color);
+      bodyGrad.addColorStop(1, cfg.kind === 'air' ? '#cbd5e1' : cfg.stroke);
       ctx.fillStyle = bodyGrad;
       ctx.strokeStyle = cfg.stroke;
       ctx.lineWidth = 2.8;
-      if (cfg.kind === 'sun') {
-        // Golden sun rays gently spinning!
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3.6;
-        ctx.lineCap = 'round';
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2 + p.bobPhase * 0.08;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 19, Math.sin(a) * 19);
-          ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = cfg.stroke;
-        ctx.lineWidth = 2.8;
-      }
       ctx.beginPath();
-      if (cfg.kind === 'cloud') {
+      if (cfg.kind === 'air') {
         ctx.arc(-9, 3, 12.5, 0, Math.PI * 2);
         ctx.arc(9, 3, 12.5, 0, Math.PI * 2);
         ctx.arc(0, -6, 14, 0, Math.PI * 2);
-      } else if (cfg.kind === 'rain') {
+      } else if (cfg.kind === 'water') {
         ctx.moveTo(0, -24);
         ctx.bezierCurveTo(22, -4, 24, 21, 0, 21);
         ctx.bezierCurveTo(-24, 21, -22, -4, 0, -24);
+      } else if (cfg.kind === 'fire') {
+        ctx.moveTo(0, -25);
+        ctx.bezierCurveTo(10, -14, 23, -6, 20, 10);
+        ctx.bezierCurveTo(18, 22, -18, 22, -20, 10);
+        ctx.bezierCurveTo(-23, -4, -11, -12, -5, -18);
+        ctx.quadraticCurveTo(-2, -12, 0, -25);
       } else {
-        ctx.arc(0, 0, 20.5, 0, Math.PI * 2);
+        // Yaprak (green leaf!)
+        ctx.moveTo(-18, 18);
+        ctx.bezierCurveTo(-18, -10, -2, -22, 20, -20);
+        ctx.bezierCurveTo(20, 6, 4, 20, -18, 18);
       }
       ctx.fill();
       ctx.stroke();
+
+      if (cfg.kind === 'leaf') {
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-14, 14);
+        ctx.lineTo(14, -14);
+        ctx.stroke();
+      }
 
       // Glossy top-left specular sheen
       ctx.fillStyle = 'rgba(255,255,255,0.42)';
@@ -1933,7 +1937,7 @@ export function mountWeatherGuysGame(
       ctx.ellipse(-11, 3, 4.2, 2.4, 0, 0, Math.PI * 2);
       ctx.ellipse(11, 3, 4.2, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = cfg.kind === 'air' ? '#e2e8f0' : '#ffffff';
       ctx.beginPath();
       ctx.arc(-6.5, -3, 5, 0, Math.PI * 2);
       ctx.arc(6.5, -3, 5, 0, Math.PI * 2);
@@ -1948,7 +1952,7 @@ export function mountWeatherGuysGame(
       ctx.arc(-7.2, -3.9, 1.1, 0, Math.PI * 2);
       ctx.arc(4.8, -3.9, 1.1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = cfg.kind === 'air' ? '#475569' : '#ffffff';
       ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -2242,210 +2246,234 @@ export function mountWeatherGuysGame(
         ctx.fill();
       }
     } else if (activeMode === 'kutu') {
-      // Big, super-clean 10x10 Zigzag (1 -> 100) Board with 4 selectable themes!
-      let frameTop = '#b45309';
-      let frameBot = '#78350f';
-      let frameRim = '#fde68a';
-      let tilePalette = ['#fef9c3', '#dcfce7', '#e0f2fe', '#ffffff'];
+      // Big, super-clean 10x10 Zigzag (1 -> 100) Board with 4 selectable cached themes!
+      const themeStyles = {
+        uzay: {
+          frameTop: '#6366f1',
+          frameBot: '#312e81',
+          frameRim: '#7dd3fc',
+          tilePalette: ['#eef2ff', '#e0e7ff', '#f3e8ff', '#e0f2fe'],
+        },
+        doga: {
+          frameTop: '#16a34a',
+          frameBot: '#14532d',
+          frameRim: '#fef08a',
+          tilePalette: ['#f0fdf4', '#dcfce7', '#fefce8', '#e0f2fe'],
+        },
+        seker: {
+          frameTop: '#ec4899',
+          frameBot: '#9d174d',
+          frameRim: '#fef08a',
+          tilePalette: ['#fff1f2', '#fce7f3', '#fef9c3', '#e0f2fe'],
+        },
+        col: {
+          frameTop: '#d97706',
+          frameBot: '#78350f',
+          frameRim: '#fef9c3',
+          tilePalette: ['#fffbeb', '#fef3c7', '#ffedd5', '#fde68a'],
+        },
+      };
+      const { frameTop, frameBot, frameRim, tilePalette } = themeStyles[kutuTheme];
+      const bgW = Math.max(1, Math.round(worldW));
+      const bgH = Math.max(1, Math.round(worldH));
+      const nextBgKey = `${kutuTheme}:${bgW}x${bgH}`;
 
-      if (kutuTheme === 'uzay') {
-        const bg = ctx.createRadialGradient(worldW * 0.25, worldH * 0.2, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
-        bg.addColorStop(0, '#4338ca');
-        bg.addColorStop(0.45, '#1e1b4b');
-        bg.addColorStop(1, '#020617');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, worldW, worldH);
-        // Colorful nebula clouds
-        const n1 = ctx.createRadialGradient(worldW * 0.14, worldH * 0.72, 10, worldW * 0.14, worldH * 0.72, 170);
-        n1.addColorStop(0, 'rgba(217,70,239,0.38)');
-        n1.addColorStop(1, 'transparent');
-        ctx.fillStyle = n1;
-        ctx.fillRect(0, 0, worldW, worldH);
-        const n2 = ctx.createRadialGradient(worldW * 0.88, worldH * 0.24, 10, worldW * 0.88, worldH * 0.24, 190);
-        n2.addColorStop(0, 'rgba(34,211,238,0.32)');
-        n2.addColorStop(1, 'transparent');
-        ctx.fillStyle = n2;
-        ctx.fillRect(0, 0, worldW, worldH);
-        // Rich twinkling starfield
-        for (let i = 0; i < 64; i++) {
-          const sx = (((i * 197 + 41) % 1000) / 1000) * worldW;
-          const sy = (((i * 131 + 17) % 1000) / 1000) * worldH;
-          ctx.fillStyle = i % 5 === 0 ? '#fde047' : i % 3 === 0 ? '#bae6fd' : '#ffffff';
-          ctx.beginPath();
-          ctx.arc(sx, sy, i % 7 === 0 ? 2.8 : 1.5, 0, Math.PI * 2);
-          ctx.fill();
+      if (!kutuBgCache || kutuBgCacheKey !== nextBgKey) {
+        const off = document.createElement('canvas');
+        off.width = bgW;
+        off.height = bgH;
+        const bctx = off.getContext('2d');
+        if (bctx) {
+          if (kutuTheme === 'uzay') {
+            const bg = bctx.createRadialGradient(worldW * 0.25, worldH * 0.2, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
+            bg.addColorStop(0, '#4338ca');
+            bg.addColorStop(0.45, '#1e1b4b');
+            bg.addColorStop(1, '#020617');
+            bctx.fillStyle = bg;
+            bctx.fillRect(0, 0, worldW, worldH);
+            // Colorful nebula clouds
+            const n1 = bctx.createRadialGradient(worldW * 0.14, worldH * 0.72, 10, worldW * 0.14, worldH * 0.72, 170);
+            n1.addColorStop(0, 'rgba(217,70,239,0.38)');
+            n1.addColorStop(1, 'transparent');
+            bctx.fillStyle = n1;
+            bctx.fillRect(0, 0, worldW, worldH);
+            const n2 = bctx.createRadialGradient(worldW * 0.88, worldH * 0.24, 10, worldW * 0.88, worldH * 0.24, 190);
+            n2.addColorStop(0, 'rgba(34,211,238,0.32)');
+            n2.addColorStop(1, 'transparent');
+            bctx.fillStyle = n2;
+            bctx.fillRect(0, 0, worldW, worldH);
+            // Rich starfield
+            for (let i = 0; i < 64; i++) {
+              const sx = (((i * 197 + 41) % 1000) / 1000) * worldW;
+              const sy = (((i * 131 + 17) % 1000) / 1000) * worldH;
+              bctx.fillStyle = i % 5 === 0 ? '#fde047' : i % 3 === 0 ? '#bae6fd' : '#ffffff';
+              bctx.beginPath();
+              bctx.arc(sx, sy, i % 7 === 0 ? 2.8 : 1.5, 0, Math.PI * 2);
+              bctx.fill();
+            }
+            // Ringed Saturn planet (left)
+            bctx.save();
+            bctx.translate(worldW * 0.08, worldH * 0.24);
+            bctx.strokeStyle = 'rgba(125,211,252,0.72)';
+            bctx.lineWidth = 6;
+            bctx.beginPath();
+            bctx.ellipse(0, 0, 56, 15, -0.32, 0, Math.PI * 2);
+            bctx.stroke();
+            const pg = bctx.createRadialGradient(-10, -10, 4, 0, 0, 34);
+            pg.addColorStop(0, '#f0abfc');
+            pg.addColorStop(0.6, '#7e22ce');
+            pg.addColorStop(1, '#3b0764');
+            bctx.fillStyle = pg;
+            bctx.beginPath();
+            bctx.arc(0, 0, 30, 0, Math.PI * 2);
+            bctx.fill();
+            bctx.restore();
+            // Distant crescent moon (bottom-right)
+            bctx.fillStyle = '#fef9c3';
+            bctx.beginPath();
+            bctx.arc(worldW * 0.91, worldH * 0.8, 22, 0, Math.PI * 2);
+            bctx.fill();
+            bctx.fillStyle = '#0f172a';
+            bctx.beginPath();
+            bctx.arc(worldW * 0.91 - 8, worldH * 0.8 - 6, 18, 0, Math.PI * 2);
+            bctx.fill();
+          } else if (kutuTheme === 'doga') {
+            const bg = bctx.createLinearGradient(0, 0, 0, worldH);
+            bg.addColorStop(0, '#38bdf8');
+            bg.addColorStop(0.45, '#bae6fd');
+            bg.addColorStop(0.62, '#86efac');
+            bg.addColorStop(1, '#15803d');
+            bctx.fillStyle = bg;
+            bctx.fillRect(0, 0, worldW, worldH);
+            // Radiant sun
+            const sunG = bctx.createRadialGradient(worldW * 0.08, worldH * 0.14, 10, worldW * 0.08, worldH * 0.14, 95);
+            sunG.addColorStop(0, '#fef9c3');
+            sunG.addColorStop(0.4, 'rgba(253,224,71,0.75)');
+            sunG.addColorStop(1, 'transparent');
+            bctx.fillStyle = sunG;
+            bctx.beginPath();
+            bctx.arc(worldW * 0.08, worldH * 0.14, 95, 0, Math.PI * 2);
+            bctx.fill();
+            // Fluffy sky clouds
+            bctx.fillStyle = 'rgba(255,255,255,0.86)';
+            [
+              [worldW * 0.12, worldH * 0.34, 24],
+              [worldW * 0.88, worldH * 0.18, 28],
+            ].forEach(([cxC, cyC, rC]) => {
+              bctx.beginPath();
+              bctx.arc(cxC - rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
+              bctx.arc(cxC + rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
+              bctx.arc(cxC, cyC - rC * 0.3, rC, 0, Math.PI * 2);
+              bctx.fill();
+            });
+            // Rolling emerald hills
+            bctx.fillStyle = '#16a34a';
+            bctx.beginPath();
+            bctx.arc(worldW * 0.12, worldH * 1.02, worldH * 0.45, Math.PI, 0);
+            bctx.arc(worldW * 0.88, worldH * 1.05, worldH * 0.48, Math.PI, 0);
+            bctx.fill();
+            // Pine tree silhouettes on left & right
+            bctx.fillStyle = '#14532d';
+            [
+              [worldW * 0.05, worldH * 0.62],
+              [worldW * 0.11, worldH * 0.72],
+              [worldW * 0.92, worldH * 0.66],
+            ].forEach(([tx, ty]) => {
+              bctx.beginPath();
+              bctx.moveTo(tx, ty - 42);
+              bctx.lineTo(tx - 20, ty);
+              bctx.lineTo(tx + 20, ty);
+              bctx.closePath();
+              bctx.fill();
+            });
+          } else if (kutuTheme === 'seker') {
+            const bg = bctx.createLinearGradient(0, 0, worldW, worldH);
+            bg.addColorStop(0, '#f9a8d4');
+            bg.addColorStop(0.42, '#fef08a');
+            bg.addColorStop(0.75, '#a5f3fc');
+            bg.addColorStop(1, '#f472b6');
+            bctx.fillStyle = bg;
+            bctx.fillRect(0, 0, worldW, worldH);
+            // Giant rainbow arch behind the board!
+            const rbColors = ['#ef4444', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+            rbColors.forEach((col, bi) => {
+              bctx.strokeStyle = col;
+              bctx.globalAlpha = 0.35;
+              bctx.lineWidth = 14;
+              bctx.beginPath();
+              bctx.arc(worldW * 0.5, worldH * 1.02, worldW * 0.48 - bi * 13, Math.PI, 0);
+              bctx.stroke();
+            });
+            bctx.globalAlpha = 1;
+            // Giant striped lollipops on left & right!
+            [
+              [worldW * 0.06, worldH * 0.48, '#ec4899'],
+              [worldW * 0.92, worldH * 0.36, '#38bdf8'],
+            ].forEach(([lx, ly, col]) => {
+              bctx.fillStyle = '#ffffff';
+              bctx.fillRect((lx as number) - 4, ly as number, 8, 90);
+              bctx.fillStyle = col as string;
+              bctx.strokeStyle = '#ffffff';
+              bctx.lineWidth = 5;
+              bctx.beginPath();
+              bctx.arc(lx as number, ly as number, 28, 0, Math.PI * 2);
+              bctx.fill();
+              bctx.stroke();
+            });
+          } else {
+            const bg = bctx.createLinearGradient(0, 0, 0, worldH);
+            bg.addColorStop(0, '#c2410c');
+            bg.addColorStop(0.38, '#fb923c');
+            bg.addColorStop(0.68, '#fde68a');
+            bg.addColorStop(1, '#b45309');
+            bctx.fillStyle = bg;
+            bctx.fillRect(0, 0, worldW, worldH);
+            // Giant golden desert sunset sun
+            const sunD = bctx.createRadialGradient(worldW * 0.09, worldH * 0.22, 8, worldW * 0.09, worldH * 0.22, 82);
+            sunD.addColorStop(0, '#fffbeb');
+            sunD.addColorStop(0.45, 'rgba(254,240,138,0.8)');
+            sunD.addColorStop(1, 'transparent');
+            bctx.fillStyle = sunD;
+            bctx.beginPath();
+            bctx.arc(worldW * 0.09, worldH * 0.22, 82, 0, Math.PI * 2);
+            bctx.fill();
+            // Distant pyramids (left & right)
+            bctx.fillStyle = '#d97706';
+            bctx.beginPath();
+            bctx.moveTo(0, worldH * 0.82);
+            bctx.lineTo(worldW * 0.09, worldH * 0.46);
+            bctx.lineTo(worldW * 0.22, worldH * 0.82);
+            bctx.fill();
+            bctx.fillStyle = '#92400e';
+            bctx.beginPath();
+            bctx.moveTo(worldW * 0.09, worldH * 0.46);
+            bctx.lineTo(worldW * 0.14, worldH * 0.82);
+            bctx.lineTo(worldW * 0.22, worldH * 0.82);
+            bctx.fill();
+            // Right pyramid
+            bctx.fillStyle = '#b45309';
+            bctx.beginPath();
+            bctx.moveTo(worldW * 0.82, worldH * 0.85);
+            bctx.lineTo(worldW * 0.92, worldH * 0.56);
+            bctx.lineTo(worldW, worldH * 0.85);
+            bctx.fill();
+            // Rolling golden dunes
+            bctx.fillStyle = '#eab308';
+            bctx.beginPath();
+            bctx.moveTo(0, worldH * 0.82);
+            bctx.quadraticCurveTo(worldW * 0.25, worldH * 0.72, worldW * 0.5, worldH * 0.85);
+            bctx.quadraticCurveTo(worldW * 0.78, worldH * 0.74, worldW, worldH * 0.86);
+            bctx.lineTo(worldW, worldH);
+            bctx.lineTo(0, worldH);
+            bctx.fill();
+          }
         }
-        // Ringed Saturn planet (left)
-        ctx.save();
-        ctx.translate(worldW * 0.08, worldH * 0.24);
-        ctx.strokeStyle = 'rgba(125,211,252,0.72)';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 56, 15, -0.32, 0, Math.PI * 2);
-        ctx.stroke();
-        const pg = ctx.createRadialGradient(-10, -10, 4, 0, 0, 34);
-        pg.addColorStop(0, '#f0abfc');
-        pg.addColorStop(0.6, '#7e22ce');
-        pg.addColorStop(1, '#3b0764');
-        ctx.fillStyle = pg;
-        ctx.beginPath();
-        ctx.arc(0, 0, 30, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-        // Distant crescent moon (bottom-right)
-        ctx.fillStyle = '#fef9c3';
-        ctx.beginPath();
-        ctx.arc(worldW * 0.91, worldH * 0.8, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(worldW * 0.91 - 8, worldH * 0.8 - 6, 18, 0, Math.PI * 2);
-        ctx.fill();
-        frameTop = '#6366f1';
-        frameBot = '#312e81';
-        frameRim = '#7dd3fc';
-        tilePalette = ['#eef2ff', '#e0e7ff', '#f3e8ff', '#e0f2fe'];
-      } else if (kutuTheme === 'doga') {
-        const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-        bg.addColorStop(0, '#38bdf8');
-        bg.addColorStop(0.45, '#bae6fd');
-        bg.addColorStop(0.62, '#86efac');
-        bg.addColorStop(1, '#15803d');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, worldW, worldH);
-        // Radiant sun
-        const sunG = ctx.createRadialGradient(worldW * 0.08, worldH * 0.14, 10, worldW * 0.08, worldH * 0.14, 95);
-        sunG.addColorStop(0, '#fef9c3');
-        sunG.addColorStop(0.4, 'rgba(253,224,71,0.75)');
-        sunG.addColorStop(1, 'transparent');
-        ctx.fillStyle = sunG;
-        ctx.beginPath();
-        ctx.arc(worldW * 0.08, worldH * 0.14, 95, 0, Math.PI * 2);
-        ctx.fill();
-        // Fluffy sky clouds
-        ctx.fillStyle = 'rgba(255,255,255,0.86)';
-        [
-          [worldW * 0.12, worldH * 0.34, 24],
-          [worldW * 0.88, worldH * 0.18, 28],
-        ].forEach(([cxC, cyC, rC]) => {
-          ctx.beginPath();
-          ctx.arc(cxC - rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
-          ctx.arc(cxC + rC * 0.7, cyC, rC * 0.72, 0, Math.PI * 2);
-          ctx.arc(cxC, cyC - rC * 0.3, rC, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        // Rolling emerald hills
-        ctx.fillStyle = '#16a34a';
-        ctx.beginPath();
-        ctx.arc(worldW * 0.12, worldH * 1.02, worldH * 0.45, Math.PI, 0);
-        ctx.arc(worldW * 0.88, worldH * 1.05, worldH * 0.48, Math.PI, 0);
-        ctx.fill();
-        // Pine tree silhouettes on left & right
-        ctx.fillStyle = '#14532d';
-        [
-          [worldW * 0.05, worldH * 0.62],
-          [worldW * 0.11, worldH * 0.72],
-          [worldW * 0.92, worldH * 0.66],
-        ].forEach(([tx, ty]) => {
-          ctx.beginPath();
-          ctx.moveTo(tx, ty - 42);
-          ctx.lineTo(tx - 20, ty);
-          ctx.lineTo(tx + 20, ty);
-          ctx.closePath();
-          ctx.fill();
-        });
-        frameTop = '#16a34a';
-        frameBot = '#14532d';
-        frameRim = '#fef08a';
-        tilePalette = ['#f0fdf4', '#dcfce7', '#fefce8', '#e0f2fe'];
-      } else if (kutuTheme === 'seker') {
-        const bg = ctx.createLinearGradient(0, 0, worldW, worldH);
-        bg.addColorStop(0, '#f9a8d4');
-        bg.addColorStop(0.42, '#fef08a');
-        bg.addColorStop(0.75, '#a5f3fc');
-        bg.addColorStop(1, '#f472b6');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, worldW, worldH);
-        // Giant rainbow arch behind the board!
-        const rbColors = ['#ef4444', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
-        rbColors.forEach((col, bi) => {
-          ctx.strokeStyle = col;
-          ctx.globalAlpha = 0.35;
-          ctx.lineWidth = 14;
-          ctx.beginPath();
-          ctx.arc(worldW * 0.5, worldH * 1.02, worldW * 0.48 - bi * 13, Math.PI, 0);
-          ctx.stroke();
-        });
-        ctx.globalAlpha = 1;
-        // Giant striped lollipops on left & right!
-        [
-          [worldW * 0.06, worldH * 0.48, '#ec4899'],
-          [worldW * 0.92, worldH * 0.36, '#38bdf8'],
-        ].forEach(([lx, ly, col]) => {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect((lx as number) - 4, ly as number, 8, 90);
-          ctx.fillStyle = col as string;
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(lx as number, ly as number, 28, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        });
-        frameTop = '#ec4899';
-        frameBot = '#9d174d';
-        frameRim = '#fef08a';
-        tilePalette = ['#fff1f2', '#fce7f3', '#fef9c3', '#e0f2fe'];
-      } else {
-        const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-        bg.addColorStop(0, '#c2410c');
-        bg.addColorStop(0.38, '#fb923c');
-        bg.addColorStop(0.68, '#fde68a');
-        bg.addColorStop(1, '#b45309');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, worldW, worldH);
-        // Giant golden desert sunset sun
-        const sunD = ctx.createRadialGradient(worldW * 0.09, worldH * 0.22, 8, worldW * 0.09, worldH * 0.22, 82);
-        sunD.addColorStop(0, '#fffbeb');
-        sunD.addColorStop(0.45, 'rgba(254,240,138,0.8)');
-        sunD.addColorStop(1, 'transparent');
-        ctx.fillStyle = sunD;
-        ctx.beginPath();
-        ctx.arc(worldW * 0.09, worldH * 0.22, 82, 0, Math.PI * 2);
-        ctx.fill();
-        // Distant pyramids (left & right)
-        ctx.fillStyle = '#d97706';
-        ctx.beginPath();
-        ctx.moveTo(0, worldH * 0.82);
-        ctx.lineTo(worldW * 0.09, worldH * 0.46);
-        ctx.lineTo(worldW * 0.22, worldH * 0.82);
-        ctx.fill();
-        ctx.fillStyle = '#92400e';
-        ctx.beginPath();
-        ctx.moveTo(worldW * 0.09, worldH * 0.46);
-        ctx.lineTo(worldW * 0.14, worldH * 0.82);
-        ctx.lineTo(worldW * 0.22, worldH * 0.82);
-        ctx.fill();
-        // Right pyramid
-        ctx.fillStyle = '#b45309';
-        ctx.beginPath();
-        ctx.moveTo(worldW * 0.82, worldH * 0.85);
-        ctx.lineTo(worldW * 0.92, worldH * 0.56);
-        ctx.lineTo(worldW, worldH * 0.85);
-        ctx.fill();
-        // Rolling golden dunes
-        ctx.fillStyle = '#eab308';
-        ctx.beginPath();
-        ctx.moveTo(0, worldH * 0.82);
-        ctx.quadraticCurveTo(worldW * 0.25, worldH * 0.72, worldW * 0.5, worldH * 0.85);
-        ctx.quadraticCurveTo(worldW * 0.78, worldH * 0.74, worldW, worldH * 0.86);
-        ctx.lineTo(worldW, worldH);
-        ctx.lineTo(0, worldH);
-        ctx.fill();
-        frameTop = '#d97706';
-        frameBot = '#78350f';
-        frameRim = '#fef9c3';
-        tilePalette = ['#fffbeb', '#fef3c7', '#ffedd5', '#fde68a'];
+        kutuBgCache = off;
+        kutuBgCacheKey = nextBgKey;
+      }
+
+      if (kutuBgCache) {
+        ctx.drawImage(kutuBgCache, 0, 0, worldW, worldH);
       }
 
       // HUGE clean board filling maximum space just like 2-3-4 Player Games!
@@ -2567,79 +2595,70 @@ export function mountWeatherGuysGame(
         ctx.fill();
       }
 
-      // Hovering Uçan Robo (Flying Robot) replacing snakes — carries unlucky players backward!
-      const bobR = Math.sin(performance.now() * 0.006) * 2.5;
+      // Hovering Uçan Robo (NO red dashed line clutter! Just crisp robot + tiny target square badge!)
       for (const [fromS, to] of Object.entries(BOARD_SNAKES)) {
         const from = Number(fromS);
         const [hx, hy] = centerOf(from);
-        const [tx, ty] = centerOf(to);
-        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.55 : -cell * 0.55);
-        const my = (hy + ty) / 2;
+        const rr = Math.max(7, cell * 0.17);
+        const ry = hy;
 
-        // Dashed coral-magenta flying robot beam path
-        ctx.strokeStyle = 'rgba(244,63,94,0.45)';
-        ctx.lineWidth = Math.max(3, cell * 0.1);
-        ctx.setLineDash([5, 6]);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.quadraticCurveTo(mx, my, tx, ty);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Cute hovering Uçan Robo at entry square!
-        const ry = hy + bobR;
-        const rr = Math.max(7, cell * 0.18);
         // Jetpack flame underneath
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.moveTo(hx - rr * 0.45, ry + rr * 0.8);
-        ctx.lineTo(hx + rr * 0.45, ry + rr * 0.8);
-        ctx.lineTo(hx, ry + rr * 1.55);
+        ctx.moveTo(hx - rr * 0.42, ry + rr * 0.78);
+        ctx.lineTo(hx + rr * 0.42, ry + rr * 0.78);
+        ctx.lineTo(hx, ry + rr * 1.45);
         ctx.closePath();
         ctx.fill();
         // Side mini-wings
         ctx.fillStyle = '#f97316';
         ctx.strokeStyle = '#7c2d12';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.ellipse(hx - rr * 1.15, ry, rr * 0.5, rr * 0.25, -0.3, 0, Math.PI * 2);
-        ctx.ellipse(hx + rr * 1.15, ry, rr * 0.5, rr * 0.25, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(hx - rr * 1.12, ry, rr * 0.48, rr * 0.24, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(hx + rr * 1.12, ry, rr * 0.48, rr * 0.24, 0.3, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         // Antenna
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(hx, ry - rr);
-        ctx.lineTo(hx, ry - rr * 1.45);
+        ctx.lineTo(hx, ry - rr * 1.42);
         ctx.stroke();
         ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
-        ctx.arc(hx, ry - rr * 1.5, rr * 0.22, 0, Math.PI * 2);
+        ctx.arc(hx, ry - rr * 1.46, rr * 0.22, 0, Math.PI * 2);
         ctx.fill();
-        // Metallic silver robot head
-        const rg = ctx.createRadialGradient(hx - rr * 0.3, ry - rr * 0.3, 1, hx, ry, rr);
-        rg.addColorStop(0, '#ffffff');
-        rg.addColorStop(0.6, '#cbd5e1');
-        rg.addColorStop(1, '#475569');
-        ctx.fillStyle = rg;
+        // Lightweight metallic silver robot head
+        ctx.fillStyle = '#e2e8f0';
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.7;
         ctx.beginPath();
-        ctx.roundRect(hx - rr, ry - rr * 0.88, rr * 2, rr * 1.76, rr * 0.55);
+        ctx.roundRect(hx - rr, ry - rr * 0.86, rr * 2, rr * 1.72, rr * 0.55);
         ctx.fill();
         ctx.stroke();
         // Glowing visor eyes
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.roundRect(hx - rr * 0.72, ry - rr * 0.36, rr * 1.44, rr * 0.68, 3);
+        ctx.roundRect(hx - rr * 0.7, ry - rr * 0.34, rr * 1.4, rr * 0.64, 3);
         ctx.fill();
         ctx.fillStyle = '#22d3ee';
         ctx.beginPath();
-        ctx.arc(hx - rr * 0.32, ry - rr * 0.02, rr * 0.18, 0, Math.PI * 2);
-        ctx.arc(hx + rr * 0.32, ry - rr * 0.02, rr * 0.18, 0, Math.PI * 2);
+        ctx.arc(hx - rr * 0.3, ry - rr * 0.02, rr * 0.17, 0, Math.PI * 2);
+        ctx.arc(hx + rr * 0.3, ry - rr * 0.02, rr * 0.17, 0, Math.PI * 2);
         ctx.fill();
+
+        // Compact target square badge (e.g. "→34") instead of a messy line!
+        ctx.fillStyle = 'rgba(15,23,42,0.82)';
+        ctx.beginPath();
+        ctx.roundRect(hx - 14, ry + rr * 1.05, 28, 12, 6);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '800 8.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`→${to}`, hx, ry + rr * 1.05 + 6);
       }
 
       // Glossy 3D glass-domed player tokens
