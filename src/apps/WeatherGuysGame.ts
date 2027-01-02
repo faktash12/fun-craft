@@ -282,7 +282,7 @@ const MODES: ModeDef[] = [
   { id: 'parkour', title: 'Parkour', desc: 'Diken, testere ve göl köprülerinden yürüyerek geç, gittikçe zorlaşır!', accent: '#8b5cf6' },
   { id: 'labirent', title: 'Labirent', desc: 'Upuzun labirentte dumanların içinden yolu bul, sondaki altını ilk sen kap!', accent: '#06b6d4' },
   { id: 'tavuk', title: 'Tavuk Parkuru', desc: 'Tavukla koş! Ortaya basınca yukarı çık, yukarıdayken basınca aşağı in!', accent: '#f59e0b' },
-  { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Hidrojen yakıtlarını topla, turboyla hızlan ve 2 turda yarışı ilk bitir!', accent: '#0ea5e9' },
+  { id: 'hidrojen', title: 'Hidrojen Araba Yarışı', desc: 'Altınları kap, Reflex Pistinde 5 turu ilk bitiren kazanır!', accent: '#0ea5e9' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -545,7 +545,8 @@ export function mountWeatherGuysGame(
   let tavukFlipPrev: Record<number, boolean> = {};
   let carLap: Record<number, number> = {};
   let carHalfPassed: Record<number, boolean> = {};
-  let carFuel: Record<number, number> = {};
+  let carBoostTimer: Record<number, number> = {};
+  let carTurboCd: Record<number, number> = {};
   let carWp: Record<number, number> = {};
   let h2Pickups: Array<{ x: number; y: number; active: boolean; respawn: number }> = [];
   let mazeGoalX = 5300;
@@ -1732,7 +1733,9 @@ export function mountWeatherGuysGame(
                   ? 140
                   : mode === 'tavuk'
                     ? 120
-                    : 75;
+                    : mode === 'hidrojen'
+                      ? 95
+                      : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -2059,12 +2062,14 @@ export function mountWeatherGuysGame(
     } else if (mode === 'hidrojen') {
       carLap = {};
       carHalfPassed = {};
-      carFuel = {};
+      carBoostTimer = {};
+      carTurboCd = {};
       carWp = {};
       for (const p of playersState) {
-        carLap[p.idx] = 1;
+        carLap[p.idx] = 0;
         carHalfPassed[p.idx] = false;
-        carFuel[p.idx] = 60;
+        carBoostTimer[p.idx] = 0;
+        carTurboCd[p.idx] = 0;
         carWp[p.idx] = 0;
       }
       h2Pickups = [
@@ -2361,12 +2366,14 @@ export function mountWeatherGuysGame(
     } else if (mode === 'hidrojen') {
       carLap = {};
       carHalfPassed = {};
-      carFuel = {};
+      carBoostTimer = {};
+      carTurboCd = {};
       carWp = {};
       for (const p of playersState) {
-        carLap[p.idx] = 1;
+        carLap[p.idx] = 0;
         carHalfPassed[p.idx] = false;
-        carFuel[p.idx] = 60;
+        carBoostTimer[p.idx] = 0;
+        carTurboCd[p.idx] = 0;
         carWp[p.idx] = 0;
       }
       h2Pickups = [
@@ -2816,7 +2823,7 @@ export function mountWeatherGuysGame(
         }
       }
       const [sx, sy] = smoothSteer(p, ax, ay, 0.22);
-      const wantTurbo = (carFuel[p.idx] || 0) > 25 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
+      const wantTurbo = (carTurboCd[p.idx] || 0) <= 0 && (wi === 0 || wi === 3 || wi === 4 || wi === 7);
       return [sx * 0.92, sy * 0.92, wantTurbo];
     }
 
@@ -3357,22 +3364,25 @@ export function mountWeatherGuysGame(
 
       for (const p of playersState) {
         const [ix, iy, turbo] = readInput(p);
-        const fuel = carFuel[p.idx] || 0;
-        const boosting = turbo && fuel > 0;
-        if (boosting) {
-          carFuel[p.idx] = Math.max(0, fuel - 38 * dt);
-          if (Math.random() < 0.45) {
-            particles.push({
-              x: p.x - Math.cos(p.angle) * 18,
-              y: p.y - Math.sin(p.angle) * 18,
-              vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
-              vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
-              r: 3 + Math.random() * 2.5,
-              color: '#67e8f9',
-              life: 0.28,
-              maxLife: 0.28,
-            });
-          }
+        carBoostTimer[p.idx] = Math.max(0, (carBoostTimer[p.idx] || 0) - dt);
+        carTurboCd[p.idx] = Math.max(0, (carTurboCd[p.idx] || 0) - dt);
+        if (turbo && carTurboCd[p.idx] <= 0) {
+          carBoostTimer[p.idx] = Math.max(carBoostTimer[p.idx], 0.95);
+          carTurboCd[p.idx] = 2.4;
+          if (!isBotPlayer(p.idx)) playTone(640, 0.06);
+        }
+        const boosting = carBoostTimer[p.idx] > 0;
+        if (boosting && Math.random() < 0.45) {
+          particles.push({
+            x: p.x - Math.cos(p.angle) * 18,
+            y: p.y - Math.sin(p.angle) * 18,
+            vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
+            vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
+            r: 3 + Math.random() * 2.5,
+            color: '#fde047',
+            life: 0.28,
+            maxLife: 0.28,
+          });
         }
 
         const driving = Math.hypot(ix, iy) > 0.1 || boosting;
@@ -3409,9 +3419,9 @@ export function mountWeatherGuysGame(
           if (f.active && Math.hypot(p.x - f.x, p.y - f.y) < 28) {
             f.active = false;
             f.respawn = 4.5;
-            carFuel[p.idx] = Math.min(100, (carFuel[p.idx] || 0) + 45);
-            spawnBurst(f.x, f.y, '#38bdf8', 10, 140);
-            if (!isBotPlayer(p.idx)) playTone(760, 0.07);
+            carBoostTimer[p.idx] = Math.max(carBoostTimer[p.idx] || 0, 1.4);
+            spawnBurst(f.x, f.y, '#fde047', 10, 140);
+            if (!isBotPlayer(p.idx)) playTone(820, 0.07);
           }
         }
 
@@ -3420,15 +3430,15 @@ export function mountWeatherGuysGame(
         }
         if (p.y > iy1 && prevX < finishX && p.x >= finishX && carHalfPassed[p.idx]) {
           carHalfPassed[p.idx] = false;
-          const nextLap = (carLap[p.idx] || 1) + 1;
+          const nextLap = (carLap[p.idx] || 0) + 1;
           carLap[p.idx] = nextLap;
           spawnBurst(p.x, p.y, '#fde047', 12, 160);
           if (!isBotPlayer(p.idx)) playTone(880, 0.1);
-          if (nextLap > 2) {
+          if (nextLap >= 5) {
             winner = p.idx;
           }
         }
-        p.roundScore = (carLap[p.idx] || 1) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
+        p.roundScore = (carLap[p.idx] || 0) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
       }
 
       for (let i = 0; i < playersState.length; i++) {
@@ -3586,22 +3596,25 @@ export function mountWeatherGuysGame(
 
       for (const p of playersState) {
         const [ix, iy, turbo] = readInput(p);
-        const fuel = carFuel[p.idx] || 0;
-        const boosting = turbo && fuel > 0;
-        if (boosting) {
-          carFuel[p.idx] = Math.max(0, fuel - 38 * dt);
-          if (Math.random() < 0.45) {
-            particles.push({
-              x: p.x - Math.cos(p.angle) * 18,
-              y: p.y - Math.sin(p.angle) * 18,
-              vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
-              vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
-              r: 3 + Math.random() * 2.5,
-              color: '#67e8f9',
-              life: 0.28,
-              maxLife: 0.28,
-            });
-          }
+        carBoostTimer[p.idx] = Math.max(0, (carBoostTimer[p.idx] || 0) - dt);
+        carTurboCd[p.idx] = Math.max(0, (carTurboCd[p.idx] || 0) - dt);
+        if (turbo && carTurboCd[p.idx] <= 0) {
+          carBoostTimer[p.idx] = Math.max(carBoostTimer[p.idx], 0.95);
+          carTurboCd[p.idx] = 2.4;
+          if (!isBotPlayer(p.idx)) playTone(640, 0.06);
+        }
+        const boosting = carBoostTimer[p.idx] > 0;
+        if (boosting && Math.random() < 0.45) {
+          particles.push({
+            x: p.x - Math.cos(p.angle) * 18,
+            y: p.y - Math.sin(p.angle) * 18,
+            vx: -Math.cos(p.angle) * 80 + (Math.random() - 0.5) * 40,
+            vy: -Math.sin(p.angle) * 80 + (Math.random() - 0.5) * 40,
+            r: 3 + Math.random() * 2.5,
+            color: '#fde047',
+            life: 0.28,
+            maxLife: 0.28,
+          });
         }
 
         const driving = Math.hypot(ix, iy) > 0.1 || boosting;
@@ -3638,9 +3651,9 @@ export function mountWeatherGuysGame(
           if (f.active && Math.hypot(p.x - f.x, p.y - f.y) < 28) {
             f.active = false;
             f.respawn = 4.5;
-            carFuel[p.idx] = Math.min(100, (carFuel[p.idx] || 0) + 45);
-            spawnBurst(f.x, f.y, '#38bdf8', 10, 140);
-            if (!isBotPlayer(p.idx)) playTone(760, 0.07);
+            carBoostTimer[p.idx] = Math.max(carBoostTimer[p.idx] || 0, 1.4);
+            spawnBurst(f.x, f.y, '#fde047', 10, 140);
+            if (!isBotPlayer(p.idx)) playTone(820, 0.07);
           }
         }
 
@@ -3649,15 +3662,15 @@ export function mountWeatherGuysGame(
         }
         if (p.y > iy1 && prevX < finishX && p.x >= finishX && carHalfPassed[p.idx]) {
           carHalfPassed[p.idx] = false;
-          const nextLap = (carLap[p.idx] || 1) + 1;
+          const nextLap = (carLap[p.idx] || 0) + 1;
           carLap[p.idx] = nextLap;
           spawnBurst(p.x, p.y, '#fde047', 12, 160);
           if (!isBotPlayer(p.idx)) playTone(880, 0.1);
-          if (nextLap > 2) {
+          if (nextLap >= 5) {
             winner = p.idx;
           }
         }
-        p.roundScore = (carLap[p.idx] || 1) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
+        p.roundScore = (carLap[p.idx] || 0) * 1000 + (carHalfPassed[p.idx] ? 500 : 0) + (p.y > iy1 ? p.x : worldW - p.x);
       }
 
       for (let i = 0; i < playersState.length; i++) {
@@ -4963,45 +4976,8 @@ export function mountWeatherGuysGame(
         }
       }
 
-      const mazeFocusIdx = roomRole === 'guest' ? mySlot : 0;
-      const me = playersState[mazeFocusIdx] || playersState[0];
-      const sightR = 132;
-
-      // 100% solid smoke/fog overlay — ZERO wall silhouette visible ahead!
-      if (me) {
-        const fw = Math.max(1, Math.round(worldW));
-        const fh = Math.max(1, Math.round(worldH));
-        if (!mazeFogCanvas || mazeFogCanvas.width !== fw || mazeFogCanvas.height !== fh) {
-          mazeFogCanvas = document.createElement('canvas');
-          mazeFogCanvas.width = fw;
-          mazeFogCanvas.height = fh;
-        }
-        const fctx = mazeFogCanvas.getContext('2d');
-        if (fctx) {
-          fctx.globalCompositeOperation = 'source-over';
-          fctx.clearRect(0, 0, fw, fh);
-          fctx.fillStyle = '#0f172a';
-          fctx.fillRect(0, 0, fw, fh);
-          fctx.globalCompositeOperation = 'destination-out';
-          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.48, me.x, me.y, sightR);
-          fogHole.addColorStop(0, 'rgba(0,0,0,1)');
-          fogHole.addColorStop(0.75, 'rgba(0,0,0,0.88)');
-          fogHole.addColorStop(1, 'rgba(0,0,0,0)');
-          fctx.fillStyle = fogHole;
-          fctx.beginPath();
-          fctx.arc(me.x, me.y, sightR, 0, Math.PI * 2);
-          fctx.fill();
-          fctx.globalCompositeOperation = 'source-over';
-        }
-        ctx.drawImage(mazeFogCanvas, 0, 0, worldW, worldH);
-      }
-
-      // Draw all players brightly with a soft glow on top of the fog!
+      // Draw all players clearly in Parkour (NO fog in Parkour!)
       for (const p of playersState) {
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
-        ctx.fill();
         drawGuy(p, 1);
       }
 
@@ -5540,17 +5516,14 @@ export function mountWeatherGuysGame(
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = '900 20px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('HİDROJEN PİSTİ (2 TUR)', worldW * 0.5, worldH * 0.5 - 10);
-      const myIdx = roomRole === 'guest' ? mySlot : 0;
-      const myFuel = Math.round(carFuel[myIdx] || 0);
-      const myLap = Math.min(2, carLap[myIdx] || 1);
-      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('REFLEX PİSTİ', worldW * 0.5, worldH * 0.5 - 10);
+      ctx.fillStyle = '#fde047';
       ctx.font = '800 13px system-ui, sans-serif';
-      ctx.fillText(`TUR: ${myLap}/2  ·  H2 YAKIT: %${myFuel}`, worldW * 0.5, worldH * 0.5 + 16);
+      ctx.fillText('5 TURU İLK BİTİREN KAZANIR!', worldW * 0.5, worldH * 0.5 + 16);
 
       const finishX = worldW * 0.52;
       for (let fy = iy1 + 4; fy < worldH - 30; fy += 16) {
@@ -5560,24 +5533,29 @@ export function mountWeatherGuysGame(
         ctx.fillRect(finishX, fy, 10, 16);
       }
 
+      // Gleaming Gold Coins (ALTIN) on the track!
       for (const f of h2Pickups) {
         if (!f.active) continue;
-        ctx.fillStyle = 'rgba(56,189,248,0.28)';
+        ctx.fillStyle = 'rgba(250,204,21,0.28)';
         ctx.beginPath();
         ctx.arc(f.x, f.y, 19, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#0ea5e9';
-        ctx.strokeStyle = '#e0f2fe';
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#92400e';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, 12, 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 9px system-ui, sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(f.x - 2, f.y - 2, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 7.5px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('H2', f.x, f.y);
+        ctx.fillText('ALTIN', f.x, f.y);
       }
 
       for (const pt of particles) {
@@ -5618,6 +5596,22 @@ export function mountWeatherGuysGame(
 
         ctx.restore();
       }
+
+      // Top-left corner lap counter (0/5 -> 1/5 -> ... -> 5/5)
+      const myIdx = roomRole === 'guest' ? mySlot : 0;
+      const myLap = Math.min(5, carLap[myIdx] || 0);
+      ctx.fillStyle = 'rgba(15,23,42,0.84)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, 118, 36, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`TUR: ${myLap}/5`, 73, 32);
       return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
