@@ -4276,15 +4276,7 @@ export function mountWeatherGuysGame(
       const me = playersState[mazeFocusIdx] || playersState[0];
       const sightR = 132;
 
-      for (const p of playersState) {
-        // Hide other players outside your clear smoke visibility circle!
-        if (me && p.idx !== me.idx && Math.hypot(p.x - me.x, p.y - me.y) > sightR - 14) {
-          continue;
-        }
-        drawGuy(p, 1);
-      }
-
-      // Thick mysterious smoke / fog-of-war overlay (lightweight 1-drawImage offscreen mask!)
+      // 100% solid smoke/fog overlay — ZERO wall silhouette visible ahead!
       if (me) {
         const fw = Math.max(1, Math.round(worldW));
         const fh = Math.max(1, Math.round(worldH));
@@ -4297,12 +4289,12 @@ export function mountWeatherGuysGame(
         if (fctx) {
           fctx.globalCompositeOperation = 'source-over';
           fctx.clearRect(0, 0, fw, fh);
-          fctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          fctx.fillStyle = '#0f172a';
           fctx.fillRect(0, 0, fw, fh);
           fctx.globalCompositeOperation = 'destination-out';
-          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.42, me.x, me.y, sightR);
+          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.48, me.x, me.y, sightR);
           fogHole.addColorStop(0, 'rgba(0,0,0,1)');
-          fogHole.addColorStop(0.7, 'rgba(0,0,0,0.82)');
+          fogHole.addColorStop(0.75, 'rgba(0,0,0,0.88)');
           fogHole.addColorStop(1, 'rgba(0,0,0,0)');
           fctx.fillStyle = fogHole;
           fctx.beginPath();
@@ -4311,6 +4303,15 @@ export function mountWeatherGuysGame(
           fctx.globalCompositeOperation = 'source-over';
         }
         ctx.drawImage(mazeFogCanvas, 0, 0, worldW, worldH);
+      }
+
+      // Draw all players brightly with a soft glow on top of the fog!
+      for (const p of playersState) {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+        drawGuy(p, 1);
       }
 
       // Spinning metal sawblades & patrolling swimming sharks!
@@ -4484,15 +4485,7 @@ export function mountWeatherGuysGame(
       const me = playersState[mazeFocusIdx] || playersState[0];
       const sightR = 132;
 
-      for (const p of playersState) {
-        // Hide other players outside your clear smoke visibility circle!
-        if (me && p.idx !== me.idx && Math.hypot(p.x - me.x, p.y - me.y) > sightR - 14) {
-          continue;
-        }
-        drawGuy(p, 1);
-      }
-
-      // Thick mysterious smoke / fog-of-war overlay (lightweight 1-drawImage offscreen mask!)
+      // 100% solid smoke/fog overlay — ZERO wall silhouette visible ahead!
       if (me) {
         const fw = Math.max(1, Math.round(worldW));
         const fh = Math.max(1, Math.round(worldH));
@@ -4505,12 +4498,12 @@ export function mountWeatherGuysGame(
         if (fctx) {
           fctx.globalCompositeOperation = 'source-over';
           fctx.clearRect(0, 0, fw, fh);
-          fctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          fctx.fillStyle = '#0f172a';
           fctx.fillRect(0, 0, fw, fh);
           fctx.globalCompositeOperation = 'destination-out';
-          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.42, me.x, me.y, sightR);
+          const fogHole = fctx.createRadialGradient(me.x, me.y, sightR * 0.48, me.x, me.y, sightR);
           fogHole.addColorStop(0, 'rgba(0,0,0,1)');
-          fogHole.addColorStop(0.7, 'rgba(0,0,0,0.82)');
+          fogHole.addColorStop(0.75, 'rgba(0,0,0,0.88)');
           fogHole.addColorStop(1, 'rgba(0,0,0,0)');
           fctx.fillStyle = fogHole;
           fctx.beginPath();
@@ -4519,6 +4512,15 @@ export function mountWeatherGuysGame(
           fctx.globalCompositeOperation = 'source-over';
         }
         ctx.drawImage(mazeFogCanvas, 0, 0, worldW, worldH);
+      }
+
+      // Draw all players brightly with a soft glow on top of the fog!
+      for (const p of playersState) {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+        drawGuy(p, 1);
       }
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
