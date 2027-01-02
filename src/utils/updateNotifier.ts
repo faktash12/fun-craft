@@ -1,4 +1,4 @@
-export const CURRENT_APP_VERSION = '2027-01-02-wg-v53';
+export const CURRENT_APP_VERSION = '2027-01-02-wg-v54';
 
 interface VersionPayload {
   version?: string;

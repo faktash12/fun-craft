@@ -496,11 +496,11 @@ function modeIconSvg(id: ModeId, size = 46): string {
     case 'flying':
       return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
         <rect x="6" y="6" width="44" height="44" rx="12" fill="#bae6fd" stroke="#0ea5e9" stroke-width="2.5"/>
-        <rect x="34" y="6" width="9" height="15" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
-        <rect x="34" y="34" width="9" height="16" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
-        <circle cx="22" cy="28" r="9" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
-        <path d="M12 27 Q17 20 22 26" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
-        <circle cx="25" cy="26" r="1.8" fill="#0f172a"/>
+        <rect x="35" y="6" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <rect x="35" y="36" width="8" height="14" rx="2" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+        <circle cx="22" cy="24" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+        <ellipse cx="22" cy="34" rx="13" ry="5" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+        <circle cx="16" cy="34" r="1.6" fill="#fde047"/><circle cx="22" cy="35" r="1.6" fill="#38bdf8"/><circle cx="28" cy="34" r="1.6" fill="#fde047"/>
       </svg>`;
   }
 }
@@ -6561,18 +6561,43 @@ export function mountWeatherGuysGame(
         ctx.strokeRect(fp.x - 4, botY, fp.w + 8, 18);
       }
 
-      // Flying Weather Guys with cute flapping wings!
+      // Weather Guys riding on top of cute mini UFOs!
       for (const p of playersState) {
         if (!p.alive) continue;
-        const wingY = Math.sin(p.bobPhase * 1.4) * 6;
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = PLAYERS[p.idx].stroke;
-        ctx.lineWidth = 2;
+        const ufoY = p.y + 13;
+        // Glowing thruster beam underneath UFO
+        ctx.fillStyle = 'rgba(56,189,248,0.35)';
         ctx.beginPath();
-        ctx.ellipse(p.x - 14, p.y + wingY * 0.5, 10, 6, -0.35, 0, Math.PI * 2);
+        ctx.moveTo(p.x - 10, ufoY + 4);
+        ctx.lineTo(p.x + 10, ufoY + 4);
+        ctx.lineTo(p.x + 15, ufoY + 15);
+        ctx.lineTo(p.x - 15, ufoY + 15);
+        ctx.closePath();
+        ctx.fill();
+
+        // Weather Guy standing on top of the UFO
+        const origY = p.y;
+        p.y = origY - 5;
+        drawGuy(p, 0.85);
+        p.y = origY;
+
+        // Mini UFO saucer body
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(p.x, ufoY, 21, 7.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        drawGuy(p, 1);
+
+        // Pulsing colored UFO rim lights
+        const lightPulse = Math.floor(performance.now() / 160) % 2 === 0;
+        for (let lx = -12; lx <= 12; lx += 6) {
+          ctx.fillStyle = (lx === 0 ? lightPulse : !lightPulse) ? '#fde047' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(p.x + lx, ufoY + 1, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       for (const pt of particles) {
