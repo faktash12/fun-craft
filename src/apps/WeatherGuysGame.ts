@@ -1212,7 +1212,6 @@ export function mountWeatherGuysGame(
 
   const computeBotInput = (p: PlayerState): [number, number, boolean] => {
     const cx = worldW / 2;
-    const cy = worldH / 2;
 
     if (activeMode === 'dev') {
       // Pro dodging: smoothly circle away from Giant, softly pull away from walls & other players!
