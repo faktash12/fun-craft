@@ -6576,10 +6576,10 @@ export function mountWeatherGuysGame(
         ctx.closePath();
         ctx.fill();
 
-        // Weather Guy sitting inside the UFO dome
+        // Smaller Weather Guy sitting neatly inside the UFO dome
         const origY = p.y;
-        p.y = origY - 2;
-        drawGuy(p, 0.86);
+        p.y = origY + 2;
+        drawGuy(p, 0.62);
         p.y = origY;
 
         // Translucent glass dome over the character
