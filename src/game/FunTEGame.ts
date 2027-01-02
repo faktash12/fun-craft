@@ -302,6 +302,9 @@ export class FunTEGame {
   private readonly minimapBaseCanvas = document.createElement('canvas');
 
   private readonly keys = new Set<string>();
+  private joyX = 0;
+  private joyY = 0;
+  private joyPointerId: number | null = null;
   private pointerDown = false;
   private pointerMoved = false;
   private pointerButton = 0;
@@ -3295,9 +3298,72 @@ export class FunTEGame {
     window.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: true });
 
-    // Dokunmatik / telefon yürüme, dönme ve zıplama tuşları
+    // Dokunmatik / telefon Minecraft tarzı daire yürüme tuşu (joystick), dönme ve zıplama
     const mobileCtrl = document.getElementById('fc-mobile-controls');
     if (mobileCtrl) {
+      const joyEl = document.getElementById('fc-mob-joy');
+      const joyKnob = document.getElementById('fc-mob-joy-knob');
+      if (joyEl && joyKnob) {
+        const updateJoy = (clientX: number, clientY: number) => {
+          const rect = joyEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.34;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR && dist > 0) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyKnob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+          const nx = maxR > 0 ? dx / maxR : 0;
+          const ny = maxR > 0 ? dy / maxR : 0;
+          if (Math.hypot(nx, ny) < 0.08) {
+            this.joyX = 0;
+            this.joyY = 0;
+          } else {
+            this.joyX = nx;
+            this.joyY = ny;
+          }
+        };
+        const resetJoy = (pid?: number) => {
+          if (pid !== undefined && this.joyPointerId !== pid) return;
+          this.joyPointerId = null;
+          this.joyX = 0;
+          this.joyY = 0;
+          joyEl.classList.remove('active');
+          joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+        };
+        joyEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (this.joyPointerId !== null) return;
+          this.joyPointerId = e.pointerId;
+          joyEl.classList.add('active');
+          try {
+            joyEl.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore capture error
+          }
+          updateJoy(e.clientX, e.clientY);
+        });
+        joyEl.addEventListener('pointermove', (e) => {
+          if (this.joyPointerId !== e.pointerId) return;
+          e.preventDefault();
+          e.stopPropagation();
+          updateJoy(e.clientX, e.clientY);
+        });
+        const endJoy = (e: PointerEvent) => {
+          if (this.joyPointerId !== e.pointerId) return;
+          e.stopPropagation();
+          resetJoy(e.pointerId);
+        };
+        joyEl.addEventListener('pointerup', endJoy);
+        joyEl.addEventListener('pointercancel', endJoy);
+        joyEl.addEventListener('lostpointercapture', endJoy);
+      }
+
       mobileCtrl.querySelectorAll<HTMLButtonElement>('[data-fc-key]').forEach((btn) => {
         const code = btn.dataset.fcKey!;
         const press = (e: PointerEvent) => {
@@ -3715,6 +3781,7 @@ export class FunTEGame {
 
   private onPointerMove = (e: PointerEvent): void => {
     if (this.externalAppPaused) return;
+    if (this.joyPointerId !== null && e.pointerId === this.joyPointerId) return;
     this.updateMouseNdc(e);
     if (!this.pointerDown || !this.isPlaying || this.isDead || this.modalOpen) return;
 
@@ -3736,6 +3803,7 @@ export class FunTEGame {
 
   private onPointerUp = (e: PointerEvent): void => {
     if (this.externalAppPaused) return;
+    if (this.joyPointerId !== null && e.pointerId === this.joyPointerId) return;
     if (!this.pointerDown) return;
     this.pointerDown = false;
     this.holdBarWrap.classList.add('hidden');
@@ -5174,8 +5242,8 @@ export class FunTEGame {
       this.steveMesh.rotation.y = Math.atan2(-Math.sin(this.camYaw), -Math.cos(this.camYaw));
     }
 
-    let forward = 0;
-    let strafe = 0;
+    let forward = -this.joyY;
+    let strafe = this.joyX;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) forward += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) forward -= 1;
     // Hem A/D hem Sağ/Sol ok tuşları sağa-sola yürütür!
@@ -5216,8 +5284,9 @@ export class FunTEGame {
               : 5.6;
     let hitWall = false;
     if (len > 0.01) {
-      moveX = (moveX / len) * speed * dt;
-      moveZ = (moveZ / len) * speed * dt;
+      const moveScale = Math.min(1, len);
+      moveX = (moveX / len) * speed * moveScale * dt;
+      moveZ = (moveZ / len) * speed * moveScale * dt;
 
       const pRef = { x: this.playerX, y: this.playerY, z: this.playerZ };
       hitWall = this.tryMoveEntity(pRef, moveX, moveZ, 0.28, 1.72, (this.playerOnGround || this.isFlying) && !this.inWater);

@@ -4955,63 +4955,103 @@ body,
   }
 }
 
-/* ===== Fun-Craft 3D Telefon Yürüme / Zıplama Tuşları & Küçük HUD ===== */
+/* ===== Fun-Craft 3D Minecraft Tarzı Daire Yürüme Tuşu & Zıplama ===== */
 #fc-mobile-controls {
   display: none;
   position: fixed;
-  left: 8px;
-  right: 8px;
-  bottom: 74px;
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 26;
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
-.fc-mob-dpad {
+.fc-mob-joy {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), rgba(15, 23, 42, 0.56));
+  border: 3px solid rgba(255, 255, 255, 0.68);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 0 18px rgba(255, 255, 255, 0.14);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
 }
 
-.fc-mob-mid {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.fc-mob-joy.active {
+  border-color: #fef08a;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.24), rgba(15, 23, 42, 0.66));
+}
+
+.fc-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+}
+
+.fc-joy-arrow {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.fc-joy-u { top: 7px; left: 50%; transform: translateX(-50%); }
+.fc-joy-d { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.fc-joy-l { left: 8px; top: 50%; transform: translateY(-50%); }
+.fc-joy-r { right: 8px; top: 50%; transform: translateY(-50%); }
+
+.fc-joy-knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.94), rgba(203, 213, 225, 0.85));
+  border: 3px solid rgba(15, 23, 42, 0.55);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  will-change: transform;
 }
 
 .fc-mob-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 6px;
   pointer-events: auto;
 }
 
 .fc-mob-turn-row {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 
 .fc-mob-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  border: 2px solid rgba(255, 255, 255, 0.65);
-  background: rgba(15, 23, 42, 0.52);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.68);
+  background: rgba(15, 23, 42, 0.54);
   color: #ffffff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 900;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: none;
-  backdrop-filter: blur(2px);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   padding: 0;
 }
 
@@ -5023,23 +5063,44 @@ body,
 }
 
 .fc-mob-turn {
-  width: 34px;
-  height: 32px;
-  font-size: 15px;
-  background: rgba(15, 23, 42, 0.45);
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
+  background: rgba(15, 23, 42, 0.48);
 }
 
 .fc-mob-jump {
-  width: 72px;
-  height: 40px;
-  font-size: 12px;
-  background: rgba(37, 99, 235, 0.72);
-  border-color: rgba(254, 240, 138, 0.85);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  font-size: 13px;
+  background: rgba(37, 99, 235, 0.74);
+  border-color: rgba(254, 240, 138, 0.9);
 }
 
-@media (max-width: 900px), (pointer: coarse) {
-  #hotbar-wrap:not(.hidden) ~ #fc-mobile-controls {
-    display: flex;
+/* Oyun oynarken sol alt köşede her zaman görünsün (hem telefon hem bilgisayar) */
+#hotbar-wrap:not(.hidden) ~ #fc-mobile-controls {
+  display: flex;
+}
+
+@media (max-width: 680px) {
+  #fc-mobile-controls {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: 78px;
+  }
+  .fc-mob-joy {
+    width: 112px;
+    height: 112px;
+  }
+  .fc-joy-knob {
+    width: 48px;
+    height: 48px;
+  }
+  .fc-mob-jump {
+    width: 62px;
+    height: 62px;
+    font-size: 12px;
   }
 }
 

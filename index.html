@@ -105,15 +105,15 @@
         <div id="hotbar"></div>
       </div>
 
-      <!-- Telefon İçin Küçük Yürüme & Zıplama Tuşları (Yalnızca mobilde / dokunmatikte görünür) -->
+      <!-- Telefon İçin Minecraft Tarzı Daire Yürüme Tuşu & Zıplama -->
       <div id="fc-mobile-controls" aria-label="Dokunmatik Kontroller">
-        <div class="fc-mob-dpad">
-          <button type="button" class="fc-mob-btn fc-mob-up" data-fc-key="KeyW" aria-label="İleri">▲</button>
-          <div class="fc-mob-mid">
-            <button type="button" class="fc-mob-btn" data-fc-key="KeyA" aria-label="Sola">◀</button>
-            <button type="button" class="fc-mob-btn" data-fc-key="KeyS" aria-label="Geri">▼</button>
-            <button type="button" class="fc-mob-btn" data-fc-key="KeyD" aria-label="Sağa">▶</button>
-          </div>
+        <div class="fc-mob-joy" id="fc-mob-joy" aria-label="Daire Yürüme Tuşu">
+          <div class="fc-joy-ring"></div>
+          <span class="fc-joy-arrow fc-joy-u" aria-hidden="true">▲</span>
+          <span class="fc-joy-arrow fc-joy-d" aria-hidden="true">▼</span>
+          <span class="fc-joy-arrow fc-joy-l" aria-hidden="true">◀</span>
+          <span class="fc-joy-arrow fc-joy-r" aria-hidden="true">▶</span>
+          <div class="fc-joy-knob" id="fc-mob-joy-knob"></div>
         </div>
         <div class="fc-mob-actions">
           <div class="fc-mob-turn-row">
