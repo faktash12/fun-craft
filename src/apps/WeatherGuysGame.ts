@@ -13,7 +13,7 @@
 
 import { connectMqttWs, type SimpleMqttClient } from '../utils/mqttWs';
 
-type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus' | 'gures';
+type ModeId = 'dev' | 'tank' | 'kutu' | 'asci' | 'saklambac' | 'parkour' | 'labirent' | 'tavuk' | 'hidrojen' | 'hafiza' | 'kus' | 'gures' | 'kedi';
 type KutuTheme = 'uzay' | 'doga' | 'seker' | 'col';
 type ScreenMode = 'menu' | 'kutuTheme' | 'playing' | 'roundEnd' | 'cupEnd';
 
@@ -286,6 +286,7 @@ const MODES: ModeDef[] = [
   { id: 'hafiza', title: 'Hafıza Oyunu', desc: 'Tam 10 tur! Sırayla kartları aç, aynı çiftleri bul ve en çok puanı topla!', accent: '#ec4899' },
   { id: 'kus', title: 'Nişan Kuşu', desc: 'Uçan kuşlara nişan al ve vur! En çok kuş vuran kazanır!', accent: '#10b981' },
   { id: 'gures', title: 'Güreş', desc: 'Rakiplerini minderden dışarı it! Sonda kalan kazanır!', accent: '#ef4444' },
+  { id: 'kedi', title: 'Kedi Sesini Tahmin Et!', desc: 'Sesi dinle, hangi kedinin miyavladığını ilk sen bil!', accent: '#f97316' },
 ];
 
 const FOOD_META: Record<FoodKind, { label: string; color: string }> = {
@@ -482,6 +483,15 @@ function modeIconSvg(id: ModeId, size = 46): string {
         <circle cx="21" cy="28" r="6.5" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
         <circle cx="35" cy="28" r="6.5" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
       </svg>`;
+    case 'kedi':
+      return `<svg viewBox="0 0 56 56" width="${size}" height="${size}" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="12" fill="#ffedd5" stroke="#f97316" stroke-width="2.5"/>
+        <polygon points="15,24 17,12 25,20" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>
+        <polygon points="41,24 39,12 31,20" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="28" cy="30" r="13" fill="#fdba74" stroke="#9a3412" stroke-width="2"/>
+        <circle cx="23" cy="28" r="2" fill="#0f172a"/><circle cx="33" cy="28" r="2" fill="#0f172a"/>
+        <polygon points="26,32 30,32 28,35" fill="#f43f5e"/>
+      </svg>`;
   }
 }
 
@@ -585,6 +595,85 @@ export function mountWeatherGuysGame(
   let memKnown: Record<number, number> = {};
   let memRound = 1;
   let kusBirds: Array<{ x: number; y: number; vx: number; r: number; color: string; gold: boolean; wing: number }> = [];
+  let kediTarget = 0;
+  let kediRound = 1;
+  let kediRevealTimer = 0;
+  let kediWinnerIdx: number | null = null;
+  let kediBotTimer = 1.6;
+  let kediMsg = 'Sesi dinle ve doğru kediyi seç!';
+  const playCatSound = (kind: number): void => {
+    try {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const now = ac.currentTime;
+      const g = ac.createGain();
+      g.connect(ac.destination);
+      if (kind === 0) {
+        const o = ac.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(640, now);
+        o.frequency.exponentialRampToValueAtTime(950, now + 0.16);
+        o.frequency.exponentialRampToValueAtTime(700, now + 0.45);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(0.22, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        o.connect(g);
+        o.start(now);
+        o.stop(now + 0.5);
+      } else if (kind === 1) {
+        const o = ac.createOscillator();
+        const f = ac.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(900, now);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(240, now);
+        o.frequency.exponentialRampToValueAtTime(340, now + 0.18);
+        o.frequency.exponentialRampToValueAtTime(210, now + 0.55);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        o.connect(f);
+        f.connect(g);
+        o.start(now);
+        o.stop(now + 0.6);
+      } else if (kind === 2) {
+        const o = ac.createOscillator();
+        const lfo = ac.createOscillator();
+        const lfoGain = ac.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(145, now);
+        lfo.frequency.setValueAtTime(26, now);
+        lfoGain.gain.setValueAtTime(0.12, now);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        lfo.connect(lfoGain);
+        lfoGain.connect(g.gain);
+        o.connect(g);
+        lfo.start(now);
+        o.start(now);
+        lfo.stop(now + 0.74);
+        o.stop(now + 0.74);
+      } else {
+        const buf = ac.createBuffer(1, ac.sampleRate * 0.35, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const hp = ac.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.setValueAtTime(2600, now);
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        src.connect(hp);
+        hp.connect(g);
+        src.start(now);
+      }
+      setTimeout(() => void ac.close().catch(() => {}), 900);
+    } catch {
+      // AudioContext blocked or unavailable
+    }
+  };
   const spawnKusBird = (): void => {
     const fromLeft = Math.random() < 0.5;
     const gold = Math.random() < 0.16;
@@ -1206,7 +1295,7 @@ export function mountWeatherGuysGame(
   const buildTouchPads = (): void => {
     touchLayerEl.innerHTML = '';
     syncPadsButton();
-    if (activeMode === 'kutu' || activeMode === 'hafiza') {
+    if (activeMode === 'kutu' || activeMode === 'hafiza' || activeMode === 'kedi') {
       touchLayerEl.classList.add('hidden');
       return;
     }
@@ -1811,7 +1900,9 @@ export function mountWeatherGuysGame(
                           ? 45
                           : mode === 'gures'
                             ? 50
-                            : 75;
+                            : mode === 'kedi'
+                              ? 90
+                              : 75;
 
     const count = activePlayerCount();
     const sak = mode === 'saklambac' ? getSakSize() : { w: worldW, h: worldH };
@@ -2165,6 +2256,14 @@ export function mountWeatherGuysGame(
     } else if (mode === 'kus') {
       kusBirds = [];
       for (let k = 0; k < 7; k++) spawnKusBird();
+    } else if (mode === 'kedi') {
+      kediRound = 1;
+      kediTarget = Math.floor(Math.random() * 4);
+      kediRevealTimer = 0;
+      kediWinnerIdx = null;
+      kediBotTimer = 1.4 + Math.random() * 1.1;
+      kediMsg = 'Sesi dinle ve doğru kediyi seç!';
+      playCatSound(kediTarget);
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
       boardTurn = 0;
@@ -3098,6 +3197,41 @@ export function mountWeatherGuysGame(
       if (aliveList.length <= 1 || roundTimer <= 0) {
         finishRound(aliveList.map((p) => p.idx));
       }
+    } else if (activeMode === 'kedi') {
+      for (const p of playersState) p.fireCd = Math.max(0, p.fireCd - dt);
+      if (kediRevealTimer > 0) {
+        kediRevealTimer -= dt;
+        if (kediRevealTimer <= 0) {
+          if (kediRound < 5) {
+            kediRound += 1;
+            kediTarget = Math.floor(Math.random() * 4);
+            kediWinnerIdx = null;
+            kediBotTimer = 1.3 + Math.random() * 1.2;
+            kediMsg = 'Yeni ses! Hangi kedi miyavladı?';
+            playCatSound(kediTarget);
+          } else {
+            let best = -1;
+            for (const p of playersState) best = Math.max(best, p.roundScore);
+            finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+          }
+        }
+      } else {
+        kediBotTimer -= dt;
+        if (kediBotTimer <= 0) {
+          const bots = playersState.filter((p) => isBotPlayer(p.idx));
+          const bot = bots[Math.floor(Math.random() * bots.length)];
+          if (bot) {
+            const guess = Math.random() < 0.62 ? kediTarget : Math.floor(Math.random() * 4);
+            guessKedi(bot.idx, guess);
+          }
+          kediBotTimer = 0.8 + Math.random() * 0.9;
+        }
+        if (roundTimer <= 0) {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
+      }
     } else if (activeMode === 'saklambac') {
       const seeking = hidePhaseTimer <= 0;
       const sak = getSakSize();
@@ -3889,6 +4023,41 @@ export function mountWeatherGuysGame(
       const aliveList = playersState.filter((p) => p.alive);
       if (aliveList.length <= 1 || roundTimer <= 0) {
         finishRound(aliveList.map((p) => p.idx));
+      }
+    } else if (activeMode === 'kedi') {
+      for (const p of playersState) p.fireCd = Math.max(0, p.fireCd - dt);
+      if (kediRevealTimer > 0) {
+        kediRevealTimer -= dt;
+        if (kediRevealTimer <= 0) {
+          if (kediRound < 5) {
+            kediRound += 1;
+            kediTarget = Math.floor(Math.random() * 4);
+            kediWinnerIdx = null;
+            kediBotTimer = 1.3 + Math.random() * 1.2;
+            kediMsg = 'Yeni ses! Hangi kedi miyavladı?';
+            playCatSound(kediTarget);
+          } else {
+            let best = -1;
+            for (const p of playersState) best = Math.max(best, p.roundScore);
+            finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+          }
+        }
+      } else {
+        kediBotTimer -= dt;
+        if (kediBotTimer <= 0) {
+          const bots = playersState.filter((p) => isBotPlayer(p.idx));
+          const bot = bots[Math.floor(Math.random() * bots.length)];
+          if (bot) {
+            const guess = Math.random() < 0.62 ? kediTarget : Math.floor(Math.random() * 4);
+            guessKedi(bot.idx, guess);
+          }
+          kediBotTimer = 0.8 + Math.random() * 0.9;
+        }
+        if (roundTimer <= 0) {
+          let best = -1;
+          for (const p of playersState) best = Math.max(best, p.roundScore);
+          finishRound(playersState.filter((p) => p.roundScore === best).map((p) => p.idx));
+        }
       }
     }
 
@@ -6069,6 +6238,127 @@ export function mountWeatherGuysGame(
       }
       ctx.globalAlpha = 1;
       return;
+    } else if (activeMode === 'kedi') {
+      const bg = ctx.createLinearGradient(0, 0, 0, worldH);
+      bg.addColorStop(0, '#fff7ed');
+      bg.addColorStop(1, '#fed7aa');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      ctx.fillStyle = 'rgba(15,23,42,0.86)';
+      ctx.beginPath();
+      ctx.roundRect(14, 14, 114, 34, 12);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`TUR: ${kediRound}/5`, 71, 31);
+
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(worldW / 2 - 115, 14, 230, 38, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px system-ui, sans-serif';
+      ctx.fillText('SESİ TEKRAR ÇAL', worldW / 2, 33);
+
+      ctx.fillStyle = '#7c2d12';
+      ctx.font = '900 16px system-ui, sans-serif';
+      ctx.fillText(kediMsg, worldW / 2, 74);
+
+      const catDefs = [
+        { name: 'Minik Kedi', sub: 'İnce Miyav (1)', body: '#fdba74', ear: '#fb923c', card: '#fffbeb' },
+        { name: 'Şişko Kedi', sub: 'Kalın Mav (2)', body: '#94a3b8', ear: '#64748b', card: '#f8fafc' },
+        { name: 'Mırıl Kedi', sub: 'Mırıltı (3)', body: '#fbcfe8', ear: '#f472b6', card: '#fdf2f8' },
+        { name: 'Kızgın Kedi', sub: 'Fıss Tıslama (4)', body: '#fca5a5', ear: '#ef4444', card: '#fef2f2' },
+      ];
+      const cw = Math.min(185, (worldW - 90) / 2);
+      const ch = Math.min(155, (worldH - 165) / 2);
+      const gap = 18;
+      const x0 = worldW / 2 - cw - gap / 2;
+      const y0 = 96;
+
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = x0 + col * (cw + gap);
+        const y = y0 + row * (ch + gap);
+        const cd = catDefs[i];
+        const isCorrectReveal = kediRevealTimer > 0 && i === kediTarget;
+
+        ctx.fillStyle = isCorrectReveal ? '#bbf7d0' : cd.card;
+        ctx.strokeStyle = isCorrectReveal ? '#16a34a' : '#f97316';
+        ctx.lineWidth = isCorrectReveal ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cw, ch, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const cxC = x + cw / 2;
+        const cyC = y + ch * 0.42;
+        ctx.fillStyle = cd.ear;
+        ctx.beginPath();
+        ctx.moveTo(cxC - 26, cyC - 8);
+        ctx.lineTo(cxC - 22, cyC - 34);
+        ctx.lineTo(cxC - 6, cyC - 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cxC + 26, cyC - 8);
+        ctx.lineTo(cxC + 22, cyC - 34);
+        ctx.lineTo(cxC + 6, cyC - 20);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = cd.body;
+        ctx.strokeStyle = '#431407';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cxC, cyC, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cxC - 9, cyC - 3, 3.2, 0, Math.PI * 2);
+        ctx.arc(cxC + 9, cyC - 3, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(cxC - 4, cyC + 4);
+        ctx.lineTo(cxC + 4, cyC + 4);
+        ctx.lineTo(cxC, cyC + 9);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 14px system-ui, sans-serif';
+        ctx.fillText(cd.name, cxC, y + ch - 30);
+        ctx.fillStyle = '#9a3412';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillText(cd.sub, cxC, y + ch - 14);
+      }
+
+      for (let i = 0; i < playersState.length; i++) {
+        const p = playersState[i];
+        const cfg = PLAYERS[p.idx];
+        const sx = worldW / 2 - (playersState.length * 94) / 2 + i * 94;
+        ctx.fillStyle = 'rgba(15,23,42,0.84)';
+        ctx.strokeStyle = kediWinnerIdx === p.idx ? '#4ade80' : cfg.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sx, worldH - 42, 86, 30, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.fillText(`${isBotPlayer(i) ? 'BOT' : `O${i + 1}`}: ${p.roundScore}`, sx + 43, worldH - 27);
+      }
+      return;
     } else {
       // Giant sunlit 3D forest glade (Saklambaç Oyunu) with smooth camera follow!
       const sak = getSakSize();
@@ -6328,6 +6618,26 @@ export function mountWeatherGuysGame(
     rafId = requestAnimationFrame(loop);
   };
 
+  const guessKedi = (playerIdx: number, catIdx: number): void => {
+    if (screen !== 'playing' || activeMode !== 'kedi' || kediRevealTimer > 0) return;
+    const p = playersState[playerIdx];
+    if (!p || p.fireCd > 0) return;
+    if (catIdx === kediTarget) {
+      p.roundScore += 1;
+      kediWinnerIdx = playerIdx;
+      kediRevealTimer = 1.25;
+      kediMsg = `${isBotPlayer(playerIdx) ? 'BOT' : `O${playerIdx + 1}`} DOĞRU BİLDİ!`;
+      playTone(880, 0.12);
+      spawnBurst(worldW / 2, worldH / 2, '#4ade80', 16, 180);
+    } else {
+      p.fireCd = 0.9;
+      if (!isBotPlayer(playerIdx)) {
+        kediMsg = 'Yanlış kedi! Tekrar dene!';
+        playTone(210, 0.09);
+      }
+    }
+  };
+
   const flipMemCard = (idx: number): void => {
     if (screen !== 'playing' || activeMode !== 'hafiza') return;
     if (memLockTimer > 0 || idx < 0 || idx >= 12) return;
@@ -6367,6 +6677,14 @@ export function mountWeatherGuysGame(
       if (e.code === 'ArrowDown' || e.code === 'KeyS') { memCursor = (memCursor + 4) % 12; return; }
       if (e.code === 'ArrowUp' || e.code === 'KeyW') { memCursor = (memCursor + 8) % 12; return; }
       if (e.code === 'Space' || e.code === 'Enter') { flipMemCard(memCursor); return; }
+    }
+    if (screen === 'playing' && activeMode === 'kedi') {
+      const idx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+      if (e.code === 'Digit1') { guessKedi(idx, 0); return; }
+      if (e.code === 'Digit2') { guessKedi(idx, 1); return; }
+      if (e.code === 'Digit3') { guessKedi(idx, 2); return; }
+      if (e.code === 'Digit4') { guessKedi(idx, 3); return; }
+      if (e.code === 'Space') { playCatSound(kediTarget); return; }
     }
     keys.add(e.code);
   };
@@ -6447,6 +6765,33 @@ export function mountWeatherGuysGame(
         if (cx >= x && cx <= x + cardW && cy >= y && cy <= y + cardH) {
           memCursor = idx;
           flipMemCard(idx);
+          break;
+        }
+      }
+      return;
+    }
+    if (activeMode === 'kedi') {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * worldW;
+      const cy = ((e.clientY - rect.top) / rect.height) * worldH;
+      if (cx >= worldW / 2 - 115 && cx <= worldW / 2 + 115 && cy >= 14 && cy <= 52) {
+        playCatSound(kediTarget);
+        return;
+      }
+      const cw = Math.min(185, (worldW - 90) / 2);
+      const ch = Math.min(155, (worldH - 165) / 2);
+      const gap = 18;
+      const x0 = worldW / 2 - cw - gap / 2;
+      const y0 = 96;
+      const pIdx = roomRole === 'guest' ? Math.min(activePlayerCount() - 1, Math.max(0, mySlot)) : 0;
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = x0 + col * (cw + gap);
+        const y = y0 + row * (ch + gap);
+        if (cx >= x && cx <= x + cw && cy >= y && cy <= y + ch) {
+          guessKedi(pIdx, i);
           break;
         }
       }
