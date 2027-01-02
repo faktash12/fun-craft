@@ -8616,29 +8616,53 @@ body,
 
 .wg-joy-base {
   position: relative;
-  width: 122px;
-  height: 122px;
+  width: 124px;
+  height: 124px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.34), rgba(15, 23, 42, 0.45));
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.2), rgba(15, 23, 42, 0.58));
   border: 3px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.34), inset 0 0 16px rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.36), inset 0 0 18px rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
   touch-action: none;
+  cursor: pointer;
 }
 
 .wg-joy-base.active {
   border-color: var(--wg-p, #38bdf8);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.26), rgba(15, 23, 42, 0.68));
 }
 
+.wg-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+}
+
+.wg-joy-arrow {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.wg-joy-u { top: 7px; left: 50%; transform: translateX(-50%); }
+.wg-joy-d { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.wg-joy-l { left: 8px; top: 50%; transform: translateY(-50%); }
+.wg-joy-r { right: 8px; top: 50%; transform: translateY(-50%); }
+
 .wg-joy-knob {
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--wg-p, #2563eb);
   border: 3px solid var(--wg-ps, #1e3a8a);
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.45), inset 0 3px 6px rgba(255, 255, 255, 0.42);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.45), inset 0 2px 5px rgba(255, 255, 255, 0.48);
   pointer-events: none;
   will-change: transform;
 }

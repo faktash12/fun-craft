@@ -363,7 +363,11 @@ export function mountWeatherGuysGame(
   let trophies: number[] = [0, 0, 0, 0];
   const isTouchDevice =
     (typeof window !== 'undefined' &&
-      (window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0)) ||
+      (window.matchMedia?.('(pointer: coarse)').matches ||
+        window.matchMedia?.('(any-pointer: coarse)').matches ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        window.innerWidth <= 960)) ||
     false;
   let touchPadsOpen = isTouchDevice;
   let cupMode = false;
@@ -751,7 +755,12 @@ export function mountWeatherGuysGame(
       joyWrap.style.setProperty('--wg-ps', p.stroke);
       joyWrap.innerHTML = `
         <div class="wg-joy-label">O${idx + 1} · ${p.name}</div>
-        <div class="wg-joy-base" aria-label="Hareket çubuğu">
+        <div class="wg-joy-base" aria-label="Daire yürüme tuşu">
+          <div class="wg-joy-ring"></div>
+          <span class="wg-joy-arrow wg-joy-u" aria-hidden="true">▲</span>
+          <span class="wg-joy-arrow wg-joy-d" aria-hidden="true">▼</span>
+          <span class="wg-joy-arrow wg-joy-l" aria-hidden="true">◀</span>
+          <span class="wg-joy-arrow wg-joy-r" aria-hidden="true">▶</span>
           <div class="wg-joy-knob"></div>
         </div>
       `;
@@ -817,6 +826,8 @@ export function mountWeatherGuysGame(
       base.addEventListener('pointerup', onEnd);
       base.addEventListener('pointercancel', onEnd);
       base.addEventListener('lostpointercapture', onEnd);
+      base.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      base.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
       touchLayerEl.appendChild(joyWrap);
 
       if (activeMode === 'tank') {
@@ -1548,10 +1559,12 @@ export function mountWeatherGuysGame(
       const counterY = 74;
       let ax = 0;
       let ay = 0;
+      // Gentle human-like hesitation so chef bots aren't too fast or robotic
+      const hesitate = ((Math.floor(roundTimer * 0.6 + p.idx) % 5) === 0) && !p.carrying;
       if (p.carrying) {
         ax = cx - p.x;
         ay = counterY + 26 - p.y;
-      } else {
+      } else if (!hesitate) {
         let bestF: FoodPickup | null = null;
         let bestD = Infinity;
         for (const f of foods) {
@@ -1566,6 +1579,9 @@ export function mountWeatherGuysGame(
           ax = bestF.x - p.x;
           ay = bestF.y - p.y;
         }
+      } else {
+        ax = Math.sin(roundTimer * 1.8 + p.idx * 2.3) * 45;
+        ay = Math.cos(roundTimer * 1.5 + p.idx * 1.9) * 45;
       }
       // Slight gentle spacing so chef bots don't stack on top of each other
       for (const o of playersState) {
@@ -1578,7 +1594,7 @@ export function mountWeatherGuysGame(
           ay += (oy / od) * 28;
         }
       }
-      const [sx, sy] = smoothSteer(p, ax, ay, 0.22);
+      const [sx, sy] = smoothSteer(p, ax, ay, 0.14);
       return [sx, sy, false];
     }
 
@@ -1626,9 +1642,10 @@ export function mountWeatherGuysGame(
 
   const readInput = (p: PlayerState): [number, number, boolean] => {
     if (isBotPlayer(p.idx)) {
-      // Balanced, fair, calm bot speed (84% of max so real players can win!)
+      // Relaxed, fun bot speed (Aşçı Hizmeti is extra gentle so bots aren't too pro!)
       const [bx, by, bf] = computeBotInput(p);
-      return [bx * 0.84, by * 0.84, bf];
+      const botScale = activeMode === 'asci' ? 0.62 : 0.84;
+      return [bx * botScale, by * botScale, bf];
     }
     const cfg = PLAYERS[p.idx];
     let ix = p.touchX;

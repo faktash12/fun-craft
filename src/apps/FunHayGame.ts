@@ -2680,10 +2680,8 @@ export function mountFunHayGame(
   const syncDecoBar = () => {
     if (!placingDeco && !decoMoveMode) {
       decoPlaceBar.classList.add('hidden');
-      decoMoveBtn.classList.remove('active');
       return;
     }
-    decoMoveBtn.classList.toggle('active', decoMoveMode);
     if (placingDeco) {
       const def = DECORATIONS.find((d) => d.id === placingDeco);
       const title = def ? (state.lang === 'au' ? def.titleAu : state.lang === 'en' ? def.titleEn : def.titleTr) : placingDeco;
@@ -2936,22 +2934,6 @@ export function mountFunHayGame(
   zoomFitBtn.className = 'fh-zoom-btn';
   zoomControls.append(zoomInBtn, zoomOutBtn, zoomFitBtn);
 
-  const decoMoveBtn = document.createElement('button');
-  decoMoveBtn.type = 'button';
-  decoMoveBtn.className = 'fh-deco-move-btn hidden';
-  decoMoveBtn.textContent = 'Dekor Taşı';
-  decoMoveBtn.addEventListener('click', () => {
-    if (decoMoveMode || placingDeco) {
-      decoMoveMode = false;
-      placingDeco = null;
-    } else {
-      decoMoveMode = true;
-      showModal(null);
-    }
-    playNote(523.25, 0.1);
-    syncDecoBar();
-  });
-
   const marketBtn = document.createElement('button');
   marketBtn.type = 'button';
   marketBtn.className = 'fh-market-btn';
@@ -2980,7 +2962,7 @@ export function mountFunHayGame(
     if (e.target === modalBackdrop) showModal(null);
   });
 
-  stage.append(canvas, startOverlay, topHud, decoPlaceBar, zoomControls, decoMoveBtn, marketBtn, modalBackdrop);
+  stage.append(canvas, startOverlay, topHud, decoPlaceBar, zoomControls, marketBtn, modalBackdrop);
   container.appendChild(stage);
 
   // Pan & Zoom Camera state
@@ -3134,9 +3116,6 @@ export function mountFunHayGame(
     topHud.classList.toggle('hidden', !isPlaying);
     zoomControls.classList.toggle('hidden', !isPlaying);
     marketBtn.classList.toggle('hidden', !isPlaying);
-    decoMoveBtn.classList.toggle('hidden', !isPlaying || state.decorations.length === 0);
-    decoMoveBtn.textContent = tr('Dekor Taşı', 'Move Deco');
-    decoMoveBtn.classList.toggle('active', decoMoveMode);
     if (!isPlaying && (decoMoveMode || placingDeco)) {
       decoMoveMode = false;
       placingDeco = null;
