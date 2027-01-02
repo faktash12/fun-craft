@@ -11,7 +11,7 @@
 import { awardDotStars } from './dotSystem';
 import { iconStar } from './customIcons';
 
-type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden' | 'tarihi' | 'yemek';
+type IslandId = 'plant' | 'cold' | 'air' | 'earth' | 'water' | 'fire' | 'gold' | 'sugabush' | 'ethereal' | 'amber' | 'choir' | 'firehaven' | 'fireoasis' | 'storm' | 'kocaev' | 'maden' | 'tarihi' | 'yemek' | 'cehennem';
 type ElementId = 'plant' | 'cold' | 'earth' | 'water' | 'air' | 'fire' | 'rare' | 'plasma' | 'shadow' | 'mech' | 'crystal' | 'poison' | 'amber' | 'stone' | 'amberstone';
 
 interface MonsterDef {
@@ -104,6 +104,7 @@ const VALID_ISLAND_IDS = new Set<IslandId>([
   'maden',
   'tarihi',
   'yemek',
+  'cehennem',
 ]);
 
 function readPermanentIslands(): IslandId[] {
@@ -2595,6 +2596,18 @@ const ISLANDS: IslandDef[] = [
     grassSide: '#9a3412',
     accent: '#f43f5e',
   },
+  {
+    id: 'cehennem',
+    name: 'Cehennem Adası',
+    cost: 1120,
+    bpm: 126,
+    keyShift: 1.0,
+    skyTop: '#450a0a',
+    skyBottom: '#dc2626',
+    grassTop: '#f97316',
+    grassSide: '#292524',
+    accent: '#fde047',
+  },
 ];
 
 const MONSTERS: MonsterDef[] = [
@@ -4158,6 +4171,71 @@ const MONSTERS: MonsterDef[] = [
     steps: [0, 5, 10, 14],
     notes: [261.63, 293.66, 349.23, 293.66],
   },
+  {
+    id: 'magmadavul',
+    name: 'Magma Davulu',
+    role: 'Obsidyen Bas',
+    element: 'stone',
+    elements: ['stone', 'fire'],
+    cost: 55,
+    baseCoinRate: 16,
+    color: '#292524',
+    accent: '#f97316',
+    steps: [0, 4, 8, 12],
+    notes: [110.0, 110.0, 130.81, 98.0],
+  },
+  {
+    id: 'korcalgi',
+    name: 'Kor Çalgı',
+    role: 'Alev Ksilofonu',
+    element: 'fire',
+    elements: ['fire', 'stone'],
+    cost: 70,
+    baseCoinRate: 18,
+    color: '#ea580c',
+    accent: '#fde047',
+    steps: [2, 6, 10, 14],
+    notes: [293.66, 349.23, 440.0, 349.23],
+  },
+  {
+    id: 'kizilkanat',
+    name: 'Kızıl Kanat',
+    role: 'Lav Melodisi',
+    element: 'air',
+    elements: ['air', 'fire'],
+    cost: 85,
+    baseCoinRate: 21,
+    color: '#dc2626',
+    accent: '#fef08a',
+    steps: [0, 3, 6, 11, 14],
+    notes: [329.63, 392.0, 440.0, 523.25, 440.0],
+  },
+  {
+    id: 'kulperisi',
+    name: 'Kül Perisi',
+    role: 'Köz Korosu',
+    element: 'fire',
+    elements: ['fire', 'air'],
+    cost: 95,
+    baseCoinRate: 24,
+    color: '#7c2d12',
+    accent: '#fb923c',
+    steps: [1, 5, 9, 13],
+    notes: [440.0, 523.25, 587.33, 440.0],
+  },
+  {
+    id: 'lavkral',
+    name: 'Alev Şeytanı',
+    role: 'Cehennem Borusu',
+    element: 'fire',
+    elements: ['fire', 'earth'],
+    cost: 140,
+    baseCoinRate: 30,
+    color: '#991b1b',
+    accent: '#facc15',
+    steps: [0, 8, 12],
+    notes: [146.83, 196.0, 220.0],
+  },
 ];
 
 interface DecoShopItem {
@@ -4392,6 +4470,12 @@ function islandMapLogoSvg(isl: IslandDef, size = 86): string {
                 <circle cx="42" cy="14" r="5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.4"/>
                 <circle cx="32" cy="26" r="2.2" fill="#fde047"/>
                 <circle cx="52" cy="26" r="2.2" fill="#38bdf8"/>`;
+      case 'cehennem':
+        return `<polygon points="14,50 28,16 42,50" fill="#dc2626" stroke="#450a0a" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="40,50 54,18 68,50" fill="#991b1b" stroke="#450a0a" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M24 22 Q28 10 32 22 Z" fill="#fde047"/>
+                <path d="M50 24 Q54 12 58 24 Z" fill="#f97316"/>
+                <path d="M28 48 Q42 36 56 48" fill="none" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>`;
     }
   })();
   return `<svg viewBox="0 0 84 72" width="${size}" height="${Math.round(size * 0.86)}" aria-hidden="true">
@@ -4874,6 +4958,13 @@ const ISLAND_SONGS: Record<IslandId, Record<string, { steps: number[]; notes: nu
     misirci: { steps: [2, 8, 13], notes: [392.0, 523.25, 440.0] },
     haspatates: { steps: [0, 5, 10, 14], notes: [261.63, 293.66, 349.23, 293.66] },
   },
+  cehennem: {
+    magmadavul: { steps: [0, 4, 8, 12], notes: [110.0, 110.0, 130.81, 98.0] },
+    korcalgi: { steps: [2, 6, 10, 14], notes: [293.66, 349.23, 440.0, 349.23] },
+    kizilkanat: { steps: [0, 3, 6, 11, 14], notes: [329.63, 392.0, 440.0, 523.25, 440.0] },
+    kulperisi: { steps: [1, 5, 9, 13], notes: [440.0, 523.25, 587.33, 440.0] },
+    lavkral: { steps: [0, 8, 12], notes: [146.83, 196.0, 220.0] },
+  },
 };
 
 function monsterSong(def: MonsterDef, island: IslandId): { steps: number[]; notes: number[] } {
@@ -5025,6 +5116,10 @@ const BREED_RECIPES: Record<string, string> = {
   'etci+tavukci': 'corbaci',
   'corbaci+misirci': 'sefkral',
   'etci+misirci': 'sefkral',
+  'korcalgi+magmadavul': 'kizilkanat',
+  'kizilkanat+korcalgi': 'kulperisi',
+  'kizilkanat+kulperisi': 'lavkral',
+  'kulperisi+magmadavul': 'lavkral',
 };
 
 const SLOT_POSITIONS: Array<[number, number]> = [
@@ -5262,6 +5357,13 @@ const YEMEK_ONLY_MONSTERS = new Set([
   'misirci',
   'haspatates',
 ]);
+const CEHENNEM_ONLY_MONSTERS = new Set([
+  'magmadavul',
+  'korcalgi',
+  'kizilkanat',
+  'kulperisi',
+  'lavkral',
+]);
 
 // Forbidden elements per island (no off-island element monsters in Market, Breeding, or Eggs!)
 const ETHEREAL_ELEMENTS: ElementId[] = ['plasma', 'shadow', 'mech', 'crystal', 'poison'];
@@ -5334,6 +5436,12 @@ function resolveTargetIsland(def: MonsterDef, currentIsland: IslandId): { island
   if (currentIsland === 'yemek') {
     return { island: 'plant', moved: true };
   }
+  if (CEHENNEM_ONLY_MONSTERS.has(def.id)) {
+    return { island: 'cehennem', moved: currentIsland !== 'cehennem' };
+  }
+  if (currentIsland === 'cehennem') {
+    return { island: 'plant', moved: true };
+  }
   if (CHOIR_ONLY_MONSTERS.has(def.id)) {
     return { island: 'choir', moved: currentIsland !== 'choir' };
   }
@@ -5403,6 +5511,9 @@ function isMonsterAllowedOnIsland(def: MonsterDef, island: IslandId): boolean {
   // Yemek Adası (Food Island) allows ONLY Yemek monsters!
   if (island === 'yemek') return YEMEK_ONLY_MONSTERS.has(def.id);
   if (YEMEK_ONLY_MONSTERS.has(def.id)) return false;
+  // Cehennem Adası allows ONLY Cehennem monsters!
+  if (island === 'cehennem') return CEHENNEM_ONLY_MONSTERS.has(def.id);
+  if (CEHENNEM_ONLY_MONSTERS.has(def.id)) return false;
   // Koro Adası welcomes the Royal Choir + beloved Kral Korosu!
   if (island === 'choir') return CHOIR_ONLY_MONSTERS.has(def.id) || def.id === 'kralkorosu';
   if (CHOIR_ONLY_MONSTERS.has(def.id)) return false;
@@ -6805,6 +6916,55 @@ function monsterSvg(defId: string, size = 72): string {
         <circle cx="48" cy="48" r="3.8" fill="#0f172a"/><circle cx="47" cy="46.8" r="1.2" fill="#fff"/>
         <ellipse class="fm-mouth" cx="40" cy="58" rx="5" ry="2.6" fill="#991b1b"/>
       </svg>`;
+      case 'magmadavul':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="25" ry="5" fill="rgba(249,115,22,0.38)"/>
+        <rect x="16" y="28" width="48" height="38" rx="10" fill="#292524" stroke="#f97316" stroke-width="3"/>
+        <ellipse cx="40" cy="28" rx="24" ry="8" fill="#ea580c" stroke="#fde047" stroke-width="2.2"/>
+        <circle cx="31" cy="48" r="4" fill="#fde047"/><circle cx="31" cy="48" r="2" fill="#7c2d12"/>
+        <circle cx="49" cy="48" r="4" fill="#fde047"/><circle cx="49" cy="48" r="2" fill="#7c2d12"/>
+        <ellipse class="fm-mouth" cx="40" cy="58" rx="6" ry="3.2" fill="#f97316"/>
+      </svg>`;
+    case 'korcalgi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="24" ry="5" fill="rgba(234,88,12,0.35)"/>
+        <rect x="14" y="34" width="52" height="28" rx="8" fill="#9a3412" stroke="#450a0a" stroke-width="2.8"/>
+        <rect x="19" y="22" width="10" height="16" rx="3" fill="#fde047" stroke="#b45309" stroke-width="1.8"/>
+        <rect x="35" y="18" width="10" height="20" rx="3" fill="#f97316" stroke="#9a3412" stroke-width="1.8"/>
+        <rect x="51" y="22" width="10" height="16" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>
+        <circle cx="31" cy="47" r="3.6" fill="#fff"/><circle cx="31" cy="47" r="1.8" fill="#450a0a"/>
+        <circle cx="49" cy="47" r="3.6" fill="#fff"/><circle cx="49" cy="47" r="1.8" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="56" rx="5.5" ry="2.8" fill="#fde047"/>
+      </svg>`;
+    case 'kizilkanat':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(220,38,38,0.35)"/>
+        <path d="M22 36 L6 22 L16 46 Z" fill="#f97316" stroke="#7f1d1d" stroke-width="2.2"/>
+        <path d="M58 36 L74 22 L64 46 Z" fill="#f97316" stroke="#7f1d1d" stroke-width="2.2"/>
+        <circle cx="40" cy="44" r="21" fill="#dc2626" stroke="#450a0a" stroke-width="2.8"/>
+        <circle cx="32" cy="41" r="4" fill="#fef08a"/><circle cx="32" cy="41" r="2" fill="#450a0a"/>
+        <circle cx="48" cy="41" r="4" fill="#fef08a"/><circle cx="48" cy="41" r="2" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="54" rx="6" ry="3.4" fill="#450a0a"/>
+      </svg>`;
+    case 'kulperisi':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="22" ry="5" fill="rgba(251,146,60,0.32)"/>
+        <path d="M20 62 Q18 22 40 14 Q62 22 60 62 Z" fill="#7c2d12" stroke="#fdba74" stroke-width="2.6"/>
+        <circle cx="40" cy="14" r="7" fill="#fde047" opacity="0.85"/>
+        <circle cx="33" cy="39" r="3.8" fill="#fef08a"/><circle cx="33" cy="39" r="1.8" fill="#450a0a"/>
+        <circle cx="47" cy="39" r="3.8" fill="#fef08a"/><circle cx="47" cy="39" r="1.8" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="51" rx="5.5" ry="3" fill="#fb923c"/>
+      </svg>`;
+    case 'lavkral':
+      return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+        <ellipse cx="40" cy="73" rx="26" ry="5.5" fill="rgba(220,38,38,0.42)"/>
+        <path d="M22 24 L14 8 L30 18 Z" fill="#facc15" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M58 24 L66 8 L50 18 Z" fill="#facc15" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M16 42 Q18 18 40 18 Q62 18 64 42 Q64 66 40 68 Q16 66 16 42 Z" fill="#991b1b" stroke="#450a0a" stroke-width="3"/>
+        <circle cx="31" cy="40" r="4.5" fill="#fde047"/><circle cx="31" cy="40" r="2.2" fill="#450a0a"/>
+        <circle cx="49" cy="40" r="4.5" fill="#fde047"/><circle cx="49" cy="40" r="2.2" fill="#450a0a"/>
+        <ellipse class="fm-mouth" cx="40" cy="55" rx="7.5" ry="4" fill="#450a0a" stroke="#f97316" stroke-width="1.8"/>
+      </svg>`;
     case 'haspatates':
       return `<svg viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
         <ellipse cx="40" cy="73" rx="23" ry="5" fill="rgba(161,98,7,0.34)"/>
@@ -6984,6 +7144,12 @@ function loadSave(): FunMusicSave {
         }
         if (YEMEK_ONLY_MONSTERS.has(m.defId) && m.island !== 'yemek' && m.island !== 'gold') {
           return { ...m, island: 'yemek' as IslandId };
+        }
+        if (m.island === 'cehennem' && !CEHENNEM_ONLY_MONSTERS.has(m.defId)) {
+          return { ...m, island: 'plant' as IslandId };
+        }
+        if (CEHENNEM_ONLY_MONSTERS.has(m.defId) && m.island !== 'cehennem' && m.island !== 'gold') {
+          return { ...m, island: 'cehennem' as IslandId };
         }
         const def = defById(m.defId);
         if (!isMonsterAllowedOnIsland(def, m.island)) {
@@ -7845,6 +8011,19 @@ export function mountFunMusicGame(
           <circle cx="40" cy="36" r="4.5" fill="#dc2626"/>
           <circle cx="33" cy="42" r="3.5" fill="#dc2626"/>
           <circle cx="47" cy="42" r="3.5" fill="#dc2626"/>
+        </svg>
+      `;
+    } else if (isl.id === 'cehennem') {
+      deco.innerHTML = `
+        <svg viewBox="0 0 84 88" width="70" height="74" style="left:4%;top:8%">
+          <polygon points="10,80 36,14 62,80" fill="#7f1d1d" stroke="#292524" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M36 14 L44 36 L34 46 L42 66 L26 66 L32 42 L26 32 Z" fill="#f97316"/>
+          <circle cx="36" cy="12" r="8" fill="#fde047" opacity="0.82"/>
+        </svg>
+        <svg viewBox="0 0 80 84" width="66" height="70" style="right:5%;top:10%">
+          <polygon points="14,76 40,18 66,76" fill="#991b1b" stroke="#292524" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M32 22 Q40 4 48 22 Z" fill="#fb923c"/>
+          <ellipse cx="40" cy="72" rx="28" ry="6" fill="#facc15" opacity="0.65"/>
         </svg>
       `;
     } else {
@@ -8782,7 +8961,9 @@ export function mountFunMusicGame(
                                   ? 'mamyaci'
                                   : id === 'yemek'
                                     ? 'pizzaci'
-                                    : 'davulcu',
+                                    : id === 'cehennem'
+                                      ? 'magmadavul'
+                                      : 'davulcu',
               id,
             );
             showToast(`${isl.name} açıldı!`);
