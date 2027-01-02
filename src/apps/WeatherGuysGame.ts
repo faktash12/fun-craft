@@ -3293,8 +3293,8 @@ export function mountWeatherGuysGame(
       flySpawnTimer -= dt;
       if (flySpawnTimer <= 0) {
         flySpawnTimer = 1.65;
-        const gapH = 152;
-        const gapY = 115 + Math.random() * Math.max(100, worldH - 230);
+        const gapH = 178;
+        const gapY = 122 + Math.random() * Math.max(100, worldH - 244);
         flyPipes.push({ x: worldW + 30, w: 54, gapY, gapH, passed: {} });
       }
       for (let i = flyPipes.length - 1; i >= 0; i--) {
@@ -4180,8 +4180,8 @@ export function mountWeatherGuysGame(
       flySpawnTimer -= dt;
       if (flySpawnTimer <= 0) {
         flySpawnTimer = 1.65;
-        const gapH = 152;
-        const gapY = 115 + Math.random() * Math.max(100, worldH - 230);
+        const gapH = 178;
+        const gapY = 122 + Math.random() * Math.max(100, worldH - 244);
         flyPipes.push({ x: worldW + 30, w: 54, gapY, gapH, passed: {} });
       }
       for (let i = flyPipes.length - 1; i >= 0; i--) {
@@ -6562,57 +6562,57 @@ export function mountWeatherGuysGame(
         ctx.strokeRect(fp.x - 4, botY, fp.w + 8, 18);
       }
 
-      // Weather Guys riding inside big mini UFOs with a glass dome!
+      // Weather Guys riding inside HUGE mini UFOs with a big glass dome!
       for (const p of playersState) {
         if (!p.alive) continue;
-        const ufoY = p.y + 15;
+        const ufoY = p.y + 18;
         // Glowing thruster beam underneath UFO
         ctx.fillStyle = 'rgba(56,189,248,0.35)';
         ctx.beginPath();
-        ctx.moveTo(p.x - 16, ufoY + 6);
-        ctx.lineTo(p.x + 16, ufoY + 6);
-        ctx.lineTo(p.x + 24, ufoY + 21);
-        ctx.lineTo(p.x - 24, ufoY + 21);
+        ctx.moveTo(p.x - 24, ufoY + 8);
+        ctx.lineTo(p.x + 24, ufoY + 8);
+        ctx.lineTo(p.x + 34, ufoY + 26);
+        ctx.lineTo(p.x - 34, ufoY + 26);
         ctx.closePath();
         ctx.fill();
 
-        // Smaller Weather Guy sitting neatly inside the UFO dome
+        // Smaller Weather Guy sitting neatly inside the big UFO dome
         const origY = p.y;
         p.y = origY + 2;
         drawGuy(p, 0.62);
         p.y = origY;
 
-        // Translucent glass dome over the character
+        // Translucent big glass dome over the character
         ctx.fillStyle = 'rgba(224,242,254,0.38)';
-        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.arc(p.x, ufoY - 4, 22, Math.PI, 0);
+        ctx.arc(p.x, ufoY - 5, 30, Math.PI, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         // Glass dome shine highlight
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.arc(p.x, ufoY - 4, 16, Math.PI * 1.15, Math.PI * 1.45);
+        ctx.arc(p.x, ufoY - 5, 22, Math.PI * 1.15, Math.PI * 1.45);
         ctx.stroke();
 
-        // Big UFO saucer body
+        // Huge UFO saucer body
         ctx.fillStyle = '#cbd5e1';
         ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.ellipse(p.x, ufoY, 34, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, ufoY, 48, 16, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         // Pulsing colored UFO rim lights
         const lightPulse = Math.floor(performance.now() / 160) % 2 === 0;
-        for (let lx = -22; lx <= 22; lx += 11) {
+        for (let lx = -34; lx <= 34; lx += 17) {
           ctx.fillStyle = (lx === 0 ? lightPulse : !lightPulse) ? '#fde047' : '#38bdf8';
           ctx.beginPath();
-          ctx.arc(p.x + lx, ufoY + 2, 2.8, 0, Math.PI * 2);
+          ctx.arc(p.x + lx, ufoY + 2.5, 3.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
