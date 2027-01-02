@@ -2113,7 +2113,7 @@ export function mountWeatherGuysGame(
       ];
     } else if (mode === 'hafiza') {
       memRound = 1;
-      memTurn = 0;
+      memTurn = Math.floor(Math.random() * count);
       memLockTimer = 0;
       memBotTimer = 0.65;
       dealMemDeck();
@@ -2423,7 +2423,7 @@ export function mountWeatherGuysGame(
       ];
     } else if (mode === 'hafiza') {
       memRound = 1;
-      memTurn = 0;
+      memTurn = Math.floor(Math.random() * count);
       memLockTimer = 0;
       memBotTimer = 0.65;
       dealMemDeck();
@@ -2754,7 +2754,7 @@ export function mountWeatherGuysGame(
         }
       }
       const [sx, sy] = smoothSteer(p, ax, ay, 0.16);
-      const speedMod = 0.78 + ((p.idx * 5) % 3) * 0.06;
+      const speedMod = 0.8 + Math.sin(roundTimer * 1.7 + p.idx * 2.3) * 0.06;
       return [sx * speedMod, sy * speedMod, false];
     }
 
@@ -2797,14 +2797,14 @@ export function mountWeatherGuysGame(
         }
       }
       const [sx, sy] = smoothSteer(p, ax, ay, 0.19);
-      const speedMod = 0.74 + ((p.idx * 3) % 3) * 0.07;
+      const speedMod = 0.78 + Math.sin(roundTimer * 1.5 + p.idx * 2.1) * 0.06;
       return [sx * speedMod, sy * speedMod, false];
     }
 
     if (activeMode === 'tavuk') {
       const g = tavukGrav[p.idx] || 1;
       const mySide = g === 1 ? 'floor' : 'ceil';
-      const lookAhead = 58 + ((p.idx * 23) % 45);
+      const lookAhead = 72 + Math.sin(roundTimer * 2.1 + p.idx * 2.5) * 18;
       let dangerAhead = false;
       for (const h of tavukHazards) {
         if (h.kind === 'checkpoint' || h.kind === 'finish') continue;
@@ -2879,8 +2879,8 @@ export function mountWeatherGuysGame(
     if (isBotPlayer(p.idx)) {
       // Relaxed, fun bot speed (Aşçı Hizmeti is extra gentle so bots aren't too pro!)
       const [bx, by, bf] = computeBotInput(p);
-      const stumble = Math.sin(roundTimer * 3.1 + p.idx * 1.7) > 0.94 ? 0.58 : 1;
-      const botScale = (activeMode === 'asci' ? 0.6 : 0.76 + (p.idx % 3) * 0.04) * stumble;
+      const stumble = Math.sin(roundTimer * 2.9 + p.idx * 2.3) > 0.9 ? 0.56 : 1;
+      const botScale = (activeMode === 'asci' ? 0.6 : 0.75 + Math.sin(roundTimer * 1.3 + p.idx * 1.9) * 0.05) * stumble;
       return [bx * botScale, by * botScale, bf];
     }
     if (roomRole === 'host') {
@@ -3527,10 +3527,10 @@ export function mountWeatherGuysGame(
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
-              const knownMatch = Math.random() < 0.72 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
+              const knownMatch = Math.random() < 0.48 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
               pick = knownMatch !== undefined ? knownMatch : avail[Math.floor(Math.random() * avail.length)];
             } else {
-              if (Math.random() < 0.72) {
+              if (Math.random() < 0.48) {
                 for (let a = 0; a < avail.length; a++) {
                   const ka = memKnown[avail[a]];
                   if (ka === undefined) continue;
@@ -3817,10 +3817,10 @@ export function mountWeatherGuysGame(
           if (avail.length > 0) {
             if (memFlipped.length === 1) {
               const firstKind = memCards[memFlipped[0]];
-              const knownMatch = Math.random() < 0.72 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
+              const knownMatch = Math.random() < 0.48 ? avail.find((idx) => memKnown[idx] === firstKind) : undefined;
               pick = knownMatch !== undefined ? knownMatch : avail[Math.floor(Math.random() * avail.length)];
             } else {
-              if (Math.random() < 0.72) {
+              if (Math.random() < 0.48) {
                 for (let a = 0; a < avail.length; a++) {
                   const ka = memKnown[avail[a]];
                   if (ka === undefined) continue;
@@ -6163,7 +6163,7 @@ export function mountWeatherGuysGame(
     if (memLockTimer > 0 || idx < 0 || idx >= 12) return;
     if (memMatched[idx] || memFlipped.includes(idx)) return;
     memFlipped.push(idx);
-    if (Math.random() < 0.5) memKnown[idx] = memCards[idx];
+    if (Math.random() < 0.4) memKnown[idx] = memCards[idx];
     playTone(540, 0.06);
     if (memFlipped.length === 2) {
       const [a, b] = memFlipped;
