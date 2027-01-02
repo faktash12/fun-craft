@@ -1620,61 +1620,147 @@ export function mountWeatherGuysGame(
     ctx.fill();
 
     if (activeMode === 'tank') {
+      // Detailed 3D Armored Mini-Tank with treads, bevel hull, turret dome & glowing barrel!
       ctx.save();
       ctx.rotate(p.angle);
-      ctx.fillStyle = cfg.color;
-      ctx.strokeStyle = cfg.stroke;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-20, -16, 40, 32, 8);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(6, -5, 22, 10);
-      ctx.strokeRect(6, -5, 22, 10);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = cfg.color;
-      ctx.strokeStyle = cfg.stroke;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-6, -3, 4.5, 0, Math.PI * 2);
-      ctx.arc(6, -3, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      // Treads with segments
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(-6, -3, 2.2, 0, Math.PI * 2);
-      ctx.arc(6, -3, 2.2, 0, Math.PI * 2);
+      ctx.roundRect(-24, -20, 48, 9, 4);
+      ctx.roundRect(-24, 11, 48, 9, 4);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.4;
+      ctx.fillStyle = '#475569';
+      for (let tx = -19; tx <= 17; tx += 9) {
+        ctx.fillRect(tx, -19, 3, 7);
+        ctx.fillRect(tx, 12, 3, 7);
+      }
+      // 3D beveled hull
+      const hg = ctx.createLinearGradient(-20, -14, 20, 14);
+      hg.addColorStop(0, '#ffffff');
+      hg.addColorStop(0.2, cfg.color);
+      hg.addColorStop(1, cfg.stroke);
+      ctx.fillStyle = hg;
+      ctx.strokeStyle = cfg.stroke;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 3, 6, 0.2, Math.PI - 0.2);
+      ctx.roundRect(-21, -15, 42, 30, 8);
+      ctx.fill();
       ctx.stroke();
-    }
-
-    // Carrying food indicator
-    if (p.carrying) {
-      ctx.fillStyle = FOOD_META[p.carrying].color;
+      // Cannon barrel with metallic sheen
+      const bg = ctx.createLinearGradient(0, -5, 0, 5);
+      bg.addColorStop(0, '#f8fafc');
+      bg.addColorStop(0.5, '#cbd5e1');
+      bg.addColorStop(1, '#475569');
+      ctx.fillStyle = bg;
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, -28, 10, 0, Math.PI * 2);
+      ctx.roundRect(6, -5, 25, 10, 3);
       ctx.fill();
+      ctx.stroke();
+      // Muzzle tip
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(28, -6, 4, 12);
+      // 3D glossy turret dome
+      const tg = ctx.createRadialGradient(-4, -4, 2, 0, 0, 13);
+      tg.addColorStop(0, '#ffffff');
+      tg.addColorStop(0.45, cfg.color);
+      tg.addColorStop(1, cfg.stroke);
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Max-realism 3D glossy Weather Guy character!
+      const bodyGrad = ctx.createRadialGradient(-7, -8, 2, 0, 0, 23);
+      bodyGrad.addColorStop(0, '#ffffff');
+      bodyGrad.addColorStop(0.28, cfg.color);
+      bodyGrad.addColorStop(0.88, cfg.color);
+      bodyGrad.addColorStop(1, cfg.stroke);
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = cfg.stroke;
+      ctx.lineWidth = 2.8;
+      if (cfg.kind === 'sun') {
+        // Golden sun rays gently spinning!
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = 'round';
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + p.bobPhase * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 19, Math.sin(a) * 19);
+          ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = cfg.stroke;
+        ctx.lineWidth = 2.8;
+      }
+      ctx.beginPath();
+      if (cfg.kind === 'cloud') {
+        ctx.arc(-9, 3, 12.5, 0, Math.PI * 2);
+        ctx.arc(9, 3, 12.5, 0, Math.PI * 2);
+        ctx.arc(0, -6, 14, 0, Math.PI * 2);
+      } else if (cfg.kind === 'rain') {
+        ctx.moveTo(0, -24);
+        ctx.bezierCurveTo(22, -4, 24, 21, 0, 21);
+        ctx.bezierCurveTo(-24, 21, -22, -4, 0, -24);
+      } else {
+        ctx.arc(0, 0, 20.5, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy top-left specular sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(-7, -9, 6.5, 3.8, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sparkly expressive cartoon eyes + rosy cheeks
+      ctx.fillStyle = 'rgba(251,113,133,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(-11, 3, 4.2, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(11, 3, 4.2, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-6.5, -3, 5, 0, Math.PI * 2);
+      ctx.arc(6.5, -3, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-6, -2.5, 2.6, 0, Math.PI * 2);
+      ctx.arc(6, -2.5, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-7.2, -3.9, 1.1, 0, Math.PI * 2);
+      ctx.arc(4.8, -3.9, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 3.5, 6.2, 0.2, Math.PI - 0.2);
       ctx.stroke();
     }
 
-    // Player tag chip
+    // Carrying illustrated food dish badge
+    if (p.carrying) {
+      drawFoodBadge(p.carrying, 0, -29, 12);
+    }
+
+    // Glossy player tag chip
     ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(15,23,42,0.85)';
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.strokeStyle = cfg.color;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(-18, -42, 36, 14, 7);
+    ctx.roundRect(-19, -46, 38, 15, 7.5);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = p.idx === seekerIdx && activeMode === 'saklambac' ? '#fde047' : '#ffffff';
     ctx.font = '900 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -1686,39 +1772,144 @@ export function mountWeatherGuysGame(
           ? 'BOT'
           : `O${p.idx + 1}`,
       0,
-      -35,
+      -38.5,
     );
 
-    if (activeMode === 'kutu' || activeMode === 'asci') {
-      ctx.fillStyle = '#fef08a';
+    if (activeMode === 'asci') {
+      ctx.fillStyle = '#0f172a';
       ctx.font = '900 12px system-ui, sans-serif';
-      ctx.fillText(String(p.roundScore), 0, 32);
+      ctx.fillText(String(p.roundScore), 0, 33);
     }
 
     ctx.restore();
   };
 
+  const drawFoodBadge = (kind: FoodKind, x: number, y: number, r: number): void => {
+    ctx.save();
+    ctx.translate(x, y);
+    // Ground plate shadow
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.85, r * 0.92, r * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Glossy porcelain plate
+    const pg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+    pg.addColorStop(0, '#ffffff');
+    pg.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = pg;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = Math.max(1.4, r * 0.08);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (kind === 'pizza') {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(1.2, r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.56, -r * 0.34);
+      ctx.lineTo(r * 0.56, -r * 0.34);
+      ctx.lineTo(0, r * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.58, -r * 0.44, r * 1.16, r * 0.22, r * 0.1);
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(-r * 0.16, -r * 0.04, r * 0.12, 0, Math.PI * 2);
+      ctx.arc(r * 0.18, r * 0.04, r * 0.11, 0, Math.PI * 2);
+      ctx.arc(0, r * 0.3, r * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'burger') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.52, r * 0.14, r * 1.04, r * 0.28, r * 0.12);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.56, -r * 0.08, r * 1.12, r * 0.28, r * 0.1);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(-r * 0.54, -r * 0.18, r * 1.08, r * 0.12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.16, r * 0.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(-r * 0.2, -r * 0.38, r * 0.05, 0, Math.PI * 2);
+      ctx.arc(r * 0.18, -r * 0.36, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = Math.max(1.2, r * 0.06);
+      ctx.beginPath();
+      ctx.arc(0, r * 0.08, r * 0.54, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.06, r * 0.48, r * 0.18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(1.4, r * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.2, r * 0.04);
+      ctx.lineTo(r * 0.5, -r * 0.42);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
   const drawScene = (): void => {
     if (activeMode === 'dev') {
-      // Clean, calm sky-meadow arena so everything is crystal clear!
+      // Sunlit 3D sky-meadow arena with mowed grass stripes & soft sunbeams!
       const g = ctx.createLinearGradient(0, 0, 0, worldH);
-      g.addColorStop(0, '#bae6fd');
-      g.addColorStop(0.55, '#dcfce7');
-      g.addColorStop(1, '#86efac');
+      g.addColorStop(0, '#7dd3fc');
+      g.addColorStop(0.26, '#bae6fd');
+      g.addColorStop(0.55, '#86efac');
+      g.addColorStop(1, '#22c55e');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, worldW, worldH);
 
-      // Soft safe boundary guide
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      // Soft rolling sunbeams from top-left
+      const sunRay = ctx.createRadialGradient(worldW * 0.18, 0, 10, worldW * 0.18, 0, worldW * 0.65);
+      sunRay.addColorStop(0, 'rgba(255,251,235,0.62)');
+      sunRay.addColorStop(0.45, 'rgba(254,249,195,0.18)');
+      sunRay.addColorStop(1, 'transparent');
+      ctx.fillStyle = sunRay;
+      ctx.fillRect(0, 0, worldW, worldH);
+
+      // Subtle mowed meadow stripes for tactile depth
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let x = 0; x < worldW; x += 96) {
+        ctx.fillRect(x, 0, 48, worldH);
+      }
+
+      // Clean white-gold sanctuary frame
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.roundRect(18, 28, worldW - 36, worldH - 46, 22);
       ctx.stroke();
 
-      // Gentle warning ring around the Giant
+      // Gentle warning ring + 3D plush Giant!
       ctx.save();
       ctx.translate(giantX, giantY);
-      ctx.strokeStyle = hidePhaseTimer > 0 ? 'rgba(59,130,246,0.45)' : 'rgba(220,38,38,0.35)';
+      const stomp = Math.sin(performance.now() * 0.008) * 3;
+      ctx.fillStyle = 'rgba(15,23,42,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(0, 32, 34, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = hidePhaseTimer > 0 ? 'rgba(59,130,246,0.52)' : 'rgba(220,38,38,0.42)';
       ctx.lineWidth = 3;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
@@ -1726,93 +1917,185 @@ export function mountWeatherGuysGame(
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Friendly goofy cartoon Giant
-      ctx.fillStyle = '#9333ea';
-      ctx.strokeStyle = '#581c87';
-      ctx.lineWidth = 4;
+      // Goofy 3D purple arms
+      ctx.fillStyle = '#7e22ce';
+      ctx.strokeStyle = '#3b0764';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.ellipse(-34, 4 + stomp * 0.5, 11, 18, 0.35, 0, Math.PI * 2);
+      ctx.ellipse(34, 4 - stomp * 0.5, 11, 18, -0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // 3D shaded Giant body
+      const gg = ctx.createRadialGradient(-12, -14, 4, 0, 0, 38);
+      gg.addColorStop(0, '#e9d5ff');
+      gg.addColorStop(0.28, '#a855f7');
+      gg.addColorStop(1, '#581c87');
+      ctx.fillStyle = gg;
+      ctx.strokeStyle = '#3b0764';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, stomp * 0.4, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Specular crown gleam
+      ctx.fillStyle = 'rgba(255,255,255,0.36)';
+      ctx.beginPath();
+      ctx.ellipse(-11, -15 + stomp * 0.4, 11, 6, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Big expressive goofy eyes
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(-11, -6, 7, 0, Math.PI * 2);
-      ctx.arc(11, -6, 7, 0, Math.PI * 2);
+      ctx.arc(-11, -6 + stomp * 0.4, 8, 0, Math.PI * 2);
+      ctx.arc(11, -6 + stomp * 0.4, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(-11, -6, 3.5, 0, Math.PI * 2);
-      ctx.arc(11, -6, 3.5, 0, Math.PI * 2);
+      ctx.arc(-10, -5 + stomp * 0.4, 4, 0, Math.PI * 2);
+      ctx.arc(12, -5 + stomp * 0.4, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-11.5, -6.5 + stomp * 0.4, 1.5, 0, Math.PI * 2);
+      ctx.arc(10.5, -6.5 + stomp * 0.4, 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#fef08a';
       ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 8, 12, 0.15, Math.PI - 0.15);
+      ctx.arc(0, 9 + stomp * 0.4, 12, 0.15, Math.PI - 0.15);
       ctx.stroke();
+
       ctx.fillStyle = '#0f172a';
       ctx.font = '900 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(hidePhaseTimer > 0 ? 'HAZIR!' : 'DEV', 0, -44);
       ctx.restore();
     } else if (activeMode === 'tank') {
-      ctx.fillStyle = '#e2e8f0';
+      // Tactical 3D brushed-steel tank arena with grid tiles & beveled walls!
+      const bg = ctx.createLinearGradient(0, 0, 0, worldH);
+      bg.addColorStop(0, '#cbd5e1');
+      bg.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, worldW, worldH);
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 3;
-      for (const w of walls) {
-        ctx.fillRect(w.x, w.y, w.w, w.h);
-        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < worldW; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, worldH);
+        ctx.stroke();
       }
-      for (const b of bullets) {
-        ctx.fillStyle = PLAYERS[b.owner].color;
-        ctx.strokeStyle = '#0f172a';
+      for (let y = 0; y < worldH; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(worldW, y);
+        ctx.stroke();
+      }
+
+      // 3D beveled steel walls with cast shadows
+      for (const w of walls) {
+        ctx.fillStyle = 'rgba(15,23,42,0.34)';
+        ctx.fillRect(w.x + 6, w.y + 8, w.w, w.h);
+        const wg = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h);
+        wg.addColorStop(0, '#64748b');
+        wg.addColorStop(0.25, '#334155');
+        wg.addColorStop(1, '#0f172a');
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
+        ctx.roundRect(w.x, w.y, w.w, w.h, 6);
         ctx.fill();
         ctx.stroke();
       }
+
+      // Glowing energy shots with luminous trails
+      for (const b of bullets) {
+        ctx.strokeStyle = PLAYERS[b.owner].color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x - b.vx * 0.045, b.y - b.vy * 0.045);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        const shotG = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 8);
+        shotG.addColorStop(0, '#ffffff');
+        shotG.addColorStop(0.45, PLAYERS[b.owner].color);
+        shotG.addColorStop(1, PLAYERS[b.owner].stroke);
+        ctx.fillStyle = shotG;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (activeMode === 'kutu') {
-      // Classic 10x10 Zigzag (1 -> 100) Snakes & Ladders Board!
-      const bg = ctx.createLinearGradient(0, 0, 0, worldH);
-      bg.addColorStop(0, '#0f172a');
-      bg.addColorStop(1, '#1e3a8a');
+      // Museum-quality 3D beveled Wooden 1-100 Snakes & Ladders Board!
+      const bg = ctx.createRadialGradient(worldW * 0.35, worldH * 0.25, 20, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH));
+      bg.addColorStop(0, '#1e40af');
+      bg.addColorStop(0.6, '#0f172a');
+      bg.addColorStop(1, '#020617');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, worldW, worldH);
 
       const sidePanelReserve = worldW > 680 ? 235 : 0;
       const bottomReserve = worldW > 680 ? 24 : 185;
-      const boardSize = Math.max(220, Math.min(worldW - sidePanelReserve - 32, worldH - bottomReserve - 16));
-      const bx0 = worldW > 680 ? Math.max(16, (worldW - sidePanelReserve - boardSize) / 2) : (worldW - boardSize) / 2;
-      const by0 = Math.max(8, (worldH - bottomReserve - boardSize) / 2);
+      const boardSize = Math.max(220, Math.min(worldW - sidePanelReserve - 36, worldH - bottomReserve - 20));
+      const bx0 = worldW > 680 ? Math.max(18, (worldW - sidePanelReserve - boardSize) / 2) : (worldW - boardSize) / 2;
+      const by0 = Math.max(10, (worldH - bottomReserve - boardSize) / 2);
       const cell = boardSize / 10;
 
-      // Board wooden frame
-      ctx.fillStyle = '#78350f';
+      // Deep drop shadow + 3D walnut frame with brass corner rivets
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
       ctx.beginPath();
-      ctx.roundRect(bx0 - 8, by0 - 8, boardSize + 16, boardSize + 16, 14);
+      ctx.roundRect(bx0 - 6, by0 + 2, boardSize + 24, boardSize + 24, 18);
       ctx.fill();
 
-      // 100 numbered squares in alternating zigzag rows (1 bottom-left -> 100 top-left)
+      const fg = ctx.createLinearGradient(bx0, by0 - 12, bx0, by0 + boardSize + 12);
+      fg.addColorStop(0, '#b45309');
+      fg.addColorStop(0.5, '#78350f');
+      fg.addColorStop(1, '#451a03');
+      ctx.fillStyle = fg;
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx0 - 10, by0 - 10, boardSize + 20, boardSize + 20, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4 brass corner rivets
+      ctx.fillStyle = '#fde047';
+      [
+        [bx0 - 4, by0 - 4],
+        [bx0 + boardSize + 4, by0 - 4],
+        [bx0 - 4, by0 + boardSize + 4],
+        [bx0 + boardSize + 4, by0 + boardSize + 4],
+      ].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 100 glossy beveled numbered squares (1 bottom-left -> 100 top-left)
       const colors = ['#fef9c3', '#bae6fd', '#dcfce7', '#fce7f3', '#ffedd5'];
       for (let sq = 1; sq <= 100; sq++) {
         const { col, row } = squareToGrid(sq);
         const x = bx0 + col * cell;
         const y = by0 + row * cell;
-        if (sq === 100) {
-          ctx.fillStyle = '#facc15';
-        } else if (sq === 1) {
-          ctx.fillStyle = '#4ade80';
-        } else {
-          ctx.fillStyle = colors[(col + row * 2) % colors.length];
-        }
+        ctx.fillStyle = sq === 100 ? '#facc15' : sq === 1 ? '#4ade80' : colors[(col + row * 2) % colors.length];
         ctx.fillRect(x, y, cell, cell);
+        // Subtle 3D bevel highlight & shade
+        ctx.fillStyle = 'rgba(255,255,255,0.42)';
+        ctx.fillRect(x, y, cell, 2.5);
+        ctx.fillStyle = 'rgba(15,23,42,0.08)';
+        ctx.fillRect(x, y + cell - 2.5, cell, 2.5);
         ctx.strokeStyle = 'rgba(15,23,42,0.22)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x, y, cell, cell);
 
-        // Clear number label on every single box!
         ctx.fillStyle = sq === 100 ? '#78350f' : sq === 1 ? '#052e16' : '#0f172a';
         ctx.font = `900 ${Math.max(9, Math.floor(cell * 0.29))}px system-ui, sans-serif`;
         ctx.textAlign = 'left';
@@ -1825,17 +2108,25 @@ export function mountWeatherGuysGame(
         return [bx0 + (col + 0.5) * cell, by0 + (row + 0.5) * cell];
       };
 
-      // Draw Ladders (brown wooden rails + rungs)
+      // 3D cylindrical wooden ladders with shadows
       for (const [fromS, to] of Object.entries(BOARD_LADDERS)) {
-        const from = Number(fromS);
-        const [x1, y1] = centerOf(from);
+        const [x1, y1] = centerOf(Number(fromS));
         const [x2, y2] = centerOf(to);
         const ang = Math.atan2(y2 - y1, x2 - x1);
         const nx = -Math.sin(ang) * (cell * 0.16);
         const ny = Math.cos(ang) * (cell * 0.16);
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = Math.max(3, cell * 0.09);
+        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+        ctx.lineWidth = Math.max(4, cell * 0.11);
         ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1 + nx + 3, y1 + ny + 4);
+        ctx.lineTo(x2 + nx + 3, y2 + ny + 4);
+        ctx.moveTo(x1 - nx + 3, y1 - ny + 4);
+        ctx.lineTo(x2 - nx + 3, y2 - ny + 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = Math.max(4, cell * 0.1);
         ctx.beginPath();
         ctx.moveTo(x1 + nx, y1 + ny);
         ctx.lineTo(x2 + nx, y2 + ny);
@@ -1844,8 +2135,8 @@ export function mountWeatherGuysGame(
         ctx.stroke();
 
         const rungs = Math.max(3, Math.floor(Math.hypot(x2 - x1, y2 - y1) / (cell * 0.45)));
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = Math.max(2.4, cell * 0.065);
         for (let r = 1; r < rungs; r++) {
           const t = r / rungs;
           const rx = x1 + (x2 - x1) * t;
@@ -1857,41 +2148,55 @@ export function mountWeatherGuysGame(
         }
       }
 
-      // Draw Snakes (cute wavy green/red curves from head -> tail)
+      // Glossy 3D striped cartoon snakes with shadows
       for (const [fromS, to] of Object.entries(BOARD_SNAKES)) {
         const from = Number(fromS);
         const [hx, hy] = centerOf(from);
         const [tx, ty] = centerOf(to);
-        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.6 : -cell * 0.6);
+        const mx = (hx + tx) / 2 + (from % 2 === 0 ? cell * 0.65 : -cell * 0.65);
         const my = (hy + ty) / 2;
-        ctx.strokeStyle = '#16a34a';
-        ctx.lineWidth = Math.max(5, cell * 0.18);
+        ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+        ctx.lineWidth = Math.max(6, cell * 0.22);
         ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx + 3, hy + 4);
+        ctx.quadraticCurveTo(mx + 3, my + 4, tx + 3, ty + 4);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = Math.max(6, cell * 0.2);
         ctx.beginPath();
         ctx.moveTo(hx, hy);
         ctx.quadraticCurveTo(mx, my, tx, ty);
         ctx.stroke();
         ctx.strokeStyle = '#86efac';
-        ctx.lineWidth = Math.max(2, cell * 0.06);
+        ctx.lineWidth = Math.max(2.4, cell * 0.08);
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
         ctx.moveTo(hx, hy);
         ctx.quadraticCurveTo(mx, my, tx, ty);
         ctx.stroke();
         ctx.setLineDash([]);
-        // Snake head
-        ctx.fillStyle = '#15803d';
+
+        // Snake head with cute eyes & tiny red tongue
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(hx, hy, Math.max(5, cell * 0.16), 0, Math.PI * 2);
+        ctx.moveTo(hx, hy + cell * 0.14);
+        ctx.lineTo(hx, hy + cell * 0.26);
+        ctx.stroke();
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.arc(hx, hy, Math.max(5.5, cell * 0.17), 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.arc(hx - 2, hy - 1.5, 1.8, 0, Math.PI * 2);
-        ctx.arc(hx + 2, hy - 1.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(hx - 2.2, hy - 1.5, 2, 0, Math.PI * 2);
+        ctx.arc(hx + 2.2, hy - 1.5, 2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Draw player tokens nicely spaced inside each square
+      // Glossy 3D glass-domed player tokens
       const count = activePlayerCount();
       const offsets: Array<[number, number]> = [
         [-cell * 0.2, -cell * 0.12],
@@ -1904,22 +2209,29 @@ export function mountWeatherGuysGame(
         const [ox, oy] = offsets[i] || [0, 0];
         const px = cxSq + ox;
         const py = cySq + oy;
-        const r = Math.max(7, cell * 0.22);
-        ctx.fillStyle = PLAYERS[i].color;
-        ctx.strokeStyle = i === boardTurn ? '#ffffff' : PLAYERS[i].stroke;
-        ctx.lineWidth = i === boardTurn ? 3.2 : 2.2;
+        const r = Math.max(7.5, cell * 0.23);
+        ctx.fillStyle = 'rgba(15,23,42,0.34)';
+        ctx.beginPath();
+        ctx.arc(px + 2, py + 3, r, 0, Math.PI * 2);
+        ctx.fill();
+        const tg = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, r * 0.1, px, py, r);
+        tg.addColorStop(0, '#ffffff');
+        tg.addColorStop(0.35, PLAYERS[i].color);
+        tg.addColorStop(1, PLAYERS[i].stroke);
+        ctx.fillStyle = tg;
+        ctx.strokeStyle = i === boardTurn ? '#fef08a' : '#0f172a';
+        ctx.lineWidth = i === boardTurn ? 3.2 : 1.8;
         ctx.beginPath();
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.font = `900 ${Math.max(8, Math.floor(r * 0.95))}px system-ui, sans-serif`;
+        ctx.font = `900 ${Math.max(8, Math.floor(r * 0.92))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(i + 1), px, py + 0.5);
       }
 
-      // Draw confetti particles and skip generic player circles!
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
         ctx.fillStyle = pt.color;
@@ -1930,43 +2242,54 @@ export function mountWeatherGuysGame(
       ctx.globalAlpha = 1;
       return;
     } else if (activeMode === 'asci') {
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(0, 0, worldW, worldH);
-      // Serving counter at top
-      ctx.fillStyle = '#92400e';
+      // Cozy sunlit 3D bakery/kitchen checkerboard floor!
+      const tile = 48;
+      for (let y = 0; y < worldH; y += tile) {
+        for (let x = 0; x < worldW; x += tile) {
+          ctx.fillStyle = ((x / tile + y / tile) | 0) % 2 === 0 ? '#fffbeb' : '#fed7aa';
+          ctx.fillRect(x, y, tile, tile);
+        }
+      }
+      // Wooden butcher-block counter at top with drop shadow
+      ctx.fillStyle = 'rgba(15,23,42,0.22)';
+      ctx.fillRect(0, 74, worldW, 12);
+      const cg = ctx.createLinearGradient(0, 0, 0, 74);
+      cg.addColorStop(0, '#b45309');
+      cg.addColorStop(1, '#78350f');
+      ctx.fillStyle = cg;
       ctx.fillRect(0, 0, worldW, 74);
+
       ctx.fillStyle = '#fef9c3';
-      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(worldW / 2 - 110, 12, 220, 52, 16);
+      ctx.roundRect(worldW / 2 - 125, 10, 250, 54, 16);
       ctx.fill();
       ctx.stroke();
+      drawFoodBadge(wantedFood, worldW / 2 - 86, 37, 20);
       ctx.fillStyle = '#78350f';
-      ctx.font = '900 16px system-ui, sans-serif';
-      ctx.textAlign = 'center';
+      ctx.font = '900 15px system-ui, sans-serif';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`İSTENEN: ${FOOD_META[wantedFood].label.toUpperCase()}`, worldW / 2, 38);
-      // Food pickups
+      ctx.fillText(`İSTENEN: ${FOOD_META[wantedFood].label.toUpperCase()}`, worldW / 2 - 58, 37);
+
       for (const f of foods) {
-        ctx.fillStyle = FOOD_META[f.kind].color;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, 24, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '900 10px system-ui, sans-serif';
-        ctx.fillText(FOOD_META[f.kind].label, f.x, f.y);
+        drawFoodBadge(f.kind, f.x, f.y, 26);
       }
     } else {
-      // Saklambaç Oyunu
-      const g = ctx.createLinearGradient(0, 0, 0, worldH);
-      g.addColorStop(0, '#14532d');
-      g.addColorStop(1, '#166534');
+      // Enchanted sunlit 3D forest glade (Saklambaç Oyunu)
+      const g = ctx.createRadialGradient(worldW * 0.5, worldH * 0.45, 40, worldW * 0.5, worldH * 0.5, Math.max(worldW, worldH) * 0.72);
+      g.addColorStop(0, '#22c55e');
+      g.addColorStop(0.58, '#15803d');
+      g.addColorStop(1, '#052e16');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, worldW, worldH);
+      // Warm sun dappled spots
+      ctx.fillStyle = 'rgba(254,249,195,0.12)';
+      ctx.beginPath();
+      ctx.ellipse(worldW * 0.3, worldH * 0.35, 120, 75, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(worldW * 0.72, worldH * 0.62, 140, 82, 0.25, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Draw players
@@ -1981,16 +2304,65 @@ export function mountWeatherGuysGame(
       drawGuy(p, alpha);
     }
 
-    // Draw hiding spots on top of hiders!
+    // Detailed 3D shaded hiding spots on top of hiders!
     if (activeMode === 'saklambac') {
       for (const h of hidingSpots) {
-        ctx.fillStyle = h.kind === 'bush' ? '#22c55e' : h.kind === 'cloud' ? '#f8fafc' : '#d97706';
-        ctx.strokeStyle = h.kind === 'bush' ? '#14532d' : h.kind === 'cloud' ? '#0284c7' : '#78350f';
-        ctx.lineWidth = 4;
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
         ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.ellipse(h.x + 4, h.y + h.r * 0.68, h.r * 0.92, h.r * 0.34, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
+        if (h.kind === 'bush') {
+          const bg = ctx.createRadialGradient(h.x - 10, h.y - 12, 4, h.x, h.y, h.r);
+          bg.addColorStop(0, '#86efac');
+          bg.addColorStop(0.55, '#22c55e');
+          bg.addColorStop(1, '#14532d');
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Little forest berries
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath();
+          ctx.arc(h.x - 14, h.y - 6, 4.5, 0, Math.PI * 2);
+          ctx.arc(h.x + 12, h.y + 8, 4, 0, Math.PI * 2);
+          ctx.arc(h.x + 6, h.y - 16, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (h.kind === 'cloud') {
+          const cg = ctx.createRadialGradient(h.x - 12, h.y - 14, 6, h.x, h.y, h.r);
+          cg.addColorStop(0, '#ffffff');
+          cg.addColorStop(0.7, '#e0f2fe');
+          cg.addColorStop(1, '#7dd3fc');
+          ctx.fillStyle = cg;
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          const xg = ctx.createLinearGradient(h.x - h.r, h.y - h.r, h.x + h.r, h.y + h.r);
+          xg.addColorStop(0, '#fbbf24');
+          xg.addColorStop(0.55, '#b45309');
+          xg.addColorStop(1, '#78350f');
+          ctx.fillStyle = xg;
+          ctx.strokeStyle = '#451a03';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.roundRect(h.x - h.r * 0.85, h.y - h.r * 0.85, h.r * 1.7, h.r * 1.7, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(254,243,199,0.5)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(h.x - h.r * 0.65, h.y - h.r * 0.65);
+          ctx.lineTo(h.x + h.r * 0.65, h.y + h.r * 0.65);
+          ctx.moveTo(h.x + h.r * 0.65, h.y - h.r * 0.65);
+          ctx.lineTo(h.x - h.r * 0.65, h.y + h.r * 0.65);
+          ctx.stroke();
+        }
       }
     }
 

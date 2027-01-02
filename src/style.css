@@ -8186,7 +8186,7 @@ body,
   align-items: center;
   justify-content: center;
   padding: 14px;
-  background: rgba(15, 23, 42, 0.44);
+  background: radial-gradient(ellipse at 50% 25%, rgba(56, 189, 248, 0.35) 0%, rgba(15, 23, 42, 0.62) 100%);
   z-index: 20;
   overflow-y: auto;
 }
@@ -8199,23 +8199,32 @@ body,
 
 .wg-panel,
 .wg-result-card {
-  width: min(820px, 100%);
-  background: rgba(255, 255, 255, 0.96);
+  width: min(860px, 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
   border: 4px solid #0284c7;
-  border-radius: 24px;
-  padding: 18px;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.35);
+  border-radius: 26px;
+  padding: 20px;
+  box-shadow:
+    0 8px 0 #0369a1,
+    0 24px 52px rgba(15, 23, 42, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
   color: #0f172a;
 }
 
 .wg-result-card {
-  width: min(480px, 100%);
+  width: min(500px, 100%);
   text-align: center;
   border-color: #facc15;
+  box-shadow:
+    0 8px 0 #a16207,
+    0 24px 52px rgba(15, 23, 42, 0.45);
 }
 
 .wg-cup-card {
   border-color: #a855f7;
+  box-shadow:
+    0 8px 0 #6b21a8,
+    0 24px 52px rgba(15, 23, 42, 0.45);
 }
 
 .wg-title-row {
@@ -8226,17 +8235,19 @@ body,
 }
 
 .wg-hero-icon {
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
-  border-radius: 16px;
+  border-radius: 18px;
+  box-shadow: 0 8px 18px rgba(2, 132, 199, 0.35);
 }
 
 .wg-title {
   margin: 0;
-  font-size: clamp(22px, 4vw, 32px);
+  font-size: clamp(24px, 4.2vw, 35px);
   font-weight: 900;
   color: #0369a1;
+  text-shadow: 0 2px 0 rgba(186, 230, 253, 0.9);
   line-height: 1.05;
 }
 
@@ -8339,16 +8350,18 @@ body,
   align-items: center;
   text-align: center;
   gap: 4px;
-  padding: 12px 10px;
+  padding: 13px 10px;
   border-radius: 18px;
   border: 3px solid var(--wg-m, #0284c7);
-  background: #f8fafc;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.14);
   cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .wg-mode-card:hover {
   transform: translateY(-3px);
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.18);
   background: #ffffff;
 }
 
