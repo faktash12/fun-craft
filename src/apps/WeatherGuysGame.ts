@@ -99,13 +99,22 @@ interface ParkourPlat {
   y: number;
   w: number;
   h: number;
-  kind: 'spike' | 'saw' | 'lake' | 'bridge' | 'island' | 'checkpoint' | 'finish';
+  kind: 'spike' | 'saw' | 'lake' | 'bridge' | 'island' | 'crusher' | 'trampoline' | 'checkpoint' | 'finish';
   baseX?: number;
   baseY?: number;
   range?: number;
   speed?: number;
   phase?: number;
   r?: number;
+  gap?: number;
+}
+
+interface ParkourBomb {
+  x: number;
+  y: number;
+  r: number;
+  timer: number;
+  maxTimer: number;
 }
 
 interface Bullet {
@@ -458,8 +467,10 @@ export function mountWeatherGuysGame(
   let foods: FoodPickup[] = [];
   let hidingSpots: HidingSpot[] = [];
   let parkourPlats: ParkourPlat[] = [];
+  let parkourBombs: ParkourBomb[] = [];
+  let parkourBombTimer = 0;
   let parkourCamX = 0;
-  const PK_W = 2600;
+  const PK_W = 3700;
   const PK_H = 540;
   let particles: Particle[] = [];
   let keys = new Set<string>();
@@ -1640,7 +1651,7 @@ export function mountWeatherGuysGame(
             : mode === 'asci'
               ? 35
               : mode === 'parkour'
-                ? 60
+                ? 85
                 : 75;
 
     const count = activePlayerCount();
@@ -1694,6 +1705,8 @@ export function mountWeatherGuysGame(
       ];
     } else if (mode === 'parkour') {
       parkourCamX = 0;
+      parkourBombs = [];
+      parkourBombTimer = 0.6;
       parkourPlats = [
         // Stage 1 (Easy): Floor spike lanes to walk around
         { x: 260, y: 70, w: 46, h: 165, kind: 'spike' },
@@ -1714,13 +1727,24 @@ export function mountWeatherGuysGame(
         { x: 1675, y: 220, w: 205, h: 96, kind: 'bridge', baseY: 220, range: 130, speed: 1.85, phase: 2.6 },
         // Checkpoint 3
         { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
+        // Stage 4 (Very Hard): Fast double saws + tight spike maze
         { x: 2050, y: 270, w: 60, h: 60, r: 30, kind: 'saw', baseY: 270, range: 170, speed: 3.4, phase: 0.4 },
         { x: 2180, y: 70, w: 44, h: 165, kind: 'spike' },
         { x: 2180, y: 315, w: 44, h: 160, kind: 'spike' },
         { x: 2320, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 3.8, phase: 2.2 },
-        // Finish zone!
-        { x: 2480, y: 56, w: 80, h: 428, kind: 'finish' },
+        // Checkpoint 4 (Final Gauntlet!)
+        { x: 2460, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 5A: Iron Crushers (Demir Ezici)
+        { x: 2565, y: 56, w: 58, h: 428, kind: 'crusher', speed: 2.6, phase: 0, gap: 110 },
+        { x: 2705, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.1, phase: 1.8, gap: 110 },
+        // Stage 5B: Deadly Trampolines (Trambolin - değersen ölürsün!)
+        { x: 2845, y: 125, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 2845, y: 355, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 2980, y: 240, w: 64, h: 64, r: 32, kind: 'trampoline' },
+        // Checkpoint 5 (Before Bombardment!)
+        { x: 3085, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 5C: Bombardment (x: 3150..3510) -> Finish!
+        { x: 3570, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     } else if (mode === 'kutu') {
       boardPositions = [1, 1, 1, 1];
@@ -1758,6 +1782,8 @@ export function mountWeatherGuysGame(
       ];
     } else if (mode === 'parkour') {
       parkourCamX = 0;
+      parkourBombs = [];
+      parkourBombTimer = 0.6;
       parkourPlats = [
         // Stage 1 (Easy): Floor spike lanes to walk around
         { x: 260, y: 70, w: 46, h: 165, kind: 'spike' },
@@ -1778,13 +1804,24 @@ export function mountWeatherGuysGame(
         { x: 1675, y: 220, w: 205, h: 96, kind: 'bridge', baseY: 220, range: 130, speed: 1.85, phase: 2.6 },
         // Checkpoint 3
         { x: 1915, y: 240, w: 36, h: 60, kind: 'checkpoint' },
-        // Stage 4 (Very Hard): Fast double saws + tight spike maze -> Finish!
+        // Stage 4 (Very Hard): Fast double saws + tight spike maze
         { x: 2050, y: 270, w: 60, h: 60, r: 30, kind: 'saw', baseY: 270, range: 170, speed: 3.4, phase: 0.4 },
         { x: 2180, y: 70, w: 44, h: 165, kind: 'spike' },
         { x: 2180, y: 315, w: 44, h: 160, kind: 'spike' },
         { x: 2320, y: 270, w: 62, h: 62, r: 31, kind: 'saw', baseY: 270, range: 175, speed: 3.8, phase: 2.2 },
-        // Finish zone!
-        { x: 2480, y: 56, w: 80, h: 428, kind: 'finish' },
+        // Checkpoint 4 (Final Gauntlet!)
+        { x: 2460, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 5A: Iron Crushers (Demir Ezici)
+        { x: 2565, y: 56, w: 58, h: 428, kind: 'crusher', speed: 2.6, phase: 0, gap: 110 },
+        { x: 2705, y: 56, w: 58, h: 428, kind: 'crusher', speed: 3.1, phase: 1.8, gap: 110 },
+        // Stage 5B: Deadly Trampolines (Trambolin - değersen ölürsün!)
+        { x: 2845, y: 125, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 2845, y: 355, w: 60, h: 60, r: 30, kind: 'trampoline' },
+        { x: 2980, y: 240, w: 64, h: 64, r: 32, kind: 'trampoline' },
+        // Checkpoint 5 (Before Bombardment!)
+        { x: 3085, y: 240, w: 36, h: 60, kind: 'checkpoint' },
+        // Stage 5C: Bombardment (x: 3150..3510) -> Finish!
+        { x: 3570, y: 56, w: 80, h: 428, kind: 'finish' },
       ];
     }
 
@@ -2076,6 +2113,21 @@ export function mountWeatherGuysGame(
           if (Math.abs(dy) < 62) {
             ay += dy >= 0 ? 1.5 : -1.5;
           }
+        } else if (pl.kind === 'trampoline' && pl.x > p.x - 20 && pl.x < p.x + 110) {
+          const cxT = pl.x + pl.w / 2;
+          const cyT = pl.y + pl.h / 2;
+          if (Math.hypot(p.x - cxT, p.y - cyT) < 66) {
+            ay += p.y >= cyT ? 1.5 : -1.5;
+          }
+        } else if (pl.kind === 'crusher' && pl.x > p.x - 10 && pl.x < p.x + 95) {
+          ay += (PK_H / 2 - p.y) * 0.03;
+          if ((pl.gap ?? 110) < 42) ax = 0.1;
+        }
+      }
+      for (const bm of parkourBombs) {
+        const d = Math.hypot(p.x - bm.x, p.y - bm.y);
+        if (d < bm.r + 36) {
+          ay += p.y >= bm.y ? 1.6 : -1.6;
         }
       }
       const [sx, sy] = smoothSteer(p, ax, ay, 0.16);
@@ -2451,22 +2503,57 @@ export function mountWeatherGuysGame(
         }
       }
     } else if (activeMode === 'parkour') {
-      const elapsed = 60 - roundTimer;
+      const elapsed = 85 - roundTimer;
       for (const pl of parkourPlats) {
         if (pl.kind === 'saw' && pl.baseY !== undefined) {
           pl.y = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
+        } else if (pl.kind === 'crusher') {
+          const s = 0.5 + 0.5 * Math.sin(elapsed * (pl.speed || 2.8) + (pl.phase || 0));
+          pl.gap = 8 + s * 135;
         } else if (pl.kind === 'bridge' && pl.baseY !== undefined) {
           const prevY = pl.y;
           const nextY = pl.baseY + Math.sin(elapsed * (pl.speed || 2) + (pl.phase || 0)) * (pl.range || 100);
           const dy = nextY - prevY;
           pl.y = nextY;
           for (const p of playersState) {
-            if (p.x + 10 > pl.x && p.x - 10 < pl.x + pl.w && p.y + 10 >= prevY && p.y - 10 <= prevY + pl.h) {
+            if (p.x + 14 > pl.x && p.x - 14 < pl.x + pl.w && p.y + 14 >= prevY && p.y - 14 <= prevY + pl.h) {
               p.y = Math.max(76, Math.min(PK_H - 76, p.y + dy));
             }
           }
         }
       }
+
+      // Bombardment: spawn falling bombs with clear target rings!
+      parkourBombTimer -= dt;
+      if (parkourBombTimer <= 0) {
+        parkourBombTimer = 0.42;
+        if (parkourBombs.length < 10) {
+          parkourBombs.push({
+            x: 3155 + Math.random() * 360,
+            y: 95 + Math.random() * (PK_H - 190),
+            r: 40,
+            timer: 1.25,
+            maxTimer: 1.25,
+          });
+        }
+      }
+      for (let bi = parkourBombs.length - 1; bi >= 0; bi--) {
+        const bm = parkourBombs[bi];
+        bm.timer -= dt;
+        if (bm.timer <= 0) {
+          spawnBurst(bm.x, bm.y, '#f97316', 14, 180);
+          playTone(175, 0.08);
+          for (const p of playersState) {
+            if (Math.hypot(p.x - bm.x, p.y - bm.y) < bm.r + 10) {
+              spawnBurst(p.x, p.y, '#ef4444', 12, 160);
+              p.x = p.cpX;
+              p.y = p.cpY;
+            }
+          }
+          parkourBombs.splice(bi, 1);
+        }
+      }
+
       let winner: number | null = null;
       for (const p of playersState) {
         const [ix, iy] = readInput(p);
@@ -2490,6 +2577,18 @@ export function mountWeatherGuysGame(
             }
           } else if (pl.kind === 'saw') {
             if (Math.hypot(p.x - pl.x, p.y - pl.y) < (pl.r || 28) + 12) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'trampoline') {
+            const cxT = pl.x + pl.w / 2;
+            const cyT = pl.y + pl.h / 2;
+            if (Math.hypot(p.x - cxT, p.y - cyT) < (pl.r || 30) + 12) {
+              hitTrap = true;
+            }
+          } else if (pl.kind === 'crusher') {
+            const gap = pl.gap ?? 110;
+            const mid = PK_H / 2;
+            if (p.x + 12 > pl.x && p.x - 12 < pl.x + pl.w && (p.y - 12 < mid - gap / 2 || p.y + 12 > mid + gap / 2)) {
               hitTrap = true;
             }
           } else if (pl.kind === 'lake') {
@@ -3510,6 +3609,36 @@ export function mountWeatherGuysGame(
         ctx.fillText(String(i + 1), px, py + 0.5);
       }
 
+      // Falling Bombardment bombs + crystal-clear ground landing target circles!
+      for (const bm of parkourBombs) {
+        const prog = 1 - Math.max(0, bm.timer / bm.maxTimer);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.6;
+        ctx.fillStyle = 'rgba(239,68,68,0.18)';
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Shrinking/filling inner ring so player sees exact impact timing!
+        ctx.fillStyle = 'rgba(239,68,68,0.42)';
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.r * prog, 0, Math.PI * 2);
+        ctx.fill();
+        // Falling black bomb with glowing fuse above the target
+        const by = bm.y - (1 - prog) * 185;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bm.x, by, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(bm.x + 6, by - 11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
         ctx.fillStyle = pt.color;
@@ -3595,7 +3724,11 @@ export function mountWeatherGuysGame(
 
       // Stage dividers on track
       ctx.fillStyle = '#94a3b8';
-      [640, 1265, 1915].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
+      [640, 1265, 1915, 2460, 3085].forEach((sx) => ctx.fillRect(sx - 3, 56, 6, PK_H - 112));
+
+      // Bombardment danger zone floor tint
+      ctx.fillStyle = 'rgba(239,68,68,0.09)';
+      ctx.fillRect(3130, 56, 410, PK_H - 112);
 
       // Draw lakes first, then bridges/islands, then spikes, checkpoints, finish, players, and spinning saws!
       for (const pl of parkourPlats) {
@@ -3642,6 +3775,48 @@ export function mountWeatherGuysGame(
             ctx.closePath();
             ctx.fill();
           }
+        } else if (pl.kind === 'trampoline') {
+          // Deadly Trampoline (neon rim + X hazard warning)
+          const cxT = pl.x + pl.w / 2;
+          const cyT = pl.y + pl.h / 2;
+          const rt = pl.r || 30;
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cxT, cyT, rt, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath();
+          ctx.arc(cxT, cyT, rt * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cxT - 9, cyT - 9);
+          ctx.lineTo(cxT + 9, cyT + 9);
+          ctx.moveTo(cxT + 9, cyT - 9);
+          ctx.lineTo(cxT - 9, cyT + 9);
+          ctx.stroke();
+        } else if (pl.kind === 'crusher') {
+          // Iron Crusher (Demir Ezici) - 2 heavy steel jaws slamming top & bottom!
+          const gap = pl.gap ?? 110;
+          const mid = PK_H / 2;
+          const topH = Math.max(8, mid - gap / 2 - 56);
+          const botY = mid + gap / 2;
+          const botH = Math.max(8, PK_H - 56 - botY);
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.fillRect(pl.x, 56, pl.w, topH);
+          ctx.strokeRect(pl.x, 56, pl.w, topH);
+          ctx.fillRect(pl.x, botY, pl.w, botH);
+          ctx.strokeRect(pl.x, botY, pl.w, botH);
+          // Metallic teeth stripes on crusher jaws
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(pl.x + 4, 56 + topH - 8, pl.w - 8, 6);
+          ctx.fillRect(pl.x + 4, botY + 2, pl.w - 8, 6);
         } else if (pl.kind === 'checkpoint') {
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(pl.x + 4, pl.y, 5, pl.h);
@@ -3695,6 +3870,36 @@ export function mountWeatherGuysGame(
         ctx.restore();
       }
 
+      // Falling Bombardment bombs + crystal-clear ground landing target circles!
+      for (const bm of parkourBombs) {
+        const prog = 1 - Math.max(0, bm.timer / bm.maxTimer);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.6;
+        ctx.fillStyle = 'rgba(239,68,68,0.18)';
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Shrinking/filling inner ring so player sees exact impact timing!
+        ctx.fillStyle = 'rgba(239,68,68,0.42)';
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.r * prog, 0, Math.PI * 2);
+        ctx.fill();
+        // Falling black bomb with glowing fuse above the target
+        const by = bm.y - (1 - prog) * 185;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bm.x, by, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(bm.x + 6, by - 11, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
         ctx.fillStyle = pt.color;
@@ -3713,7 +3918,7 @@ export function mountWeatherGuysGame(
       ctx.roundRect(bx, 10, barW, 18, 9);
       ctx.fill();
       for (const p of playersState) {
-        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 2480)) * (barW - 16);
+        const px = bx + 8 + Math.min(1, Math.max(0, p.x / 3570)) * (barW - 16);
         ctx.fillStyle = PLAYERS[p.idx].color;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
