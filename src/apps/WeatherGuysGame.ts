@@ -6562,57 +6562,57 @@ export function mountWeatherGuysGame(
         ctx.strokeRect(fp.x - 4, botY, fp.w + 8, 18);
       }
 
-      // Weather Guys riding inside bigger mini UFOs with a glass dome!
+      // Weather Guys riding inside big mini UFOs with a glass dome!
       for (const p of playersState) {
         if (!p.alive) continue;
-        const ufoY = p.y + 13;
+        const ufoY = p.y + 15;
         // Glowing thruster beam underneath UFO
         ctx.fillStyle = 'rgba(56,189,248,0.35)';
         ctx.beginPath();
-        ctx.moveTo(p.x - 13, ufoY + 5);
-        ctx.lineTo(p.x + 13, ufoY + 5);
-        ctx.lineTo(p.x + 19, ufoY + 18);
-        ctx.lineTo(p.x - 19, ufoY + 18);
+        ctx.moveTo(p.x - 16, ufoY + 6);
+        ctx.lineTo(p.x + 16, ufoY + 6);
+        ctx.lineTo(p.x + 24, ufoY + 21);
+        ctx.lineTo(p.x - 24, ufoY + 21);
         ctx.closePath();
         ctx.fill();
 
         // Weather Guy sitting inside the UFO dome
         const origY = p.y;
         p.y = origY - 2;
-        drawGuy(p, 0.8);
+        drawGuy(p, 0.86);
         p.y = origY;
 
         // Translucent glass dome over the character
         ctx.fillStyle = 'rgba(224,242,254,0.38)';
         ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(p.x, ufoY - 4, 18, Math.PI, 0);
+        ctx.arc(p.x, ufoY - 4, 22, Math.PI, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         // Glass dome shine highlight
         ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(p.x, ufoY - 4, 13, Math.PI * 1.15, Math.PI * 1.45);
-        ctx.stroke();
-
-        // Bigger UFO saucer body
-        ctx.fillStyle = '#cbd5e1';
-        ctx.strokeStyle = '#334155';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.ellipse(p.x, ufoY, 27, 9.5, 0, 0, Math.PI * 2);
+        ctx.arc(p.x, ufoY - 4, 16, Math.PI * 1.15, Math.PI * 1.45);
+        ctx.stroke();
+
+        // Big UFO saucer body
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(p.x, ufoY, 34, 12, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         // Pulsing colored UFO rim lights
         const lightPulse = Math.floor(performance.now() / 160) % 2 === 0;
-        for (let lx = -16; lx <= 16; lx += 8) {
+        for (let lx = -22; lx <= 22; lx += 11) {
           ctx.fillStyle = (lx === 0 ? lightPulse : !lightPulse) ? '#fde047' : '#38bdf8';
           ctx.beginPath();
-          ctx.arc(p.x + lx, ufoY + 1.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(p.x + lx, ufoY + 2, 2.8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
